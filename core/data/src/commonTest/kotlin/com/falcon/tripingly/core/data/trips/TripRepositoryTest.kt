@@ -543,15 +543,25 @@ class TripRepositoryTest {
     }
 
     @Test
-    fun addMarker_newSpotPutOnTheMap_saysItIsOnTheMap() = runTest {
-        val harness = Harness { request -> json(TripJson.marker(request.sentId(), "t1", "d0", 0, name = "Rooftop view"), HttpStatusCode.Created) }
+    fun addMarker_newSpotPutOnTheMap_saysItIsOnTheMap_onlyWhenTheServerDid() = runTest {
+        // The first stop made a new spot on the map; the second matched a place that was there already.
+        var onMap = true
+        val harness = Harness { request ->
+            val stop = TripJson.marker(request.sentId(), "t1", "d0", 0, name = "Rooftop view")
+            json(stop.replace(""""canMarkHot":true""", """"canMarkHot":true,"spotOnMap":$onMap"""), HttpStatusCode.Created)
+        }
         harness.local.saveTrip(details(TripJson.trip("t1")))
         val markers = harness.markers()
         val shared = markers.collectSpotsShared()
 
         val created = markers.addMarker("t1", "d0", NewMarker("Rooftop view", GeoPoint(48.1915, 16.3809), putOnMap = true))
-
         assertEquals(SpotShared("t1", created.id, "Rooftop view", SpotShared.Outcome.ON_MAP), realTime { shared.receive() })
+
+        onMap = false
+        markers.addMarker("t1", "d0", NewMarker("Rooftop view", GeoPoint(48.1915, 16.3809), putOnMap = true))
+        harness.awaitRequests(2)
+        harness.awaitQueueEmpty()
+        assertTrue(shared.tryReceive().isFailure)
     }
 
     @Test

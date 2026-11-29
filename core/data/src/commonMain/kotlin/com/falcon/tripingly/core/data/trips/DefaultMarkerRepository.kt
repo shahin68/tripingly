@@ -254,8 +254,10 @@ internal class DefaultMarkerRepository(
         if (result is AppResult.Success) {
             // The place the server matched, with its hot marks and cover (and the name it gave a stop added
             // without one); the rest is already on the device.
-            (result.data as? MarkerDto)?.let { local.savePlaceOfMarker(it.toMarker()) }
-            if (change is MarkerChange.Add && change.spot?.putOnMap == true) spotShared(change, SpotShared.Outcome.ON_MAP)
+            val saved = result.data as? MarkerDto
+            saved?.let { local.savePlaceOfMarker(it.toMarker()) }
+            // Only when the server put it on the map: a stop at a place that was there already shares nothing.
+            if (change is MarkerChange.Add && change.spot?.putOnMap == true && saved?.spotOnMap == true) spotShared(change, SpotShared.Outcome.ON_MAP)
             return null
         }
         val error = (result as AppResult.Error).error
