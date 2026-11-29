@@ -45,7 +45,7 @@ class AppConfigRepositoryTest {
                 requests++
                 val cafe = if (request.headers[HttpHeaders.AcceptLanguage] == "de") "Kaffeehaus" else "Café"
                 respond(
-                    """{"placesRefreshSeconds": 60, "photoMaxEdgePx": 2048, "photoJpegQuality": 80, "photoParallelUploads": 3, "pinLargeMinProminence": 90, "pinMediumMinProminence": 50, "mapMaxPins": 200, "photoPinMinProminence": 80, "photoPinMinHotCount": 5, "mapMaxPhotoPins": 10, "pinDotBelowZoom": 13.5, "osmPinsEnabled": false, "transitAreas": [{"id": "vienna", "name": "Vienna", "south": 48.11, "west": 16.18, "north": 48.33, "east": 16.58}], "placeKinds": [{"key": "other", "label": "Spot", "icon": 1, "forSpots": true, "forFilters": false}, {"key": "cafe", "label": "$cafe", "icon": 4, "forSpots": true, "forFilters": true}], "explorePeriods": [{"key": "month", "label": "This month", "icon": 60, "isDefault": true}], "reportReasons": [{"key": "spam", "label": "Spam"}]}""",
+                    """{"placesRefreshSeconds": 60, "photoMaxEdgePx": 2048, "photoJpegQuality": 80, "photoParallelUploads": 3, "pinLargeMinProminence": 90, "pinMediumMinProminence": 50, "mapMaxPins": 200, "photoPinMinProminence": 80, "photoPinMinHotCount": 5, "mapMaxPhotoPins": 10, "pinDotBelowZoom": 13.5, "osmPinsEnabled": false, "transitAreas": [{"id": "vienna", "name": "Vienna", "south": 48.11, "west": 16.18, "north": 48.33, "east": 16.58}], "placeKinds": [{"key": "other", "label": "Spot", "icon": 1, "forSpots": true, "forFilters": false}, {"key": "cafe", "label": "$cafe", "icon": 4, "forSpots": true, "forFilters": true}], "explorePeriods": [{"key": "month", "label": "This month", "icon": 60, "isDefault": true}], "reportReasons": [{"key": "spam", "label": "Spam"}, {"key": "fake_place", "label": "Not a real place", "targets": ["place"]}]}""",
                     status,
                     headersOf(HttpHeaders.ContentType, "application/json"),
                 )
@@ -87,7 +87,7 @@ class AppConfigRepositoryTest {
                 ),
             ),
             explorePeriods = listOf(ConfigItem("month", "This month", 60, isDefault = true)),
-            reportReasons = listOf(ConfigItem("spam", "Spam")),
+            reportReasons = listOf(ConfigItem("spam", "Spam"), ConfigItem("fake_place", "Not a real place", targets = setOf("place"))),
         )
         assertEquals(expected, loaded)
         assertEquals("Café", loaded.placeKinds.of(PlaceCategory("cafe")).label)

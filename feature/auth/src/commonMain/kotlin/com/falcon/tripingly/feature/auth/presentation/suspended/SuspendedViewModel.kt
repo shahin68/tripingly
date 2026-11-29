@@ -78,7 +78,7 @@ internal class SuspendedViewModel(
                     // Sent, now or earlier on another device: the screen says it waits for our answer.
                     result is AppResult.Success || result.failedWith(SpotErrorCodes.ALREADY_APPEALED) ->
                         state.copy(isSending = false, isAppealOpen = false, appeal = SuspensionAppeal.OPEN)
-                    result.failedWith(SpotErrorCodes.APPEAL_TOKEN_INVALID) -> state.copy(isSending = false, closing = UiMessage.Resource(Res.string.suspended_expired))
+                    result.tokenRanOut() -> state.copy(isSending = false, closing = UiMessage.Resource(Res.string.suspended_expired))
                     else -> state.copy(isSending = false, message = (result as AppResult.Error).error.toUiMessage(Res.string.suspended_error_appeal))
                 }
             }
@@ -93,7 +93,7 @@ internal class SuspendedViewModel(
             _uiState.update { state ->
                 when {
                     result is AppResult.Success -> state.copy(isDeleting = false, isConfirmingDelete = false, closing = UiMessage.Resource(Res.string.suspended_deleting))
-                    result.failedWith(SpotErrorCodes.APPEAL_TOKEN_INVALID) ->
+                    result.tokenRanOut() ->
                         state.copy(isDeleting = false, isConfirmingDelete = false, closing = UiMessage.Resource(Res.string.suspended_expired))
                     else -> state.copy(isDeleting = false, message = (result as AppResult.Error).error.toUiMessage(Res.string.suspended_error_delete))
                 }
@@ -102,4 +102,7 @@ internal class SuspendedViewModel(
     }
 
     private fun AppResult<Unit, DataError.Network>.failedWith(code: String) = this is AppResult.Error && error.hasCode(code)
+
+    /** 401 APPEAL_TOKEN_INVALID: these calls are signed out, so the network layer's [DataError.Network.Unauthorized] can only mean the token ran out. */
+    private fun AppResult<Unit, DataError.Network>.tokenRanOut() = this is AppResult.Error && error is DataError.Network.Unauthorized
 }

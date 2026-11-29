@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.data.places
 
+import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.model.Page
@@ -43,6 +44,7 @@ class SpotRepositoryTest {
     private val config = ApiConfig(baseUrl = "https://api.test/v1", environment = "test", client = "android/1.0")
     private val requests = mutableListOf<HttpRequestData>()
     private val realtime = FakeRealtimeClient()
+    private var appealStatus = HttpStatusCode.OK
 
     private val repository = DefaultSpotRepository(
         api = createKtorfit(
@@ -52,10 +54,11 @@ class SpotRepositoryTest {
                     val body = when {
                         request.url.encodedPath.endsWith("places/similar") -> SIMILAR_ANSWER
                         request.url.encodedPath.endsWith("places/p1/trips") -> TripJson.page("c2", TripJson.summary("t1", "Vienna"))
-                        request.url.encodedPath.endsWith("appeals") -> APPEAL_ANSWER
+                        request.url.encodedPath.endsWith("appeals") -> if (appealStatus == HttpStatusCode.OK) APPEAL_ANSWER else ALREADY_APPEALED_ANSWER
                         else -> error("unexpected ${request.url}")
                     }
-                    respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+                    val status = if (request.url.encodedPath.endsWith("appeals")) appealStatus else HttpStatusCode.OK
+                    respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
                 },
                 config = config,
                 tokenStore = InMemoryTokenStore(),
@@ -124,6 +127,17 @@ class SpotRepositoryTest {
         assertEquals("p1", change.await())
     }
 
+    @Test
+    fun `an appeal already sent on another device also reloads my spot`() = runTest {
+        appealStatus = HttpStatusCode.Conflict
+        val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+
+        val result = repository.appeal(AppealTarget.Spot("p1"), null)
+
+        assertIs<AppResult.Error<DataError.Network>>(result)
+        assertEquals("p1", change.await())
+    }
+
     private companion object {
         private fun match(id: String, name: String, extra: String) = """
             {"id":"$id","name":"$name","category":"viewpoint","location":{"lat":48.2,"lng":16.37},"isTripinly":true,
@@ -142,6 +156,7 @@ class SpotRepositoryTest {
         )
         private val MAP_PLACE = match("o1", "Aussichtspunkt", """"description":null,"photoThumbUrls":[],"tripCount":0,"isSpot":false,"addedBy":null""")
 
+        const val ALREADY_APPEALED_ANSWER = """{"error":{"code":"ALREADY_APPEALED","message":"Already appealed","details":{}}}"""
         const val APPEAL_ANSWER = """{"id":"a1","targetType":"place","targetId":"p1","status":"open","createdAt":"2026-11-29T10:00:00Z"}"""
 
         val SIMILAR_ANSWER = """{"matches":[$MINE,$THEIRS,$MAP_PLACE],"attribution":"© OpenStreetMap contributors"}"""

@@ -80,7 +80,7 @@ class SuspendedViewModelTest {
 
     @Test
     fun expiredToken_goesBackToSignIn() = runTest {
-        spots.unit = AppResult.Error(DataError.Network.Api(401, SpotErrorCodes.APPEAL_TOKEN_INVALID, "Expired."))
+        spots.unit = AppResult.Error(DataError.Network.Unauthorized)
         val viewModel = viewModel()
 
         viewModel.onAction(Action.SendAppeal)

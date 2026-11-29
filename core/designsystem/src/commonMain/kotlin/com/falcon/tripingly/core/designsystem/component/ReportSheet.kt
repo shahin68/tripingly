@@ -61,6 +61,9 @@ import org.jetbrains.compose.resources.stringResource
 /** Why something can be reported: the server's list, labelled in the app's language, provided once at the app's root. */
 val LocalReportReasons = staticCompositionLocalOf { emptyList<ConfigItem>() }
 
+/** The reasons that fit [target]: a reason without targets fits every target. */
+internal fun List<ConfigItem>.forTarget(target: ReportTarget) = filter { it.targets?.contains(target.key) != false }
+
 /** The server's longest report note (`reportNoteMaxChars` from app-config), provided once at the app's root. */
 val LocalReportNoteMaxChars = staticCompositionLocalOf { 1000 }
 
@@ -106,7 +109,7 @@ internal fun ReportContent(target: ReportTarget, details: TextFieldState, name: 
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 Column(Modifier.selectableGroup()) {
-                    LocalReportReasons.current.filter { it.targets?.contains(target.key) != false }.forEach { option ->
+                    LocalReportReasons.current.forTarget(target).forEach { option ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

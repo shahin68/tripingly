@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.data.social.toPublicTrip
+import com.falcon.tripingly.core.data.trips.hasCode
 import com.falcon.tripingly.core.data.trips.toDto
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.Page
@@ -108,7 +109,11 @@ internal class DefaultSpotRepository(
                 targetId = target.id,
                 message = message?.trim()?.ifEmpty { null },
             ),
-        ).map { }.also { if (it is AppResult.Success && target is AppealTarget.Spot) appealed.tryEmit(target.id) }
+        ).map { }.also {
+            // Sent now, or earlier on another device: the server sends no event for an appeal, so my spot reloads from here.
+            val sent = it is AppResult.Success || (it is AppResult.Error && it.error.hasCode(SpotErrorCodes.ALREADY_APPEALED))
+            if (sent && target is AppealTarget.Spot) appealed.tryEmit(target.id)
+        }
 
     override suspend fun appealSuspension(appealToken: String, message: String?): AppResult<Unit, DataError.Network> =
         api.appealSuspension(SuspensionAppealDto(appealToken = appealToken, message = message?.trim()?.ifEmpty { null })).map { }
