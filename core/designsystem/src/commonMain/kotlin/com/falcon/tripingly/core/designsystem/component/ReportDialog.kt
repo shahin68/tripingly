@@ -42,6 +42,7 @@ import com.falcon.tripingly.core.designsystem.generated.resources.report_title
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.config.ConfigItem
+import com.falcon.tripingly.core.model.social.ReportTarget
 import org.jetbrains.compose.resources.stringResource
 
 /** The server's longest report details. */
@@ -51,8 +52,9 @@ private const val MAX_DETAILS_LENGTH = 1000
 val LocalReportReasons = staticCompositionLocalOf { emptyList<ConfigItem>() }
 
 /**
- * Asks why something (a person, trip, stop, photo or comment) is being reported. The optional [details] text is held
- * by the screen's view model, which reads it when [onReport] sends the report and clears it when the dialog closes.
+ * Asks why something (a person, trip, stop, photo, comment or spot) is being reported. The optional [details] text is
+ * held by the screen's view model, which reads it when [onReport] sends the report and clears it when the dialog closes.
+ * [target]: only the reasons that apply to it ("Not a real place" only for a spot); null lists them all.
  */
 @Composable
 fun ReportDialog(
@@ -60,6 +62,7 @@ fun ReportDialog(
     onReport: (reason: String) -> Unit,
     onDismiss: () -> Unit,
     isSending: Boolean = false,
+    target: ReportTarget? = null,
 ) {
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -68,7 +71,7 @@ fun ReportDialog(
         text = {
             // Its own height limit: on iOS a dialog is now and then measured with none, and a scroll would throw.
             Column(Modifier.heightIn(max = ReportListMaxHeight).verticalScroll(rememberScrollState()).selectableGroup()) {
-                LocalReportReasons.current.forEach { option ->
+                LocalReportReasons.current.filter { target == null || it.targets?.contains(target.key) != false }.forEach { option ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -19,6 +19,8 @@ import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.photos.PlatformPhotoPreparer
 import com.falcon.tripingly.core.data.places.DefaultPlaceRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.DefaultSpotRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.push.DefaultNewActivityRepository
 import com.falcon.tripingly.core.data.push.DefaultNotificationCenterRepository
 import com.falcon.tripingly.core.data.push.NewActivityRepository
@@ -103,6 +105,7 @@ val dataModule = module {
     }
     single<PhotoRepository> { get<DefaultPhotoRepository>() }
     single<PlaceRepository> { DefaultPlaceRepository(get(), get(), get(), get(ApplicationScope)) }
+    single<SpotRepository> { DefaultSpotRepository(get(), get(), get()) }
     single { DefaultRouteRepository(get(), get(), get()) }
     single<RouteRepository> { get<DefaultRouteRepository>() }
 

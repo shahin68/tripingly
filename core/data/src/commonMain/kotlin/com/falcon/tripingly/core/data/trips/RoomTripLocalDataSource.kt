@@ -196,6 +196,8 @@ private fun MarkerEntity.toMarker() = TripMarker(
     createdBy = createdById?.let { id ->
         UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl))
     },
+    spotOnMap = spotOnMap,
+    spotHidden = spotHidden,
 )
 
 private fun TripMarker.toEntity() = MarkerEntity(
@@ -221,6 +223,8 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorDisplayName = createdBy?.displayName,
     creatorPhotoId = createdBy?.photo?.id,
     creatorPhotoUrl = createdBy?.photo?.thumbUrl,
+    spotOnMap = spotOnMap,
+    spotHidden = spotHidden,
 )
 
 internal val TripRole.wireName: String get() = name.lowercase()

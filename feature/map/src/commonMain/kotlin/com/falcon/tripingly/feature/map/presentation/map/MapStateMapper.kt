@@ -43,6 +43,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.Dialog
 import com.falcon.tripingly.feature.map.presentation.map.state.MY_LOCATION_ID
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.Selection
+import com.falcon.tripingly.feature.map.presentation.map.state.shareWaitNote
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isActive
@@ -124,7 +125,16 @@ internal class MapStateMapper(
         // The card stays open under a sheet, so closing the sheet comes back to it.
         placeCard = placeCard(),
         stopCard = stopCard(),
-        newSpotCard = (model.selection as? Selection.NewSpot)?.takeIf { it.isCardShown }?.let { NewSpotCardState(it.location, it.name, config.placeKinds.forSpots.map { kind -> kind.category }.toImmutableList(), it.category, it.photo) },
+        newSpotCard = (model.selection as? Selection.NewSpot)?.takeIf { it.isCardShown }?.let {
+            NewSpotCardState(
+                it.location, it.name, config.placeKinds.forSpots.map { kind -> kind.category }.toImmutableList(), it.category, it.photo,
+                description = it.description,
+                descriptionMaxChars = config.spotDescriptionMaxChars,
+                isPublic = it.isPublic,
+                shareWaitNote = it.shareWaitDays?.let(::shareWaitNote),
+                isChecking = it.isChecking,
+            )
+        },
         layers = layers,
         camera = CameraState(model.camera.isReady, model.camera.target, model.camera.zoom, model.camera.openingBounds),
         location = model.location.let {
@@ -423,6 +433,20 @@ internal class MapStateMapper(
         Sheet.TransitSteps -> transitSteps()
         // The days go back to the trips, the trips to the details they were opened from.
         is Sheet.AddToTrip -> MapSheet.AddToTrip(sheet.toState(stops), hasBack = sheet.trip != null || sheet.fromOpenDetails)
+        is Sheet.SimilarSpots -> {
+            val from = (model.selection as? Selection.NewSpot)?.location?.let { GeoPoint(it.latitude, it.longitude) }
+            MapSheet.SimilarSpots(sheet.matches.map { SimilarSpotRow(it, from?.let { at -> distanceText(at.metersTo(it.place.location)) }) }.toImmutableList())
+        }
+        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.fromOpenDetails)
+        is Sheet.WhatGoesPublic -> (model.selection as? Selection.NewSpot)?.let { spot ->
+            MapSheet.WhatGoesPublic(
+                name = spot.name.text.toString().trim(),
+                category = spot.category,
+                photo = spot.photo,
+                description = spot.description.text.toString().trim().ifEmpty { null },
+                username = sheet.username,
+            )
+        }
         is Sheet.Details -> when (val selection = model.selection) {
             is Selection.Stop -> stopDetails(selection)?.let { MapSheet.StopDetails(it) }
             is Selection.Place -> MapSheet.PlaceDetails(placeDetails(selection))
@@ -472,7 +496,7 @@ internal class MapStateMapper(
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size)
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
-        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details)
+        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target)
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
         is Dialog.BestOrder -> MapDialog.BestOrder(
             BestOrderPreview(
@@ -544,6 +568,7 @@ internal class MapStateMapper(
         canDelete = role == TripRole.OWNER || (canEdit && myUserId != null && createdById == myUserId),
         isNew = id in markedStopIds,
         isNaming = name.isBlank() && id in model.namingStopIds,
+        spotOnMap = spotOnMap,
     )
 
     private companion object {

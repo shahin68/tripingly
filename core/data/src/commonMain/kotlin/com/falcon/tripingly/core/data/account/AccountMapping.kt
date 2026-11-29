@@ -37,6 +37,8 @@ internal fun MeDto.toAccount() = Account(
     onboarding = onboarding.toOnboardingState(),
     entitlements = entitlements.toSet(),
     proExpiresAt = proExpiresAt,
+    spotShareWaitDays = spotShareWaitDays?.toInt(),
+    welcomeBack = welcomeBack == true,
 )
 
 private fun OnboardingStateDto.toOnboardingState() = OnboardingState(

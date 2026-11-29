@@ -278,4 +278,47 @@
         <item quantity="one">%1$d láng</item>
         <item quantity="other">%1$d láng</item>
     </plurals>
+    <string name="map_new_spot_description">Leírás (nem kötelező)</string>
+    <string name="map_new_spot_public">Nyilvános</string>
+    <string name="map_new_spot_public_line">Megosztás a térképen mindenkivel</string>
+    <plurals name="map_spot_share_wait_weeks">
+        <item quantity="one">Megosztottad az első helyedet. A közösség biztonsága érdekében egy hét múlva oszthatsz meg újabbakat.</item>
+        <item quantity="other">Megosztottad az első helyedet. A közösség biztonsága érdekében %1$d hét múlva oszthatsz meg újabbakat.</item>
+    </plurals>
+    <plurals name="map_spot_share_wait_days">
+        <item quantity="one">Megosztottad az első helyedet. A közösség biztonsága érdekében holnap oszthatsz meg újabbakat.</item>
+        <item quantity="other">Megosztottad az első helyedet. A közösség biztonsága érdekében %1$d nap múlva oszthatsz meg újabbakat.</item>
+    </plurals>
+    <string name="map_spot_share_wait">Megosztottad az első helyedet. A közösség biztonsága érdekében kicsit később oszthatsz meg újabbakat.</string>
+    <string name="map_spot_cooldown">Tarts egy kis szünetet a helyek megosztásában. A tiéd el van mentve az utazásodban.</string>
+    <string name="map_spot_on_map">%1$s fent van a térképen. A lángok tartják ott.</string>
+    <string name="map_spot_check_failed">Nem sikerült megnézni a közeli helyeket.</string>
+    <string name="map_similar_title">Nézd meg, hogy megvan-e már a helyed</string>
+    <string name="map_similar_line">Hasonló helyeket találtunk a közelben.</string>
+    <string name="map_similar_mine">Ez a hely már megvan neked</string>
+    <string name="map_similar_use">Ezt a helyet választom</string>
+    <string name="map_similar_mine_is_new">Az enyém új</string>
+    <string name="map_similar_map_place">Térképes hely</string>
+    <plurals name="map_in_trips">
+        <item quantity="one">%1$d utazásban</item>
+        <item quantity="other">%1$d utazásban</item>
+    </plurals>
+    <string name="map_public_title">Mi lesz nyilvános</string>
+    <string name="map_public_line">A térképen mindenkinek</string>
+    <string name="map_public_place">Név, hely és fajta</string>
+    <string name="map_public_photos">Fotók</string>
+    <string name="map_public_photos_some">Ez és amiket később hozzáadsz</string>
+    <string name="map_public_photos_none">Még nincs. A később hozzáadottak is nyilvánosak lesznek.</string>
+    <string name="map_public_description">Leírás</string>
+    <string name="map_public_description_none">Még nincs. Később hozzáadhatsz egyet.</string>
+    <string name="map_public_your_name">A neved</string>
+    <string name="map_public_trip_private">Az utazásod, a többi megállója, a dátumok és a tagok privátak maradnak.</string>
+    <string name="map_public_not_now">Most nem</string>
+    <string name="map_public_put_on_map">Fel a térképre</string>
+    <string name="map_spot_new_line">Új hely. A lángok tartják a térképen.</string>
+    <string name="map_spot_on_map_line">A térképen mindenkinek</string>
+    <string name="map_report_spot">Hely jelentése</string>
+    <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trips_error">Nem sikerült betölteni az utakat. Nyisd meg újra a próbálkozáshoz.</string>
+    <string name="map_spot_trips_empty">Most nincs nyilvános út ezzel a hellyel.</string>
 </resources>

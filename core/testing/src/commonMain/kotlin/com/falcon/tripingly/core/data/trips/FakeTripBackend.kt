@@ -271,6 +271,13 @@ class FakeTripBackend(
 
     override val failures: Flow<MarkerChangeFailure> get() = _failures.asSharedFlow()
 
+    /** Emit what the server did with a new spot shared from here. */
+    val spotsSharedFlow = MutableSharedFlow<SpotShared>(extraBufferCapacity = 16)
+    override val spotsShared: Flow<SpotShared> get() = spotsSharedFlow.asSharedFlow()
+
+    /** The last stop added, as the map asked for it (description, Public, Mine is new). */
+    var lastNewMarker: NewMarker? = null
+
     /** Changes apply at once here; a [nextError] undoes the change and reports it on [failures]. */
     override suspend fun addMarker(tripId: String, dayId: String, marker: NewMarker): TripMarker {
         val created = TripMarker(
@@ -286,6 +293,7 @@ class FakeTripBackend(
             createdById = me.id,
             createdBy = me,
         )
+        lastNewMarker = marker
         run(MarkerChange.Add(created))
         return created
     }

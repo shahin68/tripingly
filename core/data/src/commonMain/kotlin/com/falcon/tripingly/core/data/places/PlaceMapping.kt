@@ -2,11 +2,24 @@ package com.falcon.tripingly.core.data.places
 
 import com.falcon.tripingly.core.model.place.Brand
 import com.falcon.tripingly.core.model.place.CategoryCount
+import com.falcon.tripingly.core.data.trips.toUser
+import com.falcon.tripingly.core.model.place.ImageCredit
+import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.PlaceImage
+import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.network.model.PlaceDetailDto
+import com.falcon.tripingly.core.network.model.PlaceImageDto
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.MySpot
+import com.falcon.tripingly.core.model.place.OffReason
+import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.model.CategoryCountDto
+import com.falcon.tripingly.core.network.model.MySpotDto
 import com.falcon.tripingly.core.network.model.PlaceBrandDto
 import com.falcon.tripingly.core.network.model.PlaceItemDto
 import kotlin.math.roundToInt
@@ -22,6 +35,44 @@ internal fun PlaceItemDto.toMapPlace(api: ApiConfig) = MapPlace(
     coverImageId = coverImageId,
     coverThumbUrl = coverThumbUrl,
     brand = brand?.toBrand(api),
+    isNew = isNew == true,
+)
+
+internal fun MySpotDto.toMySpot() = MySpot(
+    state = when (state) {
+        MySpotDto.State.PRIVATE -> SpotState.PRIVATE
+        MySpotDto.State.NEW -> SpotState.NEW
+        MySpotDto.State.NOTICED -> SpotState.NOTICED
+        MySpotDto.State.ALMOST -> SpotState.ALMOST
+        MySpotDto.State.HOT -> SpotState.HOT
+        MySpotDto.State.OFF -> SpotState.OFF
+        MySpotDto.State.HIDDEN -> SpotState.HIDDEN
+    },
+    isPublic = isPublic,
+    canPublish = canPublish,
+    canRetry = canRetrial,
+    offReason = when (offReason) {
+        MySpotDto.OffReason.TRIAL_ENDED -> OffReason.TRIAL_ENDED
+        MySpotDto.OffReason.LOST_FLAMES -> OffReason.LOST_FLAMES
+        null -> null
+    },
+    editable = editableFields.mapTo(mutableSetOf()) {
+        when (it) {
+            MySpotDto.EditableFields.NAME -> SpotField.NAME
+            MySpotDto.EditableFields.CATEGORY -> SpotField.CATEGORY
+            MySpotDto.EditableFields.DESCRIPTION -> SpotField.DESCRIPTION
+        }
+    },
+    hiddenReason = hiddenReason,
+    appeal = when (appealStatus) {
+        MySpotDto.AppealStatus.OPEN -> AppealStatus.OPEN
+        MySpotDto.AppealStatus.UPHELD -> AppealStatus.UPHELD
+        MySpotDto.AppealStatus.RESTORED -> AppealStatus.RESTORED
+        null -> null
+    },
+    daysLeft = daysLeft?.toInt(),
+    madeAt = madeAt,
+    tripTitle = tripTitle,
 )
 
 /** A brand, its logo path made a full URL on the API. */
@@ -32,3 +83,47 @@ internal fun Set<PlaceCategory>.query(): String? = takeIf { it.isNotEmpty() }?.j
 
 /** A filter's counts, most first as the server sends them. */
 internal fun List<CategoryCountDto>.toCategoryCounts() = map { CategoryCount(PlaceCategory(it.category), it.count.roundToInt()) }
+
+internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
+    id = id,
+    name = name,
+    category = PlaceCategory(category),
+    hotCount = hotCount.toInt(),
+    openingHours = tags.openingHours,
+    website = tags.website,
+    images = images.map { image ->
+        PlaceImage(
+            id = image.id,
+            source = when (image.source) {
+                PlaceImageDto.Source.TRIP -> PlaceImageSource.Trip
+                PlaceImageDto.Source.COMMONS -> PlaceImageSource.Commons
+            },
+            thumbUrl = image.thumbUrl,
+            displayUrl = image.displayUrl,
+            width = image.width?.toInt(),
+            height = image.height?.toInt(),
+            credit = image.credit?.let { ImageCredit(it.author, it.title, it.license, it.licenseUrl, it.sourceUrl) },
+            uploader = image.uploader?.toUser(),
+        )
+    },
+    addedBy = addedBy?.toUser(),
+    isFromOsm = source == PlaceDetailDto.Source.OSM,
+    address = address,
+    tripCount = tripCount.toInt(),
+    pin = MapPlace(
+        id = id,
+        name = name,
+        category = PlaceCategory(category),
+        location = GeoPoint(location.lat, location.lng),
+        isTripinly = isTripinly,
+        hotCount = hotCount.toInt(),
+        prominence = prominence.toInt(),
+        coverImageId = coverImageId,
+        coverThumbUrl = coverThumbUrl,
+        brand = brand?.toBrand(api),
+        isNew = isNew == true,
+    ),
+    hotByMe = hotByMe,
+    description = description,
+    mySpot = mySpot?.toMySpot(),
+)

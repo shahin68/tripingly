@@ -1,0 +1,74 @@
+package com.falcon.tripingly.core.model.place
+
+import com.falcon.tripingly.core.model.trip.UserSummary
+import kotlin.time.Instant
+
+/** Where my custom spot stands, as a word for its line ("New on the map", "Hot spot", "Off the map"…). */
+enum class SpotState { PRIVATE, NEW, NOTICED, ALMOST, HOT, OFF, HIDDEN }
+
+/** Why my spot is off the map: its days ended below the bar, or it lost flames. */
+enum class OffReason { TRIAL_ENDED, LOST_FLAMES }
+
+/** What Edit spot may change. */
+enum class SpotField { NAME, CATEGORY, DESCRIPTION }
+
+enum class AppealStatus { OPEN, UPHELD, RESTORED }
+
+/**
+ * What only the maker sees of their spot. Its days on the map run from its first share and never restart:
+ * [daysLeft] is what is left while new or private (0 once over, when Public on is its Retry).
+ */
+data class MySpot(
+    val state: SpotState,
+    val isPublic: Boolean,
+    val canPublish: Boolean,
+    val canRetry: Boolean,
+    val offReason: OffReason?,
+    val editable: Set<SpotField>,
+    /** A report reason key (app-config `reportReasons`) while hidden. */
+    val hiddenReason: String?,
+    val appeal: AppealStatus?,
+    val daysLeft: Int?,
+    val madeAt: Instant?,
+    /** My first trip with a stop on it ("in Me3"). */
+    val tripTitle: String?,
+)
+
+/**
+ * A spot near a new one: one of mine in any state and with any name ([isMine], "You already have this spot"), or one
+ * on the map with a similar name. The maker uses it, or says theirs is new.
+ */
+data class SimilarSpot(
+    val place: MapPlace,
+    val description: String?,
+    val photoThumbUrls: List<String>,
+    val tripCount: Int,
+    val isMine: Boolean = false,
+    /** A custom spot someone made; false: an OpenStreetMap place ("Map place", credited to OpenStreetMap). */
+    val isSpot: Boolean = true,
+    /** Who made it ("Spot by"), for a spot on the map; null for map places and my own spots off the map. */
+    val addedBy: UserSummary? = null,
+)
+
+/** A spot on a profile's Spots list; [mySpot] only on my own. */
+data class ProfileSpot(
+    val place: MapPlace,
+    val mySpot: MySpot?,
+)
+
+/** Edit spot's changes; null fields stay unchanged. [isPublic] switches Public; [confirmed] says "Mine is new". */
+data class SpotEdit(
+    val name: String? = null,
+    val category: PlaceCategory? = null,
+    val description: String? = null,
+    val isPublic: Boolean? = null,
+    val confirmed: Boolean = false,
+)
+
+/** What an appeal is about: a hidden spot or photo of mine. */
+sealed interface AppealTarget {
+    val id: String
+
+    data class Spot(override val id: String) : AppealTarget
+    data class Photo(override val id: String) : AppealTarget
+}

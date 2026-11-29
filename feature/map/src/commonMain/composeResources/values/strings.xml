@@ -279,4 +279,47 @@
         <item quantity="one">%1$d flame</item>
         <item quantity="other">%1$d flames</item>
     </plurals>
+    <string name="map_new_spot_description">Description (optional)</string>
+    <string name="map_new_spot_public">Public</string>
+    <string name="map_new_spot_public_line">Share it on the map for everyone</string>
+    <plurals name="map_spot_share_wait_weeks">
+        <item quantity="one">You’ve shared your first spot. To keep our community safe, you can share more after a week.</item>
+        <item quantity="other">You’ve shared your first spot. To keep our community safe, you can share more after %1$d weeks.</item>
+    </plurals>
+    <plurals name="map_spot_share_wait_days">
+        <item quantity="one">You’ve shared your first spot. To keep our community safe, you can share more after a day.</item>
+        <item quantity="other">You’ve shared your first spot. To keep our community safe, you can share more after %1$d days.</item>
+    </plurals>
+    <string name="map_spot_share_wait">You’ve shared your first spot. To keep our community safe, you can share more a little later.</string>
+    <string name="map_spot_cooldown">Take a short break from sharing spots. Yours is saved in your trip.</string>
+    <string name="map_spot_on_map">%1$s is on the map. Flames keep it there.</string>
+    <string name="map_spot_check_failed">Couldn’t check for spots nearby.</string>
+    <string name="map_similar_title">Please check if your spot already exists</string>
+    <string name="map_similar_line">We found similar spots nearby.</string>
+    <string name="map_similar_mine">You already have this spot</string>
+    <string name="map_similar_use">Use this spot</string>
+    <string name="map_similar_mine_is_new">Mine is new</string>
+    <string name="map_similar_map_place">Map place</string>
+    <plurals name="map_in_trips">
+        <item quantity="one">In %1$d trip</item>
+        <item quantity="other">In %1$d trips</item>
+    </plurals>
+    <string name="map_public_title">What goes public</string>
+    <string name="map_public_line">On the map for everyone</string>
+    <string name="map_public_place">Name, place and kind</string>
+    <string name="map_public_photos">Photos</string>
+    <string name="map_public_photos_some">This one and any you add later</string>
+    <string name="map_public_photos_none">None yet. Any you add later go public too.</string>
+    <string name="map_public_description">Description</string>
+    <string name="map_public_description_none">None yet. You can add one later.</string>
+    <string name="map_public_your_name">Your name</string>
+    <string name="map_public_trip_private">Your trip, its other stops, dates and members stay private.</string>
+    <string name="map_public_not_now">Not now</string>
+    <string name="map_public_put_on_map">Put on the map</string>
+    <string name="map_spot_new_line">New spot. Flames keep it on the map.</string>
+    <string name="map_spot_on_map_line">On the map for everyone</string>
+    <string name="map_report_spot">Report spot</string>
+    <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trips_error">Couldn’t load the trips. Open them again to retry.</string>
+    <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
 </resources>

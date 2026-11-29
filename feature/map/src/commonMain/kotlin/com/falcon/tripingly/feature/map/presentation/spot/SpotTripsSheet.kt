@@ -1,0 +1,172 @@
+package com.falcon.tripingly.feature.map.presentation.spot
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.falcon.tripingly.core.common.util.DateUtils
+import com.falcon.tripingly.core.designsystem.component.CountLabel
+import com.falcon.tripingly.core.designsystem.component.SheetHeader
+import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.skeletonText
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
+import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.account.TripVisibility
+import com.falcon.tripingly.core.model.social.PublicTrip
+import com.falcon.tripingly.core.model.trip.Trip
+import com.falcon.tripingly.core.model.trip.TripRole
+import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_trip_row
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_trips_empty
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import kotlin.time.Instant
+
+/** "In N trips" ([count] as the details showed it): the spot's public trips; a tap opens one. */
+@Composable
+internal fun SpotTripsRoute(
+    placeId: String,
+    count: Int,
+    onOpenTrip: (tripId: String) -> Unit,
+    onClose: () -> Unit,
+    viewModel: SpotTripsViewModel = koinViewModel(key = "spot-trips:$placeId") { parametersOf(placeId) },
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    SpotTripsSheet(state, count, onOpenTrip, onLoadMore = viewModel::loadMore, onClose = onClose)
+}
+
+@Composable
+internal fun SpotTripsSheet(state: SpotTripsViewModel.State, count: Int, onOpenTrip: (tripId: String) -> Unit, onLoadMore: () -> Unit, onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SheetHeader(title = pluralStringResource(Res.plurals.map_in_trips, count, count), onClose = onClose)
+        val trips = state.trips
+        when {
+            state.loadError != null -> SheetNote(state.loadError.asString())
+            trips == null -> Skeleton { Column { PlaceholderTrips.forEach { SpotTripRow(it, onClick = {}) } } }
+            trips.isEmpty() -> SheetNote(stringResource(Res.string.map_spot_trips_empty))
+            else -> {
+                // A long list scrolls, its edges fading where more trips wait.
+                val listState = rememberLazyListState()
+                LazyColumn(state = listState, modifier = Modifier.verticalFadingEdge(listState), contentPadding = PaddingValues(bottom = MaterialTheme.spacing.large)) {
+                    items(trips, key = { it.trip.id }) { trip -> SpotTripRow(trip, onClick = { onOpenTrip(trip.trip.id) }, Modifier.animateItem()) }
+                    if (state.hasMore) item(key = "more") { LaunchedEffect(Unit) { onLoadMore() } }
+                }
+            }
+        }
+    }
+}
+
+/** A line of text instead of the list: no trips, or why they couldn't load. */
+@Composable
+private fun SheetNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(MaterialTheme.spacing.large))
+}
+
+/** A trip: its name, "@owner · dates" and its likes. */
+@Composable
+private fun SpotTripRow(item: PublicTrip, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val trip = item.trip
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = RowHeight).clickable(onClick = onClick).padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(trip.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
+            val dates = DateUtils.formatShortRange(trip.startDate, trip.endDate)
+            Text(
+                text = if (dates != null) stringResource(Res.string.map_spot_trip_row, trip.owner.username, dates) else "@${trip.owner.username}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.skeletonText(),
+            )
+        }
+        CountLabel(Icons.Outlined.FavoriteBorder, item.likeCount, color = MaterialTheme.colorScheme.onSurfaceVariant, countFirst = true)
+    }
+}
+
+private val RowHeight = 56.dp
+
+private fun previewTrip(id: String, name: String, owner: String, likes: Int, start: LocalDate?) = PublicTrip(
+    trip = Trip(
+        id = id,
+        name = name,
+        startDate = start,
+        endDate = start?.plus(2, DateTimeUnit.DAY),
+        visibility = TripVisibility.PUBLIC,
+        role = TripRole.VIEWER,
+        owner = UserSummary("u-$id", owner, owner),
+        dayCount = 3,
+        markerCount = 8,
+        createdAt = Instant.fromEpochSeconds(1_790_000_000),
+        updatedAt = Instant.fromEpochSeconds(1_790_000_000),
+    ),
+    likeCount = likes,
+    likedByMe = false,
+    saveCount = 0,
+)
+
+private val PlaceholderTrips = listOf(previewTrip("p1", "A week in Vienna", "traveller", 12, LocalDate(2026, 10, 12)), previewTrip("p2", "Autumn walks", "explorer", 3, LocalDate(2026, 11, 2)))
+
+private val previewTrips = SpotTripsViewModel.State(
+    trips = persistentListOf(
+        previewTrip("1", "Vienna in 3 days", "leo", 1_200, LocalDate(2026, 10, 12)),
+        previewTrip("2", "Autumn walks", "anna", 340, LocalDate(2026, 11, 2)),
+        previewTrip("3", "Canal picnic day, with a name too long to fit on one line", "mia", 88, null),
+    ),
+)
+
+@Composable
+private fun SpotTripsPreviewContent(state: SpotTripsViewModel.State) {
+    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { SpotTripsSheet(state, count = 3, onOpenTrip = {}, onLoadMore = {}, onClose = {}) }
+}
+
+@Preview
+@Composable
+private fun SpotTripsSheetPreview() {
+    TripinglyTheme { SpotTripsPreviewContent(previewTrips) }
+}
+
+@Preview
+@Composable
+private fun SpotTripsSheetLoadingDarkPreview() {
+    TripinglyTheme(darkTheme = true) { SpotTripsPreviewContent(SpotTripsViewModel.State()) }
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun SpotTripsSheetLandscapePreview() {
+    TripinglyTheme { SpotTripsPreviewContent(previewTrips) }
+}

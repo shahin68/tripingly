@@ -1,0 +1,39 @@
+package com.falcon.tripingly.core.data.places
+
+import com.falcon.tripingly.core.common.error.DataError
+import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.ProfileSpot
+import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.SpotEdit
+import com.falcon.tripingly.core.model.social.PublicTrip
+import com.falcon.tripingly.core.model.trip.GeoPoint
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+/** Answers what the test sets; [calls] records every call by name and its main argument. */
+class FakeSpotRepository : SpotRepository {
+    val calls = mutableListOf<String>()
+    var similar: AppResult<List<SimilarSpot>, DataError.Network> = AppResult.Success(emptyList())
+    var details: AppResult<PlaceDetails, DataError.Network> = AppResult.Success(PlaceDetails("p1", "Spot", PlaceCategory("other"), 0, null, null, emptyList()))
+    var trips: AppResult<Page<PublicTrip>, DataError.Network> = AppResult.Success(Page(emptyList(), null))
+    var spots: AppResult<Page<ProfileSpot>, DataError.Network> = AppResult.Success(Page(emptyList(), null))
+    var unit: AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
+    val lastEdits = mutableListOf<SpotEdit>()
+    val changesFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    override val changes: Flow<String> get() = changesFlow
+
+    override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?) = similar.also { calls += "similar:$name" }
+    override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
+    override suspend fun retry(placeId: String) = details.also { calls += "retry:$placeId" }
+    override suspend fun edit(placeId: String, edit: SpotEdit) = details.also { calls += "edit:$placeId"; lastEdits += edit }
+    override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
+    override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
+    override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }
+    override suspend fun appeal(target: AppealTarget, message: String?) = unit.also { calls += "appeal:${target.id}:$message" }
+    override suspend fun appealSuspension(appealToken: String, message: String?) = unit.also { calls += "appealSuspension:$message" }
+    override suspend fun deleteSuspendedAccount(appealToken: String) = unit.also { calls += "deleteSuspended" }
+}

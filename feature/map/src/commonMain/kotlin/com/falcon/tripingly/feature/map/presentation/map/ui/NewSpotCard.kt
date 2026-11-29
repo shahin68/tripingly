@@ -22,6 +22,17 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
@@ -74,16 +85,18 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The card over a long-pressed point (Shahin, 2026-11-23, layout D): the photo, the spot's name and a round Create in
- * one row, then one sideways row of every kind of place (Spot first, picked until another is). Create makes the place
- * and adds it as a stop on the open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand:
- * brand stores come only from OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: the kinds are
- * nearest.
+ * one row, then one sideways row of every kind of place (Spot first, picked until another is), then an optional
+ * description and the Public switch (2026-11-29: off by default; greyed with its note in the week after my first spot).
+ * Create first checks for spots nearby (a small spinner meanwhile), then makes the place and adds it as a stop on the
+ * open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
+ * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: Public is nearest.
  */
 @Composable
 internal fun PinCardScope.NewSpotCard(
     card: NewSpotCardState,
     onPickCategory: (PlaceCategory) -> Unit,
     onPhoto: (PickedImage?) -> Unit,
+    onPublic: (Boolean) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,7 +104,7 @@ internal fun PinCardScope.NewSpotCard(
     // The long press that dropped the pin is felt as its card opens.
     LaunchedEffect(card.location) { haptics.longPress() }
     val pickPhoto = rememberPhotoPicker(single = true) { images -> images.firstOrNull()?.let(onPhoto) }
-    val canCreate = card.name.text.isNotBlank()
+    val canCreate = card.name.text.isNotBlank() && !card.isChecking
     val create = {
         if (canCreate) {
             haptics.success()
@@ -103,7 +116,7 @@ internal fun PinCardScope.NewSpotCard(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Row(
-            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1),
+            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 3),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -122,7 +135,11 @@ internal fun PinCardScope.NewSpotCard(
                 shape = CircleShape,
                 modifier = Modifier.size(RoundButtonSize),
             ) {
-                Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                if (card.isChecking) {
+                    CircularProgressIndicator(Modifier.size(ChipIconSize), strokeWidth = 2.dp, color = LocalContentColor.current)
+                } else {
+                    Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                }
             }
         }
         CategoryRow(
@@ -132,8 +149,48 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.tick()
                 onPickCategory(category)
             },
-            modifier = Modifier.bloomRow(fromPin = 0),
+            modifier = Modifier.bloomRow(fromPin = 2),
         )
+        AppTextField(
+            state = card.description,
+            placeholder = stringResource(Res.string.map_new_spot_description),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
+        )
+        PublicRow(card, onPublic = { on ->
+            haptics.toggle(on)
+            onPublic(on)
+        }, modifier = Modifier.bloomRow(fromPin = 0))
+    }
+}
+
+/**
+ * "Public: Share it on the map for everyone" with its switch; the whole row toggles. In the week after my first spot
+ * it is greyed and says how long to wait instead.
+ */
+@Composable
+private fun PublicRow(card: NewSpotCardState, onPublic: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val canSwitch = card.shareWaitNote == null
+    Row(
+        modifier
+            .fillMaxWidth()
+            .toggleable(value = card.isPublic, enabled = canSwitch, role = Role.Switch, onValueChange = onPublic)
+            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    ) {
+        Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(ChipIconSize))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.map_new_spot_public), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                card.shareWaitNote?.asString() ?: stringResource(Res.string.map_new_spot_public_line),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = card.isPublic, onCheckedChange = null, enabled = canSwitch)
     }
 }
 
@@ -238,8 +295,10 @@ private fun NewSpotCardPreviewContent() {
         PreviewPlaceKinds.forSpots.map { it.category }.toImmutableList(),
         PlaceCategory("fast_food"),
         photo = null,
+        description = rememberTextFieldState("Best fries near the station"),
+        isPublic = true,
     )
     PinCard(card = card, key = { it.location }, pinClearance = SelectedPinSize / 2) { shown ->
-        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onCreate = {})
+        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onPublic = {}, onCreate = {})
     }
 }

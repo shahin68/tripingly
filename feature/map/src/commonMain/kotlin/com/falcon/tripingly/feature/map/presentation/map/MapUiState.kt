@@ -8,6 +8,8 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceAround
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -380,6 +382,14 @@ data class NewSpotCardState(
     val categories: ImmutableList<PlaceCategory>,
     val category: PlaceCategory,
     val photo: PickedImage?,
+    /** Optional, at most [descriptionMaxChars] (app-config). */
+    val description: TextFieldState = TextFieldState(),
+    val descriptionMaxChars: Int = 200,
+    val isPublic: Boolean = false,
+    /** The week after my first spot still runs: Public stays off with this note. */
+    val shareWaitNote: UiText? = null,
+    /** ✓ waits for the similar-spot check. */
+    val isChecking: Boolean = false,
 )
 
 /**
@@ -499,6 +509,18 @@ sealed interface MapSheet {
     /** The selected place's details, half high. Its photos open in their own sheet in its place. */
     data class PlaceDetails(val card: PlaceCardState) : MapSheet
     data class AddToTrip(val picker: AddToTripState, override val hasBack: Boolean = false) : MapSheet
+    /** Spots near a new one: mine first, then those on the map with a similar name. */
+    data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>) : MapSheet
+    /** A new spot going on the map from a private trip: what goes public with it. */
+    data class WhatGoesPublic(
+        val name: String,
+        val category: PlaceCategory,
+        val photo: PickedImage?,
+        val description: String?,
+        val username: String?,
+    ) : MapSheet
+    /** A spot's public trips; a tap opens one. */
+    data class SpotTrips(val placeId: String, val count: Int, override val hasBack: Boolean = false) : MapSheet
     /** The public transport route step by step, opened from the route card; its back arrow goes back to the plan. */
     data class TransitSteps(
         /** "24 min · 1 change". */
@@ -525,7 +547,7 @@ sealed interface MapDialog {
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
-    data class Report(val isSending: Boolean, val details: TextFieldState) : MapDialog
+    data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget? = null) : MapDialog
     /** The location button can't simply ask: explain first (Android), or send the user to Settings. */
     data class Location(val prompt: LocationPrompt) : MapDialog
     /** The best order for the open day, waiting for Apply. */
@@ -548,3 +570,7 @@ data class BestOrderPreview(
 /** [canRetry]: the message is about stop changes that didn't save; Retry sends them again. */
 @Immutable
 data class MessageState(val text: UiText, val canRetry: Boolean)
+
+/** A spot in the similar-spot check, with how far it is from the new one ("32 m"). */
+@Immutable
+data class SimilarSpotRow(val spot: SimilarSpot, val distance: UiText?)

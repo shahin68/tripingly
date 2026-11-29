@@ -151,6 +151,22 @@ REST over HTTPS, JSON, base path `/v1`.
 | GET | `/places/{id}` | Place with popularity and its `images[]` (trip photos, then Wikimedia Commons images with their credit) |
 | POST | `/places/{id}/add-to-trip` | Body: `dayId` → new marker (not used by the app: it sends `POST /days/{id}/markers` with `id` + `placeId` so the stop shows at once) |
 
+### Custom spots (backend#105)
+The app's side of the spot rules (backend `02-domain-rules.md`, "Custom spots on the map"). `SpotRepository` (`core:data`) carries these calls; spot changes arrive as the realtime `place.state_changed` (`SpotRepository.changes`).
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/days/{id}/markers` | A new spot also sends `description` (≤ `spotDescriptionMaxChars`), `putOnMap` (Public on) and `newSpotConfirmed` (the check ran, or Mine is new). Over a share limit the stop is still saved private: 403 `SPOT_MAP_LIMIT` or 429 `SPOT_MAP_COOLDOWN` with `details.markerId`; 409 `SIMILAR_SPOTS_FOUND` (`details.matches`) only when the check was skipped. `MarkerRepository.spotsShared` reports what the server did (on the map, wait, cooldown) for the banner |
+| POST | `/places/similar` | The check before a new spot (✓, Public on or off): `{ name, location, excludePlaceId? }` → `{ matches, attribution }`, at most 5 within `APP_SPOT_NEARBY_CHECK_METERS`: my own spots first in any state and with any name (`isMine`, "You already have this spot"), then OSM places and spots on the map with a similar name. Each match is a place with `description`, `isSpot` (false: an OSM place, "Map place", OpenStreetMap credited), `addedBy` ("Spot by", for a spot on the map), up to 3 `photoThumbUrls` and `tripCount`. The point is used for the query only |
+| POST | `/places/{id}/publish` | Public on later for my private spot (`confirmed` = Mine is new) |
+| POST | `/places/{id}/retrial` | Retry for my spot off the map (`mySpot.canRetrial`); 409 `RETRIAL_USED` |
+| PATCH | `/places/{id}` | Edit my spot: `name`, `category`, `description`, `public`, `confirmed`; 409 `SPOT_NOT_EDITABLE` (`details.field`) |
+| GET | `/places/{id}/trips?cursor=&limit=` | "In N trips": the place's public trips, most liked first (`SpotTripsViewModel`, a sheet over the map) |
+| GET | `/me/spots`, `/users/{username}/spots` | The profile's Spots segment (mine with `mySpot`) |
+| POST | `/appeals`, `/auth/appeal`, `/auth/appeal/delete-account` | Appeal a hidden spot or photo; a suspended account's appeal and deletion with its `appealToken` (403 `ACCOUNT_SUSPENDED` at sign-in carries it). A suspended account that deletes itself can't sign up again with the same Google or Apple account for `SUSPENDED_SIGN_IN_HOLD_DAYS` (403 `SUSPENDED_ACCOUNT_DELETED`, the server's message) |
+
+`GET /places/{id}` adds `isNew` (new on the map: the flame badge on its pin), `description`, `isMine` and `mySpot` (my own spot: state, days left, what I can do); markers add `spotOnMap` and `spotHidden`; `GET /me` adds `spotShareWaitDays` and `welcomeBack`; app-config adds `spotDescriptionMaxChars`, `appealMaxChars`, `reportNoteMaxChars` and the report reasons' `targets` (the report dialog lists only the reasons for its target, `ReportDialog(target)`).
+
 ### Routing
 | Method | Path | Notes |
 |---|---|---|
@@ -180,7 +196,7 @@ Response shapes and behaviour: see `05-maps-places-routing.md`.
 ### Moderation
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/reports` | Target type (`user`, `trip`, `marker`, `photo`, `comment`, `place_image`), ID, reason (incl. `copyright`), details |
+| POST | `/reports` | Target type (`user`, `trip`, `marker`, `photo`, `comment`, `place_image`, `place` for a custom spot), ID, reason (incl. `copyright`), details |
 | GET | `/admin/reports` | Admin only, filter by status |
 | PATCH | `/admin/reports/{id}` | Dismiss, hide content, suspend user |
 

@@ -33,6 +33,10 @@ data class Profile(
     /** We follow each other. */
     val isFriend: Boolean,
     val publicTripCount: Int,
+    /** People we both follow each other with, as in my friends list. */
+    val friendCount: Int = 0,
+    /** Their spots on the map; on my own profile every spot of mine that was ever shared. */
+    val spotCount: Int = 0,
     val trips: List<PublicTrip>,
     val nextCursor: String?,
 )
@@ -72,7 +76,10 @@ data class LikeState(val liked: Boolean, val likeCount: Int)
 /** A place's hot mark as the server counted it; a stop's flame marks its place. */
 data class HotState(val hot: Boolean, val hotCount: Int)
 
-enum class ReportTarget { User, Trip, Marker, Photo, Comment, PlaceImage }
+/** What can be reported; [key] is how the server names it, also in a reason's targets. */
+enum class ReportTarget(val key: String) {
+    User("user"), Trip("trip"), Marker("marker"), Photo("photo"), Comment("comment"), PlaceImage("place_image"), Place("place"),
+}
 
 /** A popular place around the user (`GET /places/nearby`), or a spot found by name (`GET /places/spots`). */
 data class NearbyPlace(

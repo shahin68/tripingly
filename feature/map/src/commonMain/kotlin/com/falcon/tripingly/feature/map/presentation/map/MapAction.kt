@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.route.TravelMode
@@ -188,6 +189,10 @@ sealed interface MapAction {
         data class OpenImage(val index: Int) : PlaceCard
         /** ⓘ: the place's details open in a sheet, half high. */
         data object OpenDetails : PlaceCard
+        /** "In N trips" in a place's or a stop's details: the place's public trips ([count] as the details show it). */
+        data class OpenTrips(val placeId: String, val count: Int) : PlaceCard
+        /** "Report spot" in a custom spot's or its stop's details. */
+        data class Report(val placeId: String) : PlaceCard
     }
 
     /** The card over a long-pressed point that makes a new spot there. */
@@ -197,6 +202,13 @@ sealed interface MapAction {
         data class SetPhoto(val photo: PickedImage?) : NewSpot
         /** Create: the place and its stop on the open day. */
         data object Create : NewSpot
+        data class SetPublic(val isPublic: Boolean) : NewSpot
+        /** The check's sheet: a stop on this spot instead. */
+        data class UseSimilar(val match: SimilarSpot) : NewSpot
+        /** The check's sheet: mine is new, go on. */
+        data object MineIsNew : NewSpot
+        /** What goes public: Put on the map ([putOnMap]) or Not now (added private). */
+        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
     }
 
     /** The sheet or full-screen viewer open over the map. */

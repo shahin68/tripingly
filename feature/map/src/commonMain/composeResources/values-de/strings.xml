@@ -278,4 +278,47 @@
         <item quantity="one">%1$d Flamme</item>
         <item quantity="other">%1$d Flammen</item>
     </plurals>
+    <string name="map_new_spot_description">Beschreibung (optional)</string>
+    <string name="map_new_spot_public">Öffentlich</string>
+    <string name="map_new_spot_public_line">Auf der Karte für alle teilen</string>
+    <plurals name="map_spot_share_wait_weeks">
+        <item quantity="one">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in einer Woche weitere teilen.</item>
+        <item quantity="other">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in %1$d Wochen weitere teilen.</item>
+    </plurals>
+    <plurals name="map_spot_share_wait_days">
+        <item quantity="one">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du morgen weitere teilen.</item>
+        <item quantity="other">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in %1$d Tagen weitere teilen.</item>
+    </plurals>
+    <string name="map_spot_share_wait">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du etwas später weitere teilen.</string>
+    <string name="map_spot_cooldown">Mach eine kurze Pause beim Teilen von Spots. Deiner ist in deiner Reise gespeichert.</string>
+    <string name="map_spot_on_map">%1$s ist auf der Karte. Flammen halten ihn dort.</string>
+    <string name="map_spot_check_failed">Spots in der Nähe konnten nicht geprüft werden.</string>
+    <string name="map_similar_title">Bitte prüfe, ob es deinen Spot schon gibt</string>
+    <string name="map_similar_line">Wir haben ähnliche Spots in der Nähe gefunden.</string>
+    <string name="map_similar_mine">Diesen Spot hast du schon</string>
+    <string name="map_similar_use">Diesen Spot nehmen</string>
+    <string name="map_similar_mine_is_new">Meiner ist neu</string>
+    <string name="map_similar_map_place">Ort auf der Karte</string>
+    <plurals name="map_in_trips">
+        <item quantity="one">In %1$d Reise</item>
+        <item quantity="other">In %1$d Reisen</item>
+    </plurals>
+    <string name="map_public_title">Was öffentlich wird</string>
+    <string name="map_public_line">Auf der Karte für alle</string>
+    <string name="map_public_place">Name, Ort und Art</string>
+    <string name="map_public_photos">Fotos</string>
+    <string name="map_public_photos_some">Dieses und alle, die du später hinzufügst</string>
+    <string name="map_public_photos_none">Noch keine. Spätere Fotos werden auch öffentlich.</string>
+    <string name="map_public_description">Beschreibung</string>
+    <string name="map_public_description_none">Noch keine. Du kannst später eine hinzufügen.</string>
+    <string name="map_public_your_name">Dein Name</string>
+    <string name="map_public_trip_private">Deine Reise, ihre anderen Stopps, Daten und Mitglieder bleiben privat.</string>
+    <string name="map_public_not_now">Nicht jetzt</string>
+    <string name="map_public_put_on_map">Auf die Karte</string>
+    <string name="map_spot_new_line">Neuer Spot. Flammen halten ihn auf der Karte.</string>
+    <string name="map_spot_on_map_line">Auf der Karte für alle</string>
+    <string name="map_report_spot">Spot melden</string>
+    <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trips_error">Die Reisen konnten nicht geladen werden. Öffne sie noch einmal, um es erneut zu versuchen.</string>
+    <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
 </resources>

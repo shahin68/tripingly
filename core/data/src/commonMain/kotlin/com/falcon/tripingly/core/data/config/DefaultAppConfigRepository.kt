@@ -99,7 +99,10 @@ internal class DefaultAppConfigRepository(
         transitAreas = transitAreas.map { area -> TransitArea(area.id, area.name, area.south, area.west, area.north, area.east) },
         placeKinds = PlaceKinds(placeKinds.map { PlaceKind(PlaceCategory(it.key), it.label, it.icon, it.forSpots, it.forFilters) }),
         explorePeriods = explorePeriods.map { ConfigItem(it.key, it.label, it.icon, it.isDefault) },
-        reportReasons = reportReasons.map { ConfigItem(it.key, it.label) },
+        reportReasons = reportReasons.map { ConfigItem(it.key, it.label, targets = it.targets?.toSet()) },
+        spotDescriptionMaxChars = spotDescriptionMaxChars?.toInt() ?: AppConfig().spotDescriptionMaxChars,
+        appealMaxChars = appealMaxChars?.toInt() ?: AppConfig().appealMaxChars,
+        reportNoteMaxChars = reportNoteMaxChars?.toInt() ?: AppConfig().reportNoteMaxChars,
     )
 
     private companion object {

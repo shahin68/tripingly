@@ -8,6 +8,7 @@ import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.push.NewActivityRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -78,6 +79,7 @@ class MapViewModel(
     tripRepository: TripRepository,
     markerRepository: MarkerRepository,
     placeRepository: PlaceRepository,
+    spotRepository: SpotRepository,
     routeRepository: RouteRepository,
     private val socialRepository: SocialRepository,
     private val appConfigRepository: AppConfigRepository,
@@ -112,7 +114,11 @@ class MapViewModel(
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
     private val selection = MapSelection(context, camera, placeRepository)
-    private val edits = MapEdits(context, selection, tripRepository, markerRepository, myUserId) { sendEvent(MapEvent.StopAdded) }
+    private val edits = MapEdits(
+        context, selection, tripRepository, markerRepository, spotRepository,
+        account = { (session.value as? SessionState.SignedIn)?.account },
+        myUserId = myUserId,
+    ) { sendEvent(MapEvent.StopAdded) }
     private val pins = MapPins(context, placeRepository, appConfigRepository, computation)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
@@ -176,6 +182,10 @@ class MapViewModel(
             is MapAction.NewSpot.PickCategory -> edits.pickSpotCategory(action.category)
             is MapAction.NewSpot.SetPhoto -> edits.setSpotPhoto(action.photo)
             is MapAction.NewSpot.Create -> edits.createSpot()
+            is MapAction.NewSpot.SetPublic -> edits.setSpotPublic(action.isPublic)
+            is MapAction.NewSpot.UseSimilar -> edits.useSimilarSpot(action.match)
+            is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
+            is MapAction.NewSpot.AnswerWhatGoesPublic -> edits.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message -> onMessage(action)
@@ -329,6 +339,8 @@ class MapViewModel(
         when (action) {
             is MapAction.PlaceCard.Add -> if (context.canEdit()) edits.addPlace() else addToTrip.open(fromDetails = isDetailsOpen())
             // Not for an address from search: it isn't one of our places yet.
+            is MapAction.PlaceCard.OpenTrips -> openSheet(Sheet.SpotTrips(action.placeId, action.count, fromDetails = isDetailsOpen()))
+            is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) openSheet(Sheet.Details)

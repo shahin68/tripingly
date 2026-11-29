@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -91,6 +92,7 @@ internal fun MapDialogs(dialog: MapDialog, onAction: (MapAction) -> Unit) {
             onReport = { reason -> onAction(MapAction.Dialog.SendReport(reason)) },
             onDismiss = { onAction(MapAction.Dialog.DismissReport) },
             isSending = dialog.isSending,
+            target = dialog.target,
         )
         is MapDialog.Location -> AppDialog(
             title = stringResource(
@@ -171,7 +173,7 @@ private fun MapDialogsPreview(@PreviewParameter(MapDialogPreviewStates::class) d
 @Preview
 @Composable
 private fun MapDialogsDarkPreview() {
-    TripinglyTheme(darkTheme = true) { MapDialogs(dialog = MapDialog.Report(isSending = false, details = rememberTextFieldState("Spam")), onAction = {}) }
+    TripinglyTheme(darkTheme = true) { MapDialogs(dialog = MapDialog.Report(isSending = false, details = rememberTextFieldState("Spam"), target = ReportTarget.Place), onAction = {}) }
 }
 
 @Preview(widthDp = 800, heightDp = 360)

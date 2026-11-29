@@ -28,6 +28,8 @@ internal fun ProfileDto.toProfile() = Profile(
     followsMe = followsMe,
     isFriend = isFriend,
     publicTripCount = publicTripCount.toInt(),
+    friendCount = friendCount?.toInt() ?: 0,
+    spotCount = spotCount?.toInt() ?: 0,
     trips = trips.map { it.toPublicTrip() },
     nextCursor = nextCursor,
 )
@@ -61,4 +63,5 @@ internal fun ReportTarget.toDto() = when (this) {
     ReportTarget.Photo -> CreateReportDto.TargetType.PHOTO
     ReportTarget.Comment -> CreateReportDto.TargetType.COMMENT
     ReportTarget.PlaceImage -> CreateReportDto.TargetType.PLACE_IMAGE
+    ReportTarget.Place -> CreateReportDto.TargetType.PLACE
 }

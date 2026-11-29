@@ -47,6 +47,12 @@ data class NewMarker(
     val category: PlaceCategory? = null,
     /** A photo for the new stop, uploaded once the server has the stop. */
     val photo: PickedImage? = null,
+    /** A new spot's description, shown to everyone once it is on the map. */
+    val description: String? = null,
+    /** Put the new spot on the public map (Public on). */
+    val putOnMap: Boolean = false,
+    /** The maker saw the similar spots nearby and said theirs is new. */
+    val newSpotConfirmed: Boolean = false,
 )
 
 /** Changes to a marker; null fields stay unchanged. [dayId] moves it to another day of the same trip. */

@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import android.graphics.Point
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -308,6 +310,7 @@ actual fun GoogleMapView(
             // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
             val kinds = LocalPlaceKinds.current
             val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
+            val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
             val placeColor = MaterialTheme.extendedColors.place
             val onPlaceColor = MaterialTheme.colorScheme.onSecondary
             val hotSpotColor = MaterialTheme.extendedColors.place
@@ -345,7 +348,7 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }
+                }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, hotSpotColor, onHotSpotColor, density, layoutDirection) else it }
                 BitmapDescriptorFactory.fromBitmap(bitmap.asAndroidBitmap())
             }
             // A photo pin that couldn't load its photo shows its icon.
@@ -401,7 +404,7 @@ actual fun GoogleMapView(
             // costly part, so a pin coming back (a pan back, the route switched off) just shows again.
             val hiddenPins = rememberHiddenPins(shownPins)
             (shownPins.map { it to true } + hiddenPins.map { it to false }).forEach { (pin, isShown) ->
-                val look = PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos))
+                val look = PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew)
                 val dotLook = pin.dotLook()
                 key(pin.place.id) {
                     PlacePinMarkers(
@@ -456,6 +459,7 @@ actual fun GoogleMapView(
                                 isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
                                 isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
                                 logoUrl = place.shownLogo(brandLogos),
+                                isNew = place.isNew,
                             ),
                         ),
                         title = place.name,

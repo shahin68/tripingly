@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.data.trips.toInstant
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.notification.NotificationEntry
+import com.falcon.tripingly.core.model.notification.SpotNotice
 import com.falcon.tripingly.core.network.push.NotificationEntryDto
 import com.falcon.tripingly.core.network.push.PushApi
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
@@ -98,4 +99,5 @@ private fun NotificationEntryDto.toEntry() = NotificationEntry(
     deepLink = deepLink,
     isRead = read,
     at = createdAt.toInstant(),
+    spot = spot?.let { SpotNotice(it.placeId, it.canRetrial) },
 )

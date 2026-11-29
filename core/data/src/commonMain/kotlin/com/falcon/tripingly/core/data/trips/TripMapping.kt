@@ -126,6 +126,8 @@ internal fun MarkerDto.toMarker() = TripMarker(
     commentCount = commentCount.toInt(),
     createdById = createdBy?.id,
     createdBy = createdBy?.toUser(),
+    spotOnMap = spotOnMap == true,
+    spotHidden = spotHidden == true,
 )
 
 internal fun DestinationDto.toDestination() = Destination(name = name, location = location.toGeoPoint())

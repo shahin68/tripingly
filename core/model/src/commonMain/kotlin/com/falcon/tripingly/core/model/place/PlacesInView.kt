@@ -37,6 +37,8 @@ data class MapPlace(
     val coverThumbUrl: String? = null,
     /** The brand it is a store of (Zara, KFC…); with a [Brand.logoUrl] its pin is a rounded square showing the logo. */
     val brand: Brand? = null,
+    /** A custom spot new on the map: its pin carries the small flame badge. */
+    val isNew: Boolean = false,
 )
 
 /**
@@ -83,6 +85,10 @@ data class PlaceDetails(
     val pin: MapPlace? = null,
     /** I marked it hot. */
     val hotByMe: Boolean = false,
+    /** A custom spot's description, up to the server's `spotDescriptionMaxChars`. */
+    val description: String? = null,
+    /** My own custom spot: where it stands, and what I can do with it; null for everyone else's. */
+    val mySpot: MySpot? = null,
 )
 
 enum class PlaceImageSource { Trip, Commons }

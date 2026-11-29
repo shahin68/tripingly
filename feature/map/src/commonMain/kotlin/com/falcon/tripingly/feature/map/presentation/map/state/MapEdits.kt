@@ -2,6 +2,17 @@ package com.falcon.tripingly.feature.map.presentation.map.state
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.data.places.SpotRepository
+import com.falcon.tripingly.core.data.trips.SpotShared
+import com.falcon.tripingly.core.model.account.Account
+import com.falcon.tripingly.core.model.account.TripVisibility
+import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_failed
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait_days
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait_weeks
 import com.falcon.tripingly.core.data.trips.MarkerChange
 import com.falcon.tripingly.core.data.trips.MarkerRepository
 import com.falcon.tripingly.core.data.trips.TripErrorCodes
@@ -35,6 +46,9 @@ internal class MapEdits(
     private val selection: MapSelection,
     private val tripRepository: TripRepository,
     private val markerRepository: MarkerRepository,
+    private val spotRepository: SpotRepository,
+    /** The saved account, read when it's needed: the share wait for a new spot's Public, my username for its sheet. */
+    private val account: () -> Account?,
     private val myUserId: String?,
     private val onStopAdded: () -> Unit,
 ) {
@@ -60,6 +74,12 @@ internal class MapEdits(
             context.trip.collect { details ->
                 val markers = details?.days?.flatMap { it.markers }?.associateBy { it.id } ?: return@collect
                 context.model.value.namingStopIds.filter { markers[it]?.name?.isNotBlank() == true }.forEach(::stopNaming)
+            }
+        }
+        // A new spot shared from this trip says how it went, once (the stop is saved either way).
+        context.scope.launch {
+            markerRepository.spotsShared.collect { shared ->
+                if (shared.tripId == context.tripId) context.showMessage(shared.message(account()?.spotShareWaitDays))
             }
         }
     }
@@ -98,21 +118,88 @@ internal class MapEdits(
 
     /** A long press drops a new spot there, made in the card over it (name, kind of place, photo). */
     fun onMapLongClick(coordinates: Coordinates) {
-        if (context.canEdit() && context.activeDay() != null) selection.openNewSpot(coordinates)
+        if (!context.canEdit() || context.activeDay() == null) return
+        selection.openNewSpot(coordinates)
+        selection.updateNewSpot { it.copy(shareWaitDays = account()?.spotShareWaitDays) }
     }
 
     fun pickSpotCategory(category: PlaceCategory) = selection.updateNewSpot { it.copy(category = category) }
 
     fun setSpotPhoto(photo: PickedImage?) = selection.updateNewSpot { it.copy(photo = photo) }
 
-    /** Create: the place with its kind and the stop on the open day at once, its photo once the server has the stop. */
+    /** Public on or off; it stays off while the week after my first spot runs (the server decides either way). */
+    fun setSpotPublic(isPublic: Boolean) = selection.updateNewSpot { if (it.shareWaitDays == null) it.copy(isPublic = isPublic) else it }
+
+    /**
+     * ✓ first checks for spots nearby (Public on or off; mine too, whatever their name): found ones open their sheet;
+     * else Public from a private trip shows what goes public; else the stop is added. Offline, the card stays with
+     * everything typed and the error shows.
+     */
     fun createSpot() {
-        val spot = context.model.value.selection as? Selection.NewSpot ?: return
-        val name = spot.name.text.toString().trim()
-        if (name.isEmpty()) return
-        selection.closeNewSpot()
-        add(NewMarker(name, GeoPoint(spot.location.latitude, spot.location.longitude), category = spot.category, photo = spot.photo))
+        val spot = newSpot() ?: return
+        if (spot.isChecking) return
+        selection.updateNewSpot { it.copy(isChecking = true) }
+        context.scope.launch {
+            val found = spotRepository.similar(spot.name.text.toString().trim(), spot.location.toGeoPoint())
+            selection.updateNewSpot { it.copy(isChecking = false) }
+            when (found) {
+                is AppResult.Error -> context.showMessage(found.error.toUiText(Res.string.map_spot_check_failed))
+                is AppResult.Success ->
+                    if (found.data.isNotEmpty()) context.update { it.copy(sheet = Sheet.SimilarSpots(found.data)) } else putSpot(confirmed = true)
+            }
+        }
     }
+
+    /** "Use this spot": a stop on that place instead; nothing new goes public. */
+    fun useSimilarSpot(match: SimilarSpot) {
+        newSpot() ?: return
+        context.update { it.copy(sheet = null) }
+        selection.closeNewSpot()
+        add(NewMarker(match.place.name, match.place.location, placeId = match.place.id))
+    }
+
+    /** "Mine is new": on as it was, past the check. */
+    fun mineIsNew() {
+        context.update { it.copy(sheet = null) }
+        putSpot(confirmed = true)
+    }
+
+    /** The What goes public sheet's "Put on the map" (true) or "Not now" (false: added private). */
+    fun answerWhatGoesPublic(putOnMap: Boolean) {
+        val spot = newSpot() ?: return
+        context.update { it.copy(sheet = null) }
+        addSpot(spot, putOnMap = putOnMap)
+    }
+
+    /** Public from a private trip asks first what goes public; else the spot is added. */
+    private fun putSpot(confirmed: Boolean) {
+        val spot = newSpot() ?: return
+        if (spot.isPublic && context.trip.value?.trip?.visibility == TripVisibility.PRIVATE) {
+            context.update { it.copy(sheet = Sheet.WhatGoesPublic(account()?.username)) }
+        } else {
+            addSpot(spot, putOnMap = spot.isPublic, confirmed = confirmed)
+        }
+    }
+
+    /** The place with its kind and the stop on the open day at once, its photo once the server has the stop. */
+    private fun addSpot(spot: Selection.NewSpot, putOnMap: Boolean, confirmed: Boolean = true) {
+        selection.closeNewSpot()
+        add(
+            NewMarker(
+                spot.name.text.toString().trim(),
+                spot.location.toGeoPoint(),
+                category = spot.category,
+                photo = spot.photo,
+                description = spot.description.text.toString().trim().ifEmpty { null },
+                putOnMap = putOnMap,
+                newSpotConfirmed = putOnMap && confirmed,
+            ),
+        )
+    }
+
+    /** The new spot being made, once it has a name. */
+    private fun newSpot(): Selection.NewSpot? =
+        (context.model.value.selection as? Selection.NewSpot)?.takeIf { it.name.text.isNotBlank() }
 
     /** A stop at the open place or address, named after it. */
     fun addPlace() {
@@ -220,6 +307,23 @@ internal class MapEdits(
     /** The server's localized explanation, for the warning before deleting other people's content. */
     private fun DataError.Network.serverMessage(): UiText = UiText.Server((this as? DataError.Network.Api)?.message.orEmpty())
 }
+
+private fun Coordinates.toGeoPoint() = GeoPoint(latitude, longitude)
+
+/**
+ * The banner after a new spot was shared: on the map, or kept in the trip for now (the week after my first spot, with
+ * [waitDays] from the saved account when it has them; a short break).
+ */
+private fun SpotShared.message(waitDays: Int?): UiText = when (outcome) {
+    SpotShared.Outcome.ON_MAP -> UiText.Note(UiText.Resource(Res.string.map_spot_on_map, spotName))
+    SpotShared.Outcome.SHARE_WAIT -> UiText.Note(waitDays?.let(::shareWaitNote) ?: UiText.Resource(Res.string.map_spot_share_wait))
+    SpotShared.Outcome.COOLDOWN -> UiText.Note(UiText.Resource(Res.string.map_spot_cooldown))
+}
+
+/** "…you can share more after a week": in weeks when the wait is whole weeks, else in days (Shahin, 2026-11-29). */
+internal fun shareWaitNote(days: Int): UiText =
+    if (days % 7 == 0) UiText.Plural(Res.plurals.map_spot_share_wait_weeks, days / 7, days / 7)
+    else UiText.Plural(Res.plurals.map_spot_share_wait_days, days, days)
 
 /** A stop for the place, or for the address from search, named after it. */
 internal fun Selection.Place.toNewMarker(): NewMarker = address

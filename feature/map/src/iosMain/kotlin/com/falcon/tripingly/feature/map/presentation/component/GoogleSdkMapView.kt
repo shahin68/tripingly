@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -293,6 +295,7 @@ internal fun GoogleSdkMapView(
     // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
     val kinds = LocalPlaceKinds.current
     val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
+    val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
     val placeColor = MaterialTheme.extendedColors.place
     val onPlaceColor = MaterialTheme.colorScheme.onSecondary
     val hotSpotColor = MaterialTheme.extendedColors.place
@@ -371,7 +374,7 @@ internal fun GoogleSdkMapView(
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }
+        }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, hotSpotColor, onHotSpotColor, density, layoutDirection) else it }
         bitmap.toUIImage(density.density)
     }
     // A photo pin that couldn't load its photo shows its icon.
@@ -426,7 +429,7 @@ internal fun GoogleSdkMapView(
                 longitude = pin.place.location.lng,
                 title = pin.place.name,
                 icon = pinIcon(
-                    if (pin.isDotAt(isDots)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos)),
+                    if (pin.isDotAt(isDots)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew),
                 ),
                 anchorX = 0.5,
                 anchorY = 0.5,
@@ -481,6 +484,7 @@ internal fun GoogleSdkMapView(
                         isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
                         isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
                         logoUrl = it.shownLogo(brandLogos),
+                        isNew = it.isNew,
                     ),
                 ),
                 anchorX = 0.5,

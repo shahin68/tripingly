@@ -32,6 +32,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Luggage
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Person
@@ -63,6 +67,12 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_details_comments
 import com.falcon.tripingly.feature.map.generated.resources.map_place_opening_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_report
+import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
+import com.falcon.tripingly.feature.map.generated.resources.map_report_spot
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_new_line
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
+import com.falcon.tripingly.core.model.place.PlaceDetails
+import org.jetbrains.compose.resources.pluralStringResource
 import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
@@ -115,9 +125,13 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         photoStrip = photoStrip,
     ) {
         val openProfile = { username: String -> onAction(MapAction.Sheet.OpenProfile(username)) }
+        SpotIntro(card.place)
+        // A new spot already says so in its own line.
+        if (stop.spotOnMap && card.place?.pin?.isNew != true) Fact(Icons.Outlined.Public, stringResource(Res.string.map_spot_on_map_line))
         card.addedBy?.let { AddedByFact(it, it.text(), openProfile) }
         PlaceFacts(addedBy = null, card.place?.openingHours, card.place?.website, openProfile)
         card.spotBy?.let { AddedByFact(it, it.spotText(), openProfile) }
+        SpotTripsFact(card.place, onAction)
         Fact(
             icon = Icons.AutoMirrored.Outlined.Comment,
             text = stringResource(Res.string.map_details_comments, stop.commentCount),
@@ -126,6 +140,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         if (card.canReport) {
             Fact(icon = Icons.Outlined.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
         }
+        ReportSpotFact(card.place, onAction)
         StopCredit(card, Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -161,7 +176,10 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         },
         photoStrip = photoStrip,
     ) {
+        SpotIntro(card.details)
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
+        SpotTripsFact(card.details, onAction)
+        ReportSpotFact(card.details, onAction)
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -211,6 +229,27 @@ internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: Strin
             runCatching { uriHandler.openUri(url) }
         })
     }
+}
+
+/** A custom spot's own lines: "New spot. Flames keep it on the map." while it is new on the map, and its description. */
+@Composable
+private fun SpotIntro(place: PlaceDetails?) {
+    if (place?.pin?.isNew == true) Fact(Icons.Outlined.LocalFireDepartment, stringResource(Res.string.map_spot_new_line))
+    place?.description?.let { Fact(Icons.AutoMirrored.Outlined.Notes, it) }
+}
+
+/** "In N trips": a place's public trips, in a sheet of their own (none: no line). */
+@Composable
+private fun SpotTripsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
+    val count = place?.tripCount?.takeIf { it > 0 } ?: return
+    Fact(Icons.Outlined.Luggage, pluralStringResource(Res.plurals.map_in_trips, count, count), onClick = { onAction(MapAction.PlaceCard.OpenTrips(place.id, count)) })
+}
+
+/** "Report spot": someone else's custom spot (not an OpenStreetMap place, not mine). */
+@Composable
+private fun ReportSpotFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
+    if (place == null || place.isFromOsm || place.mySpot != null) return
+    Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = { onAction(MapAction.PlaceCard.Report(place.id)) }, color = MaterialTheme.colorScheme.error)
 }
 
 /** Who added a stop or made a spot (Shahin's D1, 2026-11-13): their face first; a tap opens their profile, not for me. */

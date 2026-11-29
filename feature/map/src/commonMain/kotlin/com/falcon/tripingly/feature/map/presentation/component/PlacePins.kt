@@ -278,6 +278,34 @@ fun drawPlaceLogoPin(
     return bitmap
 }
 
+/**
+ * A custom spot new on the map: its [pin] with the small flame badge on its lower end edge, in the hot spots' [fill]
+ * with the flame in [flameColor]. The bitmap grows by half a badge on every side, so the pin's centre stays its anchor.
+ */
+fun drawNewSpotBadge(pin: ImageBitmap, flame: Painter, fill: Color, flameColor: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
+    val badge = with(density) { NEW_SPOT_BADGE.toPx() }
+    val border = with(density) { PIN_STROKE.toPx() }
+    val margin = (badge / 2).roundToInt()
+    val side = pin.width + margin * 2
+    val bitmap = ImageBitmap(side, side)
+    CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(side.toFloat(), side.toFloat())) {
+        drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()))
+        // On the pin's edge at 45° towards the lower end corner (left in right-to-left languages).
+        val reach = pin.width / 2f * DIAGONAL
+        val center = Offset(side / 2f + if (layoutDirection == LayoutDirection.Rtl) -reach else reach, side / 2f + reach)
+        drawCircle(MapColors.PinStroke, radius = badge / 2, center = center)
+        drawCircle(fill, radius = badge / 2 - border, center = center)
+        val icon = badge * NEW_SPOT_FLAME
+        translate(center.x - icon / 2, center.y - icon / 2) { with(flame) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(flameColor)) } }
+    }
+    return bitmap
+}
+
+/** A new spot's flame badge, and how much of it the flame fills. */
+private val NEW_SPOT_BADGE = 16.dp
+private const val NEW_SPOT_FLAME = 0.7f
+private const val DIAGONAL = 0.7071f
+
 /** How round a brand pin's corners are, of its side: a rounded square like Google Maps' brand pins. */
 private const val LOGO_PIN_CORNER = 0.28f
 
@@ -348,6 +376,8 @@ internal data class PlacePinLook(
     val isSearchResult: Boolean = false,
     /** A brand store's logo, by its URL once loaded: drawn as a rounded square ([drawPlaceLogoPin]) instead of icon or photo. */
     val logoUrl: String? = null,
+    /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
+    val isNew: Boolean = false,
 )
 
 /**

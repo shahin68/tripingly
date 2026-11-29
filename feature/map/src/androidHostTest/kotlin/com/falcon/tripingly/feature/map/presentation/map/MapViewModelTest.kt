@@ -16,6 +16,7 @@ import com.falcon.tripingly.core.data.billing.FakeProRepository
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.push.FakeNewActivityRepository
 import com.falcon.tripingly.core.data.push.NewsKind
@@ -38,6 +39,8 @@ import com.falcon.tripingly.core.model.place.CategoryCount
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.account.TripVisibility
+import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.OsmRef
 import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -154,6 +157,7 @@ class MapViewModelTest {
     private lateinit var backend: FakeTripBackend
     private lateinit var trip: TripDetails
     private lateinit var places: CountingPlaceRepository
+    private lateinit var spots: FakeSpotRepository
     private lateinit var social: RecordingSocialRepository
     private lateinit var routes: RecordingRouteRepository
     /** Signed in as the trips backend's `me`. */
@@ -303,6 +307,7 @@ class MapViewModelTest {
         fakeLocationRepository = FakeLocationRepository()
         backend = FakeTripBackend()
         places = CountingPlaceRepository()
+        spots = FakeSpotRepository()
         social = RecordingSocialRepository()
         routes = RecordingRouteRepository()
         mapViews = FakeTripMapViewRepository()
@@ -351,6 +356,7 @@ class MapViewModelTest {
         tripRepository = backend,
         markerRepository = backend,
         placeRepository = places,
+        spotRepository = spots,
         routeRepository = routes,
         socialRepository = social,
         appConfigRepository = configRepository,
@@ -2425,6 +2431,120 @@ class MapViewModelTest {
 
         assertNull(viewModel.uiState.value.newSpotCard)
         assertTrue((backend.refreshTrip(trip.trip.id) as AppResult.Success).data.days[0].markers.isEmpty())
+    }
+
+    /** A long press with the camera at rest: the new spot card, named [name]. */
+    private fun TestScope.newSpotCard(viewModel: MapViewModel, name: String): NewSpotCardState {
+        viewModel.onAction(MapAction.MapView.LongClick(Coordinates(48.85, 2.35)))
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
+        testScheduler.runCurrent()
+        return assertNotNull(viewModel.uiState.value.newSpotCard).also { it.name.setTextAndPlaceCursorAtEnd(name) }
+    }
+
+    @Test
+    fun `spots nearby open the check sheet, and Use this spot adds a stop on that one instead`() = runTest(testDispatcher) {
+        val bench = MapPlace("p-bench", "Sunset bench", PlaceCategory("viewpoint"), GeoPoint(48.8501, 2.3501), isTripinly = true, hotCount = 7, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 2)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        newSpotCard(viewModel, "Bench")
+
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+
+        val sheet = assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+        assertEquals("p-bench", sheet.matches.single().spot.place.id)
+        // About 13 m from the long press.
+        assertNotNull(sheet.matches.single().distance)
+        assertEquals(listOf("similar:Bench"), spots.calls)
+        assertTrue((backend.refreshTrip(trip.trip.id) as AppResult.Success).data.days[0].markers.isEmpty())
+
+        viewModel.onAction(MapAction.NewSpot.UseSimilar(sheet.matches.single().spot))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.sheet)
+        assertNull(viewModel.uiState.value.newSpotCard)
+        val added = assertNotNull(backend.lastNewMarker)
+        assertEquals("p-bench", added.placeId)
+        assertFalse(added.putOnMap)
+    }
+
+    @Test
+    fun `Mine is new adds the new spot past the check, Public as it was`() = runTest(testDispatcher) {
+        val bench = MapPlace("p-bench", "Sunset bench", PlaceCategory("viewpoint"), GeoPoint(48.8501, 2.3501), isTripinly = true, hotCount = 7, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0, isMine = true)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val card = newSpotCard(viewModel, "Bench")
+        card.description.setTextAndPlaceCursorAtEnd("  Under the chestnut  ")
+        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+
+        viewModel.onAction(MapAction.NewSpot.MineIsNew)
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.sheet)
+        val added = assertNotNull(backend.lastNewMarker)
+        assertNull(added.placeId)
+        assertEquals("Under the chestnut", added.description)
+        assertTrue(added.putOnMap)
+        assertTrue(added.newSpotConfirmed)
+    }
+
+    @Test
+    fun `Public from a private trip shows what goes public, and Not now adds the spot private`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        newSpotCard(viewModel, "Bench")
+        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+
+        val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
+        assertEquals("Bench", sheet.name)
+        assertNull(sheet.description)
+        assertNull(backend.lastNewMarker)
+
+        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = false))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.sheet)
+        assertFalse(assertNotNull(backend.lastNewMarker).putOnMap)
+    }
+
+    @Test
+    fun `a failed check keeps the card with everything typed`() = runTest(testDispatcher) {
+        spots.similar = AppResult.Error(DataError.Network.NoInternet)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        newSpotCard(viewModel, "Bench")
+
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+
+        val card = assertNotNull(viewModel.uiState.value.newSpotCard)
+        assertEquals("Bench", card.name.text.toString())
+        assertFalse(card.isChecking)
+        assertNotNull(viewModel.uiState.value.message)
+        assertNull(backend.lastNewMarker)
+    }
+
+    @Test
+    fun `In N trips opens the spot's trips, and Report spot reports the place`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.PlaceCard.OpenTrips("p-bench", count = 4))
+        testScheduler.runCurrent()
+        assertEquals(MapSheet.SpotTrips("p-bench", 4), viewModel.uiState.value.sheet)
+
+        viewModel.onAction(MapAction.Sheet.CloseAll)
+        viewModel.onAction(MapAction.PlaceCard.Report("p-bench"))
+        testScheduler.runCurrent()
+        assertEquals(ReportTarget.Place, assertIs<MapDialog.Report>(viewModel.uiState.value.dialog).target)
     }
 
     private companion object {

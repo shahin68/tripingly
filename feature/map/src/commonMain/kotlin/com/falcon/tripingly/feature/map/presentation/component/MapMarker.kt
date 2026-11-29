@@ -32,4 +32,6 @@ data class MapMarker(
     val isNew: Boolean = false,
     /** Added without a name, which the server is still finding: the title shows a small spinner meanwhile. */
     val isNaming: Boolean = false,
+    /** A custom spot of this stop that is on the map for everyone (new or hot): "On the map for everyone". */
+    val spotOnMap: Boolean = false,
 )

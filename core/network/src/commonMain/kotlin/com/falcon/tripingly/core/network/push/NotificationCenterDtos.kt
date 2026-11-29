@@ -30,4 +30,10 @@ data class NotificationEntryDto(
     val read: Boolean = false,
     /** ISO 8601; when it last came back on top. */
     val createdAt: String,
+    /** A spot notice's spot, while it exists. */
+    val spot: NotificationSpotEntryDto? = null,
 )
+
+/** The spot of a spot notice: [canRetrial] while it is off the map with its Retry left. */
+@Serializable
+data class NotificationSpotEntryDto(val placeId: String, val canRetrial: Boolean = false)

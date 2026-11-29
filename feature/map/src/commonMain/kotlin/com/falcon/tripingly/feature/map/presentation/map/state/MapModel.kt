@@ -12,6 +12,7 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -152,13 +153,20 @@ internal sealed interface Selection {
 
     /**
      * A spot being made where the map was long-pressed: its [name] (the card's text field), its kind of place (Spot
-     * until another is picked) and an optional [photo], uploaded once the stop is saved.
+     * until another is picked), an optional [photo], uploaded once the stop is saved, and an optional [description].
+     * [isPublic]: it goes on the map for everyone. [shareWaitDays]: the week after my first spot still runs (from the
+     * saved account), so Public stays off with a note. [isChecking]: ✓ waits for the similar-spot check. Everything
+     * typed stays while the check's sheets are open.
      */
     data class NewSpot(
         val location: Coordinates,
         val name: TextFieldState = TextFieldState(),
         val category: PlaceCategory = PlaceCategory.Other,
         val photo: PickedImage? = null,
+        val description: TextFieldState = TextFieldState(),
+        val isPublic: Boolean = false,
+        val shareWaitDays: Int? = null,
+        val isChecking: Boolean = false,
         override val isCardShown: Boolean,
     ) : Selection
 }
@@ -309,6 +317,12 @@ internal sealed interface Sheet {
     /** The + on a trip I only view: one of my [trips], then the picked [trip]'s [days] (null while they load). */
     /** The public transport route's walks and rides, opened from the route card; its back arrow goes back to the plan. */
     data object TransitSteps : Sheet
+    /** The new spot's check found spots nearby ([matches]): use one, or say mine is new. */
+    data class SimilarSpots(val matches: List<SimilarSpot>) : Sheet
+    /** A new spot going on the map from a private trip: what goes public with it, signed by [username]. */
+    data class WhatGoesPublic(val username: String?) : Sheet
+    /** A spot's public trips ("In N trips", [count] as its details showed it). */
+    data class SpotTrips(val placeId: String, val count: Int, override val fromDetails: Boolean = false) : Sheet
     data class AddToTrip(
         val item: CopyItem,
         val trips: List<Trip>,

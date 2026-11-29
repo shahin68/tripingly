@@ -27,6 +27,8 @@ import com.falcon.tripingly.core.network.routing.RoutingApi
 import com.falcon.tripingly.core.network.routing.createRoutingApi
 import com.falcon.tripingly.core.network.social.SocialApi
 import com.falcon.tripingly.core.network.social.createSocialApi
+import com.falcon.tripingly.core.network.spots.SpotsApi
+import com.falcon.tripingly.core.network.spots.createSpotsApi
 import com.falcon.tripingly.core.network.trips.InvitesApi
 import com.falcon.tripingly.core.network.trips.MarkersApi
 import com.falcon.tripingly.core.network.trips.TripsApi
@@ -81,6 +83,7 @@ val networkModule = module {
     single<PlacesApi> { get<Ktorfit>().createPlacesApi() }
     single<RoutingApi> { get<Ktorfit>().createRoutingApi() }
     single<SocialApi> { get<Ktorfit>().createSocialApi() }
+    single<SpotsApi> { get<Ktorfit>().createSpotsApi() }
     single<AppConfigApi> { get<Ktorfit>().createAppConfigApi() }
     single<PhotosApi> { get<Ktorfit>().createPhotosApi() }
     single { StorageClient(get<NetworkPlatform>().engine()) }

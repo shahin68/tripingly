@@ -18,6 +18,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.social.HotState
@@ -184,6 +185,8 @@ class SpotMapViewModel(
             is MapAction.Plan -> onPlan(action)
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.let { place -> context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen())) } }
+            is MapAction.PlaceCard.OpenTrips -> context.update { it.copy(sheet = Sheet.SpotTrips(action.placeId, action.count, fromDetails = isDetailsOpen())) }
+            is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) context.update { it.copy(sheet = Sheet.Details) }
             is MapAction.PlaceCard.Add -> addToTrip.open(fromDetails = isDetailsOpen())
             is MapAction.Sheet -> onSheet(action)

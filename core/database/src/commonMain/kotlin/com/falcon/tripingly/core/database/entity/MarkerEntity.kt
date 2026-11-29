@@ -40,4 +40,8 @@ data class MarkerEntity(
     val creatorDisplayName: String? = null,
     val creatorPhotoId: String? = null,
     val creatorPhotoUrl: String? = null,
+    /** My spot here is on the public map. */
+    val spotOnMap: Boolean = false,
+    /** My spot here was hidden after reports. */
+    val spotHidden: Boolean = false,
 )

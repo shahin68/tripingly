@@ -43,12 +43,25 @@ data class AppConfig(
     val placeKinds: PlaceKinds = PlaceKinds(),
     /** Explore's periods in menu order; Near me is the app's own toggle on top. */
     val explorePeriods: List<ConfigItem> = emptyList(),
-    /** Why something can be reported, in order. */
+    /** Why something can be reported, in order; each lists the [ConfigItem.targets] it applies to. */
     val reportReasons: List<ConfigItem> = emptyList(),
+    /** Longest description of a custom spot. */
+    val spotDescriptionMaxChars: Int = 200,
+    /** Longest appeal message. */
+    val appealMaxChars: Int = 300,
+    /** Longest note on a report. */
+    val reportNoteMaxChars: Int = 1000,
 )
 
 /** An entry of a list the server sends: its [key] (sent back in requests), [label] and [icon], an ID in the app's icon table. */
-data class ConfigItem(val key: String, val label: String, val icon: Int? = null, val isDefault: Boolean = false)
+data class ConfigItem(
+    val key: String,
+    val label: String,
+    val icon: Int? = null,
+    val isDefault: Boolean = false,
+    /** Report reasons only: the report targets (`place`, `photo`…) it applies to; null for every target. */
+    val targets: Set<String>? = null,
+)
 
 /** A city with public transport routes: a route goes by transit only when both its ends are inside one. */
 data class TransitArea(val id: String, val name: String, val south: Double, val west: Double, val north: Double, val east: Double) {

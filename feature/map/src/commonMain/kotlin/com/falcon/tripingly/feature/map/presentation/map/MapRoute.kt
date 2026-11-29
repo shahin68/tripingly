@@ -27,6 +27,8 @@ import org.koin.compose.koinInject
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.WhatGoesPublicSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceDetailsContent
 import com.falcon.tripingly.feature.map.presentation.map.ui.StopDetailsContent
@@ -36,6 +38,7 @@ import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripRoute
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoViewerRoute
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosRoute
+import com.falcon.tripingly.feature.map.presentation.spot.SpotTripsRoute
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -45,6 +48,8 @@ fun MapRoute(
     tripId: String,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    /** A trip from a spot's "In N trips". */
+    onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps a route. */
     onOpenPaywall: () -> Unit,
     /** The trip's members sheets (from the trips feature), where the owner answers requests to join; open while the trip id isn't null. */
@@ -115,7 +120,7 @@ fun MapRoute(
         onAction = onAction,
     )
 
-    MapSheets(state.sheet, onAction, onOpenProfile) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
+    MapSheets(state.sheet, onAction, onOpenProfile, onOpenTrip) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
 
     state.dialog?.let { dialog -> MapDialogs(dialog, onAction) }
 }
@@ -130,6 +135,7 @@ internal fun MapSheets(
     sheet: MapSheet?,
     onAction: (MapAction) -> Unit,
     onOpenProfile: (String) -> Unit,
+    onOpenTrip: (tripId: String) -> Unit,
     canRoute: Boolean = true,
     members: @Composable (isOpen: Boolean, onDismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -154,6 +160,9 @@ internal fun MapSheets(
             is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, people = shown.people, onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
+            is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close)
+            is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
+            is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails -> Unit
         }
     }

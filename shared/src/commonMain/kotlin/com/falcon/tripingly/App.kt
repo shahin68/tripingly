@@ -200,6 +200,7 @@ private fun MainNavigation() {
                             showComments = key.showComments,
                             onNavigateBack = { goBack() },
                             onOpenProfile = { backStack.add(Profile(it)) },
+                            onOpenTrip = { backStack.add(TripMap(it)) },
                             onOpenPaywall = { backStack.add(Paywall) },
                             membersContent = { tripId, onDismiss -> TripMembersSheets(tripId = tripId, onDismiss = onDismiss) },
                         )
@@ -208,6 +209,7 @@ private fun MainNavigation() {
                         placeId = key.placeId,
                         onNavigateBack = { goBack() },
                         onOpenProfile = { backStack.add(Profile(it)) },
+                        onOpenTrip = { backStack.add(TripMap(it)) },
                         onOpenPaywall = { backStack.add(Paywall) },
                     )
                     is Profile -> ProfileRoute(
