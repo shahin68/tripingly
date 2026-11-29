@@ -39,7 +39,6 @@
     <string name="social_follow">Follow</string>
     <string name="social_following_button">Following</string>
     <string name="social_follows_you">Follows you</string>
-    <string name="social_public_trips">Public trips (%1$d)</string>
     <string name="social_profile_no_trips">No public trips yet.</string>
     <string name="social_profile_not_found">The account may have been deleted.</string>
     <string name="social_profile_not_found_title">Profile not available</string>
@@ -73,7 +72,6 @@
     <!-- Tabs (redesign) -->
     <string name="social_near_me">Near me</string>
     <string name="social_trips">Trips</string>
-    <string name="social_public_trips_label">Public trips</string>
     <string name="social_explore_period">Explore period: %1$s</string>
     <string name="social_ask_to_join">Ask to join</string>
     <string name="social_join_requested">Request sent. The owner decides.</string>
@@ -95,4 +93,24 @@
     <string name="social_people_tip_search">Search people</string>
     <string name="social_people_tip_close">Close tip</string>
     <string name="social_friend_tag">Friend</string>
+    <string name="social_spots">Spots</string>
+    <string name="social_segment_count">%1$s %2$s</string>
+    <string name="social_spot_new">New on the map</string>
+    <plurals name="social_spot_new_days">
+        <item quantity="one">New on the map · %1$d day left</item>
+        <item quantity="other">New on the map · %1$d days left</item>
+    </plurals>
+    <string name="social_spot_hot">Hot spot</string>
+    <string name="social_spot_off">Off the map</string>
+    <string name="social_spot_private">Private</string>
+    <string name="social_spot_hidden">Hidden after reports</string>
+    <string name="social_spot_see_why">See why</string>
+    <string name="social_spot_in_trip">%1$s · in %2$s</string>
+    <string name="social_spot_made">Made %1$s</string>
+    <string name="social_spot_retry">Retry</string>
+    <string name="social_spot_back_on_map">%1$s is back on the map. Flames keep it there.</string>
+    <string name="social_error_spot_retry">Couldn’t put your spot back on the map.</string>
+    <string name="social_error_load_spots">Couldn’t load the spots.</string>
+    <string name="social_spots_empty_mine">No spots yet. Spots you share on the map show up here.</string>
+    <string name="social_spots_empty">No spots on the map yet.</string>
 </resources>

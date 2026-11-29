@@ -219,6 +219,7 @@ private fun MainNavigation() {
                         onBack = { goBack() },
                         onOpenTrip = { backStack.add(TripMap(it)) },
                         onOpenProfile = { backStack.add(Profile(it)) },
+                        onOpenSpot = { backStack.add(SpotMap(it)) },
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })

@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,7 +37,6 @@ import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
-import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Profile
@@ -53,7 +51,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_more
 import com.falcon.tripingly.feature.social.generated.resources.social_profile_no_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_profile_not_found
 import com.falcon.tripingly.feature.social.generated.resources.social_profile_not_found_title
-import com.falcon.tripingly.feature.social.generated.resources.social_public_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_report_user
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
@@ -78,6 +75,7 @@ fun ProfileRoute(
     onBack: () -> Unit,
     onOpenTrip: (tripId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
+    onOpenSpot: (placeId: String) -> Unit,
     barsPadding: PaddingValues = PaddingValues(),
     /** On my own profile: the bell opens the notification center; a red dot while something new waits there. */
     onOpenNotifications: () -> Unit = {},
@@ -101,6 +99,7 @@ fun ProfileRoute(
             state = state,
             onAction = viewModel::onAction,
             onOpenProfile = onOpenProfile,
+            onOpenSpot = onOpenSpot,
             barsPadding = barsPadding,
             onOpenNotifications = onOpenNotifications,
             hasUnseenNotifications = hasUnseenNotifications,
@@ -108,7 +107,24 @@ fun ProfileRoute(
             onFollowersShown = onFollowersShown,
         )
     } else {
-        PersonProfileScreen(state = state, onAction = viewModel::onAction, onBack = onBack)
+        var segment by rememberSaveable { mutableStateOf(ProfileSegment.Trips) }
+        // Their spots load the first time the segment is picked.
+        val spots = if (segment == ProfileSegment.Spots) {
+            val spotsViewModel = koinViewModel<ProfileSpotsViewModel>(key = "spots:$username") { parametersOf(username) }
+            spotsViewModel.uiState.collectAsStateWithLifecycle().value to spotsViewModel::onAction
+        } else {
+            null
+        }
+        PersonProfileScreen(
+            state = state,
+            onAction = viewModel::onAction,
+            onBack = onBack,
+            segment = segment,
+            onSegment = { segment = it },
+            spots = spots?.first,
+            onSpotsAction = { action -> spots?.second?.invoke(action) },
+            onOpenSpot = onOpenSpot,
+        )
     }
 
     state.report?.let { report ->
@@ -125,9 +141,21 @@ fun ProfileRoute(
     }
 }
 
-/** Someone else's profile: a floating header with back and ⋮ (report, block), then them and their public trips. */
+/**
+ * Someone else's profile: a floating header with back and ⋮ (report, block), then them, and their public trips or
+ * their spots on the map (Trips | Spots); a spot opens its own map ([onOpenSpot]).
+ */
 @Composable
-internal fun PersonProfileScreen(state: State, onAction: (Action) -> Unit, onBack: () -> Unit) {
+internal fun PersonProfileScreen(
+    state: State,
+    onAction: (Action) -> Unit,
+    onBack: () -> Unit,
+    segment: ProfileSegment = ProfileSegment.Trips,
+    onSegment: (ProfileSegment) -> Unit = {},
+    spots: ProfileSpotsViewModel.State? = null,
+    onSpotsAction: (ProfileSpotsViewModel.Action) -> Unit = {},
+    onOpenSpot: (placeId: String) -> Unit = {},
+) {
     Scaffold(
         topBar = {
             FloatingTopBar(
@@ -138,7 +166,12 @@ internal fun PersonProfileScreen(state: State, onAction: (Action) -> Unit, onBac
         },
     ) { padding ->
         val contentPadding = screenContentPadding(padding)
-        ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
+        val message = state.message ?: spots?.message
+        ShowMessage(
+            message = message?.asString(),
+            onShown = { if (message == state.message) onAction(Action.DismissMessage) else onSpotsAction(ProfileSpotsViewModel.Action.DismissMessage) },
+            isError = message !is UiText.Note,
+        )
         if (state.isNotFound) {
             ErrorScreen(
                 onRetry = null,
@@ -156,18 +189,28 @@ internal fun PersonProfileScreen(state: State, onAction: (Action) -> Unit, onBac
             contentPadding = contentPadding,
             // The profile's own layout, drawn from placeholders.
             loading = {
-                Skeleton { PersonProfileContent(placeholderProfile, State(isMe = true, trips = placeholderTrips.toImmutableList()), onAction = {}, contentPadding) }
+                Skeleton { PersonProfileContent(placeholderProfile, State(isMe = true, trips = placeholderTrips.toImmutableList()), onAction = {}, contentPadding, segment) }
             },
         ) {
-            state.profile?.let { PersonProfileContent(it, state, onAction, contentPadding) }
+            state.profile?.let { PersonProfileContent(it, state, onAction, contentPadding, segment, onSegment, spots, onSpotsAction, onOpenSpot) }
         }
     }
 }
 
 @Composable
-private fun PersonProfileContent(profile: Profile, state: State, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
+private fun PersonProfileContent(
+    profile: Profile,
+    state: State,
+    onAction: (Action) -> Unit,
+    contentPadding: PaddingValues,
+    segment: ProfileSegment,
+    onSegment: (ProfileSegment) -> Unit = {},
+    spots: ProfileSpotsViewModel.State? = null,
+    onSpotsAction: (ProfileSpotsViewModel.Action) -> Unit = {},
+    onOpenSpot: (placeId: String) -> Unit = {},
+) {
     val listState = rememberLazyListState()
-    LoadMoreAtEnd(listState) { onAction(Action.Trips.LoadMore) }
+    LoadMoreAtEnd(listState) { if (segment == ProfileSegment.Trips) onAction(Action.Trips.LoadMore) else onSpotsAction(ProfileSpotsViewModel.Action.LoadMore) }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().glassSource(),
@@ -182,25 +225,31 @@ private fun PersonProfileContent(profile: Profile, state: State, onAction: (Acti
                 isFollowPending = state.isFollowPending,
             )
         }
-        item(key = "title") {
-            Text(
-                text = stringResource(Res.string.social_public_trips, profile.publicTripCount),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.animateItem().skeletonText(),
-            )
-        }
-        if (state.trips.isEmpty()) {
-            item(key = "empty") { EmptyText(stringResource(Res.string.social_profile_no_trips), Modifier.animateItem()) }
-        }
-        items(state.trips, key = { it.trip.id }) { trip ->
-            PublicTripCard(
-                trip = trip,
-                onOpen = { onAction(Action.Trips.Click(trip)) },
-                onLike = { onAction(Action.Trips.Like(trip)) },
-                onToggleSave = { onAction(Action.Trips.ToggleSave(trip)) },
-                onAskToJoin = { onAction(Action.Trips.AskToJoin(trip)) },
-                onReport = { onAction(Action.Trips.Report(trip)) },
-                modifier = Modifier.animateItem(),
+        item(key = "segments") { ProfileSegments(segment, profile, onSegment, Modifier.animateItem()) }
+        when (segment) {
+            ProfileSegment.Trips -> {
+                if (state.trips.isEmpty()) {
+                    item(key = "empty") { EmptyText(stringResource(Res.string.social_profile_no_trips), Modifier.animateItem()) }
+                }
+                items(state.trips, key = { it.trip.id }) { trip ->
+                    PublicTripCard(
+                        trip = trip,
+                        onOpen = { onAction(Action.Trips.Click(trip)) },
+                        onLike = { onAction(Action.Trips.Like(trip)) },
+                        onToggleSave = { onAction(Action.Trips.ToggleSave(trip)) },
+                        onAskToJoin = { onAction(Action.Trips.AskToJoin(trip)) },
+                        onReport = { onAction(Action.Trips.Report(trip)) },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
+            // Their spots on the map: no actions, a tap opens the spot.
+            ProfileSegment.Spots -> spotItems(
+                state = spots,
+                isMine = false,
+                onOpen = { onOpenSpot(it.place.id) },
+                onRetry = {},
+                onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
             )
         }
     }

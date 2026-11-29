@@ -1,0 +1,132 @@
+package com.falcon.tripingly.feature.social
+
+import com.falcon.tripingly.core.common.error.DataError
+import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
+import com.falcon.tripingly.core.data.places.SpotErrorCodes
+import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.MySpot
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.ProfileSpot
+import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.feature.social.presentation.profile.ProfileSpotsViewModel
+import com.falcon.tripingly.feature.social.presentation.profile.ProfileSpotsViewModel.Action
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ProfileSpotsViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val spots = FakeSpotRepository()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun mySpot(state: SpotState, canRetry: Boolean = false) = MySpot(
+        state = state,
+        isPublic = state != SpotState.PRIVATE,
+        canPublish = false,
+        canRetry = canRetry,
+        offReason = null,
+        editable = emptySet(),
+        hiddenReason = null,
+        appeal = null,
+        daysLeft = null,
+        madeAt = null,
+        tripTitle = "Me3",
+    )
+
+    private fun spot(id: String, mine: MySpot?) =
+        ProfileSpot(MapPlace(id, "Spot $id", PlaceCategory("viewpoint"), GeoPoint(48.2, 16.37), isTripinly = true, hotCount = 2, prominence = 0), mine)
+
+    @Test
+    fun `my profile lists my spots and someone else's lists theirs`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = null))
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots", "spotsOf:anna"), spots.calls)
+        assertEquals("s1", mine.uiState.value.spots.single().place.id)
+        assertTrue(theirs.uiState.value.hasLoaded)
+    }
+
+    @Test
+    fun `Retry spins until the server answers and then shows where the spot stands`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF, canRetry = true))), nextCursor = null))
+        spots.details = AppResult.Success(
+            PlaceDetails("s1", "Spot s1", PlaceCategory("viewpoint"), 2, null, null, emptyList(), mySpot = mySpot(SpotState.NEW)),
+        )
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.RetrySpot("s1"))
+        assertEquals(setOf("s1"), viewModel.uiState.value.retrying)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.retrying.isEmpty())
+        assertEquals(SpotState.NEW, viewModel.uiState.value.spots.single().mySpot?.state)
+        assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a Retry used on another device loads the list again`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF, canRetry = true))), nextCursor = null))
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF))), nextCursor = null))
+
+        viewModel.onAction(Action.RetrySpot("s1"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots", "retry:s1", "mySpots"), spots.calls)
+        assertEquals(false, viewModel.uiState.value.spots.single().mySpot?.canRetry)
+        assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a change to my spot made elsewhere loads my list again`() = runTest(dispatcher) {
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+
+        spots.changesFlow.emit("s1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots", "mySpots"), spots.calls)
+        assertTrue(viewModel.uiState.value.hasLoaded)
+    }
+
+    @Test
+    fun `a failed first load says why and a reload tries again`() = runTest(dispatcher) {
+        spots.spots = AppResult.Error(DataError.Network.NoInternet)
+        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.loadError)
+
+        spots.spots = AppResult.Success(Page(listOf(spot("s2", null)), nextCursor = null))
+        viewModel.onAction(Action.Reload)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.loadError)
+        assertEquals("s2", viewModel.uiState.value.spots.single().place.id)
+    }
+}

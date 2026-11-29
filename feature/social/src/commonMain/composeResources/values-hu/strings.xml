@@ -39,7 +39,6 @@
     <string name="social_follow">Követés</string>
     <string name="social_following_button">Követed</string>
     <string name="social_follows_you">Követ téged</string>
-    <string name="social_public_trips">Nyilvános utazások (%1$d)</string>
     <string name="social_profile_no_trips">Még nincs nyilvános utazás.</string>
     <string name="social_profile_not_found">Lehet, hogy a fiókot törölték.</string>
     <string name="social_profile_not_found_title">A profil nem érhető el</string>
@@ -73,7 +72,6 @@
     <!-- Tabs (redesign) -->
     <string name="social_near_me">A közelemben</string>
     <string name="social_trips">Utazások</string>
-    <string name="social_public_trips_label">Nyilvános utazások</string>
     <string name="social_explore_period">Időszak: %1$s</string>
     <string name="social_ask_to_join">Csatlakozás kérése</string>
     <string name="social_join_requested">Kérés elküldve. A tulajdonos dönt.</string>
@@ -95,4 +93,24 @@
     <string name="social_people_tip_search">Emberek keresése</string>
     <string name="social_people_tip_close">Tipp bezárása</string>
     <string name="social_friend_tag">Barát</string>
+    <string name="social_spots">Helyek</string>
+    <string name="social_segment_count">%1$s %2$s</string>
+    <string name="social_spot_new">Új a térképen</string>
+    <plurals name="social_spot_new_days">
+        <item quantity="one">Új a térképen · még %1$d nap</item>
+        <item quantity="other">Új a térképen · még %1$d nap</item>
+    </plurals>
+    <string name="social_spot_hot">Hotspot</string>
+    <string name="social_spot_off">Lekerült a térképről</string>
+    <string name="social_spot_private">Privát</string>
+    <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
+    <string name="social_spot_see_why">Miért?</string>
+    <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
+    <string name="social_spot_made">Létrehozva %1$s</string>
+    <string name="social_spot_retry">Újra</string>
+    <string name="social_spot_back_on_map">%1$s újra a térképen van. A lángok tartják ott.</string>
+    <string name="social_error_spot_retry">Nem sikerült visszatenni a helyedet a térképre.</string>
+    <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
+    <string name="social_spots_empty_mine">Még nincs helyed. A térképen megosztott helyeid itt jelennek meg.</string>
+    <string name="social_spots_empty">Még nincs hely a térképen.</string>
 </resources>

@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.social.presentation.profile
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -23,18 +25,19 @@ import com.falcon.tripingly.core.designsystem.component.EditableAvatar
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.Profile
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_followers
 import com.falcon.tripingly.feature.social.generated.resources.social_following
 import com.falcon.tripingly.feature.social.generated.resources.social_follows_you
-import com.falcon.tripingly.feature.social.generated.resources.social_public_trips_label
+import com.falcon.tripingly.feature.social.generated.resources.social_friends
 import org.jetbrains.compose.resources.stringResource
 import com.falcon.tripingly.feature.social.presentation.component.FollowButton
 
 /**
  * My profile at the top of the Profile tab: my avatar with the pen that changes my [photo], name and handle with
- * [action] at the end, then my counts as three tiles.
+ * [action] at the end, then my Followers, Following and Friends as three tiles, each opening its list ([onOpenList]).
  */
 @Composable
 internal fun MyProfileHeader(
@@ -42,6 +45,7 @@ internal fun MyProfileHeader(
     photo: MyProfilePhotoViewModel.State,
     onChoosePhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
+    onOpenList: (PeopleList) -> Unit,
     modifier: Modifier = Modifier,
     action: @Composable () -> Unit = {},
 ) {
@@ -62,9 +66,9 @@ internal fun MyProfileHeader(
                 action()
             }
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                StatTile(profile.followerCount, stringResource(Res.string.social_followers), Modifier.weight(1f))
-                StatTile(profile.followingCount, stringResource(Res.string.social_following), Modifier.weight(1f))
-                StatTile(profile.publicTripCount, stringResource(Res.string.social_public_trips_label), Modifier.weight(1f))
+                StatTile(profile.followerCount, stringResource(Res.string.social_followers), { onOpenList(PeopleList.Followers) }, Modifier.weight(1f))
+                StatTile(profile.followingCount, stringResource(Res.string.social_following), { onOpenList(PeopleList.Following) }, Modifier.weight(1f))
+                StatTile(profile.friendCount, stringResource(Res.string.social_friends), { onOpenList(PeopleList.Friends) }, Modifier.weight(1f))
             }
         }
     }
@@ -94,12 +98,15 @@ internal fun PersonProfileHeader(profile: Profile, onToggleFollow: (() -> Unit)?
     }
 }
 
+/** A count with its name; a tap opens its list. */
 @Composable
-private fun StatTile(count: Int, label: String, modifier: Modifier = Modifier) {
+private fun StatTile(count: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier
             .skeleton(MaterialTheme.shapes.medium)
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
             .padding(horizontal = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall, vertical = MaterialTheme.spacing.small),
     ) {
         Text(compactCount(count), style = MaterialTheme.typography.titleMedium)
@@ -122,7 +129,7 @@ private val LargeAvatar = 84.dp
 @Composable
 private fun MyProfileHeaderPreview() {
     TripinglyTheme {
-        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) { MyProfileHeader(previewProfile, MyProfilePhotoViewModel.State(), onChoosePhoto = {}, onRemovePhoto = {}) }
+        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) { MyProfileHeader(previewProfile, MyProfilePhotoViewModel.State(), onChoosePhoto = {}, onRemovePhoto = {}, onOpenList = {}) }
     }
 }
 
@@ -130,7 +137,7 @@ private fun MyProfileHeaderPreview() {
 @Composable
 private fun MyProfileHeaderDarkPreview() {
     TripinglyTheme(darkTheme = true) {
-        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) { MyProfileHeader(previewProfile, MyProfilePhotoViewModel.State(), onChoosePhoto = {}, onRemovePhoto = {}) }
+        Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) { MyProfileHeader(previewProfile, MyProfilePhotoViewModel.State(), onChoosePhoto = {}, onRemovePhoto = {}, onOpenList = {}) }
     }
 }
 

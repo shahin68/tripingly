@@ -154,6 +154,7 @@ internal fun MainTabs(
                         onBack = {},
                         onOpenTrip = onOpenTrip,
                         onOpenProfile = onOpenProfile,
+                        onOpenSpot = onOpenSpot,
                         barsPadding = barsPadding,
                         onOpenNotifications = onOpenNotifications,
                         hasUnseenNotifications = hasUnseenNotifications,
