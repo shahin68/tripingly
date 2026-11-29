@@ -69,7 +69,7 @@ class SpotRepositoryTest {
     private fun HttpRequestData.bodyJson() = Json.parseToJsonElement((body as TextContent).text).jsonObject
 
     @Test
-    fun `the similar check sends the trimmed name and point, and says what each match is`() = runTest {
+    fun `the similar check sends the trimmed name and point and says what each match is`() = runTest {
         val result = repository.similar("  Sunset bench ", GeoPoint(48.2, 16.37), excludePlaceId = null)
 
         val body = requests.single().bodyJson()

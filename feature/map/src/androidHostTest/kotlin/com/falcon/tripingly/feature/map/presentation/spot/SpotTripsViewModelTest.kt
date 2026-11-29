@@ -60,7 +60,7 @@ class SpotTripsViewModelTest {
     }
 
     @Test
-    fun `a failed first page shows its line instead of the list, and loads again when the sheet opens again`() = runTest(testDispatcher) {
+    fun `a failed first page shows its line instead of the list and loads again when the sheet opens again`() = runTest(testDispatcher) {
         spots.trips = AppResult.Error(DataError.Network.NoInternet)
         val viewModel = SpotTripsViewModel("p1", spots)
         testScheduler.advanceUntilIdle()
