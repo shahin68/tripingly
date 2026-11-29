@@ -68,6 +68,7 @@ fun ExploreRoute(
             details = report.details,
             onReport = { reason -> viewModel.onAction(Action.SendReport(reason)) },
             onDismiss = { viewModel.onAction(Action.DismissReport) },
+            target = report.target,
             isSending = report.isSending,
         )
     }

@@ -60,13 +60,25 @@ class SpotTripsViewModelTest {
     }
 
     @Test
-    fun `a failed first page shows its line instead of the list`() = runTest(testDispatcher) {
+    fun `a failed first page shows its line instead of the list, and loads again when the sheet opens again`() = runTest(testDispatcher) {
         spots.trips = AppResult.Error(DataError.Network.NoInternet)
         val viewModel = SpotTripsViewModel("p1", spots)
         testScheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.trips)
         assertNotNull(viewModel.uiState.value.loadError)
+
+        // Opening the sheet again asks again, and the list replaces the line.
+        spots.trips = AppResult.Success(Page(listOf(trip("t1")), nextCursor = null))
+        viewModel.onShown()
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.loadError)
+        assertEquals(listOf("t1"), viewModel.uiState.value.trips?.map { it.trip.id })
+
+        // Shown again with the list there: nothing is asked for.
+        viewModel.onShown()
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, spots.calls.size)
     }
 
     private fun trip(id: String) = PublicTrip(

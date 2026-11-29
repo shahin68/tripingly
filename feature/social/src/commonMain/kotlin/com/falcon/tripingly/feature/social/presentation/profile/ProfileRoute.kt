@@ -116,6 +116,7 @@ fun ProfileRoute(
             details = report.details,
             onReport = { reason -> viewModel.onAction(Action.Report.Send(reason)) },
             onDismiss = { viewModel.onAction(Action.Report.Dismiss) },
+            target = report.target,
             isSending = report.isSending,
         )
     }

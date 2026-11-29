@@ -45,24 +45,24 @@ import com.falcon.tripingly.core.model.config.ConfigItem
 import com.falcon.tripingly.core.model.social.ReportTarget
 import org.jetbrains.compose.resources.stringResource
 
-/** The server's longest report details. */
-private const val MAX_DETAILS_LENGTH = 1000
-
 /** Why something can be reported: the server's list, labelled in the app's language, provided once at the app's root. */
 val LocalReportReasons = staticCompositionLocalOf { emptyList<ConfigItem>() }
+
+/** The server's longest report note (`reportNoteMaxChars` from app-config), provided once at the app's root. */
+val LocalReportNoteMaxChars = staticCompositionLocalOf { 1000 }
 
 /**
  * Asks why something (a person, trip, stop, photo, comment or spot) is being reported. The optional [details] text is
  * held by the screen's view model, which reads it when [onReport] sends the report and clears it when the dialog closes.
- * [target]: only the reasons that apply to it ("Not a real place" only for a spot); null lists them all.
+ * Only the reasons for [target] are listed ("Not a real place" only for a spot).
  */
 @Composable
 fun ReportDialog(
     details: TextFieldState,
     onReport: (reason: String) -> Unit,
     onDismiss: () -> Unit,
+    target: ReportTarget,
     isSending: Boolean = false,
-    target: ReportTarget? = null,
 ) {
     var reason by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -71,7 +71,7 @@ fun ReportDialog(
         text = {
             // Its own height limit: on iOS a dialog is now and then measured with none, and a scroll would throw.
             Column(Modifier.heightIn(max = ReportListMaxHeight).verticalScroll(rememberScrollState()).selectableGroup()) {
-                LocalReportReasons.current.filter { target == null || it.targets?.contains(target.key) != false }.forEach { option ->
+                LocalReportReasons.current.filter { it.targets?.contains(target.key) != false }.forEach { option ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -90,7 +90,7 @@ fun ReportDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                    inputTransformation = InputTransformation.maxLength(MAX_DETAILS_LENGTH),
+                    inputTransformation = InputTransformation.maxLength(LocalReportNoteMaxChars.current),
                     style = AppTextFieldStyle.Dialog,
                 )
             }
@@ -112,19 +112,19 @@ fun ReportDialog(
 @Preview
 @Composable
 private fun ReportDialogPreview() {
-    TripinglyTheme { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}) } }
+    TripinglyTheme { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}, target = ReportTarget.Trip) } }
 }
 
 @Preview
 @Composable
 private fun ReportDialogDarkPreview() {
-    TripinglyTheme(darkTheme = true) { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}) } }
+    TripinglyTheme(darkTheme = true) { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}, target = ReportTarget.Trip) } }
 }
 
 @Preview(widthDp = 800, heightDp = 360)
 @Composable
 private fun ReportDialogLandscapePreview() {
-    TripinglyTheme { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}) } }
+    TripinglyTheme { CompositionLocalProvider(LocalReportReasons provides PreviewReportReasons) { ReportDialog(details = rememberTextFieldState(), onReport = {}, onDismiss = {}, target = ReportTarget.Trip) } }
 }
 
 private val ReportListMaxHeight = 480.dp

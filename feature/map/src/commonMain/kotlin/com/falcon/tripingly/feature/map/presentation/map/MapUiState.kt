@@ -547,7 +547,7 @@ sealed interface MapDialog {
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
-    data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget? = null) : MapDialog
+    data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget) : MapDialog
     /** The location button can't simply ask: explain first (Android), or send the user to Settings. */
     data class Location(val prompt: LocationPrompt) : MapDialog
     /** The best order for the open day, waiting for Apply. */

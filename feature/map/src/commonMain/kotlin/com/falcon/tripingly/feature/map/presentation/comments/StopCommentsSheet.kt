@@ -84,6 +84,7 @@ import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.shortTimeAgo
@@ -152,6 +153,7 @@ fun StopCommentsRoute(
             details = viewModel.reportDetails,
             onReport = { reason -> viewModel.onAction(Action.OnSendReport(reason)) },
             onDismiss = { viewModel.onAction(Action.OnDismissReport) },
+            target = ReportTarget.Comment,
             isSending = state.isReporting,
         )
     }

@@ -62,6 +62,7 @@ internal fun SpotTripsRoute(
     viewModel: SpotTripsViewModel = koinViewModel(key = "spot-trips:$placeId") { parametersOf(placeId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onShown() }
     SpotTripsSheet(state, count, onOpenTrip, onLoadMore = viewModel::loadMore, onClose = onClose)
 }
 

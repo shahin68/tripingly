@@ -48,6 +48,18 @@ class RealtimeEventTest {
     }
 
     @Test
+    fun spotEvents() {
+        // A spot with a stop in the trip moved on the map: to the trip's room.
+        assertEquals(
+            RealtimeEvent.PlaceStateChanged("t1", null, "p1"),
+            parse("place.state_changed", envelope("place.state_changed", """{"placeId":"p1"}""", actorId = null)),
+        )
+        assertNull(parse("place.state_changed", envelope("place.state_changed", """{"placeId":"p1"}""", tripId = null)))
+        // One of my spots changed: to me, with no trip.
+        assertEquals(RealtimeEvent.SpotChanged("p1"), parse("spot.changed", envelope("spot.changed", """{"placeId":"p1"}""", tripId = null, actorId = null)))
+    }
+
+    @Test
     fun myAccountChanged() {
         assertEquals(RealtimeEvent.MeChanged, parse("me.changed", envelope("me.changed", "{}", tripId = null, actorId = null)))
     }

@@ -211,6 +211,19 @@ class RealtimeSyncTest {
     }
 
     @Test
+    fun aSpotOfAStopChangingOnTheMap_reloadsTheCachedTrip_butNotAnUncachedOne() = runTest {
+        val sync = sync { json(TripJson.trip("t1")) }
+        cacheTrip()
+
+        sync.apply(RealtimeEvent.PlaceStateChanged("t9", null, PLACE))
+        sync.apply(RealtimeEvent.PlaceStateChanged("t1", null, PLACE))
+
+        realTime { sent.first { it.isNotEmpty() } }
+        realTime { delay(100.milliseconds) }
+        assertEquals(listOf("/v1/trips/t1"), paths)
+    }
+
+    @Test
     fun deletedTrip_leavesTheCache_andMyTripsChanges_reloadMyTrips() = runTest {
         val sync = sync { json(TripJson.page(null)) }
         cacheTrip()

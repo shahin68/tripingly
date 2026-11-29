@@ -32,6 +32,13 @@ class SpotTripsViewModel(private val placeId: String, private val spotRepository
         load()
     }
 
+    /** The sheet opened (again): the view model outlives a closed sheet, so a first page that failed loads again. */
+    fun onShown() {
+        if (_uiState.value.loadError == null) return
+        _uiState.update { it.copy(loadError = null) }
+        load()
+    }
+
     /** The end of the list came into view: the next page, if there is one. */
     fun loadMore() {
         if (cursor != null && loading?.isActive != true) load()
@@ -47,7 +54,7 @@ class SpotTripsViewModel(private val placeId: String, private val spotRepository
                         state.copy(trips = trips.toImmutableList(), hasMore = cursor != null)
                     }
                 }
-                // Only a line, as in the other lists in sheets: opening the sheet again loads it again.
+                // Only a line, as in the other lists in sheets: opening the sheet again loads it again (onShown).
                 is AppResult.Error -> _uiState.update { state ->
                     val message = result.error.toUiText(Res.string.map_spot_trips_error)
                     if (state.trips == null) state.copy(loadError = message) else state.copy(hasMore = false)

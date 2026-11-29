@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.route.TravelMode
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
@@ -196,7 +197,7 @@ internal class MapDialogPreviewStates : PreviewParameterProvider<MapDialog> {
         MapDialog.DeleteDay(dayNumber = 3, stopCount = 1),
         MapDialog.DeleteOthersStop(UiText.Server("Palais Pereira")),
         MapDialog.DeleteOthersContent(UiText.Server("This stop has 3 photos and 2 comments by other people.")),
-        MapDialog.Report(isSending = true, details = TextFieldState()),
+        MapDialog.Report(isSending = true, details = TextFieldState(), target = ReportTarget.Marker),
         MapDialog.Location(LocationPrompt.Explain),
         MapDialog.Location(LocationPrompt.OpenSettings),
         MapDialog.BestOrder(BestOrderPreview(previewStops.reversed().toPersistentList(), byTravelTime = true, savedMinutes = 18)),

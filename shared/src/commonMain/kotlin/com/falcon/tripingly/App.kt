@@ -37,6 +37,7 @@ import com.falcon.tripingly.core.data.realtime.LiveUpdates
 import com.falcon.tripingly.core.data.trips.MarkerRepository
 import com.falcon.tripingly.core.designsystem.browser.rememberInAppUriHandler
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.LocalReportNoteMaxChars
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
@@ -89,6 +90,7 @@ fun App(onStarted: () -> Unit = {}) {
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             LocalPlaceKinds provides config.placeKinds,
             LocalReportReasons provides config.reportReasons,
+            LocalReportNoteMaxChars provides config.reportNoteMaxChars,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
             // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
