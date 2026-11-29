@@ -60,12 +60,18 @@ import com.falcon.tripingly.feature.auth.generated.resources.signin_reason_sessi
 import com.falcon.tripingly.feature.auth.generated.resources.signin_reason_under_age
 import com.falcon.tripingly.feature.auth.generated.resources.signin_tagline
 import org.jetbrains.compose.resources.stringResource
+import com.falcon.tripingly.feature.auth.presentation.suspended.SuspendedRoute
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 internal fun SignInRoute(reason: SignOutReason?) {
     val viewModel: SignInViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val suspension = state.suspension
+    if (suspension != null) {
+        SuspendedRoute(suspension, onClose = { viewModel.onAction(SignInViewModel.Action.OnCloseSuspension) })
+        return
+    }
     SignInScreen(state = state, developerSubject = viewModel.developerSubject, reason = reason, onAction = viewModel::onAction)
 }
 

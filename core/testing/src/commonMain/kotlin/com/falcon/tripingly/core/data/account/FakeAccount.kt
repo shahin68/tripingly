@@ -43,6 +43,9 @@ class FakeAccountBackend(
     override val developerSignInAvailable = true
 
     private var account: Account? = null
+
+    /** Every sign-in fails with this while set (e.g. ACCOUNT_SUSPENDED). */
+    var signInError: DataError.Network? = null
     private var signIns = 0
     private val accepted = mutableSetOf<LegalDocumentType>()
     private var notifications = NotificationSettings()
@@ -177,6 +180,7 @@ class FakeAccountBackend(
     override suspend fun confirmAccountDeletion(proof: IdentityProof): AppResult<Unit, DataError.Network> = deleteAccount()
 
     private fun signIn(name: String?): AppResult<Unit, DataError.Network> {
+        signInError?.let { return AppResult.Error(it) }
         signIns++
         publish(
             Account(

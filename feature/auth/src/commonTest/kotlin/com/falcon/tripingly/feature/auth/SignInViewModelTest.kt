@@ -9,11 +9,14 @@ import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.data.account.SocialSignIn
 import com.falcon.tripingly.core.data.account.SocialSignInResult
 import com.falcon.tripingly.feature.auth.generated.resources.Res
+import com.falcon.tripingly.feature.auth.generated.resources.signin_error_account_suspended
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_developer_refused
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_not_configured
 import com.falcon.tripingly.feature.auth.presentation.common.UiMessage
 import com.falcon.tripingly.feature.auth.presentation.signin.SignInViewModel
 import com.falcon.tripingly.feature.auth.presentation.signin.SignInViewModel.Action
+import com.falcon.tripingly.feature.auth.presentation.suspended.Suspension
+import com.falcon.tripingly.feature.auth.presentation.suspended.SuspensionAppeal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -110,5 +113,36 @@ class SignInViewModelTest {
         advanceUntilIdle()
 
         assertEquals(UiMessage.Resource(Res.string.signin_error_developer_refused), viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun suspendedAccount_opensItsScreenUntilBack() = runTest {
+        backend.signInError = DataError.Network.Api(
+            403,
+            "ACCOUNT_SUSPENDED",
+            "Suspended.",
+            mapOf("appealToken" to "t1", "appealStatus" to "open", "about" to "Graffiti wall", "username" to "tester3"),
+        )
+        val viewModel = SignInViewModel(backend, social)
+
+        viewModel.onAction(Action.OnGoogleClick)
+        advanceUntilIdle()
+
+        assertEquals(Suspension("t1", SuspensionAppeal.OPEN, about = "Graffiti wall", username = "tester3"), viewModel.uiState.value.suspension)
+        assertNull(viewModel.uiState.value.error)
+        viewModel.onAction(Action.OnCloseSuspension)
+        assertNull(viewModel.uiState.value.suspension)
+    }
+
+    @Test
+    fun suspendedWithoutToken_saysSoOnSignIn() = runTest {
+        backend.signInError = DataError.Network.Api(403, "ACCOUNT_SUSPENDED", "Suspended.")
+        val viewModel = SignInViewModel(backend, social)
+
+        viewModel.onAction(Action.OnGoogleClick)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.suspension)
+        assertEquals(UiMessage.Resource(Res.string.signin_error_account_suspended), viewModel.uiState.value.error)
     }
 }

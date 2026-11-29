@@ -9,6 +9,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -18,8 +21,11 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.feature.auth.generated.resources.Res
+import com.falcon.tripingly.feature.auth.generated.resources.welcome_back
 import com.falcon.tripingly.feature.auth.presentation.onboarding.OnboardingRoute
 import com.falcon.tripingly.feature.auth.presentation.signin.SignInRoute
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -41,6 +47,7 @@ fun AuthGate(onStarted: () -> Unit = {}, content: @Composable () -> Unit) {
     if (session is SessionState.SignedIn || state.isReconsent) {
         content()
         ReconsentSheet(isShown = state.isReconsent)
+        WelcomeBack(isBack = (session as? SessionState.SignedIn)?.account?.welcomeBack == true)
     } else {
         when (session) {
             SessionState.Restoring -> LaunchScreen(state = state, onAction = viewModel::onAction)
@@ -49,6 +56,14 @@ fun AuthGate(onStarted: () -> Unit = {}, content: @Composable () -> Unit) {
             is SessionState.SignedIn -> Unit
         }
     }
+}
+
+/** An appeal made my suspended account active again: "Welcome back" once, on the first answer that says so. */
+@Composable
+private fun WelcomeBack(isBack: Boolean) {
+    var greeted by rememberSaveable { mutableStateOf(false) }
+    val text = stringResource(Res.string.welcome_back)
+    ShowMessage(message = text.takeIf { isBack && !greeted }, onShown = { greeted = true }, isError = false)
 }
 
 /**

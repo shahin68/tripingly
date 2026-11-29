@@ -10,12 +10,15 @@ import com.falcon.tripingly.core.data.account.SocialSignIn
 import com.falcon.tripingly.core.data.account.SocialSignInResult
 import com.falcon.tripingly.feature.auth.generated.resources.Res
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_account_suspended
+import com.falcon.tripingly.feature.auth.generated.resources.signin_error_deleted_while_suspended
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_developer_refused
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_failed
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_not_configured
 import com.falcon.tripingly.feature.auth.generated.resources.signin_error_sign_in
 import com.falcon.tripingly.feature.auth.presentation.common.UiMessage
 import com.falcon.tripingly.feature.auth.presentation.common.toUiMessage
+import com.falcon.tripingly.feature.auth.presentation.suspended.Suspension
+import com.falcon.tripingly.feature.auth.presentation.suspended.toSuspension
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +35,8 @@ internal class SignInViewModel(
         val error: UiMessage? = null,
         val appleAvailable: Boolean = false,
         val developerSignInAvailable: Boolean = false,
+        /** A suspended account's sign-in: its screen instead of sign-in until Back. */
+        val suspension: Suspension? = null,
         /** Any stable text: the same subject signs in to the same test account. */
     )
 
@@ -40,6 +45,8 @@ internal class SignInViewModel(
         data object OnAppleClick : Action
         data object OnDeveloperSignInClick : Action
         data object OnDismissError : Action
+        /** Back from the suspended account's screen. */
+        data object OnCloseSuspension : Action
     }
 
     private val _uiState = MutableStateFlow(
@@ -64,6 +71,7 @@ internal class SignInViewModel(
                 }
             }
             Action.OnDismissError -> _uiState.update { it.copy(error = null) }
+            Action.OnCloseSuspension -> _uiState.update { it.copy(suspension = null) }
         }
     }
 
@@ -75,6 +83,12 @@ internal class SignInViewModel(
             val error = block()
             _uiState.update { it.copy(isLoading = false, error = error) }
         }
+    }
+
+    /** A suspended account opens its own screen; nothing more is said on sign-in. */
+    private fun suspended(suspension: Suspension): UiMessage? {
+        _uiState.update { it.copy(suspension = suspension) }
+        return null
     }
 
     private suspend fun exchange(result: SocialSignInResult): UiMessage? = when (result) {
@@ -96,7 +110,9 @@ internal class SignInViewModel(
             val error = error
             when {
                 error is DataError.Network.Api && error.code == ACCOUNT_SUSPENDED ->
-                    UiMessage.Resource(Res.string.signin_error_account_suspended)
+                    error.toSuspension()?.let(::suspended) ?: UiMessage.Resource(Res.string.signin_error_account_suspended)
+                // A new sign-up with an account deleted while suspended, within the year it is held.
+                error is DataError.Network.Api && error.code == SUSPENDED_ACCOUNT_DELETED -> UiMessage.Resource(Res.string.signin_error_deleted_while_suspended)
                 // The provider token was rejected (expired, wrong audience).
                 error is DataError.Network.Unauthorized -> UiMessage.Resource(Res.string.signin_error_failed)
                 else -> error.toUiMessage(Res.string.signin_error_sign_in)
@@ -114,5 +130,6 @@ internal class SignInViewModel(
 
     private companion object {
         const val ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED"
+        const val SUSPENDED_ACCOUNT_DELETED = "SUSPENDED_ACCOUNT_DELETED"
     }
 }

@@ -151,7 +151,8 @@ internal class SessionRepositoryImpl(
      */
     internal suspend fun onAccountChanged(me: MeDto) {
         if (tokenStore.get() == null) return
-        secureStore.put(ACCOUNT, NetworkJson.encodeToString(MeDto.serializer(), me))
+        // "Welcome back" is greeted once: the next start opens from a copy without it.
+        secureStore.put(ACCOUNT, NetworkJson.encodeToString(MeDto.serializer(), me.copy(welcomeBack = null)))
         state.value = me.toAccount().toSessionState()
     }
 

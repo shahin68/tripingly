@@ -57,4 +57,29 @@
     <string name="onboarding_add_photo">Profilbild hinzufügen (optional)</string>
     <string name="onboarding_error_photo">Dein Profilbild konnte nicht gespeichert werden.</string>
     <string name="onboarding_error_photo_remove">Dein Profilbild konnte nicht entfernt werden.</string>
+
+    <!-- Suspended account -->
+    <string name="suspended_title">Dein Konto ist gesperrt</string>
+    <string name="suspended_text_about">Nach Meldungen zu %1$s kannst du dich nicht anmelden, solange wir es prüfen. Wenn du glaubst, dass das ein Fehler ist, sag es uns.</string>
+    <string name="suspended_text">Nach Meldungen kannst du dich nicht anmelden, solange wir es prüfen. Wenn du glaubst, dass das ein Fehler ist, sag es uns.</string>
+    <string name="suspended_open_title">Einspruch gesendet</string>
+    <string name="suspended_open_text">Wir prüfen deinen Einspruch und schicken dir die Antwort per E-Mail. Bis dahin kannst du dich nicht anmelden.</string>
+    <string name="suspended_upheld_title">Dein Konto bleibt gesperrt</string>
+    <string name="suspended_upheld_text">Wir haben deinen Einspruch geprüft, und die Sperre bleibt. Mit diesem Konto kannst du dich nicht anmelden.</string>
+    <string name="suspended_appeal">Einspruch</string>
+    <string name="suspended_back">Zurück</string>
+    <string name="suspended_delete">Konto löschen</string>
+    <string name="suspended_appeal_about">Gesperrt nach Meldungen zu %1$s</string>
+    <string name="suspended_appeal_about_none">Gesperrt nach Meldungen</string>
+    <string name="suspended_appeal_label">Warum sollte dein Konto zurückkommen? (optional)</string>
+    <string name="suspended_appeal_note">Wir schicken dir die Antwort per E-Mail. Gegen jede Sperre kann man einmal Einspruch einlegen.</string>
+    <string name="suspended_delete_title">Konto löschen?</string>
+    <string name="suspended_delete_message">Dein Profil, deine Reisen, Stopps, Fotos, Kommentare und Likes werden endgültig gelöscht. Wer deinen Reisen beigetreten ist, verliert sie auch. Das kann nicht rückgängig gemacht werden. Ein Jahr lang kann dieses Google- oder Apple-Konto kein neues erstellen.</string>
+    <string name="suspended_delete_confirm">Löschen</string>
+    <string name="suspended_deleting">Dein Konto und alles, was du erstellt hast, werden gelöscht.</string>
+    <string name="suspended_expired">Das hat zu lange gedauert. Bitte melde dich noch einmal an.</string>
+    <string name="suspended_error_appeal">Dein Einspruch konnte nicht gesendet werden.</string>
+    <string name="suspended_error_delete">Dein Konto konnte nicht gelöscht werden.</string>
+    <string name="signin_error_deleted_while_suspended">Dieses Konto wurde gelöscht, während es gesperrt war. Vorerst kann es sich nicht neu registrieren.</string>
+    <string name="welcome_back">Willkommen zurück. Dein Konto ist wieder aktiv.</string>
 </resources>
