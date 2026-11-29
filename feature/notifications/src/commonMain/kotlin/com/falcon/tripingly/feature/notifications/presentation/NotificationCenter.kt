@@ -55,6 +55,7 @@ import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
+import com.falcon.tripingly.core.designsystem.component.PillChip
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -77,6 +78,7 @@ import com.falcon.tripingly.feature.notifications.generated.resources.notificati
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty_hint
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_retry
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_retry
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_title
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_unread
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterViewModel.Action
@@ -138,6 +140,7 @@ internal fun NotificationCenterScreen(state: State, onBack: () -> Unit, onAction
 
 @Composable
 private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
+    val haptics = rememberHaptics()
     val listState = rememberLazyListState()
     // Older entries load as the end of the list comes into view.
     LaunchedEffect(listState) {
@@ -175,7 +178,14 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
                 }
                 else -> items(state.entries, key = { it.id }) { entry ->
                     SwipeToDelete(onDelete = { onAction(Action.OnRemove(entry)) }, modifier = Modifier.animateItem()) {
-                        NotificationRow(entry = entry, onClick = { onAction(Action.OnOpen(entry)) })
+                        NotificationRow(
+                            entry = entry,
+                            onClick = { onAction(Action.OnOpen(entry)) },
+                            onRetrySpot = {
+                                haptics.tick()
+                                onAction(Action.OnRetrySpot(entry))
+                            },
+                        )
                     }
                 }
             }
@@ -230,9 +240,12 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
     )
 }
 
-/** One entry on a card: who (or a bell for the app itself), what, when; unread ones carry a dot. */
+/**
+ * One entry on a card: who (or a bell for the app itself), what, when; unread ones carry a dot. A notice that my spot is
+ * off the map has Retry while its one Retry is left.
+ */
 @Composable
-private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modifier: Modifier = Modifier, onRetrySpot: () -> Unit = {}) {
     Surface(
         modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
@@ -274,6 +287,7 @@ private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modif
                     modifier = Modifier.skeletonText(),
                 )
             }
+            if (entry.spot?.canRetry == true) PillChip(label = stringResource(Res.string.notifications_spot_retry), onClick = onRetrySpot)
             if (!entry.isRead) {
                 val unread = stringResource(Res.string.notifications_unread)
                 NewIndicator(Modifier.semantics { contentDescription = unread }, size = UnreadDotSize, color = MaterialTheme.colorScheme.primary, strokeWidth = 0.dp)
