@@ -340,4 +340,5 @@
     <string name="map_take_off_confirm">Von der Karte nehmen</string>
     <string name="map_similar_keep_mine">Meinen behalten</string>
     <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
+    <string name="map_photos_on_map">Sie sind für alle auf der Karte zu sehen.</string>
 </resources>

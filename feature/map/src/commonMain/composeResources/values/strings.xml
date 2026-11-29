@@ -341,4 +341,5 @@
     <string name="map_take_off_confirm">Take it off</string>
     <string name="map_similar_keep_mine">Keep mine</string>
     <string name="map_public_photos_these">These and any you add later</string>
+    <string name="map_photos_on_map">These show on the map for everyone.</string>
 </resources>

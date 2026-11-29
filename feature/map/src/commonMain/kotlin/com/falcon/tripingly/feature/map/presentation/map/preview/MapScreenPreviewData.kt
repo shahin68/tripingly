@@ -56,6 +56,7 @@ private val previewStops = persistentListOf(
         title = UiText.Server("Louvre Museum"),
         orderNumber = 2,
         canDelete = true,
+        spotOnMap = true,
         hotCount = 3,
     ),
 )

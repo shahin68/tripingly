@@ -47,4 +47,12 @@ class StopMarkerGeometryTest {
         val halo = Size(62f, 62f)
         assertEquals(Size(31f, 31f), with(density) { stopMarkerHalfSize(hasCover = true, isNew = true, body = halo, badgeWidth = 18f) })
     }
+
+    @Test
+    fun `the globe badge of a spot on the map reaches past a numbered pin's box on both axes`() {
+        val half = with(density) { stopMarkerHalfSize(hasCover = false, isNew = false, body = numbered, badgeWidth = 0f, isOnMap = true) }
+        // Ring corner 10.96 + half the 16 dp badge.
+        assertEquals(10.96f + 8f, half.width, 0.01f)
+        assertEquals(half.width, half.height, 0.001f)
+    }
 }

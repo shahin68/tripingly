@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -383,7 +384,10 @@ internal fun GoogleSdkMapView(
 
     // A stop's pin is drawn once per number and color.
     // By number, cover photo (once its thumbnail has loaded) and "new" dot.
-    val stopIcons = remember(density, stopColor, stopHalo) { mutableMapOf<Triple<Int, String?, Boolean>, UIImage>() }
+    val stopIcons = remember(density, stopColor, stopHalo) { mutableMapOf<StopLook, UIImage>() }
+    // The globe badge of a stop whose spot is on the map, drawn once.
+    val globePainter = rememberVectorPainter(Icons.Outlined.Public)
+    val globeBadge = remember(density, hotSpotColor) { drawGlobeBadge(globePainter, hotSpotColor, density, LayoutDirection.Ltr) }
     val coverThumbs = rememberCoverThumbs(markers)
     val stopTitles = markers.map { it.title.asString() }
     // The route ends' halos, one per pin size and way of travelling's colour.
@@ -399,11 +403,12 @@ internal fun GoogleSdkMapView(
                 longitude = marker.position.longitude,
                 title = stopTitles[index],
                 icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
-                    stopIcons.getOrPut(Triple(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew)) {
+                    stopIcons.getOrPut(StopLook(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.spotOnMap)) {
+                        val globe = globeBadge.takeIf { marker.spotOnMap }
                         if (cover == null) {
-                            drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale)
+                            drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale, globe)
                         } else {
-                            drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale)
+                            drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale, globe)
                         }
                     }
                 },
@@ -617,3 +622,6 @@ private fun Coordinates.shiftedBy(offset: DpOffset, zoom: Float, bearing: Float 
     val south = offset.x * sin(turn) + offset.y * cos(turn)
     return shiftedEast(east, zoom).shiftedSouth(south, zoom)
 }
+
+/** What a stop's pin image depends on: drawn once per look and shared. */
+private data class StopLook(val orderNumber: Int, val coverPhotoId: String?, val isNew: Boolean, val isOnMap: Boolean)

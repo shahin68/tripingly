@@ -47,23 +47,24 @@ internal fun boldFont(points: Float): Font = Font(FontMgr.default.legacyMakeType
 
 /**
  * A stop's pin: its [onStop] number on the [stop] colour in the pins' thin ring, a circle whatever the number, with the
- * "new" dot when [isNew], as `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows.
+ * "new" dot when [isNew] and the [globe] badge when its spot is on the map, as `TripMarkerIcon` draws it on Android;
+ * in its [halo] while the day's route shows.
  */
-internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, density: Float, fontScale: Float): UIImage {
+internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, density: Float, fontScale: Float, globe: ImageBitmap? = null): UIImage {
     val pin = PIN_SIZE.value * density
     val font = boldFont(13 * density * fontScale)
     val width = pillWidth(orderNumber, font, pin, padding = 0f)
-    return drawStopPin(width, pin, hasCover = false, isNew, badgeWidth = 0f, halo, density, fontScale) {
+    return drawStopPin(width, pin, hasCover = false, isNew, badgeWidth = 0f, halo, density, fontScale, globe) {
         drawNumberPill(orderNumber, Rect.makeXYWH(0f, 0f, width, pin), font, stop.toArgb(), onStop.toArgb(), density)
     }
 }
 
 /**
  * A stop's pin with its cover photo: the photo in an [onStop] ring with the number in a small badge, its right
- * half-circle on the ring at 315° and a wider badge reaching further left, and the "new" dot when [isNew], as
- * `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows.
+ * half-circle on the ring at 315° and a wider badge reaching further left, the "new" dot when [isNew] and the [globe]
+ * badge when its spot is on the map, as `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows.
  */
-internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, density: Float, fontScale: Float): UIImage {
+internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, density: Float, fontScale: Float, globe: ImageBitmap? = null): UIImage {
     val pin = COVER_PIN_SIZE.value * density
     val ring = PIN_STROKE.value * density
     val badge = COVER_BADGE_SIZE.value * density
@@ -71,7 +72,7 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
     val font = boldFont(10 * density * fontScale)
     val badgeWidth = pillWidth(orderNumber, font, badge, BADGE_NUMBER_PADDING.value * density)
     val photo = Image.makeFromBitmap(cover.asSkiaBitmap())
-    return drawStopPin(pin, pin, hasCover = true, isNew, badgeWidth, halo, density, fontScale) {
+    return drawStopPin(pin, pin, hasCover = true, isNew, badgeWidth, halo, density, fontScale, globe) {
         drawCircle(pin / 2, pin / 2, pin / 2, fill(PIN_STROKE_COLOR))
         save()
         val inner = Rect.makeXYWH(ring, ring, pin - 2 * ring, pin - 2 * ring)
@@ -88,8 +89,9 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
 
 /**
  * A stop's marker image: the pin's body [width] by [height], drawn by [drawBody] from its own top left, in [halo] when
- * there is one (see [STOP_HALO_WIDTH]), with the "new" dot when [isNew]. The image reaches as far on each side of the
- * stop as on the opposite one (see [stopMarkerHalfSize]), so the stop is at its center and the 0.5 anchor holds.
+ * there is one (see [STOP_HALO_WIDTH]), with the "new" dot when [isNew] and the [globe] badge (`drawGlobeBadge`) on the
+ * ring at 135° when there is one. The image reaches as far on each side of the stop as on the opposite one (see
+ * [stopMarkerHalfSize]), so the stop is at its center and the 0.5 anchor holds.
  */
 private fun drawStopPin(
     width: Float,
@@ -100,12 +102,13 @@ private fun drawStopPin(
     halo: Color?,
     density: Float,
     fontScale: Float,
+    globe: ImageBitmap?,
     drawBody: Canvas.() -> Unit,
 ): UIImage {
     val pad = if (halo != null) STOP_HALO_WIDTH.value * density else 0f
     val bodyWidth = width + 2 * pad
     val bodyHeight = height + 2 * pad
-    val half = Density(density, fontScale).stopMarkerHalfSize(hasCover, isNew, Size(bodyWidth, bodyHeight), badgeWidth)
+    val half = Density(density, fontScale).stopMarkerHalfSize(hasCover, isNew, Size(bodyWidth, bodyHeight), badgeWidth, isOnMap = globe != null)
     // Whole pixels on each side of the stop, so it sits exactly at the image's center.
     val centerX = ceil(half.width)
     val centerY = ceil(half.height)
@@ -121,6 +124,11 @@ private fun drawStopPin(
         drawBody()
         restore()
         if (isNew) drawNewDot(centerX, centerY, ringCorner(hasCover).value * density, density)
+        if (globe != null) {
+            val corner = ringCorner(hasCover).value * density
+            val side = globe.width.toFloat()
+            drawImage(Image.makeFromBitmap(globe.asSkiaBitmap()), centerX + corner - side / 2, centerY + corner - side / 2, Paint().apply { isAntiAlias = true })
+        }
     }
     return UIImage(data = surface.makeImageSnapshot().png(), scale = density.toDouble())
 }
