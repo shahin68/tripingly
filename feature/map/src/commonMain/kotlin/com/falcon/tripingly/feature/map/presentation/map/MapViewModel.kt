@@ -137,7 +137,7 @@ class MapViewModel(
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
-    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository) { (session.value as? SessionState.SignedIn)?.account }
+    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository, account = { (session.value as? SessionState.SignedIn)?.account })
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
     /** The map's layers and what they were built from, kept until one of those changes. */
