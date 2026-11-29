@@ -29,6 +29,11 @@
     <string name="report_send">Meldung senden</string>
     <string name="report_details">Details (optional)</string>
 
+    <!-- Appeal -->
+    <string name="appeal_placeholder">Deine Nachricht</string>
+    <string name="appeal_count">%1$d/%2$d</string>
+    <string name="appeal_send">Einspruch senden</string>
+
     <!-- Shell and states -->
     <string name="common_settings">Einstellungen</string>
     <string name="common_search">Suchen</string>

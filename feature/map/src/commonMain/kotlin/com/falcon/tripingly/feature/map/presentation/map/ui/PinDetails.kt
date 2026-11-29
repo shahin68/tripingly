@@ -48,6 +48,13 @@ import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
+import androidx.compose.material.icons.outlined.VisibilityOff
+import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
@@ -139,6 +146,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         val openProfile = { username: String -> onAction(MapAction.Sheet.OpenProfile(username)) }
         SpotIntro(card.place)
         card.place?.let { place -> OffTheMapFact(place.mySpot, card.isRetryingSpot) { onAction(MapAction.Spot.Retry(place.id)) } }
+        card.place?.let { place -> HiddenSpotFact(place.mySpot) { onAction(MapAction.Spot.Appeal(place.id, place.name, place.mySpot?.hiddenReason)) } }
         // A new spot already says so in its own line.
         if (stop.spotOnMap && card.place?.pin?.isNew != true) Fact(Icons.Outlined.Public, stringResource(Res.string.map_spot_on_map_line))
         card.addedBy?.let { AddedByFact(it, it.text(), openProfile) }
@@ -192,6 +200,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
     ) {
         SpotIntro(card.details)
         card.details?.let { place -> OffTheMapFact(place.mySpot, card.isRetryingSpot) { onAction(MapAction.Spot.Retry(place.id)) } }
+        card.details?.let { place -> HiddenSpotFact(place.mySpot) { onAction(MapAction.Spot.Appeal(place.id, place.name, place.mySpot?.hiddenReason)) } }
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
@@ -304,6 +313,38 @@ internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> 
             }
         } else {
             null
+        },
+    )
+}
+
+/**
+ * My spot hidden after reports (only I see it): why ("Hidden after reports for “Offensive name or photo”."), with Appeal
+ * while it has none, a greyed Appealed once sent (from any device); none after the answer kept it hidden.
+ */
+@Composable
+internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
+    val hidden = mySpot?.takeIf { it.state == SpotState.HIDDEN } ?: return
+    val haptics = rememberHaptics()
+    val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
+    Fact(
+        icon = Icons.Outlined.VisibilityOff,
+        text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+        end = when (hidden.appeal) {
+            null -> {
+                {
+                    PillChip(
+                        label = stringResource(Res.string.map_spot_appeal),
+                        onClick = {
+                            haptics.tick()
+                            onAppeal()
+                        },
+                    )
+                }
+            }
+            AppealStatus.OPEN -> {
+                { PillChip(label = stringResource(Res.string.map_spot_appealed), onClick = {}, enabled = false) }
+            }
+            else -> null
         },
     )
 }

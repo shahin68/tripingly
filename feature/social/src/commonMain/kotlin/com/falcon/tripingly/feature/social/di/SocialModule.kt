@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.di
 
+import com.falcon.tripingly.feature.social.presentation.appeal.AppealViewModel
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel
 import com.falcon.tripingly.feature.social.presentation.people.PeopleViewModel
@@ -25,4 +26,5 @@ val socialModule = module {
     }
     viewModel { params -> PeopleViewModel(list = params.get(), userRepository = get()) }
     viewModel { params -> ProfileSpotsViewModel(username = params.getOrNull(), spotRepository = get()) }
+    viewModel { params -> AppealViewModel(placeId = params.get(), spotRepository = get()) }
 }

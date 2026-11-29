@@ -326,6 +326,10 @@
     <string name="map_spot_off_lost_flames">Off the map. It no longer has enough flames.</string>
     <string name="map_spot_retry">Retry</string>
     <string name="map_spot_retry_failed">Couldn’t put your spot back on the map.</string>
+    <string name="map_spot_hidden">Hidden after reports.</string>
+    <string name="map_spot_hidden_for">Hidden after reports for “%1$s”.</string>
+    <string name="map_spot_appeal">Appeal</string>
+    <string name="map_spot_appealed">Appealed</string>
     <string name="map_edit_spot">Edit spot</string>
     <string name="map_edit_spot_save">Save</string>
     <string name="map_edit_spot_edit_field">Edit</string>

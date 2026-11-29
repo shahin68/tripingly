@@ -106,6 +106,7 @@ internal fun MyProfileTab(
     onAction: (Action) -> Unit,
     onOpenProfile: (username: String) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
     barsPadding: PaddingValues,
     onOpenNotifications: () -> Unit,
     hasUnseenNotifications: Boolean,
@@ -148,6 +149,7 @@ internal fun MyProfileTab(
         onSpotsAction = { action -> spots?.second?.invoke(action) },
         onOpenList = openList,
         onOpenSpot = onOpenSpot,
+        onOpenAppeal = onOpenAppeal,
         barsPadding = barsPadding,
         onOpenNotifications = onOpenNotifications,
         hasUnseenNotifications = hasUnseenNotifications,
@@ -209,6 +211,7 @@ internal fun MyProfileScreen(
     onSpotsAction: (ProfileSpotsViewModel.Action) -> Unit,
     onOpenList: (PeopleList) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit = { _, _, _ -> },
     barsPadding: PaddingValues = PaddingValues(),
     onOpenNotifications: () -> Unit = {},
     hasUnseenNotifications: Boolean = false,
@@ -273,6 +276,7 @@ internal fun MyProfileScreen(
                         isMine = true,
                         onOpen = { onOpenSpot(it.place.id) },
                         onRetry = { onSpotsAction(ProfileSpotsViewModel.Action.RetrySpot(it.place.id)) },
+                        onAppeal = { onOpenAppeal(it.place.id, it.place.name, it.mySpot?.hiddenReason) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
                     )
                 }

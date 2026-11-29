@@ -215,6 +215,8 @@ sealed interface MapAction {
     sealed interface Spot : MapAction {
         data class Retry(val placeId: String) : Spot
         data class Edit(val placeId: String) : Spot
+        /** My hidden spot's Appeal: the appeal screen for it. */
+        data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot
         data class PickCategory(val category: PlaceCategory) : Spot
         data class SetPublic(val isPublic: Boolean) : Spot
         data object Save : Spot

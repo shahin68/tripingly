@@ -113,4 +113,13 @@
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
     <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf der Karte teilst, erscheinen hier.</string>
     <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
+    <string name="social_appeal_title">Einspruch</string>
+    <string name="social_appeal_hidden_for">Ausgeblendet wegen: %1$s</string>
+    <string name="social_appeal_label">Warum sollte er zurückkommen? (optional)</string>
+    <string name="social_appeal_note">Wir sehen es uns an und melden uns. Gegen jeden ausgeblendeten Spot und jedes Foto kann man einmal Einspruch einlegen.</string>
+    <string name="social_appeal_sent">Einspruch gesendet. Wir melden uns.</string>
+    <string name="social_appeal_already">Dagegen wurde schon Einspruch eingelegt. Wir melden uns.</string>
+    <string name="social_error_appeal">Dein Einspruch konnte nicht gesendet werden.</string>
+    <string name="social_spot_appeal">Einspruch</string>
+    <string name="social_spot_appealed">Einspruch eingelegt</string>
 </resources>

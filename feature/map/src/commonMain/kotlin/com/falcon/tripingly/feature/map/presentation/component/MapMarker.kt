@@ -34,4 +34,6 @@ data class MapMarker(
     val isNaming: Boolean = false,
     /** A custom spot of this stop that is on the map for everyone (new or hot): "On the map for everyone". */
     val spotOnMap: Boolean = false,
+    /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */
+    val spotHidden: Boolean = false,
 )

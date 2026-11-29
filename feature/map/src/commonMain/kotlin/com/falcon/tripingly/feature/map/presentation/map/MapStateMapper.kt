@@ -622,6 +622,7 @@ internal class MapStateMapper(
         isNew = id in markedStopIds,
         isNaming = name.isBlank() && id in model.namingStopIds,
         spotOnMap = spotOnMap,
+        spotHidden = spotHidden,
     )
 
     private companion object {

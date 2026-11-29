@@ -76,6 +76,8 @@ fun ProfileRoute(
     onOpenTrip: (tripId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
+    /** On my own profile: a hidden spot's Appeal. */
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit = { _, _, _ -> },
     barsPadding: PaddingValues = PaddingValues(),
     /** On my own profile: the bell opens the notification center; a red dot while something new waits there. */
     onOpenNotifications: () -> Unit = {},
@@ -100,6 +102,7 @@ fun ProfileRoute(
             onAction = viewModel::onAction,
             onOpenProfile = onOpenProfile,
             onOpenSpot = onOpenSpot,
+            onOpenAppeal = onOpenAppeal,
             barsPadding = barsPadding,
             onOpenNotifications = onOpenNotifications,
             hasUnseenNotifications = hasUnseenNotifications,
@@ -248,6 +251,7 @@ private fun PersonProfileContent(
                 isMine = false,
                 onOpen = { onOpenSpot(it.place.id) },
                 onRetry = {},
+                onAppeal = {},
                 onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
             )
         }

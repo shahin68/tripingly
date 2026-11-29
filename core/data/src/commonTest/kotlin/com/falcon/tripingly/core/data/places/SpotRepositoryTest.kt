@@ -3,6 +3,7 @@ package com.falcon.tripingly.core.data.places
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.trip.GeoPoint
@@ -51,6 +52,7 @@ class SpotRepositoryTest {
                     val body = when {
                         request.url.encodedPath.endsWith("places/similar") -> SIMILAR_ANSWER
                         request.url.encodedPath.endsWith("places/p1/trips") -> TripJson.page("c2", TripJson.summary("t1", "Vienna"))
+                        request.url.encodedPath.endsWith("appeals") -> APPEAL_ANSWER
                         else -> error("unexpected ${request.url}")
                     }
                     respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
@@ -109,6 +111,19 @@ class SpotRepositoryTest {
         assertEquals("p1", change.await())
     }
 
+    @Test
+    fun `an appeal sends its trimmed message and my spot then reloads`() = runTest {
+        val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+
+        val result = repository.appeal(AppealTarget.Spot("p1"), "  A public mural ")
+
+        assertIs<AppResult.Success<Unit>>(result)
+        val body = requests.single().bodyJson()
+        assertEquals("place", body.getValue("targetType").jsonPrimitive.content)
+        assertEquals("A public mural", body.getValue("message").jsonPrimitive.content)
+        assertEquals("p1", change.await())
+    }
+
     private companion object {
         private fun match(id: String, name: String, extra: String) = """
             {"id":"$id","name":"$name","category":"viewpoint","location":{"lat":48.2,"lng":16.37},"isTripinly":true,
@@ -126,6 +141,8 @@ class SpotRepositoryTest {
                 """"addedBy":{"id":"u2","username":"anna","displayName":"Anna"},"isNew":true""",
         )
         private val MAP_PLACE = match("o1", "Aussichtspunkt", """"description":null,"photoThumbUrls":[],"tripCount":0,"isSpot":false,"addedBy":null""")
+
+        const val APPEAL_ANSWER = """{"id":"a1","targetType":"place","targetId":"p1","status":"open","createdAt":"2026-11-29T10:00:00Z"}"""
 
         val SIMILAR_ANSWER = """{"matches":[$MINE,$THEIRS,$MAP_PLACE],"attribution":"© OpenStreetMap contributors"}"""
     }

@@ -28,8 +28,10 @@ import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.realtime.RealtimeEvent
 import com.falcon.tripingly.core.network.spots.SpotsApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 
 internal class DefaultSpotRepository(
     private val api: SpotsApi,
@@ -37,7 +39,10 @@ internal class DefaultSpotRepository(
     realtime: RealtimeClient,
 ) : SpotRepository {
 
-    override val changes: Flow<String> = realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }
+    /** My appeals sent from this device: the server sends no event for one, and its spot then shows Appealed. */
+    private val appealed = MutableSharedFlow<String>(extraBufferCapacity = 8)
+
+    override val changes: Flow<String> = merge(realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }, appealed)
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?): AppResult<List<SimilarSpot>, DataError.Network> =
         api.similar(SimilarSpotsBodyDto(name = name.trim(), location = at.toDto(), excludePlaceId = excludePlaceId)).map { response ->
@@ -103,7 +108,7 @@ internal class DefaultSpotRepository(
                 targetId = target.id,
                 message = message?.trim()?.ifEmpty { null },
             ),
-        ).map { }
+        ).map { }.also { if (it is AppResult.Success && target is AppealTarget.Spot) appealed.tryEmit(target.id) }
 
     override suspend fun appealSuspension(appealToken: String, message: String?): AppResult<Unit, DataError.Network> =
         api.appealSuspension(SuspensionAppealDto(appealToken = appealToken, message = message?.trim()?.ifEmpty { null })).map { }

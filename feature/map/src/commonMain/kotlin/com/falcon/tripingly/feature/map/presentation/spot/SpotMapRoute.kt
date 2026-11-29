@@ -28,6 +28,8 @@ fun SpotMapRoute(
     placeId: String,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    /** My hidden spot's appeal screen. */
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
     /** A trip from the spot's "In N trips". */
     onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps Go here or Around. */
@@ -61,6 +63,7 @@ fun SpotMapRoute(
             MapEvent.TurnOnLocation -> locationPermission.turnOnLocation()
             MapEvent.NavigateBack -> onNavigateBack()
             is MapEvent.OpenProfile -> onOpenProfile(event.username)
+            is MapEvent.OpenAppeal -> onOpenAppeal(event.placeId, event.name, event.reason)
             // A locked feature is felt as a no before the paywall.
             MapEvent.OpenPaywall -> {
                 haptics.error()

@@ -325,6 +325,10 @@
     <string name="map_spot_off_lost_flames">Lekerült a térképről. Már nincs elég lángja.</string>
     <string name="map_spot_retry">Újra</string>
     <string name="map_spot_retry_failed">Nem sikerült visszatenni a helyedet a térképre.</string>
+    <string name="map_spot_hidden">Bejelentések után elrejtve.</string>
+    <string name="map_spot_hidden_for">Bejelentések után elrejtve: „%1$s”.</string>
+    <string name="map_spot_appeal">Fellebbezés</string>
+    <string name="map_spot_appealed">Fellebbezve</string>
     <string name="map_edit_spot">Hely szerkesztése</string>
     <string name="map_edit_spot_save">Mentés</string>
     <string name="map_edit_spot_edit_field">Szerkesztés</string>

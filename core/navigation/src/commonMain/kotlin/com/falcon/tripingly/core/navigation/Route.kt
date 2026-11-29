@@ -28,6 +28,10 @@ data class SpotMap(val placeId: String) : Route
 @Serializable
 data class Profile(val username: String) : Route
 
+/** The appeal for my spot hidden after reports: its [name] and what it was hidden for ([reason], a report reason key). */
+@Serializable
+data class Appeal(val placeId: String, val name: String, val reason: String?) : Route
+
 @Serializable
 data object Settings : Route
 
@@ -46,6 +50,7 @@ val NavConfig = SavedStateConfiguration {
             subclass(TripMap::class, TripMap.serializer())
             subclass(SpotMap::class, SpotMap.serializer())
             subclass(Profile::class, Profile.serializer())
+            subclass(Appeal::class, Appeal.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(Notifications::class, Notifications.serializer())
             subclass(Paywall::class, Paywall.serializer())

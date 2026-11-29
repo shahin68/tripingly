@@ -113,4 +113,13 @@
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
     <string name="social_spots_empty_mine">No spots yet. Spots you share on the map show up here.</string>
     <string name="social_spots_empty">No spots on the map yet.</string>
+    <string name="social_appeal_title">Appeal</string>
+    <string name="social_appeal_hidden_for">Hidden for: %1$s</string>
+    <string name="social_appeal_label">Why should it come back? (optional)</string>
+    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot or photo can be appealed once.</string>
+    <string name="social_appeal_sent">Appeal sent. We’ll let you know.</string>
+    <string name="social_appeal_already">It was already appealed. We’ll let you know.</string>
+    <string name="social_error_appeal">Couldn’t send your appeal.</string>
+    <string name="social_spot_appeal">Appeal</string>
+    <string name="social_spot_appealed">Appealed</string>
 </resources>

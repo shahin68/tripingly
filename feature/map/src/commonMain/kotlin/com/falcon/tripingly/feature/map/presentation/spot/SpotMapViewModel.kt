@@ -184,6 +184,7 @@ class SpotMapViewModel(
             SpotMapAction.RetrySpot -> spots.retry(placeId)
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
+            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
         }
     }
 
@@ -277,6 +278,7 @@ class SpotMapViewModel(
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
             is MapAction.Spot.Retry -> spots.retry(action.placeId)
+            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
             is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
@@ -516,4 +518,6 @@ sealed interface SpotMapAction {
     data object EditSpot : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
+    /** My hidden spot: Appeal. */
+    data object AppealSpot : SpotMapAction
 }

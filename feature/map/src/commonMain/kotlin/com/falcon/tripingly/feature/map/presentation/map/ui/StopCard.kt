@@ -18,12 +18,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +63,7 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_place_image_position
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_collapse
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_expand
@@ -124,7 +127,10 @@ internal fun PinCardScope.StopCard(
                         title = stop.title.asString(),
                         subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage)),
                         isTitleLoading = stop.isNaming,
-                        afterSubtitle = { AddedByInline(card.addedBy) { it.text() } },
+                        afterSubtitle = {
+                            if (stop.spotHidden) HiddenMark(tint = LocalContentColor.current, modifier = Modifier.align(Alignment.CenterVertically))
+                            AddedByInline(card.addedBy) { it.text() }
+                        },
                         image = if (images.isEmpty()) null else pagerImages(images, pagerState, description, onOpen = { onOpenPhotos() }),
                         onClick = onOpenPhotos,
                         mark = { PinMark(card.category, isStop = true) },
@@ -241,7 +247,10 @@ private fun StopPill(card: StopCardState, onDelete: (() -> Unit)?, onAdd: (() ->
     ) {
         StopImage(card, Modifier.size(PillImageSize).clip(CircleShape))
         Column(Modifier.weight(1f, fill = false).padding(end = MaterialTheme.spacing.extraSmall)) {
-            LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, maxLines = 2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), maxLines = 2)
+                if (stop.spotHidden) HiddenMark(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(stopSubtitle(card, MaterialTheme.colorScheme.onSurface), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         // Delete is for whoever added the stop or owns the trip; a viewer's + puts it on one of their trips.
@@ -291,6 +300,8 @@ internal class StopCardPreviewStates : PreviewParameterProvider<StopCardPreview>
             expanded = true,
         ),
         StopCardPreview(StopCardState(previewStop, images = previewPlaceImages, place = previewPlaceDetails, canEdit = true, canReport = false), expanded = false),
+        // My spot hidden after reports: the small mark after its name.
+        StopCardPreview(StopCardState(previewStop.copy(spotHidden = true), images = emptyList(), place = null, canEdit = true, canReport = false), expanded = false),
         StopCardPreview(StopCardState(previewStop.copy(canDelete = false), images = emptyList(), place = null, canEdit = false, canReport = true, add = PinAdd.ToMyTrip), expanded = false),
     )
 }
@@ -330,3 +341,11 @@ private fun StopCardPreview(@PreviewParameter(StopCardPreviewStates::class) prev
 private fun StopCardDarkPreview() {
     TripinglyTheme(darkTheme = true) { StopCardPreviewContent(StopCardPreviewStates().values.first()) }
 }
+
+/** My spot hidden after reports: a small mark after its name, which only I see (board 3 of report, hide and appeal). */
+@Composable
+private fun HiddenMark(tint: Color, modifier: Modifier = Modifier) {
+    Icon(Icons.Outlined.VisibilityOff, contentDescription = stringResource(Res.string.map_spot_hidden), tint = tint, modifier = modifier.size(HiddenMarkSize))
+}
+
+private val HiddenMarkSize = 14.dp

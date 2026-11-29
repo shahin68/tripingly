@@ -41,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.ProfileSpot
@@ -49,6 +50,8 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.timeAgo
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_retry
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_appeal
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_appealed
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_hidden
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_hot
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_trip
@@ -70,13 +73,14 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A profile's Spots (board 3): each spot as a card, its skeleton while the first page loads, why it failed with a retry,
  * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a spot off the map with its
- * Retry left has Retry ([onRetry], spinning while [retrying]).
+ * Retry left has Retry ([onRetry], spinning while [retrying]), a hidden one Appeal ([onAppeal]) or a greyed Appealed.
  */
 internal fun LazyListScope.spotItems(
     state: ProfileSpotsViewModel.State?,
     isMine: Boolean,
     onOpen: (ProfileSpot) -> Unit,
     onRetry: (ProfileSpot) -> Unit,
+    onAppeal: (ProfileSpot) -> Unit,
     onReload: () -> Unit,
 ) {
     val spots = state?.spots.orEmpty()
@@ -88,13 +92,13 @@ internal fun LazyListScope.spotItems(
             }
         }
         spots.isEmpty() && state?.hasLoaded != true -> items(placeholderSpots, key = { "skeleton-${it.place.id}" }) {
-            Skeleton { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}) }
+            Skeleton { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
         }
         spots.isEmpty() -> item(key = "spots-empty") {
             EmptyText(stringResource(if (isMine) Res.string.social_spots_empty_mine else Res.string.social_spots_empty), Modifier.animateItem())
         }
         else -> items(spots, key = { it.place.id }) { spot ->
-            SpotRow(spot, isRetrying = spot.place.id in state?.retrying.orEmpty(), onClick = { onOpen(spot) }, onRetry = { onRetry(spot) }, modifier = Modifier.animateItem())
+            SpotRow(spot, isRetrying = spot.place.id in state?.retrying.orEmpty(), onClick = { onOpen(spot) }, onRetry = { onRetry(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
         }
     }
 }
@@ -104,7 +108,7 @@ internal fun LazyListScope.spotItems(
  * spot", "Off the map", "Hidden after reports · See why"), its kind and first trip, and when I made it; its flames at the end.
  */
 @Composable
-internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit, onRetry: () -> Unit, onAppeal: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     val mine = spot.mySpot
     Surface(
@@ -149,6 +153,15 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
                         null
                     },
                 )
+                mine?.state == SpotState.HIDDEN && mine.appeal == null -> PillChip(
+                    label = stringResource(Res.string.social_spot_appeal),
+                    onClick = {
+                        haptics.tick()
+                        onAppeal()
+                    },
+                )
+                mine?.state == SpotState.HIDDEN && mine.appeal == AppealStatus.OPEN ->
+                    PillChip(label = stringResource(Res.string.social_spot_appealed), onClick = {}, enabled = false)
                 else -> CountLabel(Icons.Outlined.LocalFireDepartment, spot.place.hotCount, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.skeletonText())
             }
         }
@@ -213,9 +226,9 @@ private fun previewSpot(id: String, name: String, kind: String, state: SpotState
 private fun SpotRowsPreview(darkTheme: Boolean) {
     TripinglyTheme(darkTheme = darkTheme) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            previewSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}) }
-            SpotRow(previewSpots[2], isRetrying = true, onClick = {}, onRetry = {})
-            SpotRow(previewSpots[1].copy(mySpot = null), isRetrying = false, onClick = {}, onRetry = {})
+            previewSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
+            SpotRow(previewSpots[2], isRetrying = true, onClick = {}, onRetry = {}, onAppeal = {})
+            SpotRow(previewSpots[1].copy(mySpot = null), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
         }
     }
 }

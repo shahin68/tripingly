@@ -29,6 +29,11 @@
     <string name="report_send">Jelentés küldése</string>
     <string name="report_details">Részletek (nem kötelező)</string>
 
+    <!-- Appeal -->
+    <string name="appeal_placeholder">Üzeneted</string>
+    <string name="appeal_count">%1$d/%2$d</string>
+    <string name="appeal_send">Fellebbezés küldése</string>
+
     <!-- Shell and states -->
     <string name="common_settings">Beállítások</string>
     <string name="common_search">Keresés</string>

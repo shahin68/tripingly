@@ -325,6 +325,10 @@
     <string name="map_spot_off_lost_flames">Nicht mehr auf der Karte. Er hat nicht mehr genug Flammen.</string>
     <string name="map_spot_retry">Erneut versuchen</string>
     <string name="map_spot_retry_failed">Dein Spot konnte nicht wieder auf die Karte.</string>
+    <string name="map_spot_hidden">Nach Meldungen ausgeblendet.</string>
+    <string name="map_spot_hidden_for">Nach Meldungen ausgeblendet wegen „%1$s“.</string>
+    <string name="map_spot_appeal">Einspruch</string>
+    <string name="map_spot_appealed">Einspruch eingelegt</string>
     <string name="map_edit_spot">Spot bearbeiten</string>
     <string name="map_edit_spot_save">Speichern</string>
     <string name="map_edit_spot_edit_field">Bearbeiten</string>

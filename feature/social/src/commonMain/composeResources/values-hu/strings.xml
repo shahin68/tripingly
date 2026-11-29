@@ -113,4 +113,13 @@
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
     <string name="social_spots_empty_mine">Még nincs helyed. A térképen megosztott helyeid itt jelennek meg.</string>
     <string name="social_spots_empty">Még nincs hely a térképen.</string>
+    <string name="social_appeal_title">Fellebbezés</string>
+    <string name="social_appeal_hidden_for">Elrejtés oka: %1$s</string>
+    <string name="social_appeal_label">Miért kerüljön vissza? (nem kötelező)</string>
+    <string name="social_appeal_note">Megnézzük, és értesítünk. Minden elrejtett hely vagy fotó ellen egyszer lehet fellebbezni.</string>
+    <string name="social_appeal_sent">Fellebbezés elküldve. Értesítünk.</string>
+    <string name="social_appeal_already">Már fellebbeztél. Értesítünk.</string>
+    <string name="social_error_appeal">Nem sikerült elküldeni a fellebbezést.</string>
+    <string name="social_spot_appeal">Fellebbezés</string>
+    <string name="social_spot_appealed">Fellebbezve</string>
 </resources>

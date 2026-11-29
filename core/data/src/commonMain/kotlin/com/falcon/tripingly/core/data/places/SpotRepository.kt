@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.Flow
  * code ([SpotErrorCodes]).
  */
 interface SpotRepository {
-    /** Ids of my spots that moved on the map, on any device of mine (live), so lists and open details reload. */
+    /** Ids of my spots that moved on the map, on any device of mine (live), or that I appealed here, so lists and open details reload. */
     val changes: Flow<String>
 
     /** Spots near [at] named like [name], nearest first; the point is used for the request only. */

@@ -354,6 +354,7 @@ class MapViewModel(
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
             is MapAction.Spot.Retry -> spots.retry(action.placeId)
+            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
             is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
