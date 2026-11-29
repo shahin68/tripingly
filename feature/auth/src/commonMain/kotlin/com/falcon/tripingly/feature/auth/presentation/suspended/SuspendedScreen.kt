@@ -155,7 +155,7 @@ private fun SuspensionInfo(suspension: Suspension, state: State, onAction: (Acti
 @Composable
 private fun SuspensionAppealForm(suspension: Suspension, state: State, message: TextFieldState, onAction: (Action) -> Unit) {
     Scaffold(
-        topBar = { FloatingTopBar(title = stringResource(Res.string.suspended_appeal), navigationIcon = { BackAction { onAction(Action.CloseAppeal) } }) },
+        topBar = { FloatingTopBar(title = stringResource(Res.string.suspended_appeal), navigationIcon = { BackAction(onClick = { onAction(Action.CloseAppeal) }) }) },
     ) { padding ->
         Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
