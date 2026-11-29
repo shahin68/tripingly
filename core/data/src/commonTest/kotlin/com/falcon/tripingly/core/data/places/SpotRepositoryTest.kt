@@ -110,6 +110,7 @@ class SpotRepositoryTest {
     @Test
     fun `my spots' changes come from the realtime event`() = runTest {
         val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+        testScheduler.runCurrent() // the merged flows subscribe a step later
         realtime.send(RealtimeEvent.SpotChanged("p1"))
         assertEquals("p1", change.await())
     }
@@ -117,6 +118,7 @@ class SpotRepositoryTest {
     @Test
     fun `an appeal sends its trimmed message and my spot then reloads`() = runTest {
         val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+        testScheduler.runCurrent() // the merged flows subscribe a step later
 
         val result = repository.appeal(AppealTarget.Spot("p1"), "  A public mural ")
 
@@ -131,6 +133,7 @@ class SpotRepositoryTest {
     fun `an appeal already sent on another device also reloads my spot`() = runTest {
         appealStatus = HttpStatusCode.Conflict
         val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+        testScheduler.runCurrent() // the merged flows subscribe a step later
 
         val result = repository.appeal(AppealTarget.Spot("p1"), null)
 

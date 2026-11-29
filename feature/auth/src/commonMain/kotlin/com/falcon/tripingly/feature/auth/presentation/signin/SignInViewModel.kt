@@ -109,8 +109,11 @@ internal class SignInViewModel(
         is AppResult.Error -> {
             val error = error
             when {
-                error is DataError.Network.Api && error.code == ACCOUNT_SUSPENDED ->
-                    error.toSuspension()?.let(::suspended) ?: UiMessage.Resource(Res.string.signin_error_account_suspended)
+                // Without its appeal token (an older server) only a line says so.
+                error is DataError.Network.Api && error.code == ACCOUNT_SUSPENDED -> when (val suspension = error.toSuspension()) {
+                    null -> UiMessage.Resource(Res.string.signin_error_account_suspended)
+                    else -> suspended(suspension)
+                }
                 // A new sign-up with an account deleted while suspended, within the year it is held.
                 error is DataError.Network.Api && error.code == SUSPENDED_ACCOUNT_DELETED -> UiMessage.Resource(Res.string.signin_error_deleted_while_suspended)
                 // The provider token was rejected (expired, wrong audience).
