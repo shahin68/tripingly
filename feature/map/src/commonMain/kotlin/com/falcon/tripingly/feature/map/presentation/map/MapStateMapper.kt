@@ -45,6 +45,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.Dialog
 import com.falcon.tripingly.feature.map.presentation.map.state.MY_LOCATION_ID
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.Selection
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.feature.map.presentation.map.state.shareWaitNote
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.SpotForm
@@ -508,13 +509,20 @@ internal class MapStateMapper(
         return MapSheet.PlaceImage(selection.place.id, image.id)
     }
 
+    /** "Report Benchie": the spot or trip by name; a stop, photo or comment by what it is. */
+    private fun reportedName(report: Dialog.Report): String? = when (report.target) {
+        ReportTarget.Place -> (model.selection as? Selection.Place)?.place?.takeIf { it.id == report.id }?.name
+        ReportTarget.Trip -> details?.trip?.name
+        else -> null
+    }
+
     private fun dialog(): MapDialog? = when (val dialog = model.dialog) {
         Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty())
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size)
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size)
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
-        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target)
+        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
         is Dialog.BestOrder -> MapDialog.BestOrder(
             BestOrderPreview(

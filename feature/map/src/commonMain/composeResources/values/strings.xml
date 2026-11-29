@@ -75,7 +75,7 @@
     <string name="map_camera_failed">The photo couldn’t be taken. Try again.</string>
 
     <!-- Social -->
-    <string name="map_reported">Thanks. We’ll take a look.</string>
+    <string name="map_reported">Thanks for telling us. We’ll take a look.</string>
     <string name="map_trip_menu">Trip options</string>
     <string name="map_save_trip">Save to my trips</string>
     <string name="map_unsave_trip">Remove from my trips</string>

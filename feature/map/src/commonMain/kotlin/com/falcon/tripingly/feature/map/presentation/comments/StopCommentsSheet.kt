@@ -73,7 +73,7 @@ import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -148,15 +148,13 @@ fun StopCommentsRoute(
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    if (state.reporting != null) {
-        ReportDialog(
-            details = viewModel.reportDetails,
-            onReport = { reason -> viewModel.onAction(Action.OnSendReport(reason)) },
-            onDismiss = { viewModel.onAction(Action.OnDismissReport) },
-            target = ReportTarget.Comment,
-            isSending = state.isReporting,
-        )
-    }
+    ReportSheet(
+        target = ReportTarget.Comment.takeIf { state.reporting != null },
+        details = viewModel.reportDetails,
+        onReport = { reason -> viewModel.onAction(Action.OnSendReport(reason)) },
+        onDismiss = { viewModel.onAction(Action.OnDismissReport) },
+        isSending = state.isReporting,
+    )
 
     if (state.commentToDelete != null) {
         AppDialog(

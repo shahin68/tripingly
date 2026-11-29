@@ -82,5 +82,5 @@ fun SpotMapRoute(
 
     // The trip map's sheets: the spot's photos and details, the trips to add it to, a route's steps, the image viewer.
     MapSheets(state.map.sheet, onMapAction, onOpenProfile, onOpenTrip, canRoute = false)
-    state.map.dialog?.let { dialog -> MapDialogs(dialog, onMapAction) }
+    MapDialogs(state.map.dialog, onMapAction)
 }

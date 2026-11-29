@@ -123,7 +123,7 @@ fun MapRoute(
 
     MapSheets(state.sheet, onAction, onOpenProfile, onOpenTrip) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
 
-    state.dialog?.let { dialog -> MapDialogs(dialog, onAction) }
+    MapDialogs(state.dialog, onAction)
 }
 
 /**

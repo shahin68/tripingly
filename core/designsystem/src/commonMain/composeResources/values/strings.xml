@@ -13,9 +13,21 @@
     <string name="photo_viewer_uploaded_by">Photo by @%1$s</string>
 
     <!-- Report -->
-    <string name="report_title">Why are you reporting this?</string>
+    <string name="report_title_named">Report %1$s</string>
+    <string name="report_title_user">Report person</string>
+    <string name="report_title_trip">Report trip</string>
+    <string name="report_title_marker">Report stop</string>
+    <string name="report_title_photo">Report photo</string>
+    <string name="report_title_comment">Report comment</string>
+    <string name="report_title_place">Report spot</string>
+    <string name="report_question_user">What’s wrong with this person?</string>
+    <string name="report_question_trip">What’s wrong with this trip?</string>
+    <string name="report_question_marker">What’s wrong with this stop?</string>
+    <string name="report_question_photo">What’s wrong with this photo?</string>
+    <string name="report_question_comment">What’s wrong with this comment?</string>
+    <string name="report_question_place">What’s wrong with this spot?</string>
+    <string name="report_send">Send report</string>
     <string name="report_details">Details (optional)</string>
-    <string name="report_send">Report</string>
 
     <!-- Shell and states -->
     <string name="common_settings">Settings</string>

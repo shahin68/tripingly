@@ -3,7 +3,7 @@
     <string name="social_more">More</string>
     <string name="social_retry">Try again</string>
     <string name="social_report">Report</string>
-    <string name="social_reported">Thanks. We’ll take a look.</string>
+    <string name="social_reported">Thanks for telling us. We’ll take a look.</string>
 
     <!-- Social tab -->
     <string name="social_nearby">Nearby</string>

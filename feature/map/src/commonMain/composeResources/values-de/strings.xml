@@ -75,7 +75,7 @@
     <string name="map_camera_failed">Das Foto konnte nicht aufgenommen werden. Versuche es erneut.</string>
 
     <!-- Social -->
-    <string name="map_reported">Danke. Wir sehen es uns an.</string>
+    <string name="map_reported">Danke für den Hinweis. Wir sehen es uns an.</string>
     <string name="map_trip_menu">Reiseoptionen</string>
     <string name="map_save_trip">In meinen Reisen speichern</string>
     <string name="map_unsave_trip">Aus meinen Reisen entfernen</string>

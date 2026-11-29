@@ -90,7 +90,7 @@ class ExploreViewModel(
             is Action.LikeTrip -> tripActions.toggleLike(action.trip.trip.id)
             is Action.ToggleSaveTrip -> tripActions.toggleSave(action.trip.trip.id)
             is Action.AskToJoin -> tripActions.requestToJoin(action.trip.trip.id)
-            is Action.ReportTrip -> _uiState.update { it.copy(report = ReportState(ReportTarget.Trip, action.trip.trip.id)) }
+            is Action.ReportTrip -> _uiState.update { it.copy(report = ReportState(ReportTarget.Trip, action.trip.trip.id, action.trip.trip.name)) }
             is Action.SendReport -> sendReport(action.reason)
             Action.DismissReport -> _uiState.update { it.copy(report = null) }
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }

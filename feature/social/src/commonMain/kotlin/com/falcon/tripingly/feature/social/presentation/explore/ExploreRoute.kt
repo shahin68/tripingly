@@ -20,7 +20,7 @@ import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
 import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
@@ -63,15 +63,14 @@ fun ExploreRoute(
 
     ExploreScreen(state = state, onAction = viewModel::onAction, barsPadding = barsPadding)
 
-    state.report?.let { report ->
-        ReportDialog(
-            details = report.details,
-            onReport = { reason -> viewModel.onAction(Action.SendReport(reason)) },
-            onDismiss = { viewModel.onAction(Action.DismissReport) },
-            target = report.target,
-            isSending = report.isSending,
-        )
-    }
+    ReportSheet(
+        target = state.report?.target,
+        details = state.report?.details,
+        onReport = { reason -> viewModel.onAction(Action.SendReport(reason)) },
+        onDismiss = { viewModel.onAction(Action.DismissReport) },
+        isSending = state.report?.isSending == true,
+        name = state.report?.name,
+    )
 }
 
 /** The Explore grid; the tab shell draws the shared bars (with [ExplorePeriodAction]) over it. */

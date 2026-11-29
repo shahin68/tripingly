@@ -13,9 +13,21 @@
     <string name="photo_viewer_uploaded_by">Fotó: @%1$s</string>
 
     <!-- Report -->
-    <string name="report_title">Miért jelented ezt?</string>
+    <string name="report_title_named">%1$s jelentése</string>
+    <string name="report_title_user">Személy jelentése</string>
+    <string name="report_title_trip">Utazás jelentése</string>
+    <string name="report_title_marker">Megálló jelentése</string>
+    <string name="report_title_photo">Fotó jelentése</string>
+    <string name="report_title_comment">Hozzászólás jelentése</string>
+    <string name="report_title_place">Hely jelentése</string>
+    <string name="report_question_user">Mi a gond ezzel a személlyel?</string>
+    <string name="report_question_trip">Mi a gond ezzel az utazással?</string>
+    <string name="report_question_marker">Mi a gond ezzel a megállóval?</string>
+    <string name="report_question_photo">Mi a gond ezzel a fotóval?</string>
+    <string name="report_question_comment">Mi a gond ezzel a hozzászólással?</string>
+    <string name="report_question_place">Mi a gond ezzel a hellyel?</string>
+    <string name="report_send">Jelentés küldése</string>
     <string name="report_details">Részletek (nem kötelező)</string>
-    <string name="report_send">Jelentés</string>
 
     <!-- Shell and states -->
     <string name="common_settings">Beállítások</string>

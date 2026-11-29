@@ -3,7 +3,7 @@
     <string name="social_more">Továbbiak</string>
     <string name="social_retry">Újra</string>
     <string name="social_report">Jelentés</string>
-    <string name="social_reported">Köszönjük. Megnézzük.</string>
+    <string name="social_reported">Köszönjük, hogy szóltál. Megnézzük.</string>
 
     <!-- Social tab -->
     <string name="social_nearby">A közelben</string>

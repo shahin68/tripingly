@@ -75,7 +75,7 @@
     <string name="map_camera_failed">Nem sikerült elkészíteni a fotót. Próbáld újra.</string>
 
     <!-- Social -->
-    <string name="map_reported">Köszönjük. Megnézzük.</string>
+    <string name="map_reported">Köszönjük, hogy szóltál. Megnézzük.</string>
     <string name="map_trip_menu">Utazás beállításai</string>
     <string name="map_save_trip">Mentés az utazásaimba</string>
     <string name="map_unsave_trip">Eltávolítás az utazásaimból</string>

@@ -5,7 +5,6 @@ import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,8 +16,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDialog
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
-import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -54,10 +52,20 @@ import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The map screen's dialogs, one at a time. */
+/** The map screen's dialogs, one at a time; the report is a sheet, always composed so it can slide up and away. */
 @Composable
-internal fun MapDialogs(dialog: MapDialog, onAction: (MapAction) -> Unit) {
+internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
+    val report = dialog as? MapDialog.Report
+    ReportSheet(
+        target = report?.target,
+        details = report?.details,
+        onReport = { reason -> onAction(MapAction.Dialog.SendReport(reason)) },
+        onDismiss = { onAction(MapAction.Dialog.DismissReport) },
+        isSending = report?.isSending == true,
+        name = report?.name,
+    )
     when (dialog) {
+        null, is MapDialog.Report -> Unit
         is MapDialog.LeaveTrip -> ConfirmDialog(
             title = stringResource(Res.string.map_leave_trip_title),
             text = stringResource(Res.string.map_leave_trip_message, dialog.tripName),
@@ -97,13 +105,6 @@ internal fun MapDialogs(dialog: MapDialog, onAction: (MapAction) -> Unit) {
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
             onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
-        )
-        is MapDialog.Report -> ReportDialog(
-            details = dialog.details,
-            onReport = { reason -> onAction(MapAction.Dialog.SendReport(reason)) },
-            onDismiss = { onAction(MapAction.Dialog.DismissReport) },
-            target = dialog.target,
-            isSending = dialog.isSending,
         )
         is MapDialog.Location -> AppDialog(
             title = stringResource(
@@ -184,7 +185,7 @@ private fun MapDialogsPreview(@PreviewParameter(MapDialogPreviewStates::class) d
 @Preview
 @Composable
 private fun MapDialogsDarkPreview() {
-    TripinglyTheme(darkTheme = true) { MapDialogs(dialog = MapDialog.Report(isSending = false, details = rememberTextFieldState("Spam"), target = ReportTarget.Place), onAction = {}) }
+    TripinglyTheme(darkTheme = true) { MapDialogs(dialog = MapDialogPreviewStates().values.first(), onAction = {}) }
 }
 
 @Preview(widthDp = 800, heightDp = 360)

@@ -32,7 +32,7 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
@@ -127,15 +127,14 @@ fun ProfileRoute(
         )
     }
 
-    state.report?.let { report ->
-        ReportDialog(
-            details = report.details,
-            onReport = { reason -> viewModel.onAction(Action.Report.Send(reason)) },
-            onDismiss = { viewModel.onAction(Action.Report.Dismiss) },
-            target = report.target,
-            isSending = report.isSending,
-        )
-    }
+    ReportSheet(
+        target = state.report?.target,
+        details = state.report?.details,
+        onReport = { reason -> viewModel.onAction(Action.Report.Send(reason)) },
+        onDismiss = { viewModel.onAction(Action.Report.Dismiss) },
+        isSending = state.report?.isSending == true,
+        name = state.report?.name,
+    )
     if (state.isConfirmingBlock) {
         BlockDialog(state.profile?.user?.username.orEmpty(), viewModel::onAction)
     }
