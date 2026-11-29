@@ -42,6 +42,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapRouting
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSearch
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSelection
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSharing
+import com.falcon.tripingly.feature.map.presentation.map.state.MapSpots
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isPicking
@@ -66,7 +67,8 @@ import kotlinx.datetime.LocalTime
  * split by what it's about: the tapped stop or place ([MapSelection]), stop and day changes ([MapEdits]),
  * place pins ([MapPins]), search ([MapSearch]), routes and the best order ([MapRouting]), the user's location
  * ([MapLocation]), the camera ([MapCamera]), opening the trip as it was left ([MapOpening]), "new" marks on stops
- * ([MapNewActivity]), and saving, joining or reporting someone else's trip ([MapSharing]). Here: the day tabs, the sheets and likes.
+ * ([MapNewActivity]), saving, joining or reporting someone else's trip ([MapSharing]), and my own spots' Retry and Edit
+ * spot ([MapSpots]). Here: the day tabs, the sheets and likes.
  */
 class MapViewModel(
     tripId: String,
@@ -135,6 +137,7 @@ class MapViewModel(
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository) { (session.value as? SessionState.SignedIn)?.account }
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
     /** The map's layers and what they were built from, kept until one of those changes. */
@@ -186,6 +189,7 @@ class MapViewModel(
             is MapAction.NewSpot.UseSimilar -> edits.useSimilarSpot(action.match)
             is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
             is MapAction.NewSpot.AnswerWhatGoesPublic -> edits.answerWhatGoesPublic(action.putOnMap)
+            is MapAction.Spot -> onSpot(action)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message -> onMessage(action)
@@ -347,6 +351,20 @@ class MapViewModel(
         }
     }
 
+    private fun onSpot(action: MapAction.Spot) {
+        when (action) {
+            is MapAction.Spot.Retry -> spots.retry(action.placeId)
+            is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
+            is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
+            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
+            is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.KeepName -> spots.keepName()
+            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
+            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
+            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+        }
+    }
+
     private fun onSheet(action: MapAction.Sheet) {
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
@@ -355,8 +373,11 @@ class MapViewModel(
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)
             is MapAction.Sheet.CloseAll -> context.update { it.copy(sheet = null) }
-            // The days go back to the trips; the rest to the details they were opened from.
-            is MapAction.Sheet.Back -> if ((model.sheet as? Sheet.AddToTrip)?.trip != null) addToTrip.backToTrips() else backToDetails()
+            // The days go back to the trips, Edit spot's own sheets to it; the rest to the details they were opened from.
+            is MapAction.Sheet.Back -> when {
+                (model.sheet as? Sheet.AddToTrip)?.trip != null -> addToTrip.backToTrips()
+                !spots.back() -> backToDetails()
+            }
         }
     }
 

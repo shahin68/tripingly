@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.data.trips.MarkerRepository
@@ -20,6 +21,7 @@ import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
@@ -53,6 +55,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.MapRouting
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSelection
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSharing
+import com.falcon.tripingly.feature.map.presentation.map.state.MapSpots
 import com.falcon.tripingly.feature.map.presentation.map.state.Selection
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.isGoingTo
@@ -85,6 +88,7 @@ class SpotMapViewModel(
     private val placeId: String,
     private val placeRepository: PlaceRepository,
     private val socialRepository: SocialRepository,
+    spotRepository: SpotRepository,
     tripRepository: TripRepository,
     markerRepository: MarkerRepository,
     routeRepository: RouteRepository,
@@ -126,6 +130,16 @@ class SpotMapViewModel(
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
+    /** My own spot's Retry and Edit spot, also for the spot itself, whose details the spot map keeps in [spot]. */
+    private val spots = MapSpots(
+        context, placeRepository, spotRepository, tripRepository,
+        account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
+        ownDetails = { id -> spot.value.details?.takeIf { it.id == id } },
+        onPlaceChanged = { details ->
+            // The pin stays the one the map has when an answer comes without it.
+            if (details.id == placeId) spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin)) }
+        },
+    )
 
     private var loadJob: Job? = null
     private var hotJob: Job? = null
@@ -167,6 +181,9 @@ class SpotMapViewModel(
             }
             SpotMapAction.Around -> forSpot { around.open() }
             SpotMapAction.Add -> forSpot { addToTrip.open(fromDetails = false) }
+            SpotMapAction.RetrySpot -> spots.retry(placeId)
+            SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
+            SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
         }
     }
 
@@ -192,6 +209,7 @@ class SpotMapViewModel(
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message.Shown -> context.showMessage(null)
+            is MapAction.Spot -> onSpot(action)
             else -> Unit
         }
     }
@@ -255,6 +273,21 @@ class SpotMapViewModel(
         }
     }
 
+    /** My spot's Retry and Edit spot, for a spot of mine around this one too (its details sheet). */
+    private fun onSpot(action: MapAction.Spot) {
+        when (action) {
+            is MapAction.Spot.Retry -> spots.retry(action.placeId)
+            is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
+            is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
+            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
+            is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.KeepName -> spots.keepName()
+            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
+            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
+            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+        }
+    }
+
     private fun onSheet(action: MapAction.Sheet) {
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
@@ -263,11 +296,10 @@ class SpotMapViewModel(
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)
             is MapAction.Sheet.CloseAll -> context.update { it.copy(sheet = null) }
-            // The days go back to the trips; the rest to the details they were opened from.
-            is MapAction.Sheet.Back -> if ((model.sheet as? Sheet.AddToTrip)?.trip != null) {
-                addToTrip.backToTrips()
-            } else {
-                context.update { it.copy(sheet = if (it.sheet?.fromDetails == true && it.selection != null) Sheet.Details else null) }
+            // The days go back to the trips, Edit spot's own sheets to it; the rest to the details they were opened from.
+            is MapAction.Sheet.Back -> when {
+                (model.sheet as? Sheet.AddToTrip)?.trip != null -> addToTrip.backToTrips()
+                !spots.back() -> context.update { it.copy(sheet = if (it.sheet?.fromDetails == true && it.selection != null) Sheet.Details else null) }
             }
         }
     }
@@ -390,6 +422,8 @@ class SpotMapViewModel(
                 openingHours = details.openingHours,
                 website = details.website,
                 routes = model.route.pinRoutes(pin.location, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == pin.location),
+                mySpot = details.mySpot,
+                isRetrying = pin.id in model.retryingSpotIds,
             ),
             isLoading = spot.isLoading,
             loadError = spot.loadError,
@@ -461,6 +495,10 @@ data class SpotState(
     val website: String? = null,
     /** The bar's Go here and Around, on while they show for the spot. */
     val routes: PinRoutesState = PinRoutesState(),
+    /** What only its maker sees: why it is off the map, its Retry, Edit spot. */
+    val mySpot: MySpot? = null,
+    /** Its Retry is on its way. */
+    val isRetrying: Boolean = false,
 )
 
 sealed interface SpotMapAction {
@@ -473,4 +511,9 @@ sealed interface SpotMapAction {
     data object GoHere : SpotMapAction
     data object Around : SpotMapAction
     data object Add : SpotMapAction
+    /** My spot off the map: Retry. */
+    data object RetrySpot : SpotMapAction
+    data object EditSpot : SpotMapAction
+    /** Someone else's custom spot: Report spot. */
+    data object ReportSpot : SpotMapAction
 }

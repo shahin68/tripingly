@@ -202,5 +202,6 @@ internal class MapDialogPreviewStates : PreviewParameterProvider<MapDialog> {
         MapDialog.Location(LocationPrompt.OpenSettings),
         MapDialog.BestOrder(BestOrderPreview(previewStops.reversed().toPersistentList(), byTravelTime = true, savedMinutes = 18)),
         MapDialog.BestOrder(BestOrderPreview(previewStops, byTravelTime = false, savedMinutes = null)),
+        MapDialog.TakeSpotOff("Sunset bench"),
     )
 }

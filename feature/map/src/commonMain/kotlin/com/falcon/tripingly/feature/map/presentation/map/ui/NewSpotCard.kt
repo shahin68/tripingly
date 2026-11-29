@@ -11,27 +11,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.ui.semantics.Role
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
-import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -60,11 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.AppTextField
-import com.falcon.tripingly.core.designsystem.component.PillChip
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
-import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
-import com.falcon.tripingly.core.designsystem.component.icon
-import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -79,7 +65,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_remove_photo
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.map.NewSpotCardState
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -159,63 +144,16 @@ internal fun PinCardScope.NewSpotCard(
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
             inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
         )
-        PublicRow(card, onPublic = { on ->
-            haptics.toggle(on)
-            onPublic(on)
-        }, modifier = Modifier.bloomRow(fromPin = 0))
-    }
-}
-
-/**
- * "Public: Share it on the map for everyone" with its switch; the whole row toggles. In the week after my first spot
- * it is greyed and says how long to wait instead.
- */
-@Composable
-private fun PublicRow(card: NewSpotCardState, onPublic: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val canSwitch = card.shareWaitNote == null
-    Row(
-        modifier
-            .fillMaxWidth()
-            .toggleable(value = card.isPublic, enabled = canSwitch, role = Role.Switch, onValueChange = onPublic)
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-        Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(ChipIconSize))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(Res.string.map_new_spot_public), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                card.shareWaitNote?.asString() ?: stringResource(Res.string.map_new_spot_public_line),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = card.isPublic, onCheckedChange = null, enabled = canSwitch)
-    }
-}
-
-/**
- * The kinds people can pick (the server's list, in its order) in one sideways row; it scrolls out to the card's edges and
- * starts in line with the row above, scrolled so the picked kind is in sight when the card opens again (e.g. after rotation).
- */
-@Composable
-private fun CategoryRow(categories: ImmutableList<PlaceCategory>, selected: PlaceCategory, onPick: (PlaceCategory) -> Unit, modifier: Modifier = Modifier) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = categories.indexOf(selected).coerceAtLeast(0))
-    LazyRow(
-        state = state,
-        modifier = modifier.fillMaxWidth().horizontalFadingEdge(state),
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-        items(categories, key = { it.key }) { category ->
-            PillChip(
-                label = category.label(),
-                onClick = { onPick(category) },
-                selected = category == selected,
-                leading = { Icon(category.icon(), contentDescription = null, modifier = Modifier.padding(start = MaterialTheme.spacing.small).size(ChipIconSize)) },
-                modifier = Modifier.animateItem(),
-            )
-        }
+        PublicRow(
+            isPublic = card.isPublic,
+            line = card.shareWaitNote?.asString() ?: stringResource(Res.string.map_new_spot_public_line),
+            enabled = card.shareWaitNote == null,
+            onPublic = { on ->
+                haptics.toggle(on)
+                onPublic(on)
+            },
+            modifier = Modifier.bloomRow(fromPin = 0),
+        )
     }
 }
 

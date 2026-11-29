@@ -43,6 +43,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_public_not_now
 import com.falcon.tripingly.feature.map.generated.resources.map_public_photos
 import com.falcon.tripingly.feature.map.generated.resources.map_public_photos_none
 import com.falcon.tripingly.feature.map.generated.resources.map_public_photos_some
+import com.falcon.tripingly.feature.map.generated.resources.map_public_photos_these
 import com.falcon.tripingly.feature.map.generated.resources.map_public_place
 import com.falcon.tripingly.feature.map.generated.resources.map_public_put_on_map
 import com.falcon.tripingly.feature.map.generated.resources.map_public_title
@@ -56,7 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A new spot going on the map from a private trip: everything about the spot goes public (its name, place and kind,
  * photos now and later, description and my name), only the trip stays private. Not now keeps the spot private; Put on
- * the map makes it public.
+ * the map makes it public. From Edit spot (its Public switched on), Not now goes back to it with Public off.
  */
 @Composable
 internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapAction) -> Unit, onClose: () -> Unit) {
@@ -73,7 +74,13 @@ internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapA
                 PublicFact(
                     Icons.Outlined.PhotoLibrary,
                     stringResource(Res.string.map_public_photos),
-                    stringResource(if (sheet.photo != null) Res.string.map_public_photos_some else Res.string.map_public_photos_none),
+                    stringResource(
+                        when {
+                            !sheet.hasPhotos -> Res.string.map_public_photos_none
+                            sheet.isEdit -> Res.string.map_public_photos_these
+                            else -> Res.string.map_public_photos_some
+                        },
+                    ),
                 )
                 PublicFact(Icons.AutoMirrored.Outlined.Notes, stringResource(Res.string.map_public_description), sheet.description ?: stringResource(Res.string.map_public_description_none))
                 sheet.username?.let { PublicFact(Icons.Outlined.AlternateEmail, stringResource(Res.string.map_public_your_name), stringResource(Res.string.map_spot_by, it)) }
@@ -86,12 +93,12 @@ internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapA
                 Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.large).padding(top = MaterialTheme.spacing.large),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
             ) {
-                SecondaryButton(stringResource(Res.string.map_public_not_now), onClick = { onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = false)) }, modifier = Modifier.weight(1f))
+                SecondaryButton(stringResource(Res.string.map_public_not_now), onClick = { onAction(sheet.answer(putOnMap = false)) }, modifier = Modifier.weight(1f))
                 PrimaryButton(
                     stringResource(Res.string.map_public_put_on_map),
                     onClick = {
                         haptics.success()
-                        onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = true))
+                        onAction(sheet.answer(putOnMap = true))
                     },
                     modifier = Modifier.weight(1f),
                 )
@@ -118,7 +125,7 @@ private val FactIconSize = 20.dp
 private val previewSheet = MapSheet.WhatGoesPublic(
     name = "Sunset bench",
     category = PlaceCategory("viewpoint"),
-    photo = null,
+    hasPhotos = false,
     description = "The bench above the vineyards, best an hour before sunset.",
     username = "shahin",
 )
@@ -145,3 +152,7 @@ private fun WhatGoesPublicSheetDarkPreview() {
 private fun WhatGoesPublicSheetLandscapePreview() {
     TripinglyTheme { WhatGoesPublicSheetPreviewContent() }
 }
+
+/** Put on the map or Not now, for a new spot or from Edit spot. */
+private fun MapSheet.WhatGoesPublic.answer(putOnMap: Boolean): MapAction =
+    if (isEdit) MapAction.Spot.AnswerWhatGoesPublic(putOnMap) else MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap)

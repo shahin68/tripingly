@@ -322,4 +322,23 @@
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trips_error">Couldn’t load the trips. Open them again to retry.</string>
     <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
+    <string name="map_spot_off_trial_ended">Off the map. It didn’t get enough flames.</string>
+    <string name="map_spot_off_lost_flames">Off the map. It no longer has enough flames.</string>
+    <string name="map_spot_retry">Retry</string>
+    <string name="map_spot_retry_failed">Couldn’t put your spot back on the map.</string>
+    <string name="map_edit_spot">Edit spot</string>
+    <string name="map_edit_spot_save">Save</string>
+    <string name="map_edit_spot_edit_field">Edit</string>
+    <string name="map_edit_spot_cancel_field">Cancel</string>
+    <string name="map_edit_spot_settled">Its name and kind are settled now that it’s hot. You can still change its description.</string>
+    <string name="map_edit_spot_public_used_up">Its time on the map is used up.</string>
+    <string name="map_spot_saved">Saved</string>
+    <string name="map_spot_taken_off">%1$s is off the map. It stays in your trip.</string>
+    <string name="map_spot_not_editable">Your spot changed meanwhile. Have a look and try again.</string>
+    <string name="map_spot_save_failed">Couldn’t save your spot.</string>
+    <string name="map_take_off_title">Take %1$s off the map?</string>
+    <string name="map_take_off_text">It leaves the map for everyone. People who already added it keep their stop, and its flames stay with it if you put it back later.</string>
+    <string name="map_take_off_confirm">Take it off</string>
+    <string name="map_similar_keep_mine">Keep mine</string>
+    <string name="map_public_photos_these">These and any you add later</string>
 </resources>

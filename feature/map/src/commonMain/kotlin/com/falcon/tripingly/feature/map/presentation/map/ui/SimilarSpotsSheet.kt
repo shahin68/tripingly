@@ -45,6 +45,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_similar_line
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_map_place
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_mine
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_mine_is_new
+import com.falcon.tripingly.feature.map.generated.resources.map_similar_keep_mine
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_title
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_use
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_by
@@ -60,9 +61,10 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Before a new spot goes on the map: spots nearby that may be the same one, my own first ("You already have this
  * spot"). It only asks: Use this spot adds that one as the stop instead, Mine is new makes the new spot (never blocked).
+ * For a rename in Edit spot ([isRename]) none can be used instead: Keep mine saves the name, back returns to the sheet.
  */
 @Composable
-internal fun SimilarSpotsSheet(matches: ImmutableList<SimilarSpotRow>, onAction: (MapAction) -> Unit, onClose: () -> Unit) {
+internal fun SimilarSpotsSheet(matches: ImmutableList<SimilarSpotRow>, onAction: (MapAction) -> Unit, onClose: () -> Unit, isRename: Boolean = false) {
     Box {
         Column(Modifier.padding(bottom = MaterialTheme.spacing.large)) {
             SheetHeader(title = stringResource(Res.string.map_similar_title), subtitle = stringResource(Res.string.map_similar_line), onClose = onClose)
@@ -71,14 +73,14 @@ internal fun SimilarSpotsSheet(matches: ImmutableList<SimilarSpotRow>, onAction:
             LazyColumn(state = listState, modifier = Modifier.weight(1f, fill = false).verticalFadingEdge(listState)) {
                 items(matches, key = { it.spot.place.id }) { row ->
                     Column(Modifier.animateItem()) {
-                        SimilarSpotItem(row, onUse = { onAction(MapAction.NewSpot.UseSimilar(row.spot)) })
+                        SimilarSpotItem(row, onUse = { onAction(MapAction.NewSpot.UseSimilar(row.spot)) }.takeUnless { isRename })
                         if (row != matches.last()) HorizontalDivider(Modifier.padding(horizontal = MaterialTheme.spacing.large))
                     }
                 }
             }
             SecondaryButton(
-                text = stringResource(Res.string.map_similar_mine_is_new),
-                onClick = { onAction(MapAction.NewSpot.MineIsNew) },
+                text = stringResource(if (isRename) Res.string.map_similar_keep_mine else Res.string.map_similar_mine_is_new),
+                onClick = { onAction(if (isRename) MapAction.Spot.KeepName else MapAction.NewSpot.MineIsNew) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.large).padding(top = MaterialTheme.spacing.medium),
             )
             // Map places come from OpenStreetMap: credited whenever one is shown.
@@ -90,9 +92,9 @@ internal fun SimilarSpotsSheet(matches: ImmutableList<SimilarSpotRow>, onAction:
     }
 }
 
-/** One match: its photos, name, kind and distance, flames, trips and maker, description, and Use this spot. */
+/** One match: its photos, name, kind and distance, flames, trips and maker, description, and Use this spot ([onUse]). */
 @Composable
-private fun SimilarSpotItem(row: SimilarSpotRow, onUse: () -> Unit) {
+private fun SimilarSpotItem(row: SimilarSpotRow, onUse: (() -> Unit)?) {
     val match = row.spot
     val place = match.place
     Column(
@@ -136,7 +138,7 @@ private fun SimilarSpotItem(row: SimilarSpotRow, onUse: () -> Unit) {
                 }
             }
         }
-        PrimaryButton(text = stringResource(Res.string.map_similar_use), onClick = onUse, size = ButtonSize.Small)
+        onUse?.let { PrimaryButton(text = stringResource(Res.string.map_similar_use), onClick = it, size = ButtonSize.Small) }
     }
 }
 

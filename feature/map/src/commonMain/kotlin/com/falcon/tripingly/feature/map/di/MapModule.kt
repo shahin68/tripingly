@@ -39,6 +39,7 @@ val mapModule = module {
             placeId = params.get(),
             placeRepository = get(),
             socialRepository = get(),
+            spotRepository = get(),
             tripRepository = get(),
             markerRepository = get(),
             routeRepository = get(),

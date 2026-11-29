@@ -40,6 +40,18 @@ import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PublicOff
+import androidx.compose.material3.CircularProgressIndicator
+import com.falcon.tripingly.core.designsystem.component.PillChip
+import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.model.place.MySpot
+import com.falcon.tripingly.core.model.place.OffReason
+import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +138,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
     ) {
         val openProfile = { username: String -> onAction(MapAction.Sheet.OpenProfile(username)) }
         SpotIntro(card.place)
+        card.place?.let { place -> OffTheMapFact(place.mySpot, card.isRetryingSpot) { onAction(MapAction.Spot.Retry(place.id)) } }
         // A new spot already says so in its own line.
         if (stop.spotOnMap && card.place?.pin?.isNew != true) Fact(Icons.Outlined.Public, stringResource(Res.string.map_spot_on_map_line))
         card.addedBy?.let { AddedByFact(it, it.text(), openProfile) }
@@ -141,6 +154,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
             Fact(icon = Icons.Outlined.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
         }
         ReportSpotFact(card.place, onAction)
+        card.place?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
         StopCredit(card, Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -177,9 +191,11 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         photoStrip = photoStrip,
     ) {
         SpotIntro(card.details)
+        card.details?.let { place -> OffTheMapFact(place.mySpot, card.isRetryingSpot) { onAction(MapAction.Spot.Retry(place.id)) } }
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
+        card.details?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -249,7 +265,54 @@ private fun SpotTripsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
 @Composable
 private fun ReportSpotFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
     if (place == null || place.isFromOsm || place.mySpot != null) return
-    Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = { onAction(MapAction.PlaceCard.Report(place.id)) }, color = MaterialTheme.colorScheme.error)
+    ReportSpotFact { onAction(MapAction.PlaceCard.Report(place.id)) }
+}
+
+/** "Report spot", in the error colour. */
+@Composable
+internal fun ReportSpotFact(onReport: () -> Unit) {
+    Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
+}
+
+/**
+ * My spot off the map (only I see it): why ("It didn't get enough flames", "It no longer has enough flames"), with Retry
+ * while it has one; a spinner takes its place while the server answers.
+ */
+@Composable
+internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> Unit) {
+    val off = mySpot?.takeIf { it.state == SpotState.OFF } ?: return
+    val haptics = rememberHaptics()
+    val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
+    Fact(
+        icon = Icons.Outlined.PublicOff,
+        text = stringResource(line),
+        end = if (off.canRetry) {
+            {
+                PillChip(
+                    label = stringResource(Res.string.map_spot_retry),
+                    onClick = {
+                        haptics.tick()
+                        onRetry()
+                    },
+                    enabled = !isRetrying,
+                    leading = if (isRetrying) {
+                        { CircularProgressIndicator(Modifier.padding(start = MaterialTheme.spacing.small).size(16.dp), strokeWidth = 2.dp) }
+                    } else {
+                        null
+                    },
+                )
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/** "Edit spot": my own custom spot ([mySpot] only for its maker), where others see Report spot; none while it is hidden. */
+@Composable
+internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
+    if (mySpot == null || mySpot.state == SpotState.HIDDEN) return
+    Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
 }
 
 /** Who added a stop or made a spot (Shahin's D1, 2026-11-13): their face first; a tap opens their profile, not for me. */
@@ -259,9 +322,19 @@ private fun AddedByFact(addedBy: AddedBy, text: String, onOpenProfile: (username
     Fact(Icons.Outlined.Person, text, avatar = user, onClick = user?.takeUnless { addedBy.isMe }?.let { { onOpenProfile(it.username) } })
 }
 
-/** One line of the details with a line above it, led by [icon] or a person's face ([avatar]); a tappable one ends with ›. */
+/**
+ * One line of the details with a line above it, led by [icon] or a person's face ([avatar]); a tappable one ends with ›,
+ * another may end with a button of its own ([end]).
+ */
 @Composable
-private fun Fact(icon: ImageVector, text: String, onClick: (() -> Unit)? = null, color: Color = MaterialTheme.colorScheme.onSurface, avatar: UserSummary? = null) {
+private fun Fact(
+    icon: ImageVector,
+    text: String,
+    onClick: (() -> Unit)? = null,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    avatar: UserSummary? = null,
+    end: (@Composable () -> Unit)? = null,
+) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
         modifier = Modifier
@@ -279,6 +352,7 @@ private fun Fact(icon: ImageVector, text: String, onClick: (() -> Unit)? = null,
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
         if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        end?.invoke()
     }
 }
 

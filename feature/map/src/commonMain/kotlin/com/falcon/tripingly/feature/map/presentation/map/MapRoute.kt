@@ -28,6 +28,7 @@ import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.WhatGoesPublicSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceDetailsContent
@@ -160,7 +161,8 @@ internal fun MapSheets(
             is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, people = shown.people, onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
-            is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close)
+            is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
+            is MapSheet.EditSpot -> EditSpotSheet(shown.form, onAction, onClose = close)
             is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
             is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails -> Unit

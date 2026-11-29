@@ -211,6 +211,22 @@ sealed interface MapAction {
         data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
     }
 
+    /** My own spot, in its details: Retry when it is off the map, and Edit spot with its sheets. */
+    sealed interface Spot : MapAction {
+        data class Retry(val placeId: String) : Spot
+        data class Edit(val placeId: String) : Spot
+        data class PickCategory(val category: PlaceCategory) : Spot
+        data class SetPublic(val isPublic: Boolean) : Spot
+        data object Save : Spot
+        /** A rename's similar spots: keep my name anyway. */
+        data object KeepName : Spot
+        /** What goes public from Edit spot: Put on the map ([putOnMap]) or Not now (back to the sheet). */
+        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : Spot
+        /** Take it off: Public off is saved. */
+        data object ConfirmTakeOff : Spot
+        data object DismissTakeOff : Spot
+    }
+
     /** The sheet or full-screen viewer open over the map. */
     sealed interface Sheet : MapAction {
         /** ✕, a swipe or a tap outside: every sheet closes, also those it was opened from (Shahin, 2026-11-13). */

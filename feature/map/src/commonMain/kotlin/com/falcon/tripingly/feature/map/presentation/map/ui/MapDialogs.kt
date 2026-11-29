@@ -48,6 +48,9 @@ import com.falcon.tripingly.feature.map.presentation.map.LocationPrompt
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapDialogPreviewStates
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_confirm
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,6 +89,14 @@ internal fun MapDialogs(dialog: MapDialog, onAction: (MapAction) -> Unit) {
             isDestructive = true,
             onConfirm = { onAction(MapAction.Dialog.DeleteAnyway) },
             onDismiss = { onAction(MapAction.Dialog.DismissDeleteAnyway) },
+        )
+        is MapDialog.TakeSpotOff -> AppDialog(
+            title = stringResource(Res.string.map_take_off_title, dialog.name),
+            message = stringResource(Res.string.map_take_off_text),
+            confirmLabel = stringResource(Res.string.map_take_off_confirm),
+            isDestructive = true,
+            onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
+            onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
         )
         is MapDialog.Report -> ReportDialog(
             details = dialog.details,

@@ -9,6 +9,14 @@ import com.falcon.tripingly.core.data.billing.FakeProRepository
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
+import kotlin.test.assertIs
+import com.falcon.tripingly.core.common.result.map
+import com.falcon.tripingly.feature.map.presentation.map.MapSheet
+import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.OffReason
+import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.routing.FakeRouteRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
@@ -70,15 +78,18 @@ class SpotMapViewModelTest {
     private lateinit var backend: FakeTripBackend
     private lateinit var session: FakeAccountBackend
     private lateinit var routes: RecordingRouteRepository
+    private val spots = FakeSpotRepository()
 
     /** The fake's sights, counting the details asked for; [failing] answers with an error. */
     private class CountingPlaceRepository(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
         val detailRequests = mutableListOf<String>()
         var failing = false
+        /** Set: the place is my own spot, with this. */
+        var mySpot: MySpot? = null
 
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id)
+            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot) }
         }
     }
 
@@ -140,6 +151,7 @@ class SpotMapViewModelTest {
         placeId = placeId,
         placeRepository = places,
         socialRepository = social,
+        spotRepository = spots,
         tripRepository = backend,
         markerRepository = backend,
         routeRepository = routes,
@@ -157,6 +169,33 @@ class SpotMapViewModelTest {
         val camera = viewModel.uiState.value.map.camera
         viewModel.onMapAction(MapAction.MapView.CameraRest(camera.target, camera.zoom, null))
         testScheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `my own spot off the map has Retry and Edit spot in the bar`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.OFF, isPublic = false, canPublish = true, canRetry = true, offReason = OffReason.LOST_FLAMES,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(SpotState.OFF, viewModel.uiState.value.spot?.mySpot?.state)
+
+        viewModel.onAction(SpotMapAction.EditSpot)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.EditSpot>(viewModel.uiState.value.map.sheet)
+        assertFalse(sheet.hasBack)
+        assertEquals("Eiffel Tower", sheet.form.name.text.toString())
+        viewModel.onMapAction(MapAction.Sheet.CloseAll)
+
+        spots.details = AppResult.Success(
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
+        )
+        viewModel.onAction(SpotMapAction.RetrySpot)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("retry:$EIFFEL"), spots.calls)
+        assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
     }
 
     @Test

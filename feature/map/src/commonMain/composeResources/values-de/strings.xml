@@ -321,4 +321,23 @@
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trips_error">Die Reisen konnten nicht geladen werden. Öffne sie noch einmal, um es erneut zu versuchen.</string>
     <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
+    <string name="map_spot_off_trial_ended">Nicht mehr auf der Karte. Er hat nicht genug Flammen bekommen.</string>
+    <string name="map_spot_off_lost_flames">Nicht mehr auf der Karte. Er hat nicht mehr genug Flammen.</string>
+    <string name="map_spot_retry">Erneut versuchen</string>
+    <string name="map_spot_retry_failed">Dein Spot konnte nicht wieder auf die Karte.</string>
+    <string name="map_edit_spot">Spot bearbeiten</string>
+    <string name="map_edit_spot_save">Speichern</string>
+    <string name="map_edit_spot_edit_field">Bearbeiten</string>
+    <string name="map_edit_spot_cancel_field">Abbrechen</string>
+    <string name="map_edit_spot_settled">Name und Art stehen fest, seit er heiß ist. Die Beschreibung kannst du noch ändern.</string>
+    <string name="map_edit_spot_public_used_up">Seine Zeit auf der Karte ist aufgebraucht.</string>
+    <string name="map_spot_saved">Gespeichert</string>
+    <string name="map_spot_taken_off">%1$s ist nicht mehr auf der Karte. In deiner Reise bleibt er.</string>
+    <string name="map_spot_not_editable">Dein Spot hat sich inzwischen geändert. Sieh ihn dir an und versuche es noch einmal.</string>
+    <string name="map_spot_save_failed">Dein Spot konnte nicht gespeichert werden.</string>
+    <string name="map_take_off_title">%1$s von der Karte nehmen?</string>
+    <string name="map_take_off_text">Er verschwindet für alle von der Karte. Wer ihn schon hinzugefügt hat, behält seinen Stopp, und seine Flammen bleiben, falls du ihn später wieder auf die Karte bringst.</string>
+    <string name="map_take_off_confirm">Von der Karte nehmen</string>
+    <string name="map_similar_keep_mine">Meinen behalten</string>
+    <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
 </resources>

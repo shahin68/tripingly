@@ -41,6 +41,12 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.data.places.SpotErrorCodes
+import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.SpotEdit
+import com.falcon.tripingly.core.model.place.OffReason
+import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OsmRef
 import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -195,9 +201,12 @@ class MapViewModelTest {
             return aroundError?.asError() ?: fake.around(point, radiusMeters, categories, excludePlaceId)
         }
 
+        /** What only the maker sees, by place ID: these places are my spots. */
+        val mySpots = mutableMapOf<String, MySpot>()
+
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return fake.place(id).map { it.copy(images = images[id].orEmpty()) }
+            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id]) }
         }
 
         override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
@@ -2431,6 +2440,223 @@ class MapViewModelTest {
 
         assertNull(viewModel.uiState.value.newSpotCard)
         assertTrue((backend.refreshTrip(trip.trip.id) as AppResult.Success).data.days[0].markers.isEmpty())
+    }
+
+    /** The Louvre as my own spot in [state], its card and details open. */
+    private fun TestScope.openMySpot(
+        state: SpotState,
+        isPublic: Boolean = false,
+        canPublish: Boolean = true,
+        canRetry: Boolean = false,
+        editable: Set<SpotField> = SpotField.entries.toSet(),
+    ): MapViewModel {
+        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, canRetry, editable)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PlaceCard.OpenDetails)
+        testScheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, canRetry: Boolean = false, editable: Set<SpotField> = SpotField.entries.toSet()) =
+        MySpot(state, isPublic, canPublish, canRetry, offReason = if (state == SpotState.OFF) OffReason.TRIAL_ENDED else null, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+
+    /** The Louvre's details as the server answers a spot change, my spot now in [state]. */
+    private fun louvreAnswer(state: SpotState, name: String = "Louvre", isPublic: Boolean = false) = AppResult.Success(
+        PlaceDetails("fake-louvre", name, PlaceCategory("museum"), 8, null, null, emptyList(), mySpot = mySpot(state, isPublic)),
+    )
+
+    private fun TestScope.editSheet(viewModel: MapViewModel): MapSheet.EditSpot {
+        testScheduler.advanceUntilIdle()
+        return assertIs<MapSheet.EditSpot>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `my spot off the map says why and Retry puts it back on the map`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
+        val details = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details
+        assertEquals(SpotState.OFF, details?.mySpot?.state)
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+
+        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("retry:fake-louvre"), spots.calls)
+        val card = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
+        assertEquals(SpotState.NEW, card.details?.mySpot?.state)
+        assertFalse(card.isRetryingSpot)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `a Retry used on another device reloads the details and says so`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
+        val asked = places.detailRequests.size
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
+
+        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(asked + 1, places.detailRequests.size)
+        assertNotNull(viewModel.uiState.value.message)
+        assertFalse(assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.isRetryingSpot)
+    }
+
+    @Test
+    fun `Edit spot sends only what changed and goes back to the details`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val sheet = editSheet(viewModel)
+        assertTrue(sheet.hasBack)
+        assertEquals("Louvre", sheet.form.name.text.toString())
+        spots.details = louvreAnswer(SpotState.PRIVATE)
+
+        sheet.form.description.setTextAndPlaceCursorAtEnd("  The glass pyramid  ")
+        viewModel.onAction(MapAction.Spot.PickCategory(PlaceCategory("viewpoint")))
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(category = PlaceCategory("viewpoint"), description = "The glass pyramid"), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `Save with nothing changed sends nothing`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel)
+
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(spots.lastEdits.isEmpty())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `Public off asks first and Take it off saves it`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel)
+        spots.details = louvreAnswer(SpotState.PRIVATE)
+
+        viewModel.onAction(MapAction.Spot.SetPublic(false))
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.lastEdits.isEmpty())
+
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
+        assertNull(viewModel.uiState.value.dialog)
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `Public on from a private trip shows what goes public and Not now goes back to Edit spot`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel)
+
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
+        assertTrue(sheet.isEdit)
+        assertTrue(sheet.hasBack)
+
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = false))
+        assertFalse(editSheet(viewModel).form.isPublic)
+        assertTrue(spots.lastEdits.isEmpty())
+
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        viewModel.onAction(MapAction.Spot.Save)
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
+    }
+
+    @Test
+    fun `a rename like a spot nearby shows it without Use this spot and Keep mine saves the name`() = runTest(testDispatcher) {
+        val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.SIMILAR_SPOTS_FOUND, "Similar spots nearby."))
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel).form.name.setTextAndPlaceCursorAtEnd("Louvre museum")
+
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+        assertTrue(sheet.isRename)
+        assertTrue(sheet.hasBack)
+        assertNotNull(sheet.matches.single().distance)
+
+        // Back keeps what was typed.
+        viewModel.onAction(MapAction.Sheet.Back)
+        assertEquals("Louvre museum", editSheet(viewModel).form.name.text.toString())
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+
+        spots.details = louvreAnswer(SpotState.PRIVATE, name = "Louvre museum")
+        viewModel.onAction(MapAction.Spot.KeepName)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(name = "Louvre museum", confirmed = true), spots.lastEdits.last())
+        assertEquals("Louvre museum", assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.place.name)
+    }
+
+    @Test
+    fun `a hot spot keeps its name and kind and only its description changes`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.HOT, isPublic = true, canPublish = false, editable = setOf(SpotField.DESCRIPTION))
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val form = editSheet(viewModel).form
+        assertFalse(form.canEditName)
+        assertTrue(form.isSettled)
+        assertEquals(listOf(PlaceCategory("museum")), form.categories)
+
+        viewModel.onAction(MapAction.Spot.PickCategory(PlaceCategory("viewpoint")))
+        assertEquals(PlaceCategory("museum"), editSheet(viewModel).form.category)
+    }
+
+    @Test
+    fun `a spot whose time on the map is used up keeps Public off and says why`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.OFF, canPublish = false)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val form = editSheet(viewModel).form
+        assertFalse(form.canSwitchPublic)
+        assertNotNull(form.publicNote)
+
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        assertFalse(editSheet(viewModel).form.isPublic)
+    }
+
+    @Test
+    fun `a hidden spot has no Edit spot`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.HIDDEN, canPublish = false, editable = emptySet())
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `my spot changing on another device reloads its open details`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        places.mySpots["fake-louvre"] = mySpot(SpotState.HOT, isPublic = true)
+
+        spots.changesFlow.emit("fake-louvre")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotState.HOT, assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details?.mySpot?.state)
     }
 
     /** A long press with the camera at rest: the new spot card, named [name]. */

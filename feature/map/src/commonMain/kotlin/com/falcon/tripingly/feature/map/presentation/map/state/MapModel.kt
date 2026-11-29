@@ -13,6 +13,8 @@ import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.SpotEdit
+import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -89,7 +91,48 @@ internal data class MapModel(
     val placeFilter: PlaceFilterModel = PlaceFilterModel(),
     /** The places around a pin, while its ring shows ([MapAround]). */
     val around: AroundModel? = null,
+    /** My spots whose Retry is on its way ([MapSpots]): a spinner shows in its place until the server answers. */
+    val retryingSpotIds: Set<String> = emptySet(),
 )
+
+/**
+ * My spot in Edit spot ([MapSpots]): its fields as typed and switched, and as the server has them ([savedName]…), so
+ * Save sends only what changed. [editable]: what its state lets me change (once hot only its description).
+ * [canSwitchOn]: Public can be switched on (the server's canPublish); [shareWaitDays]: the week after my first spot
+ * still runs, so it can't. Everything typed stays while the sheets it opens are shown.
+ */
+internal data class SpotForm(
+    val placeId: String,
+    val location: GeoPoint,
+    val savedName: String,
+    val savedCategory: PlaceCategory,
+    val savedDescription: String,
+    val savedPublic: Boolean,
+    val name: TextFieldState,
+    val category: PlaceCategory,
+    val description: TextFieldState,
+    val isPublic: Boolean,
+    val editable: Set<SpotField>,
+    val canSwitchOn: Boolean,
+    val shareWaitDays: Int? = null,
+    /** The place has photos: What goes public says they go too. */
+    val hasPhotos: Boolean = false,
+    val isSaving: Boolean = false,
+) {
+    /** Only the fields that changed; a name emptied keeps the saved one. */
+    fun changes(): SpotEdit {
+        val name = name.text.toString().trim()
+        val description = description.text.toString().trim()
+        return SpotEdit(
+            name = name.takeIf { it.isNotEmpty() && it != savedName },
+            category = category.takeIf { it != savedCategory },
+            description = description.takeIf { it != savedDescription },
+            isPublic = isPublic.takeIf { it != savedPublic },
+        )
+    }
+}
+
+internal val SpotEdit.isEmpty get() = name == null && category == null && description == null && isPublic == null
 
 /**
  * The map's filter: its pill is [isOpen]; only places of [categories] show (none picked: every kind). The trip's stops
@@ -317,10 +360,18 @@ internal sealed interface Sheet {
     /** The + on a trip I only view: one of my [trips], then the picked [trip]'s [days] (null while they load). */
     /** The public transport route's walks and rides, opened from the route card; its back arrow goes back to the plan. */
     data object TransitSteps : Sheet
-    /** The new spot's check found spots nearby ([matches]): use one, or say mine is new. */
-    data class SimilarSpots(val matches: List<SimilarSpot>) : Sheet
-    /** A new spot going on the map from a private trip: what goes public with it, signed by [username]. */
-    data class WhatGoesPublic(val username: String?) : Sheet
+    /**
+     * The new spot's check found spots nearby ([matches]): use one, or say mine is new. For a rename in Edit spot
+     * ([rename]), there is nothing to use instead: keep my name, or go back to the sheet.
+     */
+    data class SimilarSpots(val matches: List<SimilarSpot>, val rename: EditSpot? = null) : Sheet
+    /**
+     * A new spot going on the map from a private trip: what goes public with it, signed by [username]. From Edit spot
+     * ([edit]), Not now goes back to it.
+     */
+    data class WhatGoesPublic(val username: String?, val edit: EditSpot? = null) : Sheet
+    /** Edit spot, for my own spot; nothing is sent before Save. */
+    data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false) : Sheet
     /** A spot's public trips ("In N trips", [count] as its details showed it). */
     data class SpotTrips(val placeId: String, val count: Int, override val fromDetails: Boolean = false) : Sheet
     data class AddToTrip(
@@ -360,4 +411,6 @@ internal sealed interface Dialog {
     data class BestOrder(val order: com.falcon.tripingly.core.model.route.BestOrder) : Dialog
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
+    /** Edit spot's Save with Public switched off: it goes off the map once I agree; the sheet stays under it. */
+    data object TakeSpotOff : Dialog
 }

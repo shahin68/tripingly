@@ -410,6 +410,8 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
+    /** My spot's Retry is on its way: a spinner in its place. */
+    val isRetryingSpot: Boolean = false,
 )
 
 /**
@@ -447,6 +449,8 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
+    /** My spot's Retry is on its way: a spinner in its place. */
+    val isRetryingSpot: Boolean = false,
 ) {
     /** The stop's kind of place: it comes with the stop, so the card never waits for [place] to show it. */
     val category: PlaceCategory? get() = stop.category ?: place?.category
@@ -509,16 +513,26 @@ sealed interface MapSheet {
     /** The selected place's details, half high. Its photos open in their own sheet in its place. */
     data class PlaceDetails(val card: PlaceCardState) : MapSheet
     data class AddToTrip(val picker: AddToTripState, override val hasBack: Boolean = false) : MapSheet
-    /** Spots near a new one: mine first, then those on the map with a similar name. */
-    data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>) : MapSheet
-    /** A new spot going on the map from a private trip: what goes public with it. */
+    /**
+     * Spots near a new one: mine first, then those on the map with a similar name. For a rename in Edit spot
+     * ([isRename]) none can be used instead: Keep mine, or back to Edit spot.
+     */
+    data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
+        override val hasBack get() = isRename
+    }
+    /** A spot going on the map from a trip that isn't public: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
     data class WhatGoesPublic(
         val name: String,
         val category: PlaceCategory,
-        val photo: PickedImage?,
+        val hasPhotos: Boolean,
         val description: String?,
         val username: String?,
-    ) : MapSheet
+        val isEdit: Boolean = false,
+    ) : MapSheet {
+        override val hasBack get() = isEdit
+    }
+    /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
+    data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
     /** A spot's public trips; a tap opens one. */
     data class SpotTrips(val placeId: String, val count: Int, override val hasBack: Boolean = false) : MapSheet
     /** The public transport route step by step, opened from the route card; its back arrow goes back to the plan. */
@@ -554,6 +568,30 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
+    /** Edit spot's Save with Public off: take [name] off the map? */
+    data class TakeSpotOff(val name: String) : MapDialog
+}
+
+/**
+ * Edit spot's fields. [name] and [description] are the fields; ✕ while typing puts back what one had before. A field its state doesn't let me change is shown greyed ([canEditName]…, once hot only
+ * the description: [settledNote] says so). Public switches when [canSwitchPublic], with [publicNote] when it can't.
+ */
+@Immutable
+data class EditSpotState(
+    val name: TextFieldState,
+    val categories: ImmutableList<PlaceCategory>,
+    val category: PlaceCategory,
+    val description: TextFieldState,
+    val descriptionMaxChars: Int,
+    val canEditName: Boolean,
+    val canEditCategory: Boolean,
+    val canEditDescription: Boolean,
+    val isPublic: Boolean,
+    val canSwitchPublic: Boolean,
+    val publicNote: UiText? = null,
+    val isSaving: Boolean = false,
+) {
+    val isSettled get() = !canEditName && !canEditCategory && canEditDescription
 }
 
 enum class LocationPrompt { Explain, OpenSettings }
