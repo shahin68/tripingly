@@ -35,7 +35,6 @@ import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.label
-import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -109,7 +108,6 @@ internal fun LazyListScope.spotItems(
  */
 @Composable
 internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit, onRetry: () -> Unit, onAppeal: () -> Unit, modifier: Modifier = Modifier) {
-    val haptics = rememberHaptics()
     val mine = spot.mySpot
     Surface(
         modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
@@ -142,10 +140,7 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
             when {
                 mine?.state == SpotState.OFF && (mine.canRetry || isRetrying) -> PillChip(
                     label = stringResource(Res.string.social_spot_retry),
-                    onClick = {
-                        haptics.tick()
-                        onRetry()
-                    },
+                    onClick = { onRetry() },
                     enabled = !isRetrying,
                     leading = if (isRetrying) {
                         { CircularProgressIndicator(Modifier.padding(start = MaterialTheme.spacing.small).size(RetrySpinnerSize), strokeWidth = RetrySpinnerStroke) }
@@ -155,10 +150,7 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
                 )
                 mine?.state == SpotState.HIDDEN && mine.appeal == null -> PillChip(
                     label = stringResource(Res.string.social_spot_appeal),
-                    onClick = {
-                        haptics.tick()
-                        onAppeal()
-                    },
+                    onClick = { onAppeal() },
                 )
                 mine?.state == SpotState.HIDDEN && mine.appeal == AppealStatus.OPEN ->
                     PillChip(label = stringResource(Res.string.social_spot_appealed), onClick = {}, enabled = false)

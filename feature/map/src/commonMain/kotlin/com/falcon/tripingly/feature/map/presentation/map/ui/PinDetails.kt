@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PublicOff
 import androidx.compose.material3.CircularProgressIndicator
 import com.falcon.tripingly.core.designsystem.component.PillChip
-import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
@@ -290,7 +289,6 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
 @Composable
 internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> Unit) {
     val off = mySpot?.takeIf { it.state == SpotState.OFF } ?: return
-    val haptics = rememberHaptics()
     val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
     Fact(
         icon = Icons.Outlined.PublicOff,
@@ -299,10 +297,7 @@ internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> 
             {
                 PillChip(
                     label = stringResource(Res.string.map_spot_retry),
-                    onClick = {
-                        haptics.tick()
-                        onRetry()
-                    },
+                    onClick = { onRetry() },
                     enabled = !isRetrying,
                     leading = if (isRetrying) {
                         { CircularProgressIndicator(Modifier.padding(start = MaterialTheme.spacing.small).size(16.dp), strokeWidth = 2.dp) }
@@ -324,7 +319,6 @@ internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> 
 @Composable
 internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
     val hidden = mySpot?.takeIf { it.state == SpotState.HIDDEN } ?: return
-    val haptics = rememberHaptics()
     val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
     Fact(
         icon = Icons.Outlined.VisibilityOff,
@@ -334,10 +328,7 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
                 {
                     PillChip(
                         label = stringResource(Res.string.map_spot_appeal),
-                        onClick = {
-                            haptics.tick()
-                            onAppeal()
-                        },
+                        onClick = { onAppeal() },
                     )
                 }
             }

@@ -140,7 +140,6 @@ internal fun NotificationCenterScreen(state: State, onBack: () -> Unit, onAction
 
 @Composable
 private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
-    val haptics = rememberHaptics()
     val listState = rememberLazyListState()
     // Older entries load as the end of the list comes into view.
     LaunchedEffect(listState) {
@@ -181,10 +180,7 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
                         NotificationRow(
                             entry = entry,
                             onClick = { onAction(Action.OnOpen(entry)) },
-                            onRetrySpot = {
-                                haptics.tick()
-                                onAction(Action.OnRetrySpot(entry))
-                            },
+                            onRetrySpot = { onAction(Action.OnRetrySpot(entry)) },
                         )
                     }
                 }

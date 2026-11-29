@@ -333,7 +333,7 @@ private fun MyProfileSkeleton(segment: ProfileSegment, contentPadding: PaddingVa
             when (segment) {
                 ProfileSegment.Trips ->
                     placeholderTrips.forEach { PublicTripCard(trip = it, onOpen = {}, onLike = {}, onToggleSave = {}, onAskToJoin = {}, onReport = {}) }
-                ProfileSegment.Spots -> placeholderSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}) }
+                ProfileSegment.Spots -> placeholderSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
             }
         }
     }
