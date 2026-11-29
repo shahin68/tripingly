@@ -122,7 +122,7 @@ private fun SimilarSpotItem(row: SimilarSpotRow, onUse: () -> Unit) {
         if (match.isMine) {
             Text(stringResource(Res.string.map_similar_mine), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
-        match.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis) }
+        match.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (match.photoThumbUrls.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                 match.photoThumbUrls.forEachIndexed { index, url ->

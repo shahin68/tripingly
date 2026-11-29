@@ -54,7 +54,7 @@ internal class DefaultSpotRepository(
                         coverImageId = match.coverImageId,
                         coverThumbUrl = match.coverThumbUrl,
                         brand = match.brand?.toBrand(apiConfig),
-                        isNew = match.isNew,
+                        isNew = match.isNew == true,
                     ),
                     description = match.description,
                     photoThumbUrls = match.photoThumbUrls,
