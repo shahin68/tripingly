@@ -43,13 +43,11 @@ data class ExtendedColors(
     val onAvatar: Color,
     /**
      * The one invitation a screen pushes (`InviteButton`, Ask to join on someone's trip): [invite] (black in light, white
-     * in dark), [onInvite] on it, edged in [inviteEdge] like glass (Shahin, 2026-11-19). A heart joined to it is filled
-     * with [inviteLiked] once liked.
+     * in dark), [onInvite] on it, edged in [inviteEdge] like glass (Shahin, 2026-11-19).
      */
     val invite: Color,
     val onInvite: Color,
     val inviteEdge: Color,
-    val inviteLiked: Color,
     /** Whether these are the dark theme's colours: picks the dark file of a picture that can't be tinted (`Illustration`). */
     val isDark: Boolean,
 )
@@ -72,7 +70,6 @@ internal val LightExtendedColors = ExtendedColors(
     invite = InviteLight,
     onInvite = OnInviteLight,
     inviteEdge = InviteEdgeLight,
-    inviteLiked = InviteLikedLight,
     isDark = false,
 )
 internal val DarkExtendedColors = ExtendedColors(
@@ -93,7 +90,6 @@ internal val DarkExtendedColors = ExtendedColors(
     invite = InviteDark,
     onInvite = OnInviteDark,
     inviteEdge = InviteEdgeDark,
-    inviteLiked = InviteLikedDark,
     isDark = true,
 )
 

@@ -23,6 +23,7 @@ import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
+import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -39,8 +40,9 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapHeaderPreviewStates
 
 /**
- * The trip's owner as an avatar, which opens their profile ([onOwnerClick]), and the trip's name on one line,
- * centred. A tap on the rest opens the trip card with the whole name ([onClick]).
+ * The trip's owner as an avatar, which opens their profile ([onOwnerClick]), the trip's name on one line, and on a
+ * trip that isn't mine its heart at the end, count first ([onToggleLike]). A tap on the rest opens the trip card with
+ * the whole name ([onClick]).
  */
 @Composable
 internal fun TripTitle(
@@ -48,22 +50,23 @@ internal fun TripTitle(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
     onOwnerClick: () -> Unit = {},
+    onToggleLike: () -> Unit = {},
 ) {
     GlassSurface(
         modifier = modifier.height(GlassButtonDefaults.HeaderSize).clip(CircleShape).clickable(enabled = !header.isLoading, onClick = onClick),
         shape = CircleShape,
         blur = false,
     ) {
-        TripTitleContent(header, onOwnerClick = onOwnerClick)
+        TripTitleContent(header, onOwnerClick = onOwnerClick, onToggleLike = onToggleLike)
     }
 }
 
 /**
  * What the title pill holds, without the pill: also drawn by the trip card where it grows out of the pill, there
- * without [onOwnerClick] (null: the avatar isn't a button).
+ * without [onOwnerClick] and [onToggleLike] (null: the avatar and the heart aren't buttons).
  */
 @Composable
-internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier, onOwnerClick: (() -> Unit)? = null) {
+internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier, onOwnerClick: (() -> Unit)? = null, onToggleLike: (() -> Unit)? = null) {
     // The avatar sits as far in from the pill's edge as from its top, like the buttons' icons.
     val inset = (GlassButtonDefaults.HeaderSize - AvatarSize.Row) / 2
     Row(
@@ -92,6 +95,9 @@ internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier
                 },
             )
             TitleLine(header.tripName, Modifier.weight(1f))
+            header.like?.let { like ->
+                LikeButton(liked = like.liked, count = like.likeCount, onToggle = onToggleLike ?: {}, enabled = onToggleLike != null, countFirst = true)
+            }
         }
         if (header.isBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
     }

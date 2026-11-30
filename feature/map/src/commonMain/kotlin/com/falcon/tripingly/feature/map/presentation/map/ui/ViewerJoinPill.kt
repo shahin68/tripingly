@@ -24,26 +24,24 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 
 /**
- * Someone else's trip: the trip's heart and Ask to join, joined like the details' buttons, under the map's header at
- * the end and as high as the header (Shahin, 2026-11-22). Tapped, it plays into "Request sent" (a spinner
- * on its icon until the server answers) and stays so until the owner decides (also next time the trip opens; ⋮ withdraws).
+ * Someone else's trip: Ask to join under the map's header at the end and as high as the header (Shahin, 2026-11-22);
+ * the trip's heart is in the title pill (Shahin, 2026-11-30). Tapped, it plays into "Request sent" (a spinner on its
+ * icon until the server answers) and stays so until the owner decides (also next time the trip opens; ⋮ withdraws).
  */
 @Composable
-internal fun ViewerJoinPill(joinButton: JoinButton, isLikedByMe: Boolean, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
     val isSent = joinButton == JoinButton.Sent
     InviteButton(
         text = stringResource(if (isSent) Res.string.map_join_sent else Res.string.map_join_trip),
         icon = if (isSent) Icons.Outlined.HowToReg else Icons.Outlined.PersonAdd,
         onClick = { onAction(MapAction.Header.RequestToJoin) }.takeIf { joinButton == JoinButton.Ask },
         isLoading = joinButton == JoinButton.Sending,
-        liked = isLikedByMe,
-        onToggleLike = { onAction(MapAction.Header.ToggleLike) },
         height = GlassButtonDefaults.HeaderSize,
         modifier = modifier,
     )
 }
 
-/** Ask to join not liked yet, sending while liked, and sent. */
+/** Ask to join, sending, and sent. */
 @Composable
 private fun ViewerJoinPillPreviewContent() {
     Column(
@@ -51,9 +49,9 @@ private fun ViewerJoinPillPreviewContent() {
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         horizontalAlignment = Alignment.End,
     ) {
-        ViewerJoinPill(JoinButton.Ask, isLikedByMe = false, onAction = {})
-        ViewerJoinPill(JoinButton.Sending, isLikedByMe = true, onAction = {})
-        ViewerJoinPill(JoinButton.Sent, isLikedByMe = true, onAction = {})
+        ViewerJoinPill(JoinButton.Ask, onAction = {})
+        ViewerJoinPill(JoinButton.Sending, onAction = {})
+        ViewerJoinPill(JoinButton.Sent, onAction = {})
     }
 }
 

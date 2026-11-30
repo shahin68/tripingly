@@ -7004,6 +7004,10 @@
             "type": "boolean",
             "description": "I marked the place hot"
           },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
           "canMarkHot": {
             "type": "boolean",
             "description": "False for a custom spot that is only in private trips, a hidden one, and for the spot's own maker (their flame never counts): it has no flame button"
@@ -8375,6 +8379,14 @@
           "hotByMe": {
             "type": "boolean",
             "description": "I marked the place hot"
+          },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
           },
           "brand": {
             "nullable": true,

@@ -1,13 +1,19 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
+import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
+import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.core.ui.toUiText
+import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_error_hot
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -20,8 +26,12 @@ internal class MapSelection(
     private val context: MapContext,
     private val camera: MapCamera,
     private val placeRepository: PlaceRepository,
+    private val socialRepository: SocialRepository,
 ) {
     private var placeDetailsJob: Job? = null
+    private var hotJob: Job? = null
+    /** The open place's flame as the server last had it, put back when a tap is refused. */
+    private var confirmedHot: Pair<String, HotState>? = null
     /** Places on their way for a stop card; see [loadStopPlace]. */
     private val loadingStopPlaces = mutableSetOf<String>()
     /** The latest touch closed a place or stop, so its tap only closes it (see [onScreenTouch]). */
@@ -116,6 +126,33 @@ internal class MapSelection(
 
     /** Nothing selected, so the details sheet about it closes too (a deleted stop, another day). */
     private fun MapModel.unselected() = copy(selection = null, sheet = sheet.takeUnless { it is Sheet.Details })
+
+    /**
+     * The open place's flame, any spot or place on any map but my own spot (Shahin, 2026-11-30): it switches at once
+     * and stays, the latest tap wins, and only a refusal puts back what the server last had.
+     */
+    fun togglePlaceHot() {
+        val details = selectedPlace?.details?.takeIf { it.canMarkHot } ?: return
+        if (confirmedHot?.first != details.id) confirmedHot = details.id to HotState(details.hotByMe, details.hotCount)
+        val hot = !details.hotByMe
+        showPlaceHot(details.id, HotState(hot, (details.hotCount + if (hot) 1 else -1).coerceAtLeast(0)))
+        hotJob?.cancel()
+        hotJob = context.scope.launch {
+            when (val result = socialRepository.setHot(details.id, hot)) {
+                is AppResult.Success -> confirmedHot = details.id to result.data
+                is AppResult.Error -> {
+                    confirmedHot?.takeIf { it.first == details.id }?.let { showPlaceHot(details.id, it.second) }
+                    context.showMessage(result.error.toUiText(Res.string.map_error_hot))
+                }
+            }
+        }
+    }
+
+    private fun showPlaceHot(placeId: String, hot: HotState) = context.update { model ->
+        val selection = model.selection as? Selection.Place
+        val details = selection?.details?.takeIf { it.id == placeId } ?: return@update model
+        model.copy(selection = selection.copy(details = details.copy(hotByMe = hot.hot, hotCount = hot.hotCount)))
+    }
 
     fun openPlaceImage(index: Int?) = context.update { model ->
         val selection = model.selection as? Selection.Place ?: return@update model

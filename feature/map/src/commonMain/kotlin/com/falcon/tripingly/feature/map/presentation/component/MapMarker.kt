@@ -21,7 +21,9 @@ data class MapMarker(
     val photoCount: Int = 0,
     val hotCount: Int = 0,
     val hotByMe: Boolean = false,
-    /** False for a custom spot that is only in private trips: no flame. */
+    /** Its flame and count show: false for a custom spot that is only in private trips and a hidden one. */
+    val showsHot: Boolean = true,
+    /** The flame is a button: [showsHot], and not my own spot (that shows its count only, greyed or plain). */
     val canMarkHot: Boolean = true,
     val commentCount: Int = 0,
     /** The place the stop is at; its images stand in for a missing cover. */

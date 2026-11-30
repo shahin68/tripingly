@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.map.preview
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.route.TravelMode
@@ -179,7 +180,8 @@ internal class MapHeaderPreviewStates : PreviewParameterProvider<MapHeaderPrevie
             HeaderState(
                 tripName = "A long weekend in Budapest with the whole family",
                 owner = UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács"),
-                card = TripCardState(dates = "Nov 4 – 9", likeCount = 12400, saveCount = 980, faces = persistentListOf(UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")), memberCount = 1, membersNote = UiText.Resource(Res.string.map_trip_card_only, "Anna Kovács")),
+                like = LikeState(liked = true, likeCount = 12400),
+                card = TripCardState(dates = "Nov 4 – 9", likeCount = 12400, likedByMe = true, saveCount = 980, faces = persistentListOf(UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")), memberCount = 1, membersNote = UiText.Resource(Res.string.map_trip_card_only, "Anna Kovács")),
                 viewerMenu = ViewerMenu(isSavedByMe = true, myJoinRequest = null),
             ),
         ),

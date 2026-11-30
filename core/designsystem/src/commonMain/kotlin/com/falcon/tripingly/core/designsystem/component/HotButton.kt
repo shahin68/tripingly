@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.setValue
@@ -46,6 +47,8 @@ fun HotButton(
     tint: Color = if (hot) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
     /** Inside the tap area, e.g. a pill's sides when [modifier] gives it a container. */
     contentPadding: PaddingValues = PaddingValues(),
+    /** False on my own spot: greyed like a button that can't be tapped, its count still read. */
+    enabled: Boolean = true,
 ) {
     var burst by remember { mutableIntStateOf(0) }
     val haptics = rememberHaptics()
@@ -55,6 +58,7 @@ fun HotButton(
                 value = hot,
                 interactionSource = null,
                 indication = ripple(bounded = false),
+                enabled = enabled,
                 role = Role.Checkbox,
                 onValueChange = { markHot ->
                     if (markHot) burst++
@@ -63,7 +67,8 @@ fun HotButton(
                 },
             )
             .height(LikeButtonHeight)
-            .padding(contentPadding),
+            .padding(contentPadding)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

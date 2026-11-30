@@ -274,7 +274,7 @@ internal val SmallCreditsStyle: TextStyle
  * Hides or shows the places (crossed out while hidden), over the button that fits the camera to the open day (its
  * stops, else the whole trip's, else the destination), over the location button, which follows me while lit (filled,
  * in the accent colour). Following without a signal, a quiet note beside it says it waits for one. Our compass rides on
- * top while the map is turned ([MapCompass]). Someone else's trip's heart and Ask to join sit under the header
+ * top while the map is turned ([MapCompass]). Someone else's trip's Ask to join sits under the header
  * ([ViewerJoinPill]), so the credits beside these keep their room (Shahin, 2026-11-21). Without [canHidePlaces] (a
  * visitor's map, which shows only the trip's stops; Shahin 2026-11-22) the places button isn't there.
  */

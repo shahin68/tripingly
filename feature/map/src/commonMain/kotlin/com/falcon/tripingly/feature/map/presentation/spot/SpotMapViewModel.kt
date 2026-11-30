@@ -117,7 +117,7 @@ class SpotMapViewModel(
     /** Where the map's camera goes; the map view runs each command once. */
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
-    private val selection = MapSelection(context, camera, placeRepository)
+    private val selection = MapSelection(context, camera, placeRepository, socialRepository)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
@@ -209,6 +209,8 @@ class SpotMapViewModel(
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) context.update { it.copy(sheet = Sheet.Details) }
             is MapAction.PlaceCard.Add -> addToTrip.open(fromDetails = isDetailsOpen())
+            // The spot's own flame is the header's, so its details and the header show the same one.
+            is MapAction.PlaceCard.ToggleHot -> if (selection.selectedPlace?.place?.id == placeId) toggleHot() else selection.togglePlaceHot()
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message.Shown -> context.showMessage(null)
@@ -375,6 +377,7 @@ class SpotMapViewModel(
 
     /** The flame: shows at once and stays; a newer tap cancels the one on its way, and only a refusal puts back the last confirmed one. */
     private fun toggleHot() {
+        if (spot.value.details?.canMarkHot != true) return
         val shown = spot.value.hot ?: return
         val hot = !shown.hot
         spot.update { it.copy(hot = HotState(hot, (shown.hotCount + if (hot) 1 else -1).coerceAtLeast(0))) }
@@ -423,6 +426,8 @@ class SpotMapViewModel(
                 distanceMeters = model.location.current?.let { GeoPoint(it.latitude, it.longitude).metersTo(pin.location) },
                 isHot = hot?.hot ?: details.hotByMe,
                 hotCount = hot?.hotCount ?: details.hotCount,
+                showsHot = details.showsHot,
+                canMarkHot = details.canMarkHot,
                 isNew = pin.isNew,
                 tripCount = details.tripCount,
                 tripCovers = details.tripCovers,
@@ -496,6 +501,10 @@ data class SpotState(
     val distanceMeters: Int?,
     val isHot: Boolean,
     val hotCount: Int,
+    /** Its flame shows: false only for a spot nobody can flame (hidden, or only on private trips). */
+    val showsHot: Boolean = true,
+    /** Its flame can be tapped: not on my own spot, there it shows greyed (Shahin, 2026-11-30). */
+    val canMarkHot: Boolean = true,
     /** A custom spot new on the map: the card says flames keep it there. */
     val isNew: Boolean = false,
     /** Public trips with a stop here, and the covers of the first three. */

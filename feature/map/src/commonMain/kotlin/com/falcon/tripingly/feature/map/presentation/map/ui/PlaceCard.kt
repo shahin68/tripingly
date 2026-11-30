@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A place tapped on the map, in a card that floats above its pin: its images (a tap opens one full screen), name, type
- * and flames (only counted here: a place is marked hot as a trip's stop), the credit, and the buttons: its photos
+ * and its flame ([onToggleHot]; my own spot's count only), the credit, and the buttons: its photos
  * (anyone can add one), Go here and Route from or to here ([routes]); on the right ⓘ for the details (hours, website)
  * and the green + ([add]: to the open day, or on a trip I only view to one of my trips).
  */
@@ -57,6 +57,7 @@ internal fun PinCardScope.PlaceCard(
     onAdd: () -> Unit,
     onOpenImage: (index: Int) -> Unit,
     onOpenPhotos: () -> Unit,
+    onToggleHot: () -> Unit,
     onOpenDetails: () -> Unit,
     routes: PinRoutesState,
     onGoHere: () -> Unit,
@@ -75,7 +76,7 @@ internal fun PinCardScope.PlaceCard(
                 name = place.name,
                 subtitle = address ?: place.category.label(),
                 category = place.category,
-                hotCount = details?.hotCount ?: place.hotCount,
+                flame = details.takeIf { address == null }.flame(onToggleHot),
                 images = images,
                 pagerState = pagerState,
                 onOpen = onOpenImage,
@@ -116,6 +117,7 @@ internal fun PinCardScope.PlaceViewCard(
     card: PlaceCardState,
     onOpenImage: (index: Int) -> Unit,
     onOpenPhotos: () -> Unit,
+    onToggleHot: () -> Unit,
     modifier: Modifier = Modifier,
     showsHot: Boolean = true,
 ) {
@@ -127,7 +129,7 @@ internal fun PinCardScope.PlaceViewCard(
                 name = card.place.name,
                 subtitle = card.place.category.label(),
                 category = card.place.category,
-                hotCount = if (showsHot) card.details?.hotCount ?: card.place.hotCount else 0,
+                flame = card.details.takeIf { showsHot }.flame(onToggleHot),
                 images = card.images,
                 pagerState = pagerState,
                 onOpen = onOpenImage,
@@ -207,6 +209,7 @@ private fun PlaceCardPreviewContent(card: PlaceCardPreview) {
                 onAdd = {},
                 onOpenImage = {},
                 onOpenPhotos = {},
+                onToggleHot = {},
                 onOpenDetails = {},
                 routes = shown.routes,
                 onGoHere = {},

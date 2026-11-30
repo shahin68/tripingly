@@ -253,6 +253,7 @@ internal fun SpotMapScreen(
                     card = card,
                     onOpenImage = { index -> onMapAction(MapAction.PlaceCard.OpenImage(index)) },
                     onOpenPhotos = { onMapAction(MapAction.PlaceCard.OpenPhotos) },
+                    onToggleHot = { onMapAction(MapAction.PlaceCard.ToggleHot) },
                     // The spot's flame is in the header.
                     showsHot = card.place.id != spot?.id,
                 )

@@ -74,7 +74,7 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveMarkers(markers: List<TripMarker>) = dao.saveMarkers(markers.map { it.toEntity() })
 
     override suspend fun savePlaceOfMarker(marker: TripMarker) = with(marker) {
-        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, canMarkHot, spotOnMap, spotHidden)
+        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden)
     }
 
     override suspend fun tripIdOfMarker(markerId: String): String? = dao.marker(markerId)?.tripId
@@ -190,6 +190,7 @@ private fun MarkerEntity.toMarker() = TripMarker(
     photoCount = photoCount,
     hotCount = hotCount,
     hotByMe = hotByMe,
+    showsHot = showsHot,
     canMarkHot = canMarkHot,
     commentCount = commentCount,
     createdById = createdById,
@@ -216,6 +217,7 @@ private fun TripMarker.toEntity() = MarkerEntity(
     photoCount = photoCount,
     hotCount = hotCount,
     hotByMe = hotByMe,
+    showsHot = showsHot,
     canMarkHot = canMarkHot,
     commentCount = commentCount,
     createdById = createdById,

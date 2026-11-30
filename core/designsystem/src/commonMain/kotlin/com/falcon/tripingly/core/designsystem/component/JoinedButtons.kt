@@ -125,7 +125,8 @@ fun JoinedButton(
 
 /**
  * The flame of a [JoinedButtons] group, which marks the place hot ([hot]: I did): tinted, filled while marked, and
- * marking it pops the flame like [HotButton] does (only on my own tap).
+ * marking it pops the flame like [HotButton] does (only on my own tap). Not [enabled] (my own spot): greyed like any
+ * [JoinedButton] that can't be tapped, its count still read.
  */
 @Composable
 fun HotJoinedButton(
@@ -134,12 +135,14 @@ fun HotJoinedButton(
     shape: Shape,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var burst by remember { mutableIntStateOf(0) }
     val haptics = rememberHaptics()
     val flame = MaterialTheme.extendedColors.attention
     Surface(
         checked = hot,
+        enabled = enabled,
         onCheckedChange = { markHot ->
             if (markHot) burst++
             haptics.toggle(markHot)
@@ -151,7 +154,7 @@ fun HotJoinedButton(
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.padding(JoinedButtonDefaults.Padding),
+            modifier = Modifier.padding(JoinedButtonDefaults.Padding).alpha(if (enabled) 1f else DISABLED_ALPHA),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -192,7 +195,8 @@ object JoinedButtonDefaults {
     fun accent() = JoinedButtonColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
 }
 
-private const val DISABLED_ALPHA = 0.38f
+/** A control that can't be tapped, as Material greys it. */
+internal const val DISABLED_ALPHA = 0.38f
 private const val DESTRUCTIVE_TINT = 0.14f
 private const val HOT_TINT = 0.16f
 /** How far the "new" dot sits out over the icon's top end corner. */

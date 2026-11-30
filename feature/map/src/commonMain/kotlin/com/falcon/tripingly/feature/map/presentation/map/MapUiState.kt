@@ -10,6 +10,7 @@ import com.falcon.tripingly.core.model.place.PlaceAround
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -83,6 +84,11 @@ data class HeaderState(
     val owner: UserSummary? = null,
     /** What the trip card shows when the title is tapped. */
     val card: TripCardState = TripCardState(),
+    /**
+     * The trip's heart at the title pill's end, count first: on every trip that isn't mine, also once I'm on it; null on
+     * my own trips and while the trip loads (Shahin, 2026-11-30).
+     */
+    val like: LikeState? = null,
     /** The trip is loading for the first time: the title shows as its skeleton. */
     val isLoading: Boolean = false,
     /**
@@ -119,6 +125,8 @@ data class HeaderState(
 data class TripCardState(
     val dates: String? = null,
     val likeCount: Int = 0,
+    /** I like the trip: the Likes tile's heart is filled red. The tile isn't a button, the title pill's heart is. */
+    val likedByMe: Boolean = false,
     val saveCount: Int = 0,
     val isPublic: Boolean = true,
     val faces: ImmutableList<UserSummary> = persistentListOf(),
@@ -141,8 +149,6 @@ data class ViewerMenu(
     val myJoinRequest: JoinRequestStatus?,
     /** My request to join waits for the server: the pill spins until it answers (sent), or goes back on an error. */
     val isAsking: Boolean = false,
-    /** The heart in the Ask to join pill: I like this trip. It goes with the pill. */
-    val isLikedByMe: Boolean = false,
 ) {
     /** None once the owner declined; accepted, I'm on the trip and there's no viewer menu at all. */
     val joinButton: JoinButton?

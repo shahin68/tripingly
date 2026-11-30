@@ -52,7 +52,9 @@ data class TripMarker(
     /** How many people marked the place hot: a stop's flame marks its place, so every stop there shows the same count. */
     val hotCount: Int = 0,
     val hotByMe: Boolean = false,
-    /** False for a custom spot that is only in private trips: it has no flame. */
+    /** Anyone may flame its place: false for a custom spot that is only in private trips and a hidden one (no flame). */
+    val showsHot: Boolean = true,
+    /** [showsHot], and it isn't my own spot: the flame is a button; else its count only shows. */
     val canMarkHot: Boolean = true,
     val commentCount: Int = 0,
     /** Who added the stop; null after they deleted their account. Only they and the trip's owner may delete it. */

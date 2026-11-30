@@ -13,6 +13,7 @@ import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.SpotEdit
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.SpotState
@@ -295,19 +296,27 @@ internal class MapSpots(
             ?: context.days().firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.placeId == placeId } }?.location
 
     private suspend fun reload(placeId: String) {
-        placeRepository.place(placeId).onSuccess(::placeChanged)
+        placeRepository.place(placeId).onSuccess { placeChanged(it) }
     }
 
-    /** What the server now has of my spot, wherever the map shows it: a stop's place, the open place and its pin. */
-    private fun placeChanged(details: PlaceDetails) {
+    /**
+     * What the server now has of my spot, wherever the map shows it: a stop's place, the open place and its pin. Off
+     * the public map, its pin leaves every map's places and loses its flame badge at once; before, it stayed until the
+     * map loaded again (Shahin, 2026-11-30).
+     */
+    private suspend fun placeChanged(details: PlaceDetails) {
         onPlaceChanged(details)
+        val isOffMap = details.mySpot?.isOnMap == false
+        if (isOffMap) placeRepository.forget(details.id)
         context.update { model ->
             val selection = (model.selection as? Selection.Place)?.takeIf { it.place.id == details.id }
             model.copy(
+                // Gone from the pins shown too: a pin already shown stays while the camera rests (MapPins keeps unlisted ones).
+                pins = if (isOffMap) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
                 stopPlaces = if (details.id in model.stopPlaces) model.stopPlaces + (details.id to details) else model.stopPlaces,
                 selection = selection?.copy(
                     details = details,
-                    place = details.pin ?: selection.place.copy(name = details.name, category = details.category),
+                    place = (details.pin ?: selection.place.copy(name = details.name, category = details.category)).let { if (isOffMap) it.copy(isNew = false) else it },
                 ) ?: model.selection,
             )
         }

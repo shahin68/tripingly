@@ -176,7 +176,7 @@ internal fun SpotHeader(
         var shownSpot by remember { mutableStateOf(spot) }
         spot?.let { shownSpot = it }
         AnimatedVisibility(
-            visible = spot != null,
+            visible = spot?.showsHot == true,
             enter = expandHorizontally(FlameMotion, expandFrom = Alignment.End, clip = false) +
                 scaleIn(FlameScale, transformOrigin = EndMiddle) + fadeIn(FlameScale),
             exit = shrinkHorizontally(FlameMotion, shrinkTowards = Alignment.End, clip = false) +
@@ -196,6 +196,8 @@ internal fun SpotHeader(
                     count = flameSpot.hotCount,
                     onToggle = { onAction(SpotMapAction.ToggleHot) },
                     modifier = Modifier.fillMaxHeight(),
+                    // My own spot: the count, greyed (Shahin, 2026-11-30).
+                    enabled = flameSpot.canMarkHot,
                     tint = if (flameSpot.isHot) MaterialTheme.extendedColors.attention else MaterialTheme.colorScheme.onSurface,
                     contentPadding = PaddingValues(horizontal = HotPillInset),
                 )

@@ -60,6 +60,8 @@ internal val previewPlaceDetails = PlaceDetails(
     openingHours = "Mo-Su 09:00-23:45",
     website = "https://www.toureiffel.paris",
     images = previewPlaceImages,
+    showsHot = true,
+    canMarkHot = true,
 )
 
 internal val previewAlongTheWay = persistentListOf(

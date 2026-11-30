@@ -8,6 +8,8 @@ import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.config.covers
+import com.falcon.tripingly.core.model.social.LikeState
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
@@ -26,7 +28,6 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
 import com.falcon.tripingly.core.model.place.SpotField
-import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_only
 import com.falcon.tripingly.feature.map.presentation.component.AroundRing
@@ -160,12 +161,15 @@ internal class MapStateMapper(
         val trip = details?.trip
         val faces = details?.members.orEmpty().sortedByDescending { it.role == TripRole.OWNER }.take(TRIP_CARD_FACES).map { it.user }.toImmutableList()
         val memberCount = details?.members?.size ?: 0
+        val like = trip?.let { LikeState(model.tripLike?.liked ?: details.likedByMe, model.tripLike?.likeCount ?: details.likeCount) }
         return HeaderState(
             tripName = trip?.name.orEmpty(),
             owner = trip?.owner,
+            like = like?.takeIf { role != TripRole.OWNER },
             card = TripCardState(
                 dates = trip?.let { DateUtils.formatShortRange(it.startDate, it.endDate) },
-                likeCount = model.tripLike?.likeCount ?: details?.likeCount ?: 0,
+                likeCount = like?.likeCount ?: 0,
+                likedByMe = like?.liked == true,
                 saveCount = details?.saveCount ?: 0,
                 isPublic = trip?.visibility != TripVisibility.PRIVATE,
                 faces = faces,
@@ -190,7 +194,6 @@ internal class MapStateMapper(
                     isSavedByMe = it.savedByMe,
                     myJoinRequest = details.myJoinRequest,
                     isAsking = model.isAskingToJoin,
-                    isLikedByMe = model.tripLike?.liked ?: details.likedByMe,
                 )
             },
             editorMenu = EditorMenu(canDeleteDay = days.size > 1 && canDeleteDay()).takeIf { canEdit },
@@ -620,6 +623,7 @@ internal class MapStateMapper(
         photoCount = photoCount,
         hotCount = hotCount,
         hotByMe = hotByMe,
+        showsHot = showsHot,
         canMarkHot = canMarkHot,
         commentCount = commentCount,
         placeId = placeId,
@@ -630,14 +634,11 @@ internal class MapStateMapper(
         // The globe is for the trip's people only, never a visitor (Shahin, 2026-11-30); the server sends it only on a
         // trip the spot's maker is on. My spot's own answer is newer than the trip's: Take off showed "On the map for
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
-        spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.let { it.state in OnMapStates } ?: spotOnMap),
+        spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
     )
 
     private companion object {
-        /** My spot's states while it is on the public map. */
-        val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT)
-
         /** With two stops there's only one order (the first stays first); the server orders up to 25. */
         const val MIN_BEST_ORDER_STOPS = 3
         const val MAX_BEST_ORDER_STOPS = 25

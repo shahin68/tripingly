@@ -44,7 +44,10 @@ interface PlaceRepository {
 
     suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network>
 
-    /** A place that is gone (my deleted spot) leaves the squares loaded so far, so no pin brings it back. */
+    /**
+     * A place that left the public map (my spot taken off it, or deleted) leaves the squares loaded so far, so no pin
+     * brings it back; [changedSquares] tells the maps showing it.
+     */
     suspend fun forget(placeId: String)
 
     /**

@@ -32,6 +32,7 @@ data class MarkerEntity(
     /** The place's likes, the same on every stop at that place. */
     val hotCount: Int,
     val hotByMe: Boolean,
+    val showsHot: Boolean,
     val canMarkHot: Boolean,
     val commentCount: Int,
     val createdById: String?,

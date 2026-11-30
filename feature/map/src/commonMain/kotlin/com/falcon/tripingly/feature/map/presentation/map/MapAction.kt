@@ -49,7 +49,7 @@ sealed interface MapAction {
         data object DeleteDay : Header
         /** Saves someone else's trip to My Trips, or removes it. */
         data object ToggleSave : Header
-        /** The heart in the Ask to join pill: like someone else's trip, or not any more. */
+        /** The heart at the title pill's end: like a trip that isn't mine, or not any more. */
         data object ToggleLike : Header
         /** Asks the owner to let me edit their trip with them. */
         data object RequestToJoin : Header
@@ -189,6 +189,8 @@ sealed interface MapAction {
         data class OpenImage(val index: Int) : PlaceCard
         /** ⓘ: the place's details open in a sheet, half high. */
         data object OpenDetails : PlaceCard
+        /** The flame on the place's photo or in its details: hot or not, at once (not on my own spot). */
+        data object ToggleHot : PlaceCard
         /** "In N trips" in a place's or a stop's details: the place's public trips ([count] as the details show it). */
         data class OpenTrips(val placeId: String, val count: Int) : PlaceCard
         /** "Report spot" in a custom spot's or its stop's details. */

@@ -300,9 +300,10 @@ internal fun MapScreen(
                     val filter = state.placeFilter.takeUnless { isRouteBarShown }
                     var shownFilter by remember { mutableStateOf(filter) }
                     filter?.let { shownFilter = it }
-                    // Someone else's trip: the heart and Ask to join at the end, where members have the filter, as high as
-                    // the header (Shahin, 2026-11-22), scaling in and away where it stands as the filter does, keeping
-                    // its last look while it goes (accepted or declined); away while searching or routing.
+                    // Someone else's trip: Ask to join at the end, where members have the filter, as high as the header
+                    // (Shahin, 2026-11-22), scaling in and away where it stands as the filter does, keeping its last look
+                    // while it goes (accepted or declined); away while searching or routing. The trip's heart is in the
+                    // title pill (Shahin, 2026-11-30).
                     val joinButton = state.header.viewerMenu?.joinButton
                     var shownViewerMenu by remember { mutableStateOf(state.header.viewerMenu) }
                     if (joinButton != null) shownViewerMenu = state.header.viewerMenu
@@ -321,7 +322,7 @@ internal fun MapScreen(
                             exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
                         ) {
                             shownViewerMenu?.let { menu ->
-                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, isLikedByMe = menu.isLikedByMe, onAction = onAction) }
+                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction) }
                             }
                         }
                     }

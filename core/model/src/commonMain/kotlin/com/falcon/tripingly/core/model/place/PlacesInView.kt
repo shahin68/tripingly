@@ -89,6 +89,10 @@ data class PlaceDetails(
     val pin: MapPlace? = null,
     /** I marked it hot. */
     val hotByMe: Boolean = false,
+    /** Anyone may flame it: false for a custom spot that is only in private trips and a hidden one (no flame). */
+    val showsHot: Boolean = false,
+    /** [showsHot], and it isn't my own spot: the flame is a button; else its count only shows. */
+    val canMarkHot: Boolean = false,
     /** A custom spot's description, up to the server's `spotDescriptionMaxChars`. */
     val description: String? = null,
     /** My own custom spot: where it stands, and what I can do with it; null for everyone else's. */

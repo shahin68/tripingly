@@ -127,6 +127,8 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
         isNew = isNew == true,
     ),
     hotByMe = hotByMe,
+    showsHot = showsHot == true,
+    canMarkHot = canMarkHot == true,
     description = description,
     mySpot = mySpot?.toMySpot(),
 )

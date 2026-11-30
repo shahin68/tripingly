@@ -89,7 +89,8 @@ class SpotMapViewModelTest {
 
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot) }
+            // As the server answers: my own spot's flame is a count only.
+            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot, canMarkHot = mySpot == null) }
         }
     }
 
@@ -189,7 +190,7 @@ class SpotMapViewModelTest {
         viewModel.onMapAction(MapAction.Sheet.CloseAll)
 
         spots.details = AppResult.Success(
-            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
         )
         viewModel.onAction(SpotMapAction.RetrySpot)
         testScheduler.advanceUntilIdle()
@@ -228,6 +229,21 @@ class SpotMapViewModelTest {
         restOnTarget(viewModel)
         assertNull(viewModel.uiState.value.loadError)
         assertEquals("Eiffel Tower", viewModel.uiState.value.spot?.name)
+    }
+
+    @Test
+    fun `my own spot's flame shows its count greyed, and a tap changes nothing`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, canRetry = false, offReason = null, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val spot = assertNotNull(viewModel.uiState.value.spot)
+        assertTrue(spot.showsHot)
+        assertFalse(spot.canMarkHot)
+
+        viewModel.onAction(SpotMapAction.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        assertEquals(spot.isHot, viewModel.uiState.value.spot?.isHot)
+        assertEquals(spot.hotCount, viewModel.uiState.value.spot?.hotCount)
     }
 
     @Test

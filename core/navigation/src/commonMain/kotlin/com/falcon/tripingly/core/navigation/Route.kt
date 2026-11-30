@@ -57,3 +57,29 @@ val NavConfig = SavedStateConfiguration {
         }
     }
 }
+
+/**
+ * Whether [other] is this same screen, whatever it opens on: one trip's map, one spot's, one profile, one appeal; the
+ * screens without arguments are one each. The back stack holds each screen once ([openOnce]).
+ */
+fun Route.isSameScreen(other: Route): Boolean = when (this) {
+    is TripMap -> other is TripMap && other.tripId == tripId
+    is SpotMap -> other is SpotMap && other.placeId == placeId
+    is Profile -> other is Profile && other.username == username
+    is Appeal -> other is Appeal && other.placeId == placeId
+    else -> other == this
+}
+
+/**
+ * Opens [route] with each screen at most once in the back stack (Shahin, 2026-11-30): maps open maps (a trip's map,
+ * its spot's map, that spot's trips), so the same trip could sit in the stack twice, its two copies sharing one
+ * ViewModel and saved state and both counting as the top screen, and back got stuck. Already open further down, the
+ * screen moves up to the top with its state (what was over it stays, one step further down); opened on something else
+ * (a trip on a stop from a push) it starts again there. On top already, nothing happens (a double tap opens it once).
+ */
+fun MutableList<NavKey>.openOnce(route: Route) {
+    if (lastOrNull() == route) return
+    val index = indexOfFirst { it is Route && it.isSameScreen(route) }
+    if (index >= 0) removeAt(index)
+    add(route)
+}

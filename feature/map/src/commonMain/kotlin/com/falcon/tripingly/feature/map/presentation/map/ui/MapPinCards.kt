@@ -61,6 +61,7 @@ internal fun MapPinCards(
                 onAdd = { onAction(MapAction.PlaceCard.Add) },
                 onOpenImage = { index -> onAction(MapAction.PlaceCard.OpenImage(index)) },
                 onOpenPhotos = { onAction(MapAction.PlaceCard.OpenPhotos) },
+                onToggleHot = { onAction(MapAction.PlaceCard.ToggleHot) },
                 onOpenDetails = { onAction(MapAction.PlaceCard.OpenDetails) },
                 routes = card.routes,
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },

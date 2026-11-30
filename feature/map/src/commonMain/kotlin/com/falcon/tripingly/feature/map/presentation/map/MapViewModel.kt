@@ -115,7 +115,7 @@ class MapViewModel(
     /** Where the map's camera goes; the map view runs each command once. */
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
-    private val selection = MapSelection(context, camera, placeRepository)
+    private val selection = MapSelection(context, camera, placeRepository, socialRepository)
     private val edits = MapEdits(
         context, selection, tripRepository, markerRepository, spotRepository,
         account = { (session.value as? SessionState.SignedIn)?.account },
@@ -358,6 +358,7 @@ class MapViewModel(
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) openSheet(Sheet.Details)
+            is MapAction.PlaceCard.ToggleHot -> selection.togglePlaceHot()
         }
     }
 

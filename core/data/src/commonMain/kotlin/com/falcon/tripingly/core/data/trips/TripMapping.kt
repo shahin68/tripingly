@@ -122,6 +122,8 @@ internal fun MarkerDto.toMarker() = TripMarker(
     photoCount = photoCount.toInt(),
     hotCount = hotCount.toInt(),
     hotByMe = hotByMe,
+    // A server from before showsHot: only a button showed the flame.
+    showsHot = showsHot ?: canMarkHot,
     canMarkHot = canMarkHot,
     commentCount = commentCount.toInt(),
     createdById = createdBy?.id,

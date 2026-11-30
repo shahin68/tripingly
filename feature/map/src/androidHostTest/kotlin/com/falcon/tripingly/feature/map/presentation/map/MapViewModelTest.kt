@@ -117,6 +117,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.LikeState
+import com.falcon.tripingly.core.model.social.HotState
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -210,7 +211,8 @@ class MapViewModelTest {
 
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty()) }
+            // As the server answers: my own spot's flame is a count only.
+            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), canMarkHot = it.canMarkHot && id !in mySpots) }
         }
 
         override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
@@ -289,6 +291,17 @@ class MapViewModelTest {
 
         /** Set: like answers wait for it. */
         var likeGate: CompletableDeferred<Unit>? = null
+
+        /** Set: flames are refused with it. */
+        var hotError: DataError.Network? = null
+
+        /** The places flamed, in order. */
+        val hotCalls = mutableListOf<String>()
+
+        override suspend fun setHot(placeId: String, hot: Boolean): AppResult<HotState, DataError.Network> {
+            hotCalls += placeId
+            return hotError?.let { AppResult.Error(it) } ?: fake.setHot(placeId, hot)
+        }
 
         override suspend fun setLiked(target: LikeTarget, targetId: String, liked: Boolean): AppResult<LikeState, DataError.Network> {
             likeGate?.await()
@@ -1589,47 +1602,66 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a viewer's heart beside Ask to join shows a tap at once, keeps it while the server answers, follows likes from elsewhere and only a refusal undoes it`() = runTest(testDispatcher) {
+    fun `a viewer's heart in the title pill shows a tap at once, keeps it while the server answers, follows likes from elsewhere and only a refusal undoes it`() = runTest(testDispatcher) {
         backend.seed(trip.copy(trip = trip.trip.copy(role = TripRole.VIEWER), likeCount = 4))
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(false, viewModel.uiState.value.header.like?.liked)
 
         // Tapped: on at once, with the card's count, and it stays on while the server takes its time.
         social.likeGate = CompletableDeferred()
         viewModel.onAction(MapAction.Header.ToggleLike)
         testScheduler.runCurrent()
-        assertEquals(true, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(true, viewModel.uiState.value.header.like?.liked)
+        assertEquals(5, viewModel.uiState.value.header.like?.likeCount)
+        // The card's Likes tile counts the same and shows it liked; it isn't a button.
         assertEquals(5, viewModel.uiState.value.header.card.likeCount)
+        assertTrue(viewModel.uiState.value.header.card.likedByMe)
         testScheduler.advanceUntilIdle()
-        assertEquals(true, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(true, viewModel.uiState.value.header.like?.liked)
         social.likeGate?.complete(Unit)
         social.likeGate = null
         testScheduler.advanceUntilIdle()
-        assertEquals(true, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(true, viewModel.uiState.value.header.like?.liked)
 
         // Unliked in Explore: the map follows.
         social.setLiked(LikeTarget.Trip, trip.trip.id, false)
         testScheduler.advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(false, viewModel.uiState.value.header.like?.liked)
 
         // Refused: back to what the server last said, with a message.
         social.likeError = DataError.Network.ServerError
         social.likeGate = CompletableDeferred()
         viewModel.onAction(MapAction.Header.ToggleLike)
         testScheduler.runCurrent()
-        assertEquals(true, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(true, viewModel.uiState.value.header.like?.liked)
         social.likeGate?.complete(Unit)
         testScheduler.advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.header.viewerMenu?.isLikedByMe)
+        assertEquals(false, viewModel.uiState.value.header.like?.liked)
         assertNotNull(viewModel.uiState.value.message)
     }
 
     @Test
-    fun `my own trip has no heart beside Ask to join`() = runTest(testDispatcher) {
-        val viewModel = viewModel()
+    fun `my own trip has no heart in the title pill, an editor's has one and keeps it`() = runTest(testDispatcher) {
+        val own = viewModel()
         testScheduler.advanceUntilIdle()
-        assertNull(viewModel.uiState.value.header.viewerMenu)
+        assertNull(own.uiState.value.header.viewerMenu)
+        assertNull(own.uiState.value.header.like)
+
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(trip = shared.trip.copy(role = TripRole.EDITOR), likeCount = 2))
+        val editor = viewModel()
+        testScheduler.advanceUntilIdle()
+        assertNull(editor.uiState.value.header.viewerMenu)
+        assertEquals(LikeState(liked = false, likeCount = 2), editor.uiState.value.header.like)
+
+        social.likeGate = CompletableDeferred()
+        editor.onAction(MapAction.Header.ToggleLike)
+        testScheduler.runCurrent()
+        assertEquals(LikeState(liked = true, likeCount = 3), editor.uiState.value.header.like)
+        social.likeGate?.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, editor.uiState.value.header.like?.liked)
     }
 
     @Test
@@ -1976,6 +2008,55 @@ class MapViewModelTest {
         assertEquals(COMMONS_IMAGE.credit, images[1].credit)
         // Only the own cover's thumbnail is known, and it has no credit.
         assertEquals(PlaceImage("my-photo", PlaceImageSource.Trip, "https://r2/my-photo/thumb", null, null, null, null), images.first())
+    }
+
+    @Test
+    fun `a place's flame shows at once and settles on the server's count, a refusal puts back the last confirmed one`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        val before = assertNotNull(viewModel.uiState.value.placeCard?.details)
+        assertTrue(before.showsHot && before.canMarkHot)
+        assertFalse(before.hotByMe)
+
+        viewModel.onAction(MapAction.PlaceCard.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        val hot = assertNotNull(viewModel.uiState.value.placeCard?.details)
+        assertTrue(hot.hotByMe)
+        // The fake server counts from none.
+        assertEquals(1, hot.hotCount)
+
+        social.hotError = DataError.Network.NoInternet
+        viewModel.onAction(MapAction.PlaceCard.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        val refused = assertNotNull(viewModel.uiState.value.placeCard?.details)
+        assertTrue(refused.hotByMe)
+        assertEquals(1, refused.hotCount)
+        assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `my own spot's flame is a count only, a tap sends nothing`() = runTest(testDispatcher) {
+        places.mySpots["fake-louvre"] = mySpot(SpotState.NEW, isPublic = true)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        val details = assertNotNull(viewModel.uiState.value.placeCard?.details)
+        assertTrue(details.showsHot)
+        assertFalse(details.canMarkHot)
+
+        viewModel.onAction(MapAction.PlaceCard.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.placeCard?.details?.hotByMe == true)
+        assertTrue(social.hotCalls.isEmpty())
     }
 
     @Test
@@ -2783,6 +2864,23 @@ class MapViewModelTest {
         assertNull(viewModel.uiState.value.dialog)
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `my spot taken off the public map leaves the map's places at once`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        spots.details = louvreAnswer(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.layers.selectedPlace?.isNew)
+
+        // Closed, its pin doesn't come back with the places in view.
+        viewModel.onAction(MapAction.Sheet.CloseAll)
+        viewModel.onAction(MapAction.MapView.ScreenTouch)
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
     }
 
     @Test

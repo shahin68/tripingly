@@ -116,7 +116,3 @@ internal val InviteEdgeLight = Color(0x59FFFFFF)
 internal val InviteDark = Color(0xFFFFFFFF)
 internal val OnInviteDark = Color(0xFF000000)
 internal val InviteEdgeDark = Color(0x33000000)
-
-// The heart joined to the invite pill (Shahin, 2026-11-19): a red that stands out on black and on white.
-internal val InviteLikedLight = Color(0xFFFF5A5F)
-internal val InviteLikedDark = Color(0xFFC22A1E)

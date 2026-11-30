@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.BannerButton
+import com.falcon.tripingly.core.designsystem.component.BannerCount
 import com.falcon.tripingly.core.designsystem.component.BannerCountButton
 import com.falcon.tripingly.core.designsystem.component.BannerHotButton
 import com.falcon.tripingly.core.designsystem.component.CreditLine
@@ -142,6 +144,9 @@ internal fun PinCardScope.StopCard(
                             val comments = stringResource(Res.string.map_stop_comment)
                             val hot: JoinedButtonSlot = { BannerHotButton(stop.hotByMe, stop.hotCount, onToggleHot, shape = it) }
                             val comment: JoinedButtonSlot = { BannerCountButton(Icons.AutoMirrored.Outlined.Comment, comments, stop.commentCount, onClick = onOpenComments, isNew = card.news.comments, shape = it) }
+                            // My own spot's flames, which I can't give: the count only, plain without a pill, since only
+                            // what can be tapped gets one (Shahin, 2026-11-30).
+                            if (stop.showsHot && !stop.canMarkHot) BannerCount(Icons.Outlined.LocalFireDepartment, stop.hotCount)
                             JoinedButtons(listOfNotNull(hot.takeIf { stop.canMarkHot }, comment))
                         },
                     )
@@ -194,12 +199,13 @@ internal fun stopButtons(
     val hot: JoinedButtonSlot = { shape ->
         val currentOnHotSeen by rememberUpdatedState(onHotSeen)
         LaunchedEffect(news.hot) { if (news.hot) currentOnHotSeen() }
-        HotJoinedButton(hot = stop.hotByMe, count = stop.hotCount, shape = shape, onToggle = onToggleHot)
+        // My own spot's flame stays in the group, greyed like a button that can't be tapped (Shahin, 2026-11-30).
+        HotJoinedButton(hot = stop.hotByMe, count = stop.hotCount, shape = shape, onToggle = onToggleHot, enabled = stop.canMarkHot)
     }
     val comment: JoinedButtonSlot = { shape ->
         JoinedButton(Icons.AutoMirrored.Outlined.Comment, comments, shape, onClick = onOpenComments, count = stop.commentCount, isNew = news.comments)
     }
-    return listOfNotNull(hot.takeIf { stop.canMarkHot }, comment, photoButton(news, onOpenPhotos))
+    return listOfNotNull(hot.takeIf { stop.showsHot }, comment, photoButton(news, onOpenPhotos))
 }
 
 /** The stop's photos, with a dot while some are new, and no count: it says little (Shahin, 2026-11-14). */

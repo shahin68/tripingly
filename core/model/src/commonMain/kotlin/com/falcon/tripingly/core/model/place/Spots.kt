@@ -74,3 +74,8 @@ sealed interface AppealTarget {
     data class Spot(override val id: String) : AppealTarget
     data class Photo(override val id: String) : AppealTarget
 }
+
+/** My spot is on the public map: new (in its days) or hot. Off it once taken off, its trial ended or it was hidden. */
+val MySpot.isOnMap: Boolean get() = state in OnMapStates
+
+private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT)

@@ -134,8 +134,16 @@ internal class DefaultPlaceRepository(
         }.toMap()
     }
 
-    override suspend fun forget(placeId: String) = lock.withLock {
-        squares.values.forEach { loaded -> loaded.places = loaded.places?.let { it.copy(places = it.places.filterNot { place -> place.id == placeId }) } }
+    override suspend fun forget(placeId: String) {
+        val changed = lock.withLock {
+            squares.mapNotNull { (square, loaded) ->
+                val places = loaded.places?.takeIf { shown -> shown.places.any { it.id == placeId } } ?: return@mapNotNull null
+                loaded.places = places.copy(places = places.places.filterNot { it.id == placeId })
+                square
+            }
+        }
+        // The maps in view draw their pins again without it.
+        changed.forEach { _changedSquares.tryEmit(it) }
     }
 
     /** Sends the waiting squares, one request per zoom, filter (kinds or name) and 16 squares, once callers stop adding for a moment. */

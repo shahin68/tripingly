@@ -74,6 +74,7 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.CreditLine
+import com.falcon.tripingly.core.designsystem.component.HotJoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
@@ -179,8 +180,13 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         ),
         onClose = onClose,
         buttons = {
+            // Its flame first, as on a stop: greyed on my own spot, none where nobody can flame (Shahin, 2026-11-30).
+            val flamed = card.details?.takeIf { it.showsHot && card.address == null }
+            val flame: JoinedButtonSlot = { shape ->
+                flamed?.let { HotJoinedButton(hot = it.hotByMe, count = it.hotCount, shape = shape, onToggle = { onAction(MapAction.PlaceCard.ToggleHot) }, enabled = it.canMarkHot) }
+            }
             JoinedButtons(
-                placeButtons(
+                listOfNotNull(flame.takeIf { flamed != null }) + placeButtons(
                     hasPhotos = card.address == null,
                     onOpenPhotos = { onAction(MapAction.PlaceCard.OpenPhotos) },
                     routes = card.routes,
