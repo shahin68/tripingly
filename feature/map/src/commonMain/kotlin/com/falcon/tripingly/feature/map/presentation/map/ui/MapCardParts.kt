@@ -68,7 +68,8 @@ internal fun PinCardScope.BigPinCard(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.padding(MaterialTheme.spacing.small)) {
-        Box(Modifier.bloomRow(fromPin = if (buttons != null) 2 else 1)) { banner() }
+        // Measured last: where the card has less room above its pin, the photo gets shorter, never the rows.
+        Box(Modifier.weight(1f, fill = false).bloomRow(fromPin = if (buttons != null) 2 else 1)) { banner() }
         // A place's credit arrives with its details: the buttons glide down to make room.
         Box(Modifier.animateContentSize().bloomRow(fromPin = if (buttons != null) 1 else 0)) { credit() }
         if (buttons != null) Box(Modifier.padding(top = MaterialTheme.spacing.small).bloomRow(fromPin = 0)) { buttons() }

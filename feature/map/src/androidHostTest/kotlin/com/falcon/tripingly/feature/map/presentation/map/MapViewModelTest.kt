@@ -988,6 +988,27 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a layout change puts a tapped pin back under its card, once, but not after a finger moved the map`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val oper = MapPlace("a", "Oper", PlaceCategory("attraction"), GeoPoint(48.2031, 16.3691), isTripinly = false, hotCount = 0, prominence = 80)
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.MapView.PlacePinClick(oper))
+            testScheduler.advanceUntilIdle()
+            val zoom = assertIs<CameraCommand.MoveTo>(expectMostRecentItem()).zoom
+            viewModel.onAction(MapAction.MapView.LayoutChange)
+            testScheduler.advanceUntilIdle()
+            // One move, after the new layout is measured: no fit with it.
+            assertEquals(CameraCommand.MoveAfterLayout(Coordinates(48.2031, 16.3691), zoom), awaitItem())
+            expectNoEvents()
+            viewModel.onAction(MapAction.MapView.UserMove)
+            viewModel.onAction(MapAction.MapView.LayoutChange)
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `a push opens the trip on its stop's day, the camera on the stop and its new mark showing`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stop #1", GeoPoint(48.85, 2.35)))
         val pushed = backend.addMarker(trip.trip.id, trip.days[1].id, NewMarker("Colosseum", GeoPoint(41.89, 12.49)))

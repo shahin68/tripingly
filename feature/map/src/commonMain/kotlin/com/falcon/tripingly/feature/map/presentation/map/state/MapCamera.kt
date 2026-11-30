@@ -23,6 +23,9 @@ internal class MapCamera(private val context: MapContext) {
     /** The bounds the camera last fitted, while it still shows them: no finger or other move since. */
     private var shownFit: CameraCommand.Fit? = null
 
+    /** Where the camera last went (a tapped pin, where I am), while it still rests there: no finger or fit since. */
+    private var shownMove: CameraCommand.MoveTo? = null
+
     val target: Coordinates get() = context.model.value.camera.target
     val zoom: Float get() = context.model.value.camera.zoom
 
@@ -38,6 +41,7 @@ internal class MapCamera(private val context: MapContext) {
     /** Moves the camera to where I am, following me (see [MapLocation]). */
     fun follow(target: Coordinates, zoom: Float, afterLayout: Boolean = false) {
         shownFit = null
+        shownMove = CameraCommand.MoveTo(target, zoom)
         context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, isReady = true)) }
         _commands.trySend(if (afterLayout) CameraCommand.MoveAfterLayout(target, zoom) else CameraCommand.MoveTo(target, zoom))
     }
@@ -51,6 +55,7 @@ internal class MapCamera(private val context: MapContext) {
         stopFollowing()
         val fit = CameraCommand.fit(points)
         shownFit = fit
+        shownMove = null
         if (context.model.value.camera.isReady) {
             _commands.trySend(fit)
         } else {
@@ -87,18 +92,23 @@ internal class MapCamera(private val context: MapContext) {
 
     fun onUserMove() {
         shownFit = null
+        shownMove = null
         stopFollowing()
     }
 
     /**
      * The screen switched layouts (a rotation, a split screen), so the free part of the map has another shape: a fit
-     * still showing is fitted again to it, and a map built anew opens on it already fitted (Shahin, 2026-11-14). A
-     * camera moved since stays where it is.
+     * still showing is fitted again to it, and a map built anew opens on it already fitted (Shahin, 2026-11-14); a
+     * tapped pin the camera still rests on goes back under its card, once the new layout is measured (Shahin,
+     * 2026-11-30). One move at most; a camera a finger moved stays where it is, the part looked at kept.
      */
     fun onLayoutChange() {
-        val fit = shownFit ?: return
-        context.update { it.copy(camera = it.camera.copy(openingBounds = fit.bounds)) }
-        _commands.trySend(fit)
+        shownFit?.let { fit ->
+            context.update { it.copy(camera = it.camera.copy(openingBounds = fit.bounds)) }
+            _commands.trySend(fit)
+            return
+        }
+        shownMove?.let { _commands.trySend(CameraCommand.MoveAfterLayout(it.target, it.zoom)) }
     }
 
     /** The map opens where it is: it has nothing to show first. */

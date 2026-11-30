@@ -61,7 +61,7 @@ import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlace
 
 /**
  * A card over the camera's middle, where the tapped pin is ([pinBelowMiddle] lower: a little in portrait, much in landscape): it blooms out of the
- * pin, just above it, and goes back into it when it closes. A card for another pin replaces it; the same pin's card
+ * pin, just above it, no taller than the room up to the top of the free map, and goes back into it when it closes. A card for another pin replaces it; the same pin's card
  * only updates. The card is drawn as glass here, so its [content] draws none of its own; the content's rows take
  * [PinCardScope.bloomRow].
  */
@@ -72,6 +72,8 @@ internal fun <T : Any> PinCard(
     pinClearance: Dp,
     modifier: Modifier = Modifier,
     pinBelowMiddle: Dp = 0.dp,
+    /** No taller than the room above the pin; off for the new spot card, a form with nothing that can get shorter. */
+    fitsAbovePin: Boolean = true,
     content: @Composable PinCardScope.(T) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -86,7 +88,10 @@ internal fun <T : Any> PinCard(
             modifier = Modifier
                 .padding(horizontal = MaterialTheme.spacing.medium)
                 .layout { measurable, constraints ->
-                    val measured = measurable.measure(constraints)
+                    // At most the room between the pin and the top of the free map, so a tall card reaches the header
+                    // at worst and never goes over it or off the screen (Shahin, 2026-11-30); its photo gives way.
+                    val room = constraints.maxHeight / 2 + pinBelowMiddle.roundToPx() - pinClearance.roundToPx()
+                    val measured = measurable.measure(if (fitsAbovePin) constraints.copy(minHeight = 0, maxHeight = room.coerceIn(0, constraints.maxHeight)) else constraints)
                     layout(measured.width, measured.height) {
                         measured.place(0, -measured.height / 2 - pinClearance.roundToPx() + pinBelowMiddle.roundToPx())
                     }

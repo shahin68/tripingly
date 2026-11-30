@@ -97,6 +97,7 @@ internal fun MapPinCards(
             key = { it.location },
             pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
             pinBelowMiddle = pinBelowMiddle,
+            fitsAbovePin = false,
             modifier = Modifier.onGloballyPositioned { onNewSpotCardBounds(it.unclippedBounds()) },
         ) { card ->
             NewSpotCard(

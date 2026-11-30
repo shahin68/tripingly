@@ -119,6 +119,8 @@ internal fun MapScreen(
     var headerHeight by remember { mutableStateOf<Dp?>(null) }
     // The header's own height, without the route bar over it: where the join pill sits.
     var titleHeight by remember { mutableIntStateOf(0) }
+    // The row under the header's own part: the join pill and the filter circle.
+    var pillRowHeight by remember { mutableStateOf<Dp?>(null) }
     // The tabs' height with whether there were days to show, so the map doesn't open on the height without tabs.
     var tabsHeight by remember { mutableStateOf<Pair<Boolean, Dp>?>(null) }
     var creditsHeight by remember { mutableStateOf<Dp?>(null) }
@@ -179,7 +181,9 @@ internal fun MapScreen(
         // The pulled-up sheet doesn't count: only the part that always shows.
         val hasDays = state.dayTabs.days.isNotEmpty()
         val coveredBottom = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) + (creditsHeight ?: 0.dp)
-        val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom) { onAction(MapAction.MapView.LayoutChange) }
+        // Fits keep out of the join pill and filter row too (Shahin, 2026-11-30); a tapped pin's card may cover it.
+        val belowHeader = with(density) { titleHeight.toDp() } + (pillRowHeight ?: 0.dp) - (headerHeight ?: 0.dp)
+        val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom, belowHeader) { onAction(MapAction.MapView.LayoutChange) }
         val isWide = layout.isWide
         val coveredTop = layout.coveredTop
         val covered = layout.covered
@@ -193,7 +197,7 @@ internal fun MapScreen(
         }
         val moves = rememberCameraMoves(cameraCommands) { fit }
         // And not while the screen still slides in: building the native map then skips frames (Shahin, 2026-11-08).
-        val isMapShown = state.camera.isReady && headerHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
+        val isMapShown = state.camera.isReady && headerHeight != null && pillRowHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
             LocalScreenArrived.current
         // The map's place while the trip loads: no flash of an empty default map before it opens on the trip.
         if (!isMapShown) SkeletonBox(Modifier.fillMaxSize(), shape = RectangleShape)
@@ -206,9 +210,9 @@ internal fun MapScreen(
                 initialZoom = zoom,
                 cameraCommands = moves,
                 contentPadding = layout.cameraPadding,
-                // In landscape the camera's padding keeps a tapped pin low down, which would leave a held pin only a
-                // strip to rest in; it pulls the camera near the free half's edges instead (Shahin, 2026-11-14).
-                freePadding = if (isWide) covered else layout.cameraPadding,
+                // The camera's padding keeps a tapped pin low down, which would leave a held pin less room to rest in; it
+                // pulls the camera near the free map's edges instead (Shahin, 2026-11-14; portrait too since 2026-11-30).
+                freePadding = covered,
                 layers = state.layers,
                 onCameraMove = { coords, zoom, bounds -> onAction(MapAction.MapView.CameraRest(coords, zoom, bounds)) },
                 onCameraMoving = { bounds, zoom -> onAction(MapAction.MapView.CameraMoving(bounds, zoom)) },
@@ -276,6 +280,7 @@ internal fun MapScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onSizeChanged { pillRowHeight = with(density) { it.height.toDp() } }
                         .offset { IntOffset(0, titleHeight - with(density) { (headerHeight ?: 0.dp).roundToPx() }) }
                         .padding(horizontal = MaterialTheme.spacing.medium),
                 ) {
