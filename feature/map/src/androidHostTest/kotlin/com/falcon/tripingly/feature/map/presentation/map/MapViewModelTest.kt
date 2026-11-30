@@ -205,9 +205,12 @@ class MapViewModelTest {
         /** What only the maker sees, by place ID: these places are my spots. */
         val mySpots = mutableMapOf<String, MySpot>()
 
+        /** The covers on a place's "In N trips" row, by place ID. */
+        val tripCovers = mutableMapOf<String, List<String>>()
+
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id]) }
+            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty()) }
         }
 
         override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
@@ -1895,7 +1898,7 @@ class MapViewModelTest {
     )
 
     @Test
-    fun `a stop whose pin shows a Commons image credits it, its place asked for once`() = runTest(testDispatcher) {
+    fun `a stop whose pin shows a Commons image credits it, its place asked for again on each open`() = runTest(testDispatcher) {
         places.images["fake-louvre"] = listOf(COMMONS_IMAGE)
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
         // The server sends the place's image as the cover of a stop without a picked one.
@@ -1916,9 +1919,12 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(listOf(COMMONS_IMAGE), viewModel.uiState.value.stopCard?.images)
 
+        // A trip with a cover since: opened again, the card shows it (the last answer meanwhile).
+        places.tripCovers["fake-louvre"] = listOf("https://cdn.test/trip-cover.jpg")
         viewModel.onAction(MapAction.MapView.MarkerClick(stop))
         testScheduler.advanceUntilIdle()
-        assertEquals(listOf("fake-louvre"), places.detailRequests)
+        assertEquals(listOf("fake-louvre", "fake-louvre"), places.detailRequests)
+        assertEquals(listOf("https://cdn.test/trip-cover.jpg"), viewModel.uiState.value.stopCard?.place?.tripCovers)
     }
 
     @Test

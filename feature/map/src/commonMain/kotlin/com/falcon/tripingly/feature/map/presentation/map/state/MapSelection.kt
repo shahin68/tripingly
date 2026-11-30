@@ -132,10 +132,12 @@ internal class MapSelection(
 
     /**
      * A stop's place: where it's from (OpenStreetMap is credited), whether its cover is one of its Commons images (shown
-     * with its credit), and its hours and website for the details sheet. Asked for once per place.
+     * with its credit), its hours and website for the details sheet, and its spot's line and trips. Asked for each time
+     * its stop opens, as a place card is, the last answer showing meanwhile, so what changed since (its "In N trips" and
+     * their covers, flames) is current (Shahin, 2026-11-30: a trip's cover was missing on a card loaded before it had one).
      */
     private fun loadStopPlace(placeId: String?) {
-        if (placeId == null || placeId in context.model.value.stopPlaces || !loadingStopPlaces.add(placeId)) return
+        if (placeId == null || !loadingStopPlaces.add(placeId)) return
         context.scope.launch {
             placeRepository.place(placeId).onSuccess { details ->
                 context.update { it.copy(stopPlaces = it.stopPlaces + (placeId to details)) }
