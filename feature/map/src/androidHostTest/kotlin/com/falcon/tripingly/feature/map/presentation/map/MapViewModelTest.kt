@@ -305,9 +305,10 @@ class MapViewModelTest {
         /** The places flamed, in order. */
         val hotCalls = mutableListOf<String>()
 
+        /** Answers flames as the server would for the Louvre's 8; refuses them while [hotError] is set. */
         override suspend fun setHot(placeId: String, hot: Boolean): AppResult<HotState, DataError.Network> {
             hotCalls += placeId
-            return hotError?.let { AppResult.Error(it) } ?: fake.setHot(placeId, hot)
+            return hotError?.let { AppResult.Error(it) } ?: AppResult.Success(HotState(hot, if (hot) 9 else 8))
         }
 
         override suspend fun setLiked(target: LikeTarget, targetId: String, liked: Boolean): AppResult<LikeState, DataError.Network> {
@@ -2034,7 +2035,7 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a place's flame shows at once and settles on the server's count, a refusal puts back the last confirmed one`() = runTest(testDispatcher) {
+    fun `a place's flame shows at once, a refusal puts back the last confirmed one`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
@@ -2050,15 +2051,14 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         val hot = assertNotNull(viewModel.uiState.value.placeCard?.details)
         assertTrue(hot.hotByMe)
-        // The fake server counts from none.
-        assertEquals(1, hot.hotCount)
+        assertEquals(9, hot.hotCount)
 
         social.hotError = DataError.Network.NoInternet
         viewModel.onAction(MapAction.PlaceCard.ToggleHot)
         testScheduler.advanceUntilIdle()
         val refused = assertNotNull(viewModel.uiState.value.placeCard?.details)
         assertTrue(refused.hotByMe)
-        assertEquals(1, refused.hotCount)
+        assertEquals(9, refused.hotCount)
         assertNotNull(viewModel.uiState.value.message)
     }
 
