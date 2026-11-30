@@ -110,6 +110,7 @@
     <string name="social_error_spot_retry">Dein Spot konnte nicht wieder auf die Karte.</string>
     <string name="social_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
+    <string name="social_spots_note">Geteilte Spots bleiben auf der Karte, solange sie genug Flammen haben. Ohne sie verschwinden sie von der öffentlichen Karte, damit sie für alle übersichtlich und geordnet bleibt.</string>
     <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf der Karte teilst, erscheinen hier.</string>
     <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
     <string name="social_appeal_title">Einspruch</string>

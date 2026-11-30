@@ -43,6 +43,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_add_to_trip_no_trips
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import kotlin.test.AfterTest
@@ -193,6 +194,10 @@ class SpotMapViewModelTest {
             PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
         )
         viewModel.onAction(SpotMapAction.RetrySpot)
+        // Retry asks first, naming the spot; nothing is sent until its Retry.
+        assertEquals(MapDialog.RetrySpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.none { it.startsWith("retry") })
+        viewModel.onMapAction(MapAction.Spot.ConfirmRetry)
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf("retry:$EIFFEL"), spots.calls)

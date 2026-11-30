@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -224,7 +225,9 @@ class NotificationCenterViewModelTest {
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnRetrySpot(off))
+        viewModel.onAction(Action.OnConfirmRetry)
         viewModel.onAction(Action.OnRetrySpot(earlier))
+        viewModel.onAction(Action.OnConfirmRetry)
         // Both notices about the spot spin while the server answers.
         assertEquals(setOf("p1"), viewModel.uiState.value.retrying)
         assertTrue(viewModel.uiState.value.entries.all { it.spot?.canRetry == true })
@@ -237,6 +240,23 @@ class NotificationCenterViewModelTest {
     }
 
     @Test
+    fun `Retry asks first and sends nothing until it is confirmed`() = runTest(dispatcher) {
+        val off = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
+        val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off), nextCursor = null)))
+        val viewModel = NotificationCenterViewModel(center, spots)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.OnRetrySpot(off))
+        assertEquals("n1", viewModel.uiState.value.retryAsk?.id)
+        viewModel.onAction(Action.OnDismissRetry)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.retryAsk)
+        assertTrue(spots.calls.isEmpty())
+        assertTrue(viewModel.uiState.value.retrying.isEmpty())
+    }
+
+    @Test
     fun `a refused Retry comes back unless it was already used`() = runTest(dispatcher) {
         val off = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off), nextCursor = null)))
@@ -245,12 +265,14 @@ class NotificationCenterViewModelTest {
 
         spots.details = AppResult.Error(DataError.Network.NoInternet)
         viewModel.onAction(Action.OnRetrySpot(off))
+        viewModel.onAction(Action.OnConfirmRetry)
         advanceUntilIdle()
         assertEquals(true, viewModel.uiState.value.entries.single().spot?.canRetry)
         assertTrue(viewModel.uiState.value.retrying.isEmpty())
 
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
         viewModel.onAction(Action.OnRetrySpot(viewModel.uiState.value.entries.single()))
+        viewModel.onAction(Action.OnConfirmRetry)
         advanceUntilIdle()
         assertEquals(false, viewModel.uiState.value.entries.single().spot?.canRetry)
         assertNotNull(viewModel.uiState.value.message)

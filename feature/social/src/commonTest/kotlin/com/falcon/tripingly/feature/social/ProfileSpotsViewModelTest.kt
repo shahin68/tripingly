@@ -26,6 +26,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -78,13 +79,30 @@ class ProfileSpotsViewModelTest {
         val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
         advanceUntilIdle()
 
-        viewModel.onAction(Action.RetrySpot("s1"))
+        viewModel.onAction(Action.RetrySpot(viewModel.uiState.value.spots.single()))
+        viewModel.onAction(Action.ConfirmRetry)
         assertEquals(setOf("s1"), viewModel.uiState.value.retrying)
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.retrying.isEmpty())
         assertEquals(SpotState.NEW, viewModel.uiState.value.spots.single().mySpot?.state)
         assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `Retry asks first and sends nothing until it is confirmed`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF, canRetry = true))), nextCursor = null))
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.RetrySpot(viewModel.uiState.value.spots.single()))
+        assertEquals("s1", viewModel.uiState.value.retryAsk?.place?.id)
+        viewModel.onAction(Action.DismissRetry)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.retryAsk)
+        assertEquals(listOf("mySpots"), spots.calls)
+        assertTrue(viewModel.uiState.value.retrying.isEmpty())
     }
 
     @Test
@@ -95,7 +113,8 @@ class ProfileSpotsViewModelTest {
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF))), nextCursor = null))
 
-        viewModel.onAction(Action.RetrySpot("s1"))
+        viewModel.onAction(Action.RetrySpot(viewModel.uiState.value.spots.single()))
+        viewModel.onAction(Action.ConfirmRetry)
         advanceUntilIdle()
 
         assertEquals(listOf("mySpots", "retry:s1", "mySpots"), spots.calls)

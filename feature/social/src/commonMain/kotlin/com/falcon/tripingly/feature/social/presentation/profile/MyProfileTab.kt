@@ -37,6 +37,7 @@ import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
+import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
@@ -226,6 +227,13 @@ internal fun MyProfileScreen(
         },
         isError = message !is UiText.Note,
     )
+    spots?.retryAsk?.let { spot ->
+        RetrySpotDialog(
+            name = spot.place.name,
+            onRetry = { onSpotsAction(ProfileSpotsViewModel.Action.ConfirmRetry) },
+            onDismiss = { onSpotsAction(ProfileSpotsViewModel.Action.DismissRetry) },
+        )
+    }
     // Around everything, so the error screen pulls too, like Try again (Shahin, 2026-11-23); its spinner shows for a
     // reload of a profile or an error already on screen, not the first load's skeleton.
     AppPullToRefresh(
@@ -272,7 +280,7 @@ internal fun MyProfileScreen(
                         state = spots,
                         isMine = true,
                         onOpen = { onOpenSpot(it.place.id) },
-                        onRetry = { onSpotsAction(ProfileSpotsViewModel.Action.RetrySpot(it.place.id)) },
+                        onRetry = { onSpotsAction(ProfileSpotsViewModel.Action.RetrySpot(it)) },
                         onAppeal = { onOpenAppeal(it.place.id, it.place.name, it.mySpot?.hiddenReason) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
                     )

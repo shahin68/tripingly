@@ -181,7 +181,7 @@ class SpotMapViewModel(
             }
             SpotMapAction.Around -> forSpot { around.open() }
             SpotMapAction.Add -> forSpot { addToTrip.open(fromDetails = false) }
-            SpotMapAction.RetrySpot -> spots.retry(placeId)
+            SpotMapAction.RetrySpot -> spots.askRetry(placeId)
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
@@ -281,7 +281,9 @@ class SpotMapViewModel(
     /** My spot's Retry and Edit spot, for a spot of mine around this one too (its details sheet). */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Retry -> spots.retry(action.placeId)
+            is MapAction.Spot.Retry -> spots.askRetry(action.placeId)
+            is MapAction.Spot.ConfirmRetry -> spots.confirmRetry()
+            is MapAction.Spot.DismissRetry -> spots.dismissRetry()
             is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
@@ -533,7 +535,7 @@ sealed interface SpotMapAction {
     data object GoHere : SpotMapAction
     data object Around : SpotMapAction
     data object Add : SpotMapAction
-    /** My spot off the map: Retry. */
+    /** My spot off the map: Retry, asked first. */
     data object RetrySpot : SpotMapAction
     data object EditSpot : SpotMapAction
     /** My spot on the map: Take off the public map, asked first. */

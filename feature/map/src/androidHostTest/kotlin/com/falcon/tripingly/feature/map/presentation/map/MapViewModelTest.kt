@@ -2642,6 +2642,10 @@ class MapViewModelTest {
         spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
 
         viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        // Retry asks first, naming the spot; nothing is sent until its Retry.
+        assertEquals(MapDialog.RetrySpot("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("retry") })
+        viewModel.onAction(MapAction.Spot.ConfirmRetry)
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf("retry:fake-louvre"), spots.calls)
@@ -2652,12 +2656,25 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Not now in the Retry dialog sends nothing`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
+
+        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.DismissRetry)
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("retry") })
+    }
+
+    @Test
     fun `a Retry used on another device reloads the details and says so`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.OFF, canRetry = true)
         val asked = places.detailRequests.size
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
 
         viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmRetry)
         testScheduler.advanceUntilIdle()
 
         assertEquals(asked + 1, places.detailRequests.size)

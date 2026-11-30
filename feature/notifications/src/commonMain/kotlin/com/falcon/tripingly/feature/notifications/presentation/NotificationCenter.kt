@@ -57,6 +57,7 @@ import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -116,6 +117,13 @@ fun NotificationCenterRoute(
         },
     )
     if (state.isConfirmingClear) ClearAllDialog(viewModel::onAction)
+    if (state.retryAsk != null) {
+        RetrySpotDialog(
+            name = null,
+            onRetry = { viewModel.onAction(Action.OnConfirmRetry) },
+            onDismiss = { viewModel.onAction(Action.OnDismissRetry) },
+        )
+    }
 }
 
 @Composable

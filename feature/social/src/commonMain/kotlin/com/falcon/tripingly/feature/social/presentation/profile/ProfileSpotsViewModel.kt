@@ -54,7 +54,13 @@ class ProfileSpotsViewModel(
             Action.LoadMore -> if (cursor != null) load(first = false)
             Action.Reload -> load(first = true)
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
-            is Action.RetrySpot -> retry(action.placeId)
+            // Retry asks first, saying what it does (Shahin, 2026-11-30); only Retry in the dialog sends it.
+            is Action.RetrySpot -> _uiState.update { it.copy(retryAsk = action.spot) }
+            Action.ConfirmRetry -> _uiState.value.retryAsk?.let { spot ->
+                _uiState.update { it.copy(retryAsk = null) }
+                retry(spot.place.id)
+            }
+            Action.DismissRetry -> _uiState.update { it.copy(retryAsk = null) }
         }
     }
 
@@ -122,6 +128,8 @@ class ProfileSpotsViewModel(
         val loadError: UiText? = null,
         /** My spots whose Retry waits for the server. */
         val retrying: ImmutableSet<String> = persistentSetOf(),
+        /** The spot whose Retry was tapped: the Retry dialog asks about it. */
+        val retryAsk: ProfileSpot? = null,
         val message: UiText? = null,
     )
 
@@ -129,6 +137,9 @@ class ProfileSpotsViewModel(
         data object LoadMore : Action
         data object Reload : Action
         data object DismissMessage : Action
-        data class RetrySpot(val placeId: String) : Action
+        /** Retry tapped on a row: opens the Retry dialog. */
+        data class RetrySpot(val spot: ProfileSpot) : Action
+        data object ConfirmRetry : Action
+        data object DismissRetry : Action
     }
 }

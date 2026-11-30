@@ -32,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.CountLabel
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
@@ -68,6 +69,7 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_retry
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_why
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty_mine
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_note
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -78,6 +80,7 @@ import org.jetbrains.compose.resources.stringResource
  * A profile's Spots (board 3): each spot as a card, its skeleton while the first page loads, why it failed with a retry,
  * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a spot off the map with its
  * Retry left has Retry ([onRetry], spinning while [retrying]), a hidden one Appeal ([onAppeal]) or a greyed Appealed.
+ * Mine start with a short note on how spots stay on the map (Shahin, 2026-11-30).
  */
 internal fun LazyListScope.spotItems(
     state: ProfileSpotsViewModel.State?,
@@ -88,6 +91,11 @@ internal fun LazyListScope.spotItems(
     onReload: () -> Unit,
 ) {
     val spots = state?.spots.orEmpty()
+    if (isMine && state?.hasLoaded == true) {
+        item(key = "spots-note") {
+            NoteCard(Icons.Outlined.LocalFireDepartment, stringResource(Res.string.social_spots_note), Modifier.animateItem())
+        }
+    }
     when {
         spots.isEmpty() && state?.loadError != null -> item(key = "spots-error") {
             Column(Modifier.fillMaxWidth().animateItem(), horizontalAlignment = Alignment.CenterHorizontally) {

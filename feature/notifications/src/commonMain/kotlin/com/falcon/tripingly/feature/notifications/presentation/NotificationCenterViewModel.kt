@@ -85,7 +85,13 @@ class NotificationCenterViewModel(
             // The link it opens marks it read on the server.
             is Action.OnOpen -> update { entries -> entries.map { if (it.id == action.entry.id) it.copy(isRead = true) else it } }
             is Action.OnRemove -> remove(action.entry)
-            is Action.OnRetrySpot -> retrySpot(action.entry)
+            // Retry asks first, saying what it does (Shahin, 2026-11-30); only Retry in the dialog sends it.
+            is Action.OnRetrySpot -> if (action.entry.spot?.canRetry == true) _uiState.update { it.copy(retryAsk = action.entry) }
+            is Action.OnConfirmRetry -> _uiState.value.retryAsk?.let { entry ->
+                _uiState.update { it.copy(retryAsk = null) }
+                retrySpot(entry)
+            }
+            is Action.OnDismissRetry -> _uiState.update { it.copy(retryAsk = null) }
             is Action.OnClearAll -> _uiState.update { it.copy(isConfirmingClear = true) }
             is Action.OnConfirm -> clearAll()
             is Action.OnDismissConfirm -> _uiState.update { it.copy(isConfirmingClear = false) }
@@ -194,6 +200,8 @@ class NotificationCenterViewModel(
         val loadError: UiText? = null,
         /** My spots whose Retry waits for the server: their Retry spins. */
         val retrying: ImmutableSet<String> = persistentSetOf(),
+        /** The notice whose Retry was tapped: the Retry dialog asks about its spot. */
+        val retryAsk: NotificationEntry? = null,
         /** Clear all asks first, since it can't be taken back. */
         val isConfirmingClear: Boolean = false,
         /** A failure, shown once. */
@@ -209,8 +217,10 @@ class NotificationCenterViewModel(
         data class OnOpen(val entry: NotificationEntry) : Action
         /** Swiped away: only the entry goes. */
         data class OnRemove(val entry: NotificationEntry) : Action
-        /** The Retry on a notice that my spot is off the map. */
+        /** The Retry on a notice that my spot is off the map: opens the Retry dialog. */
         data class OnRetrySpot(val entry: NotificationEntry) : Action
+        data object OnConfirmRetry : Action
+        data object OnDismissRetry : Action
         data object OnClearAll : Action
         data object OnConfirm : Action
         data object OnDismissConfirm : Action

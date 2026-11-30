@@ -58,8 +58,23 @@ internal class MapSpots(
         }
     }
 
+    /** Retry on my spot off the map asks first, saying what it does (Shahin, 2026-11-30); only its Retry sends it. */
+    fun askRetry(placeId: String) {
+        if (placeId in context.model.value.retryingSpotIds) return
+        val details = detailsOf(placeId)?.takeIf { it.mySpot?.canRetry == true } ?: return
+        context.update { it.copy(dialog = Dialog.RetrySpot(placeId, details.name)) }
+    }
+
+    fun confirmRetry() {
+        val dialog = context.model.value.dialog as? Dialog.RetrySpot ?: return
+        context.update { it.copy(dialog = null) }
+        retry(dialog.placeId)
+    }
+
+    fun dismissRetry() = context.update { if (it.dialog is Dialog.RetrySpot) it.copy(dialog = null) else it }
+
     /** Retry for my spot off the map: a spinner in its place until the server answers; it is new on the map again. */
-    fun retry(placeId: String) {
+    private fun retry(placeId: String) {
         if (placeId in context.model.value.retryingSpotIds || detailsOf(placeId)?.mySpot?.canRetry != true) return
         context.update { it.copy(retryingSpotIds = it.retryingSpotIds + placeId) }
         context.scope.launch {

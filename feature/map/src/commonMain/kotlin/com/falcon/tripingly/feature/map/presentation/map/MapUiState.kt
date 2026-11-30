@@ -580,6 +580,8 @@ sealed interface MapDialog {
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
     data class TakeSpotOff(val name: String) : MapDialog
+    /** Retry on my spot off the map: what a Retry does for [name]. */
+    data class RetrySpot(val name: String) : MapDialog
 }
 
 /**

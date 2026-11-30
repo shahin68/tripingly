@@ -49,6 +49,8 @@ data class AppConfig(
     val appealMaxChars: Int = 300,
     /** Longest note on a report. */
     val reportNoteMaxChars: Int = 1000,
+    /** A new spot's days on the map, also after a Retry; the Retry dialog names them. */
+    val spotTrialDays: Int = 14,
 )
 
 /** An entry of a list the server sends: its [key] (sent back in requests), [label] and [icon], an ID in the app's icon table. */
