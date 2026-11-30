@@ -157,7 +157,7 @@ internal class PinCardScope(private val transition: Transition<EnterExitState>) 
 @Composable
 private fun Transition<EnterExitState>.animateBloom(): State<Float> = animateFloat(
     // Closing starts gently and speeds up at the end, so the card looks pulled into its pin (Shahin, 2026-12-01).
-    transitionSpec = { if (targetState == EnterExitState.Visible) tween(OPEN_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = Accelerate) },
+    transitionSpec = { if (targetState == EnterExitState.Visible) tween(BLOOM_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = Accelerate) },
     label = "bloom",
 ) { if (it == EnterExitState.Visible) 1f else 0f }
 
@@ -175,7 +175,7 @@ private class BloomShape(private val progress: Float, private val radius: Float)
 }
 
 private val CardRadius = 28.dp
-internal const val OPEN_MILLIS = 320
+internal const val BLOOM_MILLIS = 320
 private const val CLOSE_MILLIS = 120
 private const val ROW_RISE_MILLIS = 380
 private const val ROW_DELAY_MILLIS = 40

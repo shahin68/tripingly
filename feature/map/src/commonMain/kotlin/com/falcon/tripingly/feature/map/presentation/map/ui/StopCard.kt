@@ -123,8 +123,8 @@ internal fun PinCardScope.StopCard(
     AnimatedContent(
         targetState = isExpanded,
         transitionSpec = {
-            fadeIn(tween(OPEN_MILLIS, easing = Bloom)) togetherWith fadeOut(tween(EXPAND_FADE_OUT_MILLIS)) using
-                SizeTransform { _, _ -> tween(OPEN_MILLIS, easing = Bloom) }
+            fadeIn(tween(BLOOM_MILLIS, easing = Bloom)) togetherWith fadeOut(tween(EXPAND_FADE_OUT_MILLIS)) using
+                SizeTransform { _, _ -> tween(BLOOM_MILLIS, easing = Bloom) }
         },
         label = "stop card expand",
         modifier = modifier.widthIn(max = MapCardMaxWidth),
