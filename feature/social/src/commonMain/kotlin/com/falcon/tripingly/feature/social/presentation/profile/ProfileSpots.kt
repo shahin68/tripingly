@@ -3,23 +3,26 @@ package com.falcon.tripingly.feature.social.presentation.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -27,20 +30,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.CountLabel
-import com.falcon.tripingly.core.designsystem.component.PillChip
-import com.falcon.tripingly.core.designsystem.component.PinMark
+import com.falcon.tripingly.core.designsystem.component.PhotoImage
+import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.ProfileSpot
@@ -103,66 +108,92 @@ internal fun LazyListScope.spotItems(
 }
 
 /**
- * One spot on a card: its kind's mark, the name, then on mine where it stands ("New on the map · 9 days left", "Hot
- * spot", "Off the map", "Hidden after reports · See why"), its kind and first trip, and when I made it; its flames at the end.
+ * One spot on a card, like a trip's (board 8 of the custom spots canvas): its photo (or its kind's icon), the name, then
+ * on mine where it stands ("New on the map · 9 days left" after the new spot's flame, "Hot spot", "Off the map", "Hidden
+ * after reports · See why"), its kind and first trip, and when I made it. At the end Retry or Appeal at the top and its
+ * flames at the bottom. A hidden spot is greyed, all but its Appeal.
  */
 @Composable
 internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit, onRetry: () -> Unit, onAppeal: () -> Unit, modifier: Modifier = Modifier) {
     val mine = spot.mySpot
+    val isHidden = mine?.state == SpotState.HIDDEN
     Surface(
         modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
-        val inset = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall
+        // As a trip's card: the photo 8 dp from the top, bottom and start, the end column as tall as the photo.
+        val inset = MaterialTheme.spacing.small
         Row(
             modifier = Modifier.padding(inset),
-            horizontalArrangement = Arrangement.spacedBy(inset),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PinMark(spot.place.category, isStop = false, modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape))
-            Column(Modifier.weight(1f)) {
-                Text(spot.place.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
+            val greyed = Modifier.alpha(if (isHidden) HiddenAlpha else 1f)
+            SpotCover(spot.place, greyed)
+            Column(Modifier.weight(1f).then(greyed)) {
+                Text(spot.place.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
                 mine?.let { StateLine(it) }
                 val kind = spot.place.category.label()
-                Text(
-                    text = mine?.tripTitle?.let { stringResource(Res.string.social_spot_in_trip, kind, it) } ?: kind,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.skeletonText(),
-                )
-                mine?.madeAt?.let {
-                    Text(stringResource(Res.string.social_spot_made, timeAgo(it)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.skeletonText())
-                }
+                DetailLine(mine?.tripTitle?.let { stringResource(Res.string.social_spot_in_trip, kind, it) } ?: kind)
+                mine?.madeAt?.let { DetailLine(stringResource(Res.string.social_spot_made, timeAgo(it))) }
             }
-            when {
-                mine?.state == SpotState.OFF && (mine.canRetry || isRetrying) -> PillChip(
-                    label = stringResource(Res.string.social_spot_retry),
-                    onClick = { onRetry() },
-                    enabled = !isRetrying,
-                    leading = if (isRetrying) {
-                        { CircularProgressIndicator(Modifier.padding(start = MaterialTheme.spacing.small).size(RetrySpinnerSize), strokeWidth = RetrySpinnerStroke) }
-                    } else {
-                        null
-                    },
+            Column(Modifier.height(SpotCoverSize), horizontalAlignment = Alignment.End) {
+                when {
+                    mine?.state == SpotState.OFF && (mine.canRetry || isRetrying) ->
+                        ToggleButton(stringResource(Res.string.social_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true)
+                    mine?.state == SpotState.HIDDEN && mine.appeal == null ->
+                        ToggleButton(stringResource(Res.string.social_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true)
+                    mine?.state == SpotState.HIDDEN && mine.appeal == AppealStatus.OPEN ->
+                        ToggleButton(stringResource(Res.string.social_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
+                }
+                Spacer(Modifier.weight(1f))
+                CountLabel(
+                    Icons.Outlined.LocalFireDepartment,
+                    spot.place.hotCount,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    countFirst = true,
+                    modifier = Modifier.padding(end = MaterialTheme.spacing.small).then(greyed).skeletonText(),
                 )
-                mine?.state == SpotState.HIDDEN && mine.appeal == null -> PillChip(
-                    label = stringResource(Res.string.social_spot_appeal),
-                    onClick = { onAppeal() },
-                )
-                mine?.state == SpotState.HIDDEN && mine.appeal == AppealStatus.OPEN ->
-                    PillChip(label = stringResource(Res.string.social_spot_appealed), onClick = {}, enabled = false)
-                else -> CountLabel(Icons.Outlined.LocalFireDepartment, spot.place.hotCount, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.skeletonText())
             }
         }
     }
 }
 
-/** Where my spot stands, in one line; hidden carries "See why", which a tap on the row opens. */
+/** The spot's photo, as its pin shows it, or its kind's icon without one. */
+@Composable
+private fun SpotCover(place: MapPlace, modifier: Modifier = Modifier) {
+    val cover = modifier.size(SpotCoverSize).skeleton(MaterialTheme.shapes.medium).clip(MaterialTheme.shapes.medium)
+    val coverUrl = place.coverThumbUrl
+    if (coverUrl != null) {
+        PhotoImage(photoId = place.coverImageId ?: "spot-${place.id}", url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = cover)
+    } else {
+        Box(cover.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Icon(place.category.icon(), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** One small line under the state: the kind and trip, or when I made it. */
+@Composable
+private fun DetailLine(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.skeletonText(),
+    )
+}
+
+/**
+ * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, and hidden carries "See why",
+ * which a tap on the row opens.
+ */
 @Composable
 private fun StateLine(mine: MySpot) {
+    val isNew = mine.state == SpotState.NEW || mine.state == SpotState.NOTICED || mine.state == SpotState.ALMOST
     val text = when (mine.state) {
         SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST ->
             mine.daysLeft?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.social_spot_new_days, it, it) } ?: stringResource(Res.string.social_spot_new)
@@ -176,11 +207,16 @@ private fun StateLine(mine: MySpot) {
         append(" · ")
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(stringResource(Res.string.social_spot_see_why)) }
     }
-    Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.skeletonText())
+    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+        if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize))
+        Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
+    }
 }
 
-private val RetrySpinnerSize = 16.dp
-private val RetrySpinnerStroke = 2.dp
+/** As tall as a trip card's cover. */
+private val SpotCoverSize = 80.dp
+private val StateIconSize = 14.dp
+private const val HiddenAlpha = 0.45f
 
 /** Typical spots: the rows' own skeleton while the first page loads. */
 internal val placeholderSpots = listOf("Sunset bench", "Tiny café", "Graffiti wall").mapIndexed { index, name ->
