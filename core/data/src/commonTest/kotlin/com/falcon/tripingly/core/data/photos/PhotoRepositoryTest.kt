@@ -202,6 +202,40 @@ class PhotoRepositoryTest {
     }
 
     @Test
+    fun aPhotoFromMyStopAtMySpot_isTheSpots_staysInTheStopsGrid_andReloadsTheStopWhenReady() = runTest {
+        // The server keeps it as the spot's photo (the maker's stop at their spot on the map), so its ready event
+        // comes to me alone, as a place photo's.
+        local.saveTrip(NetworkJson.decodeFromString<TripDto>(TripJson.trip("t1", days = listOf(TripJson.day("d0", 0, "2026-06-01", TripJson.marker("m1", "t1", "d0", 0))))).toDetails())
+        val repository = repository { request ->
+            when {
+                request.url.encodedPath.endsWith("markers/m1/photos/upload-url") -> json(
+                    """{"photo":${placePhoto("pending_upload")},"uploadUrl":"https://storage.test/put/p1",
+                       "uploadHeaders":{"Content-Type":"image/jpeg"},"expiresAt":"2026-10-11T10:00:00.000Z"}""",
+                    HttpStatusCode.Created,
+                )
+                request.url.host == "storage.test" -> respond("", HttpStatusCode.OK)
+                request.url.encodedPath.endsWith("photos/p1/complete") -> json(placePhoto("processing"), HttpStatusCode.Accepted)
+                request.url.encodedPath.endsWith("markers/m1/photos") -> json("[]")
+                request.url.encodedPath.endsWith("markers/m1") ->
+                    json(TripJson.marker("m1", "t1", "d0", 0).replace("\"coverThumbUrl\":null", "\"coverThumbUrl\":\"https://cdn.test/p1\""))
+                else -> error("unexpected ${request.method.value} ${request.url}")
+            }
+        }
+
+        repository.loadPhotos(STOP)
+        repository.upload(STOP, listOf(PickedImage { byteArrayOf(9) }))
+        realTime { repository.uploads(STOP).first { it.isEmpty() } }
+        val pending = repository.photos(STOP).first()?.single()
+        assertEquals(PhotoStatus.Processing, pending?.status)
+        assertEquals(PLACE, pending?.owner)
+
+        repository.applyLive(RealtimeEvent.PlacePhotoSaved(NetworkJson.decodeFromString<PhotoDto>(placePhoto("ready"))))
+
+        assertEquals(PhotoStatus.Ready, repository.photos(STOP).first()?.single()?.status)
+        realTime { sent.first { list -> list.any { it.url.encodedPath.endsWith("markers/m1") } } }
+    }
+
+    @Test
     fun like_showsAtOnce_andComesBackFromTheServer() = runTest {
         val repository = repository { json("[${photo("ready")}]") }
         repository.loadPhotos(STOP)
