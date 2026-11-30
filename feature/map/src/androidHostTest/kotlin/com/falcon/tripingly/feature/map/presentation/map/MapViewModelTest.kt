@@ -35,6 +35,7 @@ import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
+import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.CategoryCount
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.ImageCredit
@@ -2740,12 +2741,14 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `spots nearby open the check sheet, and Use this spot adds a stop on that one instead`() = runTest(testDispatcher) {
+    fun `spots nearby open the check sheet, and Use this spot adds a stop on that one instead with the picked photo`() = runTest(testDispatcher) {
         val bench = MapPlace("p-bench", "Sunset bench", PlaceCategory("viewpoint"), GeoPoint(48.8501, 2.3501), isTripinly = true, hotCount = 7, prominence = 0)
         spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 2)))
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         newSpotCard(viewModel, "Bench")
+        val photo = PickedImage { byteArrayOf(1) }
+        viewModel.onAction(MapAction.NewSpot.SetPhoto(photo))
 
         viewModel.onAction(MapAction.NewSpot.Create)
         testScheduler.advanceUntilIdle()
@@ -2765,6 +2768,7 @@ class MapViewModelTest {
         val added = assertNotNull(backend.lastNewMarker)
         assertEquals("p-bench", added.placeId)
         assertFalse(added.putOnMap)
+        assertEquals(photo, added.photo)
     }
 
     @Test

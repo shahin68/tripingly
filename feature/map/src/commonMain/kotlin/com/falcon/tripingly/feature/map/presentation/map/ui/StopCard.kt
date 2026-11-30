@@ -106,6 +106,8 @@ internal fun PinCardScope.StopCard(
     onGoHere: () -> Unit,
     onRoute: () -> Unit,
     onAround: () -> Unit,
+    /** "In N trips" under the credit: its spot's public trips. */
+    onOpenTrips: () -> Unit,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
 ) {
@@ -146,12 +148,22 @@ internal fun PinCardScope.StopCard(
                     )
                 },
                 credit = {
-                    // The photo's credit is on the photo; under it the place's and the image's sources, then who made the
-                    // spot and who added the stop, each with their face (Shahin, 2026-11-29).
                     Column(Modifier.padding(top = MaterialTheme.spacing.small)) {
-                        StopCredit(card, photoBy = null, page = pagerState.currentPage)
-                        AddedByLine(card.spotBy, Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)) { it.spotText() }
-                        AddedByLine(card.addedBy, Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)) { it.text() }
+                        CardCredits(
+                            osm = card.place?.isFromOsm == true,
+                            credit = images.getOrNull(pagerState.currentPage)?.credit,
+                            spotBy = card.spotBy,
+                            addedBy = card.addedBy,
+                            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+                        )
+                        // Its spot's line and "In N trips" (board 4, B: a stop keeps both).
+                        SpotCardRows(
+                            line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap),
+                            tripCount = card.place?.tripCount ?: 0,
+                            tripCovers = card.place?.tripCovers.orEmpty(),
+                            onOpenTrips = onOpenTrips,
+                            modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+                        )
                     }
                 },
                 buttons = {
@@ -337,6 +349,7 @@ private fun StopCardPreviewContent(preview: StopCardPreview) {
                 onGoHere = {},
                 onRoute = {},
                 onAround = {},
+                onOpenTrips = {},
                 initiallyExpanded = shown.expanded,
             )
         }

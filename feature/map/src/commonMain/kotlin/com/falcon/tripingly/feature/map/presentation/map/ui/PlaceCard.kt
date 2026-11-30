@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.label
-import com.falcon.tripingly.core.designsystem.component.CreditLine
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -64,6 +63,8 @@ internal fun PinCardScope.PlaceCard(
     onRoute: () -> Unit,
     /** Around (Pro) on any place, as on a stop (Shahin, 2026-11-17). */
     onAround: (() -> Unit)? = null,
+    /** "In N trips" under the credit: the place's public trips. */
+    onOpenTrips: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState { images.orEmpty().size }
@@ -81,7 +82,19 @@ internal fun PinCardScope.PlaceCard(
                 onOpenPhotos = onOpenPhotos.takeIf { address == null },
             )
         },
-        credit = { PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy) },
+        credit = {
+            Column {
+                PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy)
+                // A new spot's line and "In N trips" (board 4, A).
+                SpotCardRows(
+                    line = spotLine(isNew = place.isNew, isOnMap = false),
+                    tripCount = details?.tripCount ?: 0,
+                    tripCovers = details?.tripCovers.orEmpty(),
+                    onOpenTrips = onOpenTrips,
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+                )
+            }
+        },
         buttons = {
             PinCardButtons(
                 group = placeButtons(hasPhotos = address == null, onOpenPhotos, routes, onGoHere, onRoute, onAround),
@@ -122,7 +135,19 @@ internal fun PinCardScope.PlaceViewCard(
                 onOpenPhotos = onOpenPhotos,
             )
         },
-        credit = { PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy) },
+        credit = {
+            Column {
+                PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy)
+                // The spot map's own card: the new spot's line; "In N trips" is in its fact rows (board 9).
+                SpotCardRows(
+                    line = spotLine(isNew = card.place.isNew, isOnMap = false),
+                    tripCount = 0,
+                    tripCovers = emptyList(),
+                    onOpenTrips = null,
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+                )
+            }
+        },
         buttons = null,
     )
 }
@@ -133,16 +158,14 @@ internal fun PinCardScope.PlaceViewCard(
  */
 @Composable
 private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: PagerState, spotBy: AddedBy?) {
-    Column(Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall)) {
-        CreditLine(
-            // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
-            osm = osm,
-            credit = images?.getOrNull(pagerState.currentPage)?.credit,
-            cropped = true,
-            maxLines = 2,
-        )
-        AddedByLine(spotBy) { it.spotText() }
-    }
+    // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
+    CardCredits(
+        osm = osm,
+        credit = images?.getOrNull(pagerState.currentPage)?.credit,
+        spotBy = spotBy,
+        addedBy = null,
+        modifier = Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall),
+    )
 }
 
 /** A place's group: its photos (not for an address from search), then Go here, Route and Around. */

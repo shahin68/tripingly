@@ -263,6 +263,7 @@ internal class MapStateMapper(
         val place = stop.placeId?.let { model.stopPlaces[it] }
         val marker = days.getOrNull(activeIndex)?.markers?.firstOrNull { it.id == stop.id }
         val creatorId = marker?.createdById
+        val maker = place?.addedBy
         return StopCardState(
             stop = stop,
             images = stopImages(stop, model.cardPhotos[PhotoOwner.Stop(stop.id)], place?.images.orEmpty()),
@@ -272,8 +273,10 @@ internal class MapStateMapper(
             routes = pinRoutes(GeoPoint(stop.position.latitude, stop.position.longitude)),
             canRoute = !isVisitor,
             add = copyAdd,
-            addedBy = addedBy(creatorId, marker?.createdBy),
-            spotBy = place?.addedBy?.takeIf { it.id != creatorId }?.let { AddedBy(it, isMe = it.id == myUserId) },
+            // Spot by always shows when the server names the spot's maker (Shahin, 2026-11-30); Added by only when it
+            // names someone else.
+            addedBy = addedBy(creatorId, marker?.createdBy)?.takeUnless { maker != null && it.user?.id == maker.id },
+            spotBy = maker?.let { AddedBy(it, isMe = it.id == myUserId) },
             news = StopCardNews(
                 comments = StopNews(stop.id, NewsKind.Comments) in model.news,
                 photos = StopNews(stop.id, NewsKind.Photos) in model.news,
@@ -622,7 +625,9 @@ internal class MapStateMapper(
         canDelete = role == TripRole.OWNER || (canEdit && myUserId != null && createdById == myUserId),
         isNew = id in markedStopIds,
         isNaming = name.isBlank() && id in model.namingStopIds,
-        spotOnMap = spotOnMap,
+        // The globe is for the trip's people only, never a visitor (Shahin, 2026-11-30); the server sends it only on a
+        // trip the spot's maker is on.
+        spotOnMap = spotOnMap && canEdit,
         spotHidden = spotHidden,
     )
 

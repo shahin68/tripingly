@@ -8,6 +8,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import com.falcon.tripingly.core.model.place.ImageCredit
+import com.falcon.tripingly.core.designsystem.component.CreditLine
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,32 +37,43 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.trip.UserSummary
 
 /**
- * Who made a spot or added a stop, on its own line under the card's photo, after the OSM or Wikimedia credit: their
- * face and [text] ("Spot by @handle", "Added by @handle", "Added by you"; Shahin, 2026-11-29: the photo's credit goes
- * on the photo, the people's under it). The text ends in "…" when it doesn't fit; the face stays. A place's maker
- * comes with its details, after the card opened: its room glides open as it fades in, never a pop (Shahin, 2026-11-24).
+ * The line under a pin card's photo (board 4 of the custom spots canvas, "Card credits"; Shahin, 2026-11-29): the OSM or
+ * Wikimedia credit of the image showing, then "face Spot by @handle" (who made the custom spot) and "face Added by
+ * @handle" / "Added by you" (who put the stop on the trip), dot separated, flowing onto a second line where it doesn't
+ * fit. The photo's own credit ("Photo by @handle") is on the photo. When each shows doesn't change.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CardCredits(osm: Boolean, credit: ImageCredit?, spotBy: AddedBy?, addedBy: AddedBy?, modifier: Modifier = Modifier) {
+    val hasCredit = osm || credit != null
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), itemVerticalAlignment = Alignment.CenterVertically) {
+        if (hasCredit) CreditLine(osm = osm, credit = credit, cropped = true, maxLines = 2)
+        AddedByInline(spotBy, withDot = hasCredit) { it.spotText() }
+        AddedByInline(addedBy, withDot = hasCredit || spotBy != null) { it.text() }
+    }
+}
+
+/**
+ * Who made a spot or added a stop in the card's credit line: " · " when something comes before it ([withDot]), their
+ * face and [text]. The text ends in "…" when it doesn't fit; the face stays. A place's maker comes with its details,
+ * after the card opened: its room glides open as it fades in, never a pop (Shahin, 2026-11-24).
  */
 @Composable
-internal fun AddedByLine(addedBy: AddedBy?, modifier: Modifier = Modifier, text: @Composable (AddedBy) -> String) {
+private fun AddedByInline(addedBy: AddedBy?, withDot: Boolean, text: @Composable (AddedBy) -> String) {
     AnimatedContent(
         targetState = addedBy,
         contentKey = { it?.user?.id to it?.isMe },
         transitionSpec = { fadeIn(BylineFade) togetherWith fadeOut(BylineFade) using SizeTransform(clip = false) { _, _ -> BylineSize } },
         contentAlignment = Alignment.CenterStart,
-        modifier = modifier,
         label = "added by",
     ) { shown ->
         if (shown != null) {
-            // Its gap above is part of it, so a line not shown takes no room.
-            Row(Modifier.padding(top = MaterialTheme.spacing.extraSmall), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+                val style = MaterialTheme.typography.labelSmall
+                val color = MaterialTheme.colorScheme.onSurfaceVariant
+                if (withDot) Text("·", style = style, color = color)
                 shown.user?.let { AvatarCircle(it, size = AvatarSize.Tiny) }
-                Text(
-                    text(shown),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Text(text(shown), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -77,16 +92,18 @@ internal fun AddedBy.text(): String =
 @Composable
 internal fun AddedBy.spotText(): String = stringResource(Res.string.map_spot_by, user?.username.orEmpty())
 
-/** A stop added by someone, one added by me, and a spot by someone, each on its own line as under the card's photo. */
+/** A stop on an OSM place added by me, a stop on someone's spot, and a spot off the trip, as under the card's photo. */
 @Composable
 private fun AddedByPreviewContent() {
     val anna = UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")
+    val leo = UserSummary(id = "u3", username = "leo", displayName = "Leo")
     Column(
         modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        AddedByLine(AddedBy(anna, isMe = false)) { it.spotText() }
-        AddedByLine(AddedBy(anna, isMe = false)) { it.text() }
-        AddedByLine(AddedBy(anna, isMe = true)) { it.text() }
+        CardCredits(osm = true, credit = null, spotBy = null, addedBy = AddedBy(anna, isMe = true))
+        CardCredits(osm = false, credit = null, spotBy = AddedBy(leo, isMe = false), addedBy = AddedBy(anna, isMe = false))
+        CardCredits(osm = false, credit = null, spotBy = AddedBy(leo, isMe = false), addedBy = null)
     }
 }
 

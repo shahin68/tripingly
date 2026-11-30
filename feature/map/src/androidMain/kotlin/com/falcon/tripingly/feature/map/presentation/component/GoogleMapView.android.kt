@@ -348,7 +348,7 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, hotSpotColor, onHotSpotColor, density, layoutDirection) else it }
+                }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, density, layoutDirection) else it }
                 BitmapDescriptorFactory.fromBitmap(bitmap.asAndroidBitmap())
             }
             // A photo pin that couldn't load its photo shows its icon.

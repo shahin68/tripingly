@@ -66,6 +66,7 @@ internal fun MapPinCards(
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
+                onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
             )
         }
         PinCard(
@@ -87,6 +88,7 @@ internal fun MapPinCards(
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
+                onOpenTrips = { card.place?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
             )
         }
         PinCard(

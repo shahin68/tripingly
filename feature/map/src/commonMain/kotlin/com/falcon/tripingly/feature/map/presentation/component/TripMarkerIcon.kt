@@ -74,7 +74,7 @@ fun TripMarkerIcon(
 ) {
     val hasCover = cover != null
     val globe = rememberVectorPainter(Icons.Outlined.Public)
-    val globeTint = MaterialTheme.extendedColors.place
+    val globeTint = MapColors.SpotBadge
     Layout(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier

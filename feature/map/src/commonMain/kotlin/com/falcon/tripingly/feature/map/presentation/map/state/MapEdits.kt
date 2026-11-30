@@ -150,12 +150,15 @@ internal class MapEdits(
         }
     }
 
-    /** "Use this spot": a stop on that place instead; nothing new goes public. */
+    /**
+     * "Use this spot": a stop on that place instead, with the photo picked for the new spot on it (uploaded once the
+     * server has the stop, like a new spot's); nothing new goes public (Shahin, 2026-11-30: the photo was dropped).
+     */
     fun useSimilarSpot(match: SimilarSpot) {
-        newSpot() ?: return
+        val spot = newSpot() ?: return
         context.update { it.copy(sheet = null) }
         selection.closeNewSpot()
-        add(NewMarker(match.place.name, match.place.location, placeId = match.place.id))
+        add(NewMarker(match.place.name, match.place.location, placeId = match.place.id, photo = spot.photo))
     }
 
     /** "Mine is new": on as it was, past the check. */

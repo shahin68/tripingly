@@ -42,6 +42,7 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -375,7 +376,7 @@ internal fun GoogleSdkMapView(
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, hotSpotColor, onHotSpotColor, density, layoutDirection) else it }
+        }.let { if (look.isNew && !look.isDot) drawNewSpotBadge(it, flame, density, layoutDirection) else it }
         bitmap.toUIImage(density.density)
     }
     // A photo pin that couldn't load its photo shows its icon.
@@ -387,7 +388,7 @@ internal fun GoogleSdkMapView(
     val stopIcons = remember(density, stopColor, stopHalo) { mutableMapOf<StopLook, UIImage>() }
     // The globe badge of a stop whose spot is on the map, drawn once.
     val globePainter = rememberVectorPainter(Icons.Outlined.Public)
-    val globeBadge = remember(density, hotSpotColor) { drawGlobeBadge(globePainter, hotSpotColor, density, LayoutDirection.Ltr) }
+    val globeBadge = remember(density) { drawGlobeBadge(globePainter, MapColors.SpotBadge, density, LayoutDirection.Ltr) }
     val coverThumbs = rememberCoverThumbs(markers)
     val stopTitles = markers.map { it.title.asString() }
     // The route ends' halos, one per pin size and way of travelling's colour.

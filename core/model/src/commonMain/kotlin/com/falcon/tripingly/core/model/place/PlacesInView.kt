@@ -81,6 +81,8 @@ data class PlaceDetails(
     val address: String? = null,
     /** Public trips with a stop here. */
     val tripCount: Int = 0,
+    /** The covers of the first three of them, most liked first, for the "In N trips" row. */
+    val tripCovers: List<String> = emptyList(),
     /** Its pin, for a map of this place alone (the spot map); null where a caller didn't load it. */
     val pin: MapPlace? = null,
     /** I marked it hot. */

@@ -67,7 +67,7 @@ internal class InMemoryTripLocalDataSource : TripLocalDataSource {
             all.mapValues { (_, details) ->
                 details.copy(
                     days = details.days.map { day ->
-                        day.copy(markers = day.markers.map { if (it.id == id) it.copy(placeId = placeId, name = it.name.ifEmpty { name }, coverPhotoId = coverPhotoId, coverThumbUrl = coverThumbUrl, hotCount = hotCount, hotByMe = hotByMe, canMarkHot = canMarkHot) else it })
+                        day.copy(markers = day.markers.map { if (it.id == id) it.copy(placeId = placeId, name = it.name.ifEmpty { name }, coverPhotoId = coverPhotoId, coverThumbUrl = coverThumbUrl, hotCount = hotCount, hotByMe = hotByMe, canMarkHot = canMarkHot, spotOnMap = spotOnMap, spotHidden = spotHidden) else it })
                     },
                 )
             }

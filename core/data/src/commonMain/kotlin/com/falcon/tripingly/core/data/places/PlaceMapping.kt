@@ -111,6 +111,7 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     isFromOsm = source == PlaceDetailDto.Source.OSM,
     address = address,
     tripCount = tripCount.toInt(),
+    tripCovers = tripCovers.orEmpty(),
     pin = MapPlace(
         id = id,
         name = name,
