@@ -94,7 +94,7 @@ class ProfileSpotsViewModelTest {
     }
 
     @Test
-    fun `my note shows until its close button, then never again; someone else's profile has none`() = runTest(dispatcher) {
+    fun `my note shows until its close button and then never again and someone else's profile has none`() = runTest(dispatcher) {
         val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
         val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
