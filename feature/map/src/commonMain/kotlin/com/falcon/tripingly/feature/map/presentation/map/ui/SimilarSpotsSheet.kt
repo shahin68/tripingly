@@ -80,7 +80,7 @@ internal fun SimilarSpotsSheet(matches: ImmutableList<SimilarSpotRow>, onAction:
                 state = listState,
                 modifier = Modifier.weight(1f, fill = false).verticalFadingEdge(listState),
                 contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.large),
-                verticalArrangement = Arrangement.spacedBy(CardInset),
+                verticalArrangement = Arrangement.spacedBy(MatchInset),
             ) {
                 items(matches, key = { it.spot.place.id }) { row ->
                     SimilarSpotCard(row, onUse = { onAction(MapAction.NewSpot.UseSimilar(row.spot)) }.takeUnless { isRename }, modifier = Modifier.animateItem())
@@ -106,8 +106,8 @@ private fun SimilarSpotCard(row: SimilarSpotRow, onUse: (() -> Unit)?, modifier:
     val match = row.spot
     val place = match.place
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-        Column(Modifier.padding(CardInset), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(CardInset)) {
+        Column(Modifier.padding(MatchInset), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MatchInset)) {
                 SimilarSpotImage(match)
                 Column(Modifier.weight(1f)) {
                     Text(place.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -183,7 +183,7 @@ private fun SimilarSpotImage(match: SimilarSpot) {
 }
 
 /** As on Profile's person cards: 12 dp inside the card and between cards. */
-private val CardInset = 12.dp
+private val MatchInset = 12.dp
 private val FlameSize = 14.dp
 private const val MaxPhotos = 3
 private val ImageSize = 40.dp
