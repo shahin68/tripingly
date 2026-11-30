@@ -40,15 +40,23 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Public" with its [line] ("Share it on the map for everyone") and its switch; the whole row toggles. When it can't
- * switch ([enabled] false) it is greyed, and [line] says why (the week after my first spot).
+ * switch ([enabled] false) it is greyed, and [line] says why (the week after my first spot). [contentPadding] sits inside
+ * the tappable area, so a row at its container's edge ripples right up to it.
  */
 @Composable
-internal fun PublicRow(isPublic: Boolean, line: String, enabled: Boolean, onPublic: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun PublicRow(
+    isPublic: Boolean,
+    line: String,
+    enabled: Boolean,
+    onPublic: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
+) {
     Row(
         modifier
             .fillMaxWidth()
             .toggleable(value = isPublic, enabled = enabled, role = Role.Switch, onValueChange = onPublic)
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
+            .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {

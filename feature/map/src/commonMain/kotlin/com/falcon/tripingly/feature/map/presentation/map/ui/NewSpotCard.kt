@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,7 +98,7 @@ internal fun PinCardScope.NewSpotCard(
         }
     }
     Column(
-        modifier.widthIn(max = MapCardMaxWidth).padding(vertical = MaterialTheme.spacing.small),
+        modifier.widthIn(max = MapCardMaxWidth).padding(top = MaterialTheme.spacing.small),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Row(
@@ -152,6 +153,13 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.toggle(on)
                 onPublic(on)
             },
+            // The last row runs to the card's bottom edge, so its ripple fills the card's bottom corners.
+            contentPadding = PaddingValues(
+                start = MaterialTheme.spacing.medium,
+                end = MaterialTheme.spacing.medium,
+                top = MaterialTheme.spacing.extraSmall,
+                bottom = MaterialTheme.spacing.extraSmall + MaterialTheme.spacing.small,
+            ),
             modifier = Modifier.bloomRow(fromPin = 0),
         )
     }
