@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
@@ -114,6 +115,11 @@ fun ProfileRoute(
         // Their spots load the first time the segment is picked.
         val spots = if (segment == ProfileSegment.Spots) {
             val spotsViewModel = koinViewModel<ProfileSpotsViewModel>(key = "spots:$username") { parametersOf(username) }
+            // Each time their profile shows again (back from a spot, a trip), their spots refresh quietly.
+            LifecycleResumeEffect(spotsViewModel) {
+                spotsViewModel.onAction(ProfileSpotsViewModel.Action.Shown)
+                onPauseOrDispose {}
+            }
             spotsViewModel.uiState.collectAsStateWithLifecycle().value to spotsViewModel::onAction
         } else {
             null

@@ -152,7 +152,7 @@ REST over HTTPS, JSON, base path `/v1`.
 | POST | `/places/{id}/add-to-trip` | Body: `dayId` → new marker (not used by the app: it sends `POST /days/{id}/markers` with `id` + `placeId` so the stop shows at once) |
 
 ### Custom spots (backend#105)
-The app's side of the spot rules (backend `02-domain-rules.md`, "Custom spots on the map"). `SpotRepository` (`core:data`) carries these calls; my spot changes arrive as the realtime `spot.changed` (`SpotRepository.changes`, which also fires after my own appeal, since the server sends no event for one); `place.state_changed` refreshes the trips that show the spot.
+The app's side of the spot rules (backend `02-domain-rules.md`, "Custom spots on the map"). `SpotRepository` (`core:data`) carries these calls; my spot changes (moves on the map, flames, photos, new stops, edits; 2026-11-30) arrive as the realtime `spot.changed` (`SpotRepository.changes`; my Profile Spots list reloads quietly once a burst settles, someone else's reloads each time their profile shows again; which also fires after my own appeal, since the server sends no event for one); `place.state_changed` refreshes the trips that show the spot.
 
 | Method | Path | Notes |
 |---|---|---|

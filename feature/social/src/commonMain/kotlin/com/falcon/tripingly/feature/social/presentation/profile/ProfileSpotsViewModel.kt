@@ -23,20 +23,25 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * A profile's Spots segment, a page at a time: [username] null is mine, every spot of mine ever shared with where it
- * stands (Retry on one off the map); someone else's are their spots on the map. A change to one of my spots made anywhere
- * (another device, the map) loads the list again.
+ * stands (Retry on one off the map); someone else's are their spots on the map. My list is live (Shahin, 2026-11-30): any
+ * change to one of my spots (its state, an edit, flames, photos, a new or deleted spot, from any device) refreshes it
+ * quietly, a burst once. Someone else's refreshes quietly each time their profile shows again ([Action.Shown]).
  */
+@OptIn(FlowPreview::class)
 class ProfileSpotsViewModel(
     private val username: String?,
     private val spotRepository: SpotRepository,
@@ -52,7 +57,7 @@ class ProfileSpotsViewModel(
     init {
         load(first = true)
         if (username == null) {
-            viewModelScope.launch { spotRepository.changes.collect { load(first = true) } }
+            viewModelScope.launch { spotRepository.changes.debounce(CHANGES_SETTLE).collect { refresh() } }
             // My note stays until its ✕ (Shahin, 2026-11-30), then never shows again on this device.
             tipRepository.isDismissed(Tip.ProfileSpots)
                 .onEach { dismissed -> _uiState.update { it.copy(isNoteShown = !dismissed) } }
@@ -64,6 +69,7 @@ class ProfileSpotsViewModel(
         when (action) {
             Action.LoadMore -> if (cursor != null) load(first = false)
             Action.Reload -> load(first = true)
+            Action.Shown -> if (username != null && _uiState.value.hasLoaded) refresh()
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
             // Retry asks first, saying what it does (Shahin, 2026-11-30); only Retry in the dialog sends it.
             is Action.RetrySpot -> _uiState.update { it.copy(retryAsk = action.spot) }
@@ -111,6 +117,25 @@ class ProfileSpotsViewModel(
         }
     }
 
+    /**
+     * The first page again without the loading state: its rows replace theirs, the rows loaded after it stay (with the
+     * cursor they came with), so a refresh never jumps the list back to its start.
+     */
+    private fun refresh() {
+        if (loading?.isActive == true) return
+        loading = viewModelScope.launch {
+            val result = if (username == null) spotRepository.mySpots(null) else spotRepository.spotsOf(username, null)
+            if (result !is AppResult.Success) return@launch
+            val fresh = result.data.items
+            val ids = fresh.mapTo(HashSet()) { it.place.id }
+            _uiState.update { state ->
+                val later = state.spots.drop(fresh.size).filterNot { it.place.id in ids }
+                if (later.isEmpty()) cursor = result.data.nextCursor
+                state.copy(spots = (fresh + later).toImmutableList(), hasLoaded = true, loadError = null)
+            }
+        }
+    }
+
     /** A first page replaces any load on its way; a next page waits for it. */
     private fun load(first: Boolean) {
         if (first) loading?.cancel() else if (loading?.isActive == true) return
@@ -151,9 +176,16 @@ class ProfileSpotsViewModel(
         val message: UiText? = null,
     )
 
+    private companion object {
+        /** A burst of changes (flames coming in) refreshes once, this long after the last. */
+        val CHANGES_SETTLE = 500.milliseconds
+    }
+
     sealed interface Action {
         data object LoadMore : Action
         data object Reload : Action
+        /** Someone else's profile shows again (opened or returned to): their spots refresh quietly. */
+        data object Shown : Action
         data object DismissMessage : Action
         /** Retry tapped on a row: opens the Retry dialog. */
         data class RetrySpot(val spot: ProfileSpot) : Action

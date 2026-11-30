@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -154,6 +155,47 @@ class ProfileSpotsViewModelTest {
 
         assertEquals(listOf("mySpots", "mySpots"), spots.calls)
         assertTrue(viewModel.uiState.value.hasLoaded)
+    }
+
+    @Test
+    fun `a burst of changes refreshes my list once quietly and keeps the rows loaded after the first page`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = "c1"))
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
+        advanceUntilIdle()
+        spots.spots = AppResult.Success(Page(listOf(spot("s2", mySpot(SpotState.NEW))), nextCursor = null))
+        viewModel.onAction(ProfileSpotsViewModel.Action.LoadMore)
+        advanceUntilIdle()
+        // Flames on s1, three in a row: the first page again, once.
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT)).let { it.copy(place = it.place.copy(hotCount = 5)) }), nextCursor = "c1"))
+        spots.calls.clear()
+
+        repeat(3) { spots.changesFlow.emit("s1") }
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isLoading)
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots"), spots.calls)
+        assertEquals(listOf("s1" to 5, "s2" to 2), viewModel.uiState.value.spots.map { it.place.id to it.place.hotCount })
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `someone else's spots refresh when their profile shows again and mine only by changes`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", null)), nextCursor = null))
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips)
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
+        // Shown before the first page is in: the first load answers it.
+        theirs.onAction(ProfileSpotsViewModel.Action.Shown)
+        advanceUntilIdle()
+        assertEquals(listOf("spotsOf:anna", "mySpots"), spots.calls)
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", null), spot("s3", null)), nextCursor = null))
+
+        theirs.onAction(ProfileSpotsViewModel.Action.Shown)
+        mine.onAction(ProfileSpotsViewModel.Action.Shown)
+        advanceUntilIdle()
+
+        assertEquals(listOf("spotsOf:anna", "mySpots", "spotsOf:anna"), spots.calls)
+        assertEquals(listOf("s1", "s3"), theirs.uiState.value.spots.map { it.place.id })
     }
 
     @Test
