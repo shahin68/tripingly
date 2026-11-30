@@ -524,7 +524,9 @@ sealed interface MapSheet {
     data class WhatGoesPublic(
         val name: String,
         val category: PlaceCategory,
-        val hasPhotos: Boolean,
+        /** A new spot's picked photo, or the thumbnails of a spot's photos from Edit spot. */
+        val pickedPhoto: PickedImage? = null,
+        val photoThumbUrls: ImmutableList<String> = persistentListOf(),
         val description: String?,
         val username: String?,
         val isEdit: Boolean = false,

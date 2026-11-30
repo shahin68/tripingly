@@ -454,7 +454,7 @@ internal class MapStateMapper(
             MapSheet.WhatGoesPublic(
                 name = form.name.text.toString().trim(),
                 category = form.category,
-                hasPhotos = form.hasPhotos,
+                photoThumbUrls = form.photoThumbUrls.toImmutableList(),
                 description = form.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
                 isEdit = true,
@@ -463,7 +463,7 @@ internal class MapStateMapper(
             MapSheet.WhatGoesPublic(
                 name = spot.name.text.toString().trim(),
                 category = spot.category,
-                hasPhotos = spot.photo != null,
+                pickedPhoto = spot.photo,
                 description = spot.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
             )

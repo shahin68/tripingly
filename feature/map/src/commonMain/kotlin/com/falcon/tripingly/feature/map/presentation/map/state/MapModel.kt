@@ -115,8 +115,8 @@ internal data class SpotForm(
     val editable: Set<SpotField>,
     val canSwitchOn: Boolean,
     val shareWaitDays: Int? = null,
-    /** The place has photos: What goes public says they go too. */
-    val hasPhotos: Boolean = false,
+    /** The place's photos (thumbnails): What goes public shows they go too. */
+    val photoThumbUrls: List<String> = emptyList(),
     val isSaving: Boolean = false,
 ) {
     /** Only the fields that changed; a name emptied keeps the saved one. */

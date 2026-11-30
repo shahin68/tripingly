@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import com.falcon.tripingly.core.data.photos.PhotoUpload
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
@@ -188,13 +190,9 @@ fun PhotosScreen(
         ) {
             // The stop's spot is on the map: its photos are too, the ones added later included (Shahin, 2026-11-29).
             if (isOnMap) {
+                // With the globe, in its own box (board 2 G and H of the custom spots canvas).
                 item(key = "on-map", span = fullWidth) {
-                    Text(
-                        text = stringResource(Res.string.map_photos_on_map),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
-                    )
+                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_on_map), Modifier.padding(bottom = MaterialTheme.spacing.small))
                 }
             }
             if (state.isLoading && state.uploads.isEmpty()) {
