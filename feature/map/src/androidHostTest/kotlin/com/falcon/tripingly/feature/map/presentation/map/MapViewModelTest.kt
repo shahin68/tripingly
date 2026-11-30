@@ -1930,6 +1930,26 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a stop opened before the server named its place gets its place once it's known`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val withPlace = (backend.refreshTrip(trip.trip.id) as AppResult.Success).data
+        // As a new spot is: on the map before the server's answer brings its place.
+        backend.seed(withPlace.copy(days = withPlace.days.map { day -> day.copy(markers = day.markers.map { it.copy(placeId = null) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), places.detailRequests)
+
+        backend.seed(withPlace)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("fake-louvre"), places.detailRequests)
+        assertEquals("fake-louvre", viewModel.uiState.value.stopCard?.place?.id)
+    }
+
+    @Test
     fun `a stop's photo swipes from its cover through its photo grid`() = runTest(testDispatcher) {
         places.images["fake-louvre"] = listOf(COMMONS_IMAGE)
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
