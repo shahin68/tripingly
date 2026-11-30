@@ -1482,8 +1482,10 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Plan.RemoveStop(first.id))
         testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.layers.stops.first { it.id == first.id }.isRemoving)
-        assertFalse(viewModel.uiState.value.layers.stops.first { it.id == second.id }.isRemoving)
+        // The plan's chips (the map's pins don't change while it waits).
+        val chips = assertNotNull(viewModel.uiState.value.stopsCard).stops
+        assertTrue(chips.first { it.id == first.id }.isRemoving)
+        assertFalse(chips.first { it.id == second.id }.isRemoving)
 
         backend.holdMarkerChanges = null
         answer.complete(Unit)
@@ -1493,7 +1495,7 @@ class MapViewModelTest {
         backend.nextError = DataError.Network.Api(409, "STOP_HAS_OTHERS_CONTENT", "Their photos go too.")
         viewModel.onAction(MapAction.Plan.RemoveStop(second.id))
         testScheduler.advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.layers.stops.single().isRemoving)
+        assertFalse(assertNotNull(viewModel.uiState.value.stopsCard).stops.single().isRemoving)
     }
 
     @Test
