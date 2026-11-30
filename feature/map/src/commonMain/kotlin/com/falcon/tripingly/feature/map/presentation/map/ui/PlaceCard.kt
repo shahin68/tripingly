@@ -146,6 +146,7 @@ internal fun PinCardScope.PlaceViewCard(
                     line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true),
                     tripCount = 0,
                     tripCovers = emptyList(),
+                    inMyTrips = false,
                     onOpenTrips = null,
                 )
             }
