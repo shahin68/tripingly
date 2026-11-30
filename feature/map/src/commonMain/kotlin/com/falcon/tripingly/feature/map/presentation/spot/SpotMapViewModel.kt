@@ -426,6 +426,7 @@ class SpotMapViewModel(
                 distanceMeters = model.location.current?.let { GeoPoint(it.latitude, it.longitude).metersTo(pin.location) },
                 isHot = hot?.hot ?: details.hotByMe,
                 hotCount = hot?.hotCount ?: details.hotCount,
+                isNew = pin.isNew,
                 tripCount = details.tripCount,
                 tripCovers = details.tripCovers,
                 description = details.description,
@@ -498,6 +499,8 @@ data class SpotState(
     val distanceMeters: Int?,
     val isHot: Boolean,
     val hotCount: Int,
+    /** A custom spot new on the map: the card says flames keep it there. */
+    val isNew: Boolean = false,
     /** Public trips with a stop here, and the covers of the first three. */
     val tripCount: Int,
     val tripCovers: List<String> = emptyList(),

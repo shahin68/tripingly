@@ -2,7 +2,9 @@ package com.falcon.tripingly.feature.map.presentation.spot
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -10,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,19 +45,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
@@ -67,13 +71,15 @@ import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.skeletonText
+import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_added_by_you
 import com.falcon.tripingly.feature.map.generated.resources.map_back
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
-import com.falcon.tripingly.feature.map.generated.resources.map_place_added_by
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_by
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_type
@@ -81,19 +87,21 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_from_osm
 import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
+import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
-import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
-import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
-import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
+import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
 import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
+import com.falcon.tripingly.feature.map.presentation.map.ui.SpotLine
+import com.falcon.tripingly.feature.map.presentation.map.ui.SpotLineText
+import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.TileGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.TileValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
@@ -101,13 +109,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.label
 import com.falcon.tripingly.feature.map.presentation.map.ui.placeButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.rowMotion
 import org.jetbrains.compose.resources.stringResource
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.foundation.background
-import androidx.compose.ui.tooling.preview.Preview
-import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.model.place.PlaceCategory
-import com.falcon.tripingly.core.model.trip.UserSummary
 
 /*
  * The spot map's own parts (Shahin, 2026-11-23), made of the trip map's: its header (the trip map's back button and
@@ -259,8 +260,8 @@ private fun SpotFace(spot: SpotState, size: Dp, onOwnerClick: (() -> Unit)?) {
 
 /**
  * The spot's card over the map, grown out of the pill at [pill] by [progress] of [transition], as the trip card is: its
- * face and whole name with who added it (or "From OpenStreetMap"), the address, and its kind, flames and the trips it
- * is on as tiles. [onClose]: the close button.
+ * face and whole name with who made it ("Spot by @x", or "From OpenStreetMap"), the address, a new spot's line, and
+ * its kind, flames and the trips it is on as tiles. [onClose]: the close button.
  */
 @Composable
 internal fun SpotCard(
@@ -286,9 +287,9 @@ internal fun SpotCard(
             val owner = spot.owner
             CardTitleRow(
                 title = spot.name,
+                // A custom spot names its maker as the cards do: "Spot by @x" (board 9 of the custom spots canvas).
                 byline = when {
-                    spot.isOwnerMe -> stringResource(Res.string.map_added_by_you)
-                    owner != null -> stringResource(Res.string.map_place_added_by, owner.username)
+                    owner != null -> stringResource(Res.string.map_spot_by, owner.username)
                     spot.isFromOsm -> stringResource(Res.string.map_spot_from_osm)
                     else -> null
                 },
@@ -301,6 +302,7 @@ internal fun SpotCard(
             spot.address?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = transition.rowMotion(row++))
             }
+            if (spot.isNew) SpotLineText(SpotLine.New, transition.rowMotion(row++))
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
                 DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
