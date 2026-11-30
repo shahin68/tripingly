@@ -2,7 +2,6 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -24,6 +23,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_place_images
+import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceImages
 import org.jetbrains.compose.resources.stringResource
 import com.falcon.tripingly.core.designsystem.component.PhotoBanner
@@ -31,9 +31,10 @@ import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.BannerCount
 
 /**
- * The top of the place card: its images swiped through in a photo banner ([pagerState]), with its name, its [subtitle]
- * and which image shows ("1 / 2"), who made a custom spot ([afterSubtitle]), and on their right its flames, only counted. A tapped image opens full screen ([onOpen]). [images]
- * is null while the place loads; a place without images is a tinted panel, whose tap opens its photos ([onOpenPhotos]).
+ * The top of the place card: its images swiped through in a photo banner ([pagerState]), with its name, its [subtitle],
+ * which image shows ("1 / 2") and who took it ("Photo by @handle"), and on their right its flames, only counted. A tapped
+ * image opens full screen ([onOpen]). [images] is null while the place loads; a place without images is a tinted panel,
+ * whose tap opens its photos ([onOpenPhotos]).
  */
 @Composable
 internal fun PlaceBanner(
@@ -46,15 +47,14 @@ internal fun PlaceBanner(
     onOpen: (index: Int) -> Unit,
     onOpenPhotos: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    afterSubtitle: @Composable FlowRowScope.() -> Unit = {},
 ) {
     val position = imagePosition(images.orEmpty().size, pagerState.currentPage)
+    val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.username?.let { stringResource(Res.string.map_photo_by, it) }
     val description = stringResource(Res.string.map_place_images)
     PhotoBanner(
         title = name,
-        subtitle = AnnotatedString(listOfNotNull(subtitle, position).joinToString(" · ")),
+        subtitle = AnnotatedString(listOfNotNull(subtitle, position, photoBy).joinToString(" · ")),
         modifier = modifier,
-        afterSubtitle = afterSubtitle,
         // Loading, the photo's grey waits; a place without images has none to wait for.
         image = if (images?.isEmpty() == true) null else pagerImages(images, pagerState, description, onOpen),
         onClick = onOpenPhotos.takeIf { images?.isEmpty() == true },

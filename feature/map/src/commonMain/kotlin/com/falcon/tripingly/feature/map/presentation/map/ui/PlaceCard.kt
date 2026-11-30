@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
@@ -78,10 +79,9 @@ internal fun PinCardScope.PlaceCard(
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos.takeIf { address == null },
-                afterSubtitle = { AddedByInline(addedBy) { it.spotText() } },
             )
         },
-        credit = { PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState) },
+        credit = { PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy) },
         buttons = {
             PinCardButtons(
                 group = placeButtons(hasPhotos = address == null, onOpenPhotos, routes, onGoHere, onRoute, onAround),
@@ -120,26 +120,29 @@ internal fun PinCardScope.PlaceViewCard(
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos,
-                afterSubtitle = { AddedByInline(card.addedBy) { it.spotText() } },
             )
         },
-        credit = { PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState) },
+        credit = { PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy) },
         buttons = null,
     )
 }
 
-/** Where the place and the image showing come from: OpenStreetMap or people, a Commons image's author, a photo's uploader. */
+/**
+ * Under the photo: where the place and the image showing come from (OpenStreetMap, a Commons image's author), then who
+ * made a custom spot ([spotBy]) with their face. A photo's uploader is on the photo (Shahin, 2026-11-29).
+ */
 @Composable
-private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: PagerState) {
-    CreditLine(
-        // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
-        osm = osm,
-        credit = images?.getOrNull(pagerState.currentPage)?.credit,
-        photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.username,
-        cropped = true,
-        maxLines = 2,
-        modifier = Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall),
-    )
+private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: PagerState, spotBy: AddedBy?) {
+    Column(Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall)) {
+        CreditLine(
+            // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
+            osm = osm,
+            credit = images?.getOrNull(pagerState.currentPage)?.credit,
+            cropped = true,
+            maxLines = 2,
+        )
+        AddedByLine(spotBy) { it.spotText() }
+    }
 }
 
 /** A place's group: its photos (not for an address from search), then Go here, Route and Around. */

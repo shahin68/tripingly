@@ -33,13 +33,13 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.trip.UserSummary
 
 /**
- * Who added a pin, inline after its type on the big card (Shahin's B, 2026-11-13): "· ", their face and [text], the same
- * words as in the details ("Added by @handle", "Added by you", "Spot by @handle"; Shahin, 2026-11-14). The text ends in
- * "…" when it doesn't fit; the face stays. A place's maker comes with its details, after the card opened: its room
- * glides open as it fades in, never a pop (Shahin, 2026-11-24).
+ * Who made a spot or added a stop, on its own line under the card's photo, after the OSM or Wikimedia credit: their
+ * face and [text] ("Spot by @handle", "Added by @handle", "Added by you"; Shahin, 2026-11-29: the photo's credit goes
+ * on the photo, the people's under it). The text ends in "…" when it doesn't fit; the face stays. A place's maker
+ * comes with its details, after the card opened: its room glides open as it fades in, never a pop (Shahin, 2026-11-24).
  */
 @Composable
-internal fun AddedByInline(addedBy: AddedBy?, modifier: Modifier = Modifier, text: @Composable (AddedBy) -> String) {
+internal fun AddedByLine(addedBy: AddedBy?, modifier: Modifier = Modifier, text: @Composable (AddedBy) -> String) {
     AnimatedContent(
         targetState = addedBy,
         contentKey = { it?.user?.id to it?.isMe },
@@ -49,12 +49,13 @@ internal fun AddedByInline(addedBy: AddedBy?, modifier: Modifier = Modifier, tex
         label = "added by",
     ) { shown ->
         if (shown != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
-                Text("·", style = MaterialTheme.typography.bodySmall)
+            // Its gap above is part of it, so a line not shown takes no room.
+            Row(Modifier.padding(top = MaterialTheme.spacing.extraSmall), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
                 shown.user?.let { AvatarCircle(it, size = AvatarSize.Tiny) }
                 Text(
                     text(shown),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -76,26 +77,16 @@ internal fun AddedBy.text(): String =
 @Composable
 internal fun AddedBy.spotText(): String = stringResource(Res.string.map_spot_by, user?.username.orEmpty())
 
-/** A stop added by someone, one added by me, and a spot by someone, each after its type as on the big card. */
+/** A stop added by someone, one added by me, and a spot by someone, each on its own line as under the card's photo. */
 @Composable
 private fun AddedByPreviewContent() {
     val anna = UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")
     Column(
         modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Café", style = MaterialTheme.typography.bodySmall)
-            AddedByInline(AddedBy(anna, isMe = false), Modifier.padding(start = MaterialTheme.spacing.extraSmall)) { it.text() }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Museum", style = MaterialTheme.typography.bodySmall)
-            AddedByInline(AddedBy(anna, isMe = true), Modifier.padding(start = MaterialTheme.spacing.extraSmall)) { it.text() }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Viewpoint", style = MaterialTheme.typography.bodySmall)
-            AddedByInline(AddedBy(anna, isMe = false), Modifier.padding(start = MaterialTheme.spacing.extraSmall)) { it.spotText() }
-        }
+        AddedByLine(AddedBy(anna, isMe = false)) { it.spotText() }
+        AddedByLine(AddedBy(anna, isMe = false)) { it.text() }
+        AddedByLine(AddedBy(anna, isMe = true)) { it.text() }
     }
 }
 

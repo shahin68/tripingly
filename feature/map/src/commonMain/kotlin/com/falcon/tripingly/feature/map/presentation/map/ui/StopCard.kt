@@ -67,6 +67,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_collapse
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_expand
+import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_number
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_photos
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
@@ -125,11 +126,10 @@ internal fun PinCardScope.StopCard(
                 banner = {
                     PhotoBanner(
                         title = stop.title.asString(),
-                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage)),
+                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader?.username),
                         isTitleLoading = stop.isNaming,
                         afterSubtitle = {
                             if (stop.spotHidden) HiddenMark(tint = LocalContentColor.current, modifier = Modifier.align(Alignment.CenterVertically))
-                            AddedByInline(card.addedBy) { it.text() }
                         },
                         image = if (images.isEmpty()) null else pagerImages(images, pagerState, description, onOpen = { onOpenPhotos() }),
                         onClick = onOpenPhotos,
@@ -145,7 +145,15 @@ internal fun PinCardScope.StopCard(
                         },
                     )
                 },
-                credit = { StopCredit(card, page = pagerState.currentPage, modifier = Modifier.padding(top = MaterialTheme.spacing.small)) },
+                credit = {
+                    // The photo's credit is on the photo; under it the place's and the image's sources, then who made the
+                    // spot and who added the stop, each with their face (Shahin, 2026-11-29).
+                    Column(Modifier.padding(top = MaterialTheme.spacing.small)) {
+                        StopCredit(card, photoBy = null, page = pagerState.currentPage)
+                        AddedByLine(card.spotBy, Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)) { it.spotText() }
+                        AddedByLine(card.addedBy, Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)) { it.text() }
+                    }
+                },
                 buttons = {
                     // A visitor's map has no routes or Around from a stop (Shahin, 2026-11-22); when a join is accepted
                     // they fade in and the row glides to fit.
@@ -197,14 +205,15 @@ internal fun imagePosition(count: Int, page: Int): String? =
     if (count > 1) stringResource(Res.string.map_place_image_position, page + 1, count) else null
 
 /**
- * "**Stop 2** · Attraction", the type once the stop's place is loaded, then which image shows ([position]). The stop's
- * number has no other mark, so it is extra bold, in [numberColor] where the line itself is a quieter grey (on the photo
- * banner the line's own colour).
+ * "**Stop 2** · Attraction", the type once the stop's place is loaded, then which image shows ([position]) and who took
+ * it ([photoBy], "Photo by @handle", on the card's photo). The stop's number has no other mark, so it is extra bold, in
+ * [numberColor] where the line itself is a quieter grey (on the photo banner the line's own colour).
  */
 @Composable
-internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false): AnnotatedString {
+internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false, photoBy: String? = null): AnnotatedString {
     val number = stringResource(Res.string.map_stop_number, card.stop.orderNumber)
     val type = card.category?.label()
+    val photo = photoBy?.let { stringResource(Res.string.map_photo_by, it) }
     return buildAnnotatedString {
         withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = numberColor)) { append(number) }
         type?.let {
@@ -213,16 +222,20 @@ internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspec
             append(it)
         }
         position?.let { append(" · $it") }
+        photo?.let { append(" · $it") }
     }
 }
 
-/** OpenStreetMap's credit for a stop at one of its places, then the shown image's ([page]): a Commons credit or "Photo by @handle". */
+/**
+ * OpenStreetMap's credit for a stop at one of its places, then the shown image's ([page]): a Commons credit, or
+ * "Photo by @handle" when [photoBy] is given (the details; the card has it on its photo).
+ */
 @Composable
-internal fun StopCredit(card: StopCardState, modifier: Modifier = Modifier, page: Int = 0) {
+internal fun StopCredit(card: StopCardState, photoBy: String?, modifier: Modifier = Modifier, page: Int = 0) {
     CreditLine(
         osm = card.place?.isFromOsm == true,
         credit = card.images.getOrNull(page)?.credit,
-        photoBy = card.images.getOrNull(page)?.uploader?.username,
+        photoBy = photoBy,
         cropped = true,
         maxLines = 2,
         modifier = modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
