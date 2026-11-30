@@ -21,6 +21,8 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_retry
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_not_editable
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry_failed
@@ -69,7 +71,13 @@ internal class MapSpots(
                 is AppResult.Error -> {
                     // Used meanwhile, on another device: the details lose their Retry.
                     if (result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) reload(placeId)
-                    context.showMessage(result.error.spotMessage(Res.string.map_spot_retry_failed))
+                    context.showMessage(
+                        if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
+                            UiText.Note(UiText.Resource(Res.string.map_spot_cooldown_retry))
+                        } else {
+                            result.error.spotMessage(Res.string.map_spot_retry_failed)
+                        },
+                    )
                 }
             }
         }
@@ -182,6 +190,13 @@ internal class MapSpots(
                 }
                 is AppResult.Error -> when {
                     result.error.hasCode(SpotErrorCodes.SIMILAR_SPOTS_FOUND) -> showSimilar(saving, sheet.copy(form = form), edit)
+                    // Past the hidden cap the server kept the rest of the edit; only sharing waits (Shahin, 2026-11-30).
+                    result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN) -> {
+                        reload(form.placeId)
+                        if (edit.category != null && context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
+                        replaceIfShown(saving) { saving.closed(it) }
+                        context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_cooldown_saved)))
+                    }
                     result.error.hasCode(SpotErrorCodes.SPOT_NOT_EDITABLE) -> {
                         reload(form.placeId)
                         replaceIfShown(saving) { saving.closed(it) }

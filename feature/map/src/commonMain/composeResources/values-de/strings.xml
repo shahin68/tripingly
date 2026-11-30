@@ -291,6 +291,8 @@
     </plurals>
     <string name="map_spot_share_wait">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du etwas später weitere teilen.</string>
     <string name="map_spot_cooldown">Mach eine kurze Pause beim Teilen von Spots. Deiner ist in deiner Reise gespeichert.</string>
+    <string name="map_spot_cooldown_saved">Mach eine kurze Pause beim Teilen von Spots. Deine Änderungen sind gespeichert.</string>
+    <string name="map_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
     <string name="map_spot_on_map">%1$s ist auf der Karte. Flammen halten ihn dort.</string>
     <string name="map_spot_check_failed">Spots in der Nähe konnten nicht geprüft werden.</string>
     <string name="map_similar_title">Bitte prüfe, ob es deinen Spot schon gibt</string>

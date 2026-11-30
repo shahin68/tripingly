@@ -14,6 +14,7 @@ import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_load_spots
 import com.falcon.tripingly.feature.social.generated.resources.social_error_spot_retry
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_back_on_map
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_cooldown_retry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -73,7 +74,14 @@ class ProfileSpotsViewModel(
                         retrying = retrying,
                         message = UiText.Note(UiText.Resource(Res.string.social_spot_back_on_map, result.data.name)),
                     )
-                    is AppResult.Error -> state.copy(retrying = retrying, message = result.error.toUiText(Res.string.social_error_spot_retry))
+                    is AppResult.Error -> state.copy(
+                        retrying = retrying,
+                        message = if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
+                            UiText.Note(UiText.Resource(Res.string.social_spot_cooldown_retry))
+                        } else {
+                            result.error.toUiText(Res.string.social_error_spot_retry)
+                        },
+                    )
                 }
             }
             // Used meanwhile, on another device: the list shows it without Retry.

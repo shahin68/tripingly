@@ -18,6 +18,7 @@ import com.falcon.tripingly.feature.notifications.generated.resources.notificati
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_remove
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_spot_retry
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_back_on_map
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_cooldown_retry
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -102,7 +103,12 @@ class NotificationCenterViewModel(
                 is AppResult.Error -> {
                     // Used meanwhile, on another device: it stays without Retry.
                     if (!result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) setCanRetry(spot.placeId, canRetry = true)
-                    _uiState.update { it.copy(message = result.error.toUiText(Res.string.notifications_error_spot_retry)) }
+                    val message = if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
+                        UiText.Note(UiText.Resource(Res.string.notifications_spot_cooldown_retry))
+                    } else {
+                        result.error.toUiText(Res.string.notifications_error_spot_retry)
+                    }
+                    _uiState.update { it.copy(message = message) }
                 }
             }
         }

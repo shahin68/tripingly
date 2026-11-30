@@ -291,6 +291,8 @@
     </plurals>
     <string name="map_spot_share_wait">Megosztottad az első helyedet. A közösség biztonsága érdekében kicsit később oszthatsz meg újabbakat.</string>
     <string name="map_spot_cooldown">Tarts egy kis szünetet a helyek megosztásában. A tiéd el van mentve az utazásodban.</string>
+    <string name="map_spot_cooldown_saved">Tarts egy kis szünetet a helyek megosztásában. A módosításaid el vannak mentve.</string>
+    <string name="map_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
     <string name="map_spot_on_map">%1$s fent van a térképen. A lángok tartják ott.</string>
     <string name="map_spot_check_failed">Nem sikerült megnézni a közeli helyeket.</string>
     <string name="map_similar_title">Nézd meg, hogy megvan-e már a helyed</string>

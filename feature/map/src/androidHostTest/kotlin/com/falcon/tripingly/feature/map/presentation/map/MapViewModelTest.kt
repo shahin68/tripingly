@@ -2662,6 +2662,24 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Edit spot past the share break closes as saved and says only sharing waits`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val sheet = editSheet(viewModel)
+        spots.details = AppResult.Error(DataError.Network.Api(429, SpotErrorCodes.SPOT_MAP_COOLDOWN, "Take a short break."))
+
+        sheet.form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        viewModel.onAction(MapAction.Spot.Save)
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
     fun `a hidden spot has no Edit spot`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.HIDDEN, canPublish = false, editable = emptySet())
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))

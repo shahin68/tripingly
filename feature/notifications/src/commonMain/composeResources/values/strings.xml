@@ -15,4 +15,5 @@
     <string name="notifications_spot_retry">Retry</string>
     <string name="notifications_spot_back_on_map">%1$s is back on the map. Flames keep it there.</string>
     <string name="notifications_error_spot_retry">Couldn’t put your spot back on the map.</string>
+    <string name="notifications_spot_cooldown_retry">Take a short break from sharing spots. Try again later.</string>
 </resources>
