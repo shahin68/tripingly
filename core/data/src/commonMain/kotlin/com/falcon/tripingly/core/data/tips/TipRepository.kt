@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.map
 enum class Tip {
     /** The Search tab's "Travel with friends" card: people can be searched there too (Shahin, 2026-11-24). */
     SearchPeople,
+    /** My Profile Spots note on how spots stay on the map (Shahin, 2026-11-30). */
+    ProfileSpots,
 }
 
 /** Which tips were dismissed, on the device. */

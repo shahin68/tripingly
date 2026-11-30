@@ -46,6 +46,7 @@ import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
+import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -252,6 +253,7 @@ internal fun MyProfileScreen(
             loading = { MyProfileSkeleton(segment, contentPadding) },
         ) {
             val listState = rememberLazyListState()
+            val noteBloom = rememberBloomState(spots?.isNoteShown == true)
             LoadMoreAtEnd(listState) { if (segment == ProfileSegment.Trips) onAction(Action.Trips.LoadMore) else onSpotsAction(ProfileSpotsViewModel.Action.LoadMore) }
             LazyColumn(
                 state = listState,
@@ -283,6 +285,8 @@ internal fun MyProfileScreen(
                         onRetry = { onSpotsAction(ProfileSpotsViewModel.Action.RetrySpot(it)) },
                         onAppeal = { onOpenAppeal(it.place.id, it.place.name, it.mySpot?.hiddenReason) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
+                        noteBloom = noteBloom,
+                        onDismissNote = { onSpotsAction(ProfileSpotsViewModel.Action.DismissNote) },
                     )
                 }
             }
@@ -399,7 +403,7 @@ private fun MyProfilePreview(segment: ProfileSegment, darkTheme: Boolean = false
         MyProfileScreen(
             state = State(isMe = true, profile = previewProfile, trips = persistentListOf(previewTrip), isLoading = false),
             segment = segment,
-            spots = ProfileSpotsViewModel.State(spots = previewSpots.toImmutableList(), hasLoaded = true),
+            spots = ProfileSpotsViewModel.State(spots = previewSpots.toImmutableList(), hasLoaded = true, isNoteShown = true),
             photo = MyProfilePhotoViewModel.State(),
             onAction = {}, onChoosePhoto = {}, onPhotoAction = {}, onSegment = {}, onSpotsAction = {}, onOpenList = {}, onOpenSpot = {},
             hasUnseenNotifications = hasUnseenNotifications,

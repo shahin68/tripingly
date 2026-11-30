@@ -4,6 +4,8 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.FakeSpotRepository
 import com.falcon.tripingly.core.data.places.SpotErrorCodes
+import com.falcon.tripingly.core.data.tips.FakeTipRepository
+import com.falcon.tripingly.core.data.tips.Tip
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
@@ -25,6 +27,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -34,6 +37,7 @@ class ProfileSpotsViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val spots = FakeSpotRepository()
+    private val tips = FakeTipRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -61,8 +65,8 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `my profile lists my spots and someone else's lists theirs`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = null))
-        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
-        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
 
         assertEquals(listOf("mySpots", "spotsOf:anna"), spots.calls)
@@ -76,7 +80,7 @@ class ProfileSpotsViewModelTest {
         spots.details = AppResult.Success(
             PlaceDetails("s1", "Spot s1", PlaceCategory("viewpoint"), 2, null, null, emptyList(), mySpot = mySpot(SpotState.NEW)),
         )
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
 
         viewModel.onAction(Action.RetrySpot(viewModel.uiState.value.spots.single()))
@@ -90,9 +94,27 @@ class ProfileSpotsViewModelTest {
     }
 
     @Test
+    fun `my note shows until its close button, then never again; someone else's profile has none`() = runTest(dispatcher) {
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips)
+        advanceUntilIdle()
+        assertTrue(mine.uiState.value.isNoteShown)
+        assertFalse(theirs.uiState.value.isNoteShown)
+
+        mine.onAction(Action.DismissNote)
+        assertFalse(mine.uiState.value.isNoteShown)
+        advanceUntilIdle()
+
+        assertEquals(setOf(Tip.ProfileSpots), tips.dismissed.value)
+        val later = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
+        advanceUntilIdle()
+        assertFalse(later.uiState.value.isNoteShown)
+    }
+
+    @Test
     fun `Retry asks first and sends nothing until it is confirmed`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF, canRetry = true))), nextCursor = null))
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
 
         viewModel.onAction(Action.RetrySpot(viewModel.uiState.value.spots.single()))
@@ -108,7 +130,7 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `a Retry used on another device loads the list again`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF, canRetry = true))), nextCursor = null))
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.OFF))), nextCursor = null))
@@ -124,7 +146,7 @@ class ProfileSpotsViewModelTest {
 
     @Test
     fun `a change to my spot made elsewhere loads my list again`() = runTest(dispatcher) {
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
 
         spots.changesFlow.emit("s1")
@@ -137,7 +159,7 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `a failed first load says why and a reload tries again`() = runTest(dispatcher) {
         spots.spots = AppResult.Error(DataError.Network.NoInternet)
-        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips)
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.loadError)
 

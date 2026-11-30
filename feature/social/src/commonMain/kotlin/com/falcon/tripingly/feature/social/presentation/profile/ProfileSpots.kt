@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,6 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.component.Bloom
+import com.falcon.tripingly.core.designsystem.component.BloomState
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.CountLabel
 import com.falcon.tripingly.core.designsystem.component.NoteCard
@@ -70,6 +74,7 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_w
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty_mine
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_note
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_note_close
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -80,7 +85,7 @@ import org.jetbrains.compose.resources.stringResource
  * A profile's Spots (board 3): each spot as a card, its skeleton while the first page loads, why it failed with a retry,
  * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a spot off the map with its
  * Retry left has Retry ([onRetry], spinning while [retrying]), a hidden one Appeal ([onAppeal]) or a greyed Appealed.
- * Mine start with a short note on how spots stay on the map (Shahin, 2026-11-30).
+ * Mine start with a short note on how spots stay on the map until its ✕ ([noteBloom], [onDismissNote]; Shahin, 2026-11-30).
  */
 internal fun LazyListScope.spotItems(
     state: ProfileSpotsViewModel.State?,
@@ -89,11 +94,14 @@ internal fun LazyListScope.spotItems(
     onRetry: (ProfileSpot) -> Unit,
     onAppeal: (ProfileSpot) -> Unit,
     onReload: () -> Unit,
+    noteBloom: BloomState? = null,
+    onDismissNote: () -> Unit = {},
 ) {
     val spots = state?.spots.orEmpty()
-    if (isMine && state?.hasLoaded == true) {
+    // It blooms out of its top end and, dismissed, goes back into its ✕, as the Search tab's tip does.
+    if (noteBloom?.isShown == true) {
         item(key = "spots-note") {
-            NoteCard(Icons.Outlined.LocalFireDepartment, stringResource(Res.string.social_spots_note), Modifier.animateItem())
+            Bloom(noteBloom, NoteRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SpotsNoteCard(onDismissNote) }
         }
     }
     when {
@@ -167,6 +175,35 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
         }
     }
 }
+
+/**
+ * The note on how spots stay on the map, in a note box ([NoteCard]'s look) with ✕ at the top end: everything sits
+ * [MaterialTheme.spacing.medium] in, the ✕ glyph too (its button keeps its touch area), and the text stays clear of it.
+ */
+@Composable
+internal fun SpotsNoteCard(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Box {
+            Row(
+                // Clear of the ✕: its 24 dp glyph and a gap.
+                modifier = Modifier.padding(MaterialTheme.spacing.medium).padding(end = MaterialTheme.spacing.large + MaterialTheme.spacing.small),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+            ) {
+                Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(NoteIconSize))
+                Text(stringResource(Res.string.social_spots_note), style = MaterialTheme.typography.bodyMedium)
+            }
+            IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacing.extraSmall)) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.social_spots_note_close))
+            }
+        }
+    }
+}
+
+/** As [NoteCard]'s icon. */
+private val NoteIconSize = 20.dp
+
+/** The note's corners, [MaterialTheme.shapes] large: the bloom keeps them while it grows. */
+private val NoteRadius = 20.dp
 
 /** The spot's photo, as its pin shows it, or its kind's icon without one. */
 @Composable

@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.places.SpotRepository
+import com.falcon.tripingly.core.data.tips.Tip
+import com.falcon.tripingly.core.data.tips.TipRepository
 import com.falcon.tripingly.core.data.trips.hasCode
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.ui.UiText
@@ -25,6 +27,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +40,7 @@ import kotlinx.coroutines.launch
 class ProfileSpotsViewModel(
     private val username: String?,
     private val spotRepository: SpotRepository,
+    private val tipRepository: TipRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(State())
@@ -46,7 +51,13 @@ class ProfileSpotsViewModel(
 
     init {
         load(first = true)
-        if (username == null) viewModelScope.launch { spotRepository.changes.collect { load(first = true) } }
+        if (username == null) {
+            viewModelScope.launch { spotRepository.changes.collect { load(first = true) } }
+            // My note stays until its ✕ (Shahin, 2026-11-30), then never shows again on this device.
+            tipRepository.isDismissed(Tip.ProfileSpots)
+                .onEach { dismissed -> _uiState.update { it.copy(isNoteShown = !dismissed) } }
+                .launchIn(viewModelScope)
+        }
     }
 
     fun onAction(action: Action) {
@@ -61,6 +72,11 @@ class ProfileSpotsViewModel(
                 retry(spot.place.id)
             }
             Action.DismissRetry -> _uiState.update { it.copy(retryAsk = null) }
+            // Hidden at once; the store's answer only confirms it.
+            Action.DismissNote -> {
+                _uiState.update { it.copy(isNoteShown = false) }
+                viewModelScope.launch { tipRepository.dismiss(Tip.ProfileSpots) }
+            }
         }
     }
 
@@ -130,6 +146,8 @@ class ProfileSpotsViewModel(
         val retrying: ImmutableSet<String> = persistentSetOf(),
         /** The spot whose Retry was tapped: the Retry dialog asks about it. */
         val retryAsk: ProfileSpot? = null,
+        /** My note on how spots stay on the map, until I dismiss it. */
+        val isNoteShown: Boolean = false,
         val message: UiText? = null,
     )
 
@@ -141,5 +159,7 @@ class ProfileSpotsViewModel(
         data class RetrySpot(val spot: ProfileSpot) : Action
         data object ConfirmRetry : Action
         data object DismissRetry : Action
+        /** The note's ✕: gone for good. */
+        data object DismissNote : Action
     }
 }
