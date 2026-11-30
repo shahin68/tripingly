@@ -198,6 +198,11 @@ class FakeAccountBackend(
         return AppResult.Success(Unit)
     }
 
+    /** The server changed my account on its own (e.g. `spotShareWaitDays` once my first spot is on the map). */
+    fun serverChanged(change: (Account) -> Account) {
+        account?.let { publish(change(it)) }
+    }
+
     /** Recomputes the onboarding state like the server does and updates the session. */
     private fun publish(account: Account): Account {
         val missingFields = buildSet {

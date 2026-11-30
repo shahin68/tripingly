@@ -2449,8 +2449,9 @@ class MapViewModelTest {
         canPublish: Boolean = true,
         canRetry: Boolean = false,
         editable: Set<SpotField> = SpotField.entries.toSet(),
+        sharedBefore: Boolean = false,
     ): MapViewModel {
-        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, canRetry, editable)
+        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, canRetry, editable).copy(sharedBefore = sharedBefore)
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
@@ -2638,6 +2639,26 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         assertFalse(editSheet(viewModel).form.isPublic)
+    }
+
+    @Test
+    fun `in the week after my first spot only a spot that was on the map before can go back on`() = runTest(testDispatcher) {
+        session.serverChanged { it.copy(spotShareWaitDays = 5) }
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val form = editSheet(viewModel).form
+        assertTrue(form.canSwitchPublic)
+        assertNull(form.publicNote)
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        assertTrue(editSheet(viewModel).form.isPublic)
+
+        val never = openMySpot(SpotState.PRIVATE)
+        never.onAction(MapAction.Spot.Edit("fake-louvre"))
+        val waiting = editSheet(never).form
+        assertFalse(waiting.canSwitchPublic)
+        assertNotNull(waiting.publicNote)
+        never.onAction(MapAction.Spot.SetPublic(true))
+        assertFalse(editSheet(never).form.isPublic)
     }
 
     @Test

@@ -32,6 +32,8 @@ data class MySpot(
     val madeAt: Instant?,
     /** My first trip with a stop on it ("in Me3"). */
     val tripTitle: String?,
+    /** It was on the map before, so the week after my first spot doesn't hold it back. */
+    val sharedBefore: Boolean = false,
 )
 
 /**
