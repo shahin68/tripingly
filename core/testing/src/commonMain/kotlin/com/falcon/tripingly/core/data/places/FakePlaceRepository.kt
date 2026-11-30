@@ -69,6 +69,8 @@ class FakePlaceRepository : PlaceRepository {
             )
         }
 
+    override suspend fun reload(squares: Collection<PlaceSquare>) = Unit
+
     override suspend fun forget(placeId: String) {
         sights = sights.filterNot { it.id == placeId }
     }

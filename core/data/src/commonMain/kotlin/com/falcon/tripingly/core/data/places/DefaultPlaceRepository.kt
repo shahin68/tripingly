@@ -128,6 +128,15 @@ internal class DefaultPlaceRepository(
         }.let { AppResult.Success(it) }
     }
 
+    override suspend fun reload(squares: Collection<PlaceSquare>) = lock.withLock {
+        squares.distinct().forEach { square ->
+            val loaded = this.squares[square]?.takeIf { it.loadedAt != null && !it.isRefreshing } ?: return@forEach
+            loaded.isRefreshing = true
+            waiting += square to loaded
+        }
+        if (waiting.isNotEmpty() && sending == null) sending = scope.launch { send() }
+    }
+
     override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> = lock.withLock {
         squares.mapNotNull { square ->
             this.squares[square]?.places?.let { square to it }

@@ -64,6 +64,18 @@ internal class MapPins(
                 .map { trip -> context.activeDay().let { day -> stopPlaceIds(day) to tripStopPlaces(trip?.days.orEmpty(), day) } }
                 .distinctUntilChanged().drop(1).collect { show() }
         }
+        // A stop that leaves the trip shows its place again; a spot made public after its square loaded isn't in it,
+        // so the squares in view load again (Shahin, 2026-11-30: the spot's pin came back only when the map opened again).
+        context.scope.launch {
+            var before: Set<String>? = null
+            context.trip.map { trip -> trip?.days.orEmpty().flatMapTo(HashSet()) { day -> day.markers.map { it.placeId } } }
+                .distinctUntilChanged()
+                .collect { now ->
+                    val isStopGone = before?.any { it !in now } == true
+                    before = now
+                    if (isStopGone) context.model.value.pins.area?.let { placeRepository.reload(it.squares) }
+                }
+        }
         // A visitor joined (the trip reloads once the owner accepts): the places of the camera's last rest load, as when
         // hidden places show again.
         context.scope.launch {

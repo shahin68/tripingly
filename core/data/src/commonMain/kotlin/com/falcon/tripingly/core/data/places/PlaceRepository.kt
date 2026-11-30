@@ -39,6 +39,12 @@ interface PlaceRepository {
     /** Squares whose places changed when they were reloaded in the background. */
     val changedSquares: Flow<PlaceSquare>
 
+    /**
+     * The kept [squares] load again in the background, now, and [changedSquares] says what changed: a stop that goes
+     * shows its place, which may be a spot that went public after its square loaded (Shahin, 2026-11-30).
+     */
+    suspend fun reload(squares: Collection<PlaceSquare>)
+
     /** The [squares] already loaded, without asking the server. */
     suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView>
 

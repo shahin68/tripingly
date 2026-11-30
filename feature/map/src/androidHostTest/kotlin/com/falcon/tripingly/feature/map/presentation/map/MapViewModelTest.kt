@@ -203,6 +203,13 @@ class MapViewModelTest {
             return aroundError?.asError() ?: fake.around(point, radiusMeters, categories, excludePlaceId)
         }
 
+        /** The squares asked to load again, call by call. */
+        val reloads = mutableListOf<List<PlaceSquare>>()
+
+        override suspend fun reload(squares: Collection<PlaceSquare>) {
+            reloads += squares.toList()
+        }
+
         /** What only the maker sees, by place ID: these places are my spots. */
         val mySpots = mutableMapOf<String, MySpot>()
 
@@ -703,6 +710,22 @@ class MapViewModelTest {
         val remaining = viewModel.uiState.value.layers.stops
         assertEquals(listOf("Stop #2", "Stop #3").map(UiText::Server), remaining.map { it.title })
         assertEquals(listOf(1, 2), remaining.map { it.orderNumber })
+    }
+
+    @Test
+    fun `a stop that leaves the trip loads the places in view again, so its spot's pin is back at once`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        // The trip loading doesn't.
+        assertTrue(places.reloads.isEmpty())
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.first { it.placeId == "fake-louvre" }.id))
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, places.reloads.size)
+        assertTrue(places.reloads.single().isNotEmpty())
     }
 
     @Test
