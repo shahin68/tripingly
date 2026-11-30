@@ -325,6 +325,7 @@
     <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
     <string name="map_spot_off_trial_ended">Nicht mehr auf der Karte. Er hat nicht genug Flammen bekommen.</string>
     <string name="map_spot_off_lost_flames">Nicht mehr auf der Karte. Er hat nicht mehr genug Flammen.</string>
+    <string name="map_spot_deleted_line">Der Ersteller hat diesen Spot gelöscht. Wenn du diesen Stopp entfernst, ist er für immer weg.</string>
     <string name="map_spot_retry">Erneut versuchen</string>
     <string name="map_spot_retry_failed">Dein Spot konnte nicht wieder auf die Karte.</string>
     <string name="map_spot_hidden">Nach Meldungen ausgeblendet.</string>

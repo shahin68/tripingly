@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -48,6 +49,7 @@ import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
@@ -267,6 +269,8 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Bo
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     when {
         place == null -> Unit
+        // Its maker deleted it: my stop keeps a copy nobody can edit or share, gone once I remove the stop (Shahin, 2026-11-30).
+        place.spotDeleted -> IconLine(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_spot_deleted_line), quiet)
         mySpot != null && mySpot.state == SpotState.HIDDEN -> {
             val reason = LocalReportReasons.current.firstOrNull { it.key == mySpot.hiddenReason }?.label
             StateLine(
@@ -322,7 +326,7 @@ internal fun SpotTripsFact(count: Int, covers: List<String>, ring: Color = Mater
 internal fun DescriptionFact(description: String) = Fact(Icons.AutoMirrored.Outlined.Notes, description)
 
 /** Someone else's custom spot: not an OpenStreetMap place, not mine. */
-private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && !isFromOsm && mySpot == null
+private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && !isFromOsm && mySpot == null && !spotDeleted
 
 /** "Report spot": someone else's custom spot. */
 @Composable

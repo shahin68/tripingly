@@ -326,6 +326,7 @@
     <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
     <string name="map_spot_off_trial_ended">Off the map. It didn’t get enough flames.</string>
     <string name="map_spot_off_lost_flames">Off the map. It no longer has enough flames.</string>
+    <string name="map_spot_deleted_line">The maker deleted this spot. If you remove this stop, it’s gone for good.</string>
     <string name="map_spot_retry">Retry</string>
     <string name="map_spot_retry_failed">Couldn’t put your spot back on the map.</string>
     <string name="map_spot_hidden">Hidden after reports.</string>

@@ -325,6 +325,7 @@
     <string name="map_spot_trips_empty">Most nincs nyilvános út ezzel a hellyel.</string>
     <string name="map_spot_off_trial_ended">Lekerült a térképről. Nem kapott elég lángot.</string>
     <string name="map_spot_off_lost_flames">Lekerült a térképről. Már nincs elég lángja.</string>
+    <string name="map_spot_deleted_line">A készítője törölte ezt a helyet. Ha eltávolítod ezt a megállót, végleg eltűnik.</string>
     <string name="map_spot_retry">Újra</string>
     <string name="map_spot_retry_failed">Nem sikerült visszatenni a helyedet a térképre.</string>
     <string name="map_spot_hidden">Bejelentések után elrejtve.</string>
