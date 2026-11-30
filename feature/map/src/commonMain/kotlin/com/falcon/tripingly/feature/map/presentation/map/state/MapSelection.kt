@@ -37,7 +37,7 @@ internal class MapSelection(
         context.scope.launch {
             context.trip.collect { details ->
                 val markerId = selectedMarkerId ?: return@collect
-                val placeId = details?.days?.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } }?.placeId
+                val placeId = details?.days?.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } }?.placeId?.ifEmpty { null }
                 if (placeId != null && placeId !in context.model.value.stopPlaces) loadStopPlace(placeId)
             }
         }
@@ -150,7 +150,8 @@ internal class MapSelection(
      * their covers, flames) is current (Shahin, 2026-11-30: a trip's cover was missing on a card loaded before it had one).
      */
     private fun loadStopPlace(placeId: String?) {
-        if (placeId == null || !loadingStopPlaces.add(placeId)) return
+        // A stop not saved yet has no place (an empty id); it's asked for once the server gives it one (see init).
+        if (placeId.isNullOrEmpty() || !loadingStopPlaces.add(placeId)) return
         context.scope.launch {
             placeRepository.place(placeId).onSuccess { details ->
                 context.update { it.copy(stopPlaces = it.stopPlaces + (placeId to details)) }

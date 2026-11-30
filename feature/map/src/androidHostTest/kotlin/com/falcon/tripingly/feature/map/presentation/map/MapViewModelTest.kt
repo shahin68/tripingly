@@ -1934,7 +1934,7 @@ class MapViewModelTest {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
         val withPlace = (backend.refreshTrip(trip.trip.id) as AppResult.Success).data
         // As a new spot is: on the map before the server's answer brings its place.
-        backend.seed(withPlace.copy(days = withPlace.days.map { day -> day.copy(markers = day.markers.map { it.copy(placeId = null) }) }))
+        backend.seed(withPlace.copy(days = withPlace.days.map { day -> day.copy(markers = day.markers.map { it.copy(placeId = "") }) }))
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
