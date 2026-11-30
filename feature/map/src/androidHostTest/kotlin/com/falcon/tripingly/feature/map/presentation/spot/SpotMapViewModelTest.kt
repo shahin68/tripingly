@@ -194,6 +194,7 @@ class SpotMapViewModelTest {
             PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
         )
         viewModel.onAction(SpotMapAction.RetrySpot)
+        testScheduler.advanceUntilIdle()
         // Retry asks first, naming the spot; nothing is sent until its Retry.
         assertEquals(MapDialog.RetrySpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.none { it.startsWith("retry") })

@@ -2642,6 +2642,7 @@ class MapViewModelTest {
         spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
 
         viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
+        testScheduler.advanceUntilIdle()
         // Retry asks first, naming the spot; nothing is sent until its Retry.
         assertEquals(MapDialog.RetrySpot("Louvre"), viewModel.uiState.value.dialog)
         assertTrue(spots.calls.none { it.startsWith("retry") })
