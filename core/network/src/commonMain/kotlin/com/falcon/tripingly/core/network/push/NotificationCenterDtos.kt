@@ -34,6 +34,6 @@ data class NotificationEntryDto(
     val spot: NotificationSpotEntryDto? = null,
 )
 
-/** The spot of a spot notice: [canRetrial] while it is off the map with its Retry left. */
+/** The spot of a spot notice: [canRetrial] while it is off the map with its Retry left; [coverThumbUrl] its image. */
 @Serializable
-data class NotificationSpotEntryDto(val placeId: String, val canRetrial: Boolean = false)
+data class NotificationSpotEntryDto(val placeId: String, val canRetrial: Boolean = false, val coverThumbUrl: String? = null)

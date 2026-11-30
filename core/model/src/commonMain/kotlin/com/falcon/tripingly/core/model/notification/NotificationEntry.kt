@@ -24,5 +24,5 @@ data class NotificationEntry(
     val spot: SpotNotice? = null,
 )
 
-/** The spot a notice is about; [canRetry] while it is off the map with its Retry left. */
-data class SpotNotice(val placeId: String, val canRetry: Boolean)
+/** The spot a notice is about; [canRetry] while it is off the map with its Retry left; [coverThumbUrl] its image, for the row. */
+data class SpotNotice(val placeId: String, val canRetry: Boolean, val coverThumbUrl: String? = null)

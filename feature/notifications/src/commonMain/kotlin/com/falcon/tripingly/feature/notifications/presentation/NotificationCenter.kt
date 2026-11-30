@@ -55,10 +55,12 @@ import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
-import com.falcon.tripingly.core.designsystem.component.PillChip
+import com.falcon.tripingly.core.designsystem.component.PhotoImage
+import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.ToggleButton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -237,8 +239,8 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
 }
 
 /**
- * One entry on a card: who (or a bell for the app itself), what, when; unread ones carry a dot. A notice that my spot is
- * off the map has Retry while its one Retry is left.
+ * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot. A
+ * notice that my spot is off the map has Retry while its one Retry is left.
  */
 @Composable
 private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modifier: Modifier = Modifier, onRetrySpot: () -> Unit = {}) {
@@ -254,8 +256,18 @@ private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modif
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val people = entry.actors.ifEmpty { listOfNotNull(entry.actor) }
+            val spotPhoto = entry.spot?.coverThumbUrl
             if (people.isNotEmpty()) {
                 AvatarStack(people)
+            } else if (spotPhoto != null) {
+                // A notice about my spot shows the spot's photo, as its pin does (board 6 of the custom spots canvas).
+                PhotoImage(
+                    photoId = "spot-$spotPhoto",
+                    url = spotPhoto,
+                    size = PhotoSize.Thumb,
+                    contentDescription = null,
+                    modifier = Modifier.size(AvatarSize.Row).clip(CircleShape),
+                )
             } else {
                 Box(
                     modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -276,14 +288,17 @@ private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modif
                         modifier = Modifier.skeletonText(),
                     )
                 }
-                Text(
-                    text = timeAgo(entry.at),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.skeletonText(),
-                )
+                // The time, with a spot's Retry at the end of its line (board 6): one tap, filled like Follow.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = timeAgo(entry.at),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).skeletonText(),
+                    )
+                    if (entry.spot?.canRetry == true) ToggleButton(stringResource(Res.string.notifications_spot_retry), checked = false, onClick = onRetrySpot)
+                }
             }
-            if (entry.spot?.canRetry == true) PillChip(label = stringResource(Res.string.notifications_spot_retry), onClick = onRetrySpot)
             if (!entry.isRead) {
                 val unread = stringResource(Res.string.notifications_unread)
                 NewIndicator(Modifier.semantics { contentDescription = unread }, size = UnreadDotSize, color = MaterialTheme.colorScheme.primary, strokeWidth = 0.dp)

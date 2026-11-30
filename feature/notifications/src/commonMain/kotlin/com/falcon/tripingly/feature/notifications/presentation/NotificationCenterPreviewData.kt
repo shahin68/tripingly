@@ -55,7 +55,7 @@ internal val previewCenter = State(
             deepLink = "tripinly://places/p4",
             isRead = true,
             at = now - 3.days,
-            spot = SpotNotice(placeId = "p4", canRetry = true),
+            spot = SpotNotice(placeId = "p4", canRetry = true, coverThumbUrl = "https://example.com/p4.jpg"),
         ),
     ),
     isLoading = false,
