@@ -89,7 +89,7 @@ import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
-import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.TakeOffMapFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
@@ -350,7 +350,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             SpotTripsFact(spot.tripCount, spot.tripCovers) { onAction(SpotMapAction.OpenTrips) }
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
-            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
+            TakeOffMapFact(spot.mySpot) { onAction(SpotMapAction.TakeOff) }
             if (!spot.isFromOsm && spot.mySpot == null) ReportSpotFact { onAction(SpotMapAction.ReportSpot) }
         }
     }

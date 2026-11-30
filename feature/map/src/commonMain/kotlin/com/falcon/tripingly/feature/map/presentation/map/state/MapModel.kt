@@ -416,8 +416,6 @@ internal sealed interface Dialog {
     data class BestOrder(val order: com.falcon.tripingly.core.model.route.BestOrder) : Dialog
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
-    /** Edit spot's Save with Public switched off: it goes off the map once I agree; the sheet stays under it. */
-    data object TakeSpotOff : Dialog
-    /** Delete spot: [name] goes for everyone once I agree. */
-    data class DeleteSpot(val placeId: String, val name: String) : Dialog
+    /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
+    data class TakeSpotOff(val placeId: String, val name: String) : Dialog
 }

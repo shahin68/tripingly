@@ -161,7 +161,7 @@ The app's side of the spot rules (backend `02-domain-rules.md`, "Custom spots on
 | POST | `/places/{id}/publish` | Public on later for my private spot (`confirmed` = Mine is new) |
 | POST | `/places/{id}/retrial` | Retry for my spot off the map (`mySpot.canRetrial`); 409 `RETRIAL_USED` |
 | PATCH | `/places/{id}` | Edit my spot: `name`, `category`, `description`, `public`, `confirmed`; 409 `SPOT_NOT_EDITABLE` (`details.field`) |
-| DELETE | `/places/{id}` | Delete spot: my spot goes for everyone in any state (hidden too), 204; my stops on it go, other people's stay as plain stops; 404 for a place not my spot. Then `spot.changed` (backend#106) |
+| DELETE | `/places/{id}` | Not used by the app since 2026-11-30 (Delete spot became Take off the public map, which is `PATCH` with `public: false`). Delete spot: my spot goes for everyone in any state (hidden too), 204; my stops on it go, other people's stay as plain stops; 404 for a place not my spot. Then `spot.changed` (backend#106) |
 | GET | `/places/{id}/trips?cursor=&limit=` | "In N trips": the place's public trips, most liked first (`SpotTripsViewModel`, a sheet over the map) |
 | GET | `/me/spots`, `/users/{username}/spots` | The profile's Spots segment (mine with `mySpot`) |
 | POST | `/appeals`, `/auth/appeal`, `/auth/appeal/delete-account` | Appeal a hidden spot or photo; a suspended account's appeal and deletion with its `appealToken` (403 `ACCOUNT_SUSPENDED` at sign-in carries it). A suspended account that deletes itself can't sign up again with the same Google or Apple account for `SUSPENDED_SIGN_IN_HOLD_DAYS` (403 `SUSPENDED_ACCOUNT_DELETED`, the server's message) |

@@ -570,10 +570,8 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
-    /** Edit spot's Save with Public off: take [name] off the map? */
+    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
     data class TakeSpotOff(val name: String) : MapDialog
-    /** Delete spot: [name] goes for everyone, with its flames, photos on the map and description? */
-    data class DeleteSpot(val name: String) : MapDialog
 }
 
 /**

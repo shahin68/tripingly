@@ -24,8 +24,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_faile
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_retry
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_delete_failed
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_not_editable
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry_failed
@@ -52,8 +50,6 @@ internal class MapSpots(
     /** Details the screen keeps itself (the spot map's spot): found here too, and told when they change. */
     private val ownDetails: (placeId: String) -> PlaceDetails? = { null },
     private val onPlaceChanged: (PlaceDetails) -> Unit = {},
-    /** My spot is deleted: the spot map goes back, its spot gone. */
-    private val onPlaceDeleted: (placeId: String) -> Unit = {},
 ) {
     init {
         context.scope.launch {
@@ -135,7 +131,7 @@ internal class MapSpots(
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
             edit.goesPublicFromPrivateTrip() -> checkThenShowWhatGoesPublic(sheet)
-            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff) }
+            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName)) }
             else -> send(sheet, edit)
         }
     }
@@ -170,39 +166,31 @@ internal class MapSpots(
         }
     }
 
+    /** "Take off the public map" in my spot's details asks first, as Public off in Edit spot does. */
+    fun takeOff(placeId: String, name: String) {
+        if (detailsOf(placeId)?.mySpot?.isPublic != true) return
+        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
+    }
+
+    /** Public off is saved: from Edit spot with its other changes, else from the details on its own. */
     fun confirmTakeOff() {
-        if (context.model.value.dialog != Dialog.TakeSpotOff) return
+        val dialog = context.model.value.dialog as? Dialog.TakeSpotOff ?: return
         context.update { it.copy(dialog = null) }
-        val sheet = context.model.value.sheet as? Sheet.EditSpot ?: return
-        send(sheet, sheet.form.changes())
-    }
-
-    fun dismissTakeOff() = context.update { if (it.dialog == Dialog.TakeSpotOff) it.copy(dialog = null) else it }
-
-    /** Delete spot asks first. */
-    fun delete(placeId: String, name: String) {
-        if (detailsOf(placeId)?.mySpot == null) return
-        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name)) }
-    }
-
-    /** Agreed: nothing changes until the server answers; then the spot leaves the map, with my stops on it. */
-    fun confirmDelete() {
-        val dialog = context.model.value.dialog as? Dialog.DeleteSpot ?: return
-        context.update { it.copy(dialog = null) }
+        val sheet = (context.model.value.sheet as? Sheet.EditSpot)?.takeIf { it.form.placeId == dialog.placeId }
+        if (sheet != null) return send(sheet, sheet.form.changes())
+        val edit = SpotEdit(isPublic = false)
         context.scope.launch {
-            when (val result = spotRepository.delete(dialog.placeId)) {
+            when (val result = spotRepository.edit(dialog.placeId, edit)) {
                 is AppResult.Success -> {
-                    placeDeleted(dialog.placeId)
-                    // My stops on it are gone; other people's are plain stops now.
-                    if (context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
-                    context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_deleted, dialog.name)))
+                    placeChanged(result.data)
+                    context.showMessage(edit.savedMessage(result.data.name))
                 }
-                is AppResult.Error -> context.showMessage(result.error.toUiText(Res.string.map_spot_delete_failed))
+                is AppResult.Error -> context.showMessage(result.error.spotMessage(Res.string.map_spot_save_failed))
             }
         }
     }
 
-    fun dismissDelete() = context.update { if (it.dialog is Dialog.DeleteSpot) it.copy(dialog = null) else it }
+    fun dismissTakeOff() = context.update { if (it.dialog is Dialog.TakeSpotOff) it.copy(dialog = null) else it }
 
     /** A rename's similar spots: keep my name anyway; going public from a private trip shows what goes public next. */
     fun keepName() {
@@ -301,25 +289,6 @@ internal class MapSpots(
 
     private suspend fun reload(placeId: String) {
         placeRepository.place(placeId).onSuccess(::placeChanged)
-    }
-
-    /** My deleted spot leaves wherever the map shows it: its pin, its open card or stop with its sheets, and the loaded places. */
-    private suspend fun placeDeleted(placeId: String) {
-        placeRepository.forget(placeId)
-        context.update { model ->
-            val selected = when (val selection = model.selection) {
-                is Selection.Place -> selection.place.id == placeId
-                is Selection.Stop -> context.days().any { day -> day.markers.any { it.id == selection.markerId && it.placeId == placeId } }
-                else -> false
-            }
-            model.copy(
-                selection = model.selection.takeUnless { selected },
-                sheet = model.sheet?.takeUnless { selected || it is Sheet.EditSpot && it.form.placeId == placeId },
-                stopPlaces = model.stopPlaces - placeId,
-                pins = model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == placeId }),
-            )
-        }
-        onPlaceDeleted(placeId)
     }
 
     /** What the server now has of my spot, wherever the map shows it: a stop's place, the open place and its pin. */

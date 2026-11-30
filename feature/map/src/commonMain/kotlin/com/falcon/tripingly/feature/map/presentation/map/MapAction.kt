@@ -224,13 +224,14 @@ sealed interface MapAction {
         data object KeepName : Spot
         /** What goes public from Edit spot: Put on the map ([putOnMap]) or Not now (back to the sheet). */
         data class AnswerWhatGoesPublic(val putOnMap: Boolean) : Spot
+        /**
+         * "Take off the public map" under Edit spot, only while my spot is on the map (Shahin, 2026-11-30: it replaced
+         * Delete spot): asks first ([ConfirmTakeOff]), as Public off in Edit spot does.
+         */
+        data class TakeOff(val placeId: String, val name: String) : Spot
         /** Take it off: Public off is saved. */
         data object ConfirmTakeOff : Spot
         data object DismissTakeOff : Spot
-        /** Delete spot, under Edit spot: asks first ([ConfirmDelete]), then it goes for everyone (Shahin, 2026-11-30). */
-        data class Delete(val placeId: String, val name: String) : Spot
-        data object ConfirmDelete : Spot
-        data object DismissDelete : Spot
     }
 
     /** The sheet or full-screen viewer open over the map. */

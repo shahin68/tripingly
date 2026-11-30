@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,7 +47,7 @@ import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealStatus
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_map
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
@@ -157,7 +156,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         }
         ReportSpotFact(card.place, onAction)
         card.place?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
-        card.place?.let { place -> DeleteSpotFact(place.mySpot) { onAction(MapAction.Spot.Delete(place.id, place.name)) } }
+        card.place?.let { place -> TakeOffMapFact(place.mySpot) { onAction(MapAction.Spot.TakeOff(place.id, place.name)) } }
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader?.username, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -199,7 +198,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
         card.details?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
-        card.details?.let { place -> DeleteSpotFact(place.mySpot) { onAction(MapAction.Spot.Delete(place.id, place.name)) } }
+        card.details?.let { place -> TakeOffMapFact(place.mySpot) { onAction(MapAction.Spot.TakeOff(place.id, place.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -391,11 +390,14 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
     Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
 }
 
-/** "Delete spot", in red under Edit spot: my own spot in any state, hidden too; it asks first (Shahin, 2026-11-30). */
+/**
+ * "Take off the public map", under Edit spot: only while my spot is on the map; it asks first (Shahin, 2026-11-30: it
+ * replaced Delete spot, so the details sheet has one delete, the stop's, at its top).
+ */
 @Composable
-internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
-    if (mySpot == null) return
-    Fact(Icons.Outlined.Delete, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
+internal fun TakeOffMapFact(mySpot: MySpot?, onTakeOff: () -> Unit) {
+    if (mySpot?.isPublic != true || mySpot.state == SpotState.HIDDEN) return
+    Fact(Icons.Outlined.PublicOff, stringResource(Res.string.map_take_off_map), onClick = onTakeOff)
 }
 
 /** Who added a stop or made a spot (Shahin's D1, 2026-11-13): their face first; a tap opens their profile, not for me. */

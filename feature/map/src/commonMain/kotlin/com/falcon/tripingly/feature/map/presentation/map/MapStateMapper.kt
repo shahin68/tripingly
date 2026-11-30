@@ -537,8 +537,7 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        Dialog.TakeSpotOff -> (model.sheet as? Sheet.EditSpot)?.let { MapDialog.TakeSpotOff(it.form.savedName) }
-        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name)
+        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
         null -> null
     }
 

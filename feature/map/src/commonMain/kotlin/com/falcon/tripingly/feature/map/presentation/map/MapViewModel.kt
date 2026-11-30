@@ -373,9 +373,7 @@ class MapViewModel(
             is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
-            is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
-            is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
-            is MapAction.Spot.DismissDelete -> spots.dismissDelete()
+            is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
         }
     }
 

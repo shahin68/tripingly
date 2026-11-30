@@ -32,8 +32,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_others_content_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_others_stop_message
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_others_stop_title
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_location_continue
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_button
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_message
@@ -107,14 +105,6 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
             onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
-        )
-        is MapDialog.DeleteSpot -> AppDialog(
-            title = stringResource(Res.string.map_delete_spot_title, dialog.name),
-            message = stringResource(Res.string.map_delete_spot_text),
-            confirmLabel = stringResource(Res.string.map_confirm_delete),
-            isDestructive = true,
-            onConfirm = { onAction(MapAction.Spot.ConfirmDelete) },
-            onDismiss = { onAction(MapAction.Spot.DismissDelete) },
         )
         is MapDialog.Location -> AppDialog(
             title = stringResource(

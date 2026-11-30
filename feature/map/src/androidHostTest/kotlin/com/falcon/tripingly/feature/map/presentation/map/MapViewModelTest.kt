@@ -2762,36 +2762,39 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Delete spot asks first, then my spot leaves the map with its details`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.HIDDEN, canPublish = false, editable = emptySet())
+    fun `Take off the public map asks first, then saves Public off from the details`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
 
-        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.DeleteSpot("Louvre"), viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.none { it.startsWith("delete") })
+        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.lastEdits.isEmpty())
 
-        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
         testScheduler.advanceUntilIdle()
 
-        assertEquals("delete:fake-louvre", spots.calls.last())
+        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
         assertNull(viewModel.uiState.value.dialog)
-        assertNull(viewModel.uiState.value.sheet)
-        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
 
     @Test
-    fun `a failed Delete spot changes nothing and says so`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-        spots.unit = AppResult.Error(DataError.Network.NoInternet)
+    fun `a spot not on the map can't be taken off it, and a failed take off says so`() = runTest(testDispatcher) {
+        val privateSpot = openMySpot(SpotState.PRIVATE)
+        privateSpot.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertNull(privateSpot.uiState.value.dialog)
 
-        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        val onMap = openMySpot(SpotState.HOT, isPublic = true)
+        spots.details = AppResult.Error(DataError.Network.NoInternet)
+        onMap.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        onMap.onAction(MapAction.Spot.ConfirmTakeOff)
         testScheduler.advanceUntilIdle()
 
-        assertEquals("delete:fake-louvre", spots.calls.last())
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-        assertNotNull(viewModel.uiState.value.message)
+        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(onMap.uiState.value.sheet)
+        assertNotNull(onMap.uiState.value.message)
     }
 
     @Test
