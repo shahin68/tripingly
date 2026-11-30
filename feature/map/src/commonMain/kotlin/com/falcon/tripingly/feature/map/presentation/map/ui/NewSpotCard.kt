@@ -148,28 +148,28 @@ internal fun PinCardScope.NewSpotCard(
             },
             modifier = Modifier.bloomRow(fromPin = 1),
         )
-        HorizontalDivider(
-            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 0),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
         val shareWaitNote = card.shareWaitNote?.asString()
-        PublicRow(
-            isPublic = card.isPublic,
-            line = stringResource(Res.string.map_new_spot_public_line),
-            enabled = shareWaitNote == null,
-            onPublic = { on ->
-                haptics.toggle(on)
-                onPublic(on)
-            },
-            // As the card's last row it runs to the bottom edge, so its ripple fills the card's bottom corners.
-            contentPadding = PaddingValues(
-                start = MaterialTheme.spacing.medium,
-                end = MaterialTheme.spacing.medium,
-                top = MaterialTheme.spacing.extraSmall,
-                bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
-            ),
-            modifier = Modifier.bloomRow(fromPin = 0),
-        )
+        // The divider and Public as one block: the row's ripple runs up to the divider (Shahin, 2026-11-30).
+        Column(Modifier.bloomRow(fromPin = 0)) {
+            HorizontalDivider(Modifier.padding(horizontal = MaterialTheme.spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
+            PublicRow(
+                isPublic = card.isPublic,
+                line = stringResource(Res.string.map_new_spot_public_line),
+                enabled = shareWaitNote == null,
+                onPublic = { on ->
+                    haptics.toggle(on)
+                    onPublic(on)
+                },
+                // The gap under the divider is inside the row; as the card's last row it runs to the bottom edge, so
+                // its ripple fills the card's bottom corners.
+                contentPadding = PaddingValues(
+                    start = MaterialTheme.spacing.medium,
+                    end = MaterialTheme.spacing.medium,
+                    top = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall,
+                    bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
+                ),
+            )
+        }
         if (shareWaitNote != null) {
             NoteCard(
                 icon = Icons.Outlined.HourglassEmpty,
