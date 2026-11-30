@@ -29,7 +29,7 @@ Everything set up so far is staging. Production gets its own database, Redis and
 - [ ] Transit builds for every transit area.
 - [ ] Every legal document published again as versioned `legal_documents` rows, at their production URLs.
 - [ ] No tester seeds, no dev sign-in, `DEV_ACCOUNTS_PRO` off.
-- [ ] Spot limits back from testing values (Shahin set `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS=0` on staging api for testing, 2026-11-30): production api has `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS` 7 and `APP_SPOT_MAP_CAP` 20 (or the variables deleted for the defaults). Also `APP_SPOT_PUSH_COOLDOWN_DAYS` back to 14 on the production worker (Shahin set 1 on staging for testing, 2026-11-30).
+- [ ] Spot limits back from testing values (Shahin set `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS=0` on staging api for testing, 2026-11-30, "we will reset this after release"; staging back to 7 too after its reset): production api has `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS` 7 and `APP_SPOT_MAP_CAP` 20 (or the variables deleted for the defaults). Also `APP_SPOT_PUSH_COOLDOWN_DAYS` back to 14 on the production worker (Shahin set 1 on staging for testing, 2026-11-30).
 - [ ] **Reset staging** after production is up: wipe the user data (accounts, trips and stops, photos, comments, likes and flames, follows, notifications, reports) with its R2 files, and keep the shared data (OSM places, Commons images, brands, transit, legal documents), so staging stays as close to production as possible. A staging-only script, built then, that runs the full account deletion for every account (so nothing is left behind); the tester seeds afterwards.
 
 ## Invite links and app links (Shahin, 2026-11-17: built here, once the domain and store accounts exist)
