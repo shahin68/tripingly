@@ -91,7 +91,6 @@ internal class DefaultAppConfigRepository(
         pinMediumMinProminence = pinMediumMinProminence.toInt(),
         mapMaxPins = mapMaxPins.toInt(),
         photoPinMinProminence = photoPinMinProminence.toInt(),
-        photoPinMinHotCount = photoPinMinHotCount.toInt(),
         mapMaxPhotoPins = mapMaxPhotoPins.toInt(),
         pinDotBelowZoom = pinDotBelowZoom.toFloat(),
         // Optional, so a server from before the switch still sends a config the app reads.

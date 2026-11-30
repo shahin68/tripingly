@@ -67,7 +67,7 @@ internal fun PlacePin.isDotAt(isZoomedOut: Boolean) = isDot || (isZoomedOut && !
  * The place pins for the squares in view: places inside [area] that aren't stops of the open day ([hiddenPlaceIds]),
  * liked places first (the most liked first), then the best known, at most [AppConfig.mapMaxPins]. Pins keep their
  * size on screen, so each one costs the map; the server already puts a square's best places first. The first
- * [AppConfig.mapMaxPhotoPins] places that have a photo and are well known or liked enough show it ([showsPhoto]).
+ * [AppConfig.mapMaxPhotoPins] places that have a photo and are ours or well known show it ([showsPhoto]).
  *
  * Panning doesn't reshuffle them: a pin already [shown] that is still in [area] stays, with its photo or icon, even past
  * the cap (a pin on screen never vanishes), and the places new to the view take the free places, best first (Shahin,
@@ -136,10 +136,9 @@ fun List<PlacePin>.withPhotos(config: AppConfig): List<PlacePin> {
     }
 }
 
-/** A place with a photo shows it on its pin once it's well known or liked enough (server values). */
+/** A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or well known (Shahin, 2026-11-30). */
 private fun MapPlace.showsPhoto(config: AppConfig): Boolean =
-    coverImageId != null && coverThumbUrl != null &&
-        (prominence >= config.photoPinMinProminence || hotCount >= config.photoPinMinHotCount)
+    coverImageId != null && coverThumbUrl != null && (isTripinly || prominence >= config.photoPinMinProminence)
 
 /** The clusters of liked places inside [area]. */
 fun placeClusters(squares: Collection<PlacesInView>, area: GeoBounds): List<PlaceCluster> =

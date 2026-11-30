@@ -49,7 +49,7 @@ data class MapState(
 |---|---|---|
 | Trip marker with photo | Larger round pin with the **cover thumbnail** inside plus day-order number | Trip `markers[].coverThumbUrl` |
 | Trip marker without photo | Numbered pin in the day color | Trip markers |
-| Place with a photo | Round pin (40 dp) with the place's image (`coverThumbUrl`) inside one thin 1 dp ring of its pin color (normal, hot or along the way; Shahin, 2026-11-15: one stroke, coloured, no second white ring); for places with prominence ≥ `photoPinMinProminence` (90) or a `hotCount` ≥ `photoPinMinHotCount` (3), the first `mapMaxPhotoPins` (100) in pin order (all from `GET /app-config`). The icon shows until the image has loaded | Place shapes' `coverImageId`, `coverThumbUrl` (backend#45) |
+| Place with a photo | Round pin (40 dp) with the place's image (`coverThumbUrl`) inside one thin 1 dp ring of its pin color (normal, hot or along the way; Shahin, 2026-11-15: one stroke, coloured, no second white ring); for Tripinly places (`isTripinly`: a custom spot on the map or a place with flames; no flames needed, Shahin 2026-11-30) and places with prominence ≥ `photoPinMinProminence` (90), the first `mapMaxPhotoPins` (100) in pin order (all from `GET /app-config`). The icon shows until the image has loaded | Place shapes' `coverImageId`, `coverThumbUrl` (backend#45) |
 | Tripinly place (hot spot, not in trip) | Medium "unselected" pin with category icon and hot count (flame) | `in-view` with `isTripinly: true` |
 | OSM place | Small dot with category icon, name only at high zoom | `in-view` with `isTripinly: false` |
 | Along the way | Like the other place pins, but violet (`AlongTheWayPinColor`) with a white icon, also when the place was already a pin | `alongTheWay` |
