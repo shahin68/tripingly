@@ -6,7 +6,6 @@ import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.MapPlace
-import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.HotState
@@ -70,6 +69,8 @@ internal class MapSelection(
         context.update { it.copy(selection = Selection.Place(place, isCardShown = isThere)) }
         camera.moveTo(Coordinates(place.location.lat, place.location.lng), zoom)
         placeDetailsJob?.cancel()
+        // A route's end at an address: the server has no place by its id.
+        if (place.isAddress) return
         placeDetailsJob = context.scope.launch {
             placeRepository.place(place.id).onSuccess { details ->
                 context.update { model ->
@@ -80,19 +81,13 @@ internal class MapSelection(
         }
     }
 
-    /** An address from search has no place of ours yet: its card shows the address and adds it by name. */
-    fun openAddress(result: PlaceSearchResult) {
+    /**
+     * An address from search has no place of ours yet: its card shows the address and adds it by name. From the list
+     * the camera zooms to it; its pin tapped keeps the zoom, as any pin does.
+     */
+    fun openAddress(result: PlaceSearchResult, zoom: Float = result.type.zoom()) {
         placeDetailsJob?.cancel()
-        val place = MapPlace(
-            id = "",
-            name = result.name,
-            category = PlaceCategory.Other,
-            location = result.location,
-            isTripinly = false,
-            hotCount = 0,
-            prominence = 0,
-        )
-        val zoom = result.type.zoom()
+        val place = result.toAddressPlace()
         val isThere = camera.isAt(result.location, zoom)
         context.update { it.copy(selection = Selection.Place(place, address = result, isCardShown = isThere)) }
         camera.moveTo(Coordinates(result.location.lat, result.location.lng), zoom)

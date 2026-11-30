@@ -54,6 +54,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.SpotForm
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isActive
 import com.falcon.tripingly.feature.map.presentation.map.state.stopPlaceIds
+import com.falcon.tripingly.feature.map.presentation.map.state.toAddressPlace
 import com.falcon.tripingly.feature.map.presentation.map.state.toState
 import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.durationText
@@ -347,6 +348,8 @@ internal class MapStateMapper(
         // a route or Around makes the rest dots: they are what was asked for (Shahin, 2026-11-17). The other pins stay
         // as they were, dimmed (Shahin, 2026-11-21).
         val isNamed = model.placeFilter.name != null
+        // The addresses the keyboard's search listed, which aren't places of ours, as red pins too (Shahin, 2026-11-30).
+        val addressPins = model.search?.addresses.orEmpty().takeIf { isNamed }.orEmpty().map { it.toAddressPlace() }.map { PlacePin(it, placePinSize(it, config)) }
         val visible = if (arePlacesOff) pins.filter { isRoutes(it.place.id) || (isNamed && it.isSearchResult) } else pins
         val shown = visible.mapTo(HashSet()) { it.place.id }
         val pinsShown = visible.map {
@@ -368,13 +371,14 @@ internal class MapStateMapper(
             alongTheWay.filter { it.place.id !in shown && it.place.id !in endPlaces && it.place.id !in kept }.map { it.toPin() } +
             aroundPlaces.filter { it.id !in shown && it.id !in alongIds && it.id !in kept }.map { PlacePin(it, placePinSize(it, config), isAlongTheWay = true) } +
             // The place Around is around, as itself, where the map's pins don't list it.
-            listOfNotNull(model.around?.pinPlace?.takeIf { it.id !in shown && it.id !in alongIds && it.id !in endPlaces && it.id !in kept }?.let { PlacePin(it, placePinSize(it, config), isKept = true) })
+            listOfNotNull(model.around?.pinPlace?.takeIf { it.id !in shown && it.id !in alongIds && it.id !in endPlaces && it.id !in kept }?.let { PlacePin(it, placePinSize(it, config), isKept = true) }) +
+            addressPins.filter { it.place.id !in shown && it.place.id !in endPlaces && it.place.id !in kept }
         // A place picked from the along-the-way or Around list keeps its photo on the map, as it shows in the list, also
         // where its pin there is a plain one (Shahin, 2026-11-17).
         val selectedId = (model.selection as? Selection.Place)?.place?.id
         // A result stays a red full pin whatever else it is now, a route's end, kept or along the way (Shahin,
         // 2026-11-19).
-        val resultIds = if (isNamed) pins.filter { it.isSearchResult }.mapTo(HashSet()) { it.place.id } else emptySet()
+        val resultIds = if (isNamed) (pins.filter { it.isSearchResult } + addressPins).mapTo(HashSet()) { it.place.id } else emptySet()
         val placePins = pinsShown.map { pin ->
             val isResult = pin.place.id in resultIds
             pin.copy(photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)

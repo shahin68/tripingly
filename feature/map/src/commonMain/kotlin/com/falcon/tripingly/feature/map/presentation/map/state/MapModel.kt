@@ -226,6 +226,11 @@ internal data class SearchModel(
     /** The box of the city the map was in for [results], when the server knows it: the camera stays inside it. */
     val city: GeoBounds? = null,
     val isSearching: Boolean = false,
+    /**
+     * The addresses and places of OpenStreetMap we don't hold that the keyboard's search listed: red pins with the places
+     * named so, nothing stored, until the field is cleared or the search closes (Shahin, 2026-11-30).
+     */
+    val addresses: List<PlaceSearchResult> = emptyList(),
 )
 
 internal data class RouteModel(

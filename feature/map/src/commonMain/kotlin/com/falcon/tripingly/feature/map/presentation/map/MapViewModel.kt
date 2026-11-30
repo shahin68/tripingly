@@ -218,7 +218,7 @@ class MapViewModel(
         when (action) {
             is MapAction.MapView.Click -> edits.onMapClick(action.coordinates)
             is MapAction.MapView.LongClick -> edits.onMapLongClick(action.coordinates)
-            is MapAction.MapView.PlacePinClick -> selection.openPlace(action.place)
+            is MapAction.MapView.PlacePinClick -> if (!search.openAddressPin(action.place)) selection.openPlace(action.place)
             is MapAction.MapView.ClusterClick -> camera.moveTo(
                 Coordinates(action.cluster.location.lat, action.cluster.location.lng),
                 camera.zoom + CLUSTER_ZOOM_STEP,

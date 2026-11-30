@@ -3689,6 +3689,81 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `the keyboard's search pins the addresses it lists too, and a tap on one opens its address card`() = runTest(testDispatcher) {
+        addStops(GeoPoint(48.85, 2.30))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val orsay = MapPlace("orsay", "Musée d'Orsay", PlaceCategory("museum"), GeoPoint(48.8600, 2.3266), isTripinly = false, hotCount = 0, prominence = 95)
+        val office = PlaceSearchResult("Musée Office", "Rue de Lille 1, Paris", GeoPoint(48.8590, 2.3290), SearchResultType.Place)
+        val street = PlaceSearchResult("Rue du Musée", "Lyon", GeoPoint(45.7640, 4.8357), SearchResultType.Street)
+        val city = PlaceSearchResult("Musée-ville", null, GeoPoint(48.86, 2.33), SearchResultType.City)
+        places.searchResults = listOf(PlaceSearchResult(orsay.name, null, orsay.location, SearchResultType.Place, place = orsay), office, street, city)
+        places.searchCity = GeoBounds(48.81, 2.22, 48.91, 2.47)
+
+        viewModel.onAction(MapAction.Search.Open)
+        testScheduler.runCurrent()
+        viewModel.uiState.value.search!!.query.setTextAndPlaceCursorAtEnd("musee")
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.Search.Submit)
+            testScheduler.advanceUntilIdle()
+            val fit = assertIs<CameraCommand.Fit>(expectMostRecentItem())
+            assertTrue(office.location in fit.bounds, "the address is framed with the places")
+        }
+
+        // Only the address where the camera went gets a pin, red and full like the places named so: no city, no far street.
+        val pin = viewModel.uiState.value.layers.placePins.single { it.place.name == "Musée Office" }
+        assertTrue(pin.isSearchResult && pin.isKept && !pin.isDot)
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.name == "Rue du Musée" || it.place.name == "Musée-ville" })
+
+        // A tap opens its address card where the map is, the search staying; no place of ours is asked for.
+        val zoom = viewModel.uiState.value.camera.zoom
+        viewModel.onAction(MapAction.MapView.PlacePinClick(pin.place))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        assertEquals("Rue de Lille 1, Paris", viewModel.uiState.value.placeCard?.address)
+        assertEquals(zoom, viewModel.uiState.value.camera.zoom)
+        assertNotNull(viewModel.uiState.value.search)
+
+        // A cleared field takes the pins away, as back does.
+        viewModel.uiState.value.search!!.query.clearText()
+        viewModel.onAction(MapAction.Search.QueryChanged(""))
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.name == "Musée Office" && it.isSearchResult })
+    }
+
+    @Test
+    fun `Go here and Route from on an address from search ask for the route with no place at that end`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val me = Coordinates(48.2000, 16.3700)
+        fakeLocationRepository.locationResult = me.asSuccess()
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        val ams = PlaceSearchResult("AMS", "Währinger Gürtel 104, Vienna, Austria", GeoPoint(48.2240, 16.3440), SearchResultType.Place)
+        val oper = MapPlace("a", "Oper", PlaceCategory("attraction"), GeoPoint(48.2031, 16.3691), isTripinly = false, hotCount = 0, prominence = 80)
+
+        // Route from on its card, then Route to here on another pin.
+        viewModel.onAction(MapAction.Search.ResultClick(ams))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PinRoute.Route)
+        viewModel.onAction(MapAction.MapView.PlacePinClick(oper))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PinRoute.Route)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(ams.location to oper.location), routes.pointRoutes)
+
+        // Go here on its card.
+        viewModel.onAction(MapAction.Search.ResultClick(ams))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PinRoute.GoHere)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RouteBarState(UiText.Resource(Res.string.map_route_my_location), UiText.Server("AMS")), viewModel.uiState.value.routeBar)
+        assertEquals(GeoPoint(me.latitude, me.longitude) to ams.location, routes.pointRoutes.last())
+        // An address is no place the server knows: neither route sends it as an end place.
+        assertEquals(listOf<Pair<String?, String?>>(null to "a", null to null), routes.pointRoutePlaces)
+    }
+
+    @Test
     fun `the keyboard's search goes to another city only when the map's city has nothing`() = runTest(testDispatcher) {
         addStops(GeoPoint(48.85, 2.30))
         val viewModel = viewModel()

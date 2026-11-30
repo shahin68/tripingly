@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.map.state
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceSearch
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
  * The search in the header, like the destination search: asks the server once typing pauses, ranked near the
  * map's center. One of our places or an address opens its card; a city or larger area only moves the map there.
  * The keyboard's search key, no result picked, searches the map instead: only the places named so show, like Google Maps
- * (Shahin, 2026-11-17), until the field's ✕ clears it or back closes the search, which puts the map back as it was.
+ * (Shahin, 2026-11-17), with the addresses listed as pins of their own (Shahin, 2026-11-30), until the field's ✕ clears it or back closes the search, which puts the map back as it was.
  * While a route's start is picked it is the header's "to" field, and a result is where the route goes.
  */
 internal class MapSearch(
@@ -57,7 +58,7 @@ internal class MapSearch(
         searchJob?.cancel()
         fitJob?.cancel()
         if (query.isBlank()) {
-            update { it.copy(results = emptyList(), isSearching = false) }
+            update { it.copy(results = emptyList(), isSearching = false, addresses = emptyList()) }
             pins.setName(null)
             return
         }
@@ -97,7 +98,7 @@ internal class MapSearch(
         fitJob?.cancel()
         val center = camera.target.let { GeoPoint(it.latitude, it.longitude) }
         val listed = PlaceSearch(search.results, search.city).takeIf { search.results.isNotEmpty() }
-        update { it.copy(results = emptyList(), isSearching = false) }
+        update { it.copy(results = emptyList(), isSearching = false, addresses = emptyList()) }
         pins.setName(name)
         namedTargets = emptyList()
         fitJob = context.scope.launch {
@@ -107,14 +108,24 @@ internal class MapSearch(
             val city = found?.city
             val inCity = { point: GeoPoint -> if (city != null) point in city else point.metersTo(center) <= CITY_RADIUS_METERS }
             val places = found?.results.orEmpty().filter { it.place != null }.map { it.location }
-            val all = namedPins() + places
+            val addresses = found?.results.orEmpty().filter { it.place == null && it.type in ADDRESS_TYPES }
+            val all = namedPins() + places + addresses.map { it.location }
             val targets = all.filter(inCity).ifEmpty {
                 val nearest = all.minByOrNull { it.metersTo(center) } ?: return@ifEmpty emptyList()
                 all.filter { it.metersTo(nearest) <= CITY_RADIUS_METERS }
             }
+            // The addresses where the camera goes are pinned too.
+            update { search -> search.copy(addresses = addresses.filter { it.location in targets }) }
             namedTargets = targets.map { Coordinates(it.lat, it.lng) }
             camera.frame(namedTargets)
         }
+    }
+
+    /** An address pin the keyboard's search put on the map opens its card, the zoom staying; false for any other pin. */
+    fun openAddressPin(place: MapPlace): Boolean {
+        val address = context.model.value.search?.addresses?.firstOrNull { it.toAddressPlace().id == place.id } ?: return false
+        selection.openAddress(address, camera.zoom)
+        return true
     }
 
     /**
