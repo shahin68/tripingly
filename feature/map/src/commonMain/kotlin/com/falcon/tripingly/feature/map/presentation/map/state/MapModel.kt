@@ -78,6 +78,11 @@ internal data class MapModel(
      * title shows a small spinner until the name comes, the add fails or is removed, or [MapEdits] stops waiting.
      */
     val namingStopIds: Set<String> = emptySet(),
+    /**
+     * Stops whose delete is on its way and still shows: one with photos or comments goes only once the server took it
+     * ([MapEdits]), so its ✕ in the plan spins meanwhile; cleared when the stop goes or the delete fails.
+     */
+    val removingStopIds: Set<String> = emptySet(),
     /** The places button: only the trip's stops and its route's places show, nothing loads ([MapPins]). Every map opens with them shown. */
     val arePlacesHidden: Boolean = false,
     /** The trip's newest people asking to join, for its owner ([MapJoinRequests]); the pill shows while one isn't [dismissedJoinRequesterIds]. */

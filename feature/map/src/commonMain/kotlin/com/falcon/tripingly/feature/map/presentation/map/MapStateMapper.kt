@@ -625,6 +625,7 @@ internal class MapStateMapper(
         canDelete = role == TripRole.OWNER || (canEdit && myUserId != null && createdById == myUserId),
         isNew = id in markedStopIds,
         isNaming = name.isBlank() && id in model.namingStopIds,
+        isRemoving = id in model.removingStopIds,
         // The globe is for the trip's people only, never a visitor (Shahin, 2026-11-30); the server sends it only on a
         // trip the spot's maker is on.
         spotOnMap = spotOnMap && canEdit,

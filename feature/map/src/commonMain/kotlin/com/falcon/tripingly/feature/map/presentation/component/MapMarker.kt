@@ -32,6 +32,8 @@ data class MapMarker(
     val isNew: Boolean = false,
     /** Added without a name, which the server is still finding: the title shows a small spinner meanwhile. */
     val isNaming: Boolean = false,
+    /** Its delete is on its way to the server: the plan's ✕ spins meanwhile. */
+    val isRemoving: Boolean = false,
     /** A custom spot of this stop that is on the map for everyone (new or hot): "On the map for everyone". */
     val spotOnMap: Boolean = false,
     /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */

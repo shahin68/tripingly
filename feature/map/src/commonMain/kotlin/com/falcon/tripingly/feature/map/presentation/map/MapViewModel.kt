@@ -186,7 +186,17 @@ class MapViewModel(
             is MapAction.NewSpot.SetPhoto -> edits.setSpotPhoto(action.photo)
             is MapAction.NewSpot.Create -> edits.createSpot()
             is MapAction.NewSpot.SetPublic -> edits.setSpotPublic(action.isPublic)
-            is MapAction.NewSpot.UseSimilar -> edits.useSimilarSpot(action.match)
+            is MapAction.NewSpot.UseSimilar -> {
+                // A spot that's already a stop of the open day opens that stop, not a second stop on it: a place is
+                // once a day (2026-11-14), as with a search result.
+                val stop = uiState.value.layers.stops.firstOrNull { it.placeId == action.match.place.id }
+                if (stop != null) {
+                    edits.dropNewSpot()
+                    selection.selectMarker(stop)
+                } else {
+                    edits.useSimilarSpot(action.match)
+                }
+            }
             is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
             is MapAction.NewSpot.AnswerWhatGoesPublic -> edits.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot -> onSpot(action)

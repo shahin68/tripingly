@@ -19,6 +19,7 @@ import com.falcon.tripingly.core.model.trip.TripMember
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.TripUpdate
 import com.falcon.tripingly.core.model.trip.UserSummary
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -278,6 +279,9 @@ class FakeTripBackend(
     /** The last stop added, as the map asked for it (description, Public, Mine is new). */
     var lastNewMarker: NewMarker? = null
 
+    /** Set to hold stop changes as if the server were slow; they go on once it completes. */
+    var holdMarkerChanges: CompletableDeferred<Unit>? = null
+
     /** Changes apply at once here; a [nextError] undoes the change and reports it on [failures]. */
     override suspend fun addMarker(tripId: String, dayId: String, marker: NewMarker): TripMarker {
         val created = TripMarker(
@@ -325,6 +329,7 @@ class FakeTripBackend(
     }
 
     private suspend fun run(change: MarkerChange) {
+        holdMarkerChanges?.await()
         val result = when (change) {
             is MarkerChange.Add -> createMarker(change.marker)
             is MarkerChange.Update -> changeMarker(change.markerId, change.update)

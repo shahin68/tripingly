@@ -1469,6 +1469,31 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a delete on its way spins the stop's close button until the stop goes, and a refused one stops spinning`() = runTest(testDispatcher) {
+        val first = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stop #1", GeoPoint(48.85, 2.35)))
+        val second = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stop #2", GeoPoint(48.86, 2.36)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val answer = CompletableDeferred<Unit>()
+        backend.holdMarkerChanges = answer
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(first.id))
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.stops.first { it.id == first.id }.isRemoving)
+        assertFalse(viewModel.uiState.value.layers.stops.first { it.id == second.id }.isRemoving)
+
+        backend.holdMarkerChanges = null
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(second.id), viewModel.uiState.value.layers.stops.map { it.id })
+
+        backend.nextError = DataError.Network.Api(409, "STOP_HAS_OTHERS_CONTENT", "Their photos go too.")
+        viewModel.onAction(MapAction.Plan.RemoveStop(second.id))
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.layers.stops.single().isRemoving)
+    }
+
+    @Test
     fun `deleting a day with other people's things warns first`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
@@ -2797,6 +2822,27 @@ class MapViewModelTest {
         assertEquals("p-bench", added.placeId)
         assertFalse(added.putOnMap)
         assertEquals(photo, added.photo)
+    }
+
+    @Test
+    fun `Use this spot on a place that's already a stop of the open day opens that stop instead of adding it again`() = runTest(testDispatcher) {
+        val bench = MapPlace("p-bench", "Sunset bench", PlaceCategory("viewpoint"), GeoPoint(48.8501, 2.3501), isTripinly = true, hotCount = 7, prominence = 0)
+        val stop = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker(bench.name, bench.location, placeId = bench.id))
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 1)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        newSpotCard(viewModel, "Bench")
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+
+        viewModel.onAction(MapAction.NewSpot.UseSimilar(sheet.matches.single().spot))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.sheet)
+        assertNull(viewModel.uiState.value.newSpotCard)
+        assertEquals(listOf(stop.id), (backend.refreshTrip(trip.trip.id) as AppResult.Success).data.days[0].markers.map { it.id })
+        assertEquals(stop.id, viewModel.uiState.value.stopsCard?.selectedStopId)
     }
 
     @Test

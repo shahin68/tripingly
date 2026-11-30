@@ -37,10 +37,12 @@ import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -383,8 +385,15 @@ private fun StopChip(stop: MapMarker, isSelected: Boolean, onAction: (MapAction)
             if (stop.spotOnMap) Icon(Icons.Outlined.Public, contentDescription = stringResource(Res.string.map_spot_on_map_line), tint = quiet, modifier = Modifier.size(ChipGlobeSize))
             StopChipCounts(stop, color = quiet)
             if (stop.canDelete) {
+                // While a delete waits for the server (a stop with photos or comments), the ✕ spins (a second tap does nothing).
                 IconButton(onClick = { onAction(MapAction.Plan.RemoveStop(stop.id)) }, modifier = Modifier.size(ChipHeight)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(16.dp))
+                    AnimatedContent(stop.isRemoving, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "stop chip remove") { removing ->
+                        if (removing) {
+                            CircularProgressIndicator(modifier = Modifier.size(ChipCloseSize), strokeWidth = 2.dp, color = LocalContentColor.current)
+                        } else {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
+                        }
+                    }
                 }
             }
         }
@@ -395,6 +404,9 @@ private val TitleRowHeight = 48.dp
 private val RowGap = 12.dp
 
 private val ChipHeight = 40.dp
+
+/** The plan chip's ✕, and its spinner while the delete is on its way. */
+private val ChipCloseSize = 16.dp
 
 private val LegLineLength = 8.dp
 private val LegLineLengthOff = 12.dp

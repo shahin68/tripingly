@@ -57,6 +57,7 @@ internal class MapEdits(
             markerRepository.failures.collect { failure ->
                 if (failure.tripId != context.tripId) return@collect
                 stopNaming(failure.change.markerId)
+                context.update { it.copy(removingStopIds = it.removingStopIds - failure.change.markerId) }
                 context.update {
                     if (failure.needsConfirm) {
                         it.copy(dialog = Dialog.OthersContent.Change(failure.error.serverMessage(), failure))
@@ -69,11 +70,14 @@ internal class MapEdits(
                 }
             }
         }
-        // A name the server gave ends the wait; so does the stop going (deleted here or by someone else).
+        // A name the server gave ends the wait; so does the stop going (deleted here or by someone else). A stop that
+        // went ends its delete's spinner.
         context.scope.launch {
             context.trip.collect { details ->
                 val markers = details?.days?.flatMap { it.markers }?.associateBy { it.id } ?: return@collect
                 context.model.value.namingStopIds.filter { markers[it]?.name?.isNotBlank() == true }.forEach(::stopNaming)
+                val gone = context.model.value.removingStopIds.filterNot { it in markers }
+                if (gone.isNotEmpty()) context.update { it.copy(removingStopIds = it.removingStopIds - gone.toSet()) }
             }
         }
         // A new spot shared from this trip says how it went, once (the stop is saved either way).
@@ -156,9 +160,14 @@ internal class MapEdits(
      */
     fun useSimilarSpot(match: SimilarSpot) {
         val spot = newSpot() ?: return
+        dropNewSpot()
+        add(NewMarker(match.place.name, match.place.location, placeId = match.place.id, photo = spot.photo))
+    }
+
+    /** The check sheet and the new spot's card close, nothing added (the spot is already a stop of the open day). */
+    fun dropNewSpot() {
         context.update { it.copy(sheet = null) }
         selection.closeNewSpot()
-        add(NewMarker(match.place.name, match.place.location, placeId = match.place.id, photo = spot.photo))
     }
 
     /** "Mine is new": on as it was, past the check. */
@@ -214,7 +223,7 @@ internal class MapEdits(
 
     /** My own stop goes at once; someone else's (only the owner may) only once the user agreed in a dialog. */
     fun removeMarker(markerId: String) {
-        if (!context.canEdit()) return
+        if (!context.canEdit() || markerId in context.model.value.removingStopIds) return
         val marker = context.days().firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } } ?: return
         if (marker.createdById != myUserId) {
             context.update { it.copy(dialog = Dialog.DeleteOthersStop(markerId)) }
@@ -226,6 +235,7 @@ internal class MapEdits(
     private fun deleteMarker(markerId: String, confirm: Boolean) {
         stopNaming(markerId)
         selection.closeStop(markerId)
+        context.update { it.copy(removingStopIds = it.removingStopIds + markerId) }
         context.scope.launch { markerRepository.deleteMarker(markerId, confirm) }
     }
 
