@@ -91,7 +91,6 @@ internal fun PinCardScope.PlaceCard(
                     tripCount = details?.tripCount ?: 0,
                     tripCovers = details?.tripCovers.orEmpty(),
                     onOpenTrips = onOpenTrips,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
                 )
             }
         },
@@ -144,7 +143,6 @@ internal fun PinCardScope.PlaceViewCard(
                     tripCount = 0,
                     tripCovers = emptyList(),
                     onOpenTrips = null,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
                 )
             }
         },

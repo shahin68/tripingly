@@ -161,7 +161,6 @@ internal fun PinCardScope.StopCard(
                             tripCount = card.place?.tripCount ?: 0,
                             tripCovers = card.place?.tripCovers.orEmpty(),
                             onOpenTrips = onOpenTrips,
-                            modifier = Modifier.padding(top = MaterialTheme.spacing.small),
                         )
                     }
                 },

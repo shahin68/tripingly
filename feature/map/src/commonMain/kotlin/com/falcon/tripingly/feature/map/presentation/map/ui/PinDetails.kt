@@ -21,6 +21,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -145,18 +146,18 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         photoStrip = photoStrip,
     ) {
         val openProfile = { username: String -> onAction(MapAction.Sheet.OpenProfile(username)) }
-        card.addedBy?.let { AddedByFact(it, it.text(), openProfile) }
-        card.spotBy?.let { AddedByFact(it, it.spotText(), openProfile) }
+        Gliding(card.addedBy) { AddedByFact(it, it.text(), openProfile) }
+        Gliding(card.spotBy) { AddedByFact(it, it.spotText(), openProfile) }
         PlaceFacts(addedBy = null, card.place?.openingHours, card.place?.website, openProfile)
         SpotTripsFact(card.place, onAction)
         // One report row (board 4 F): at someone else's custom spot it reports the spot, else a viewer reports the stop.
         val reportsSpot = card.place.isOthersSpot()
-        if (card.canReport && !reportsSpot) {
+        GlidingIf(card.canReport && !reportsSpot) {
             Fact(icon = Icons.Outlined.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
         }
         ReportSpotFact(card.place, onAction)
-        card.place?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
-        card.place?.let { place -> TakeOffMapFact(place.mySpot) { onAction(MapAction.Spot.TakeOff(place.id, place.name)) } }
+        EditSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Edit(it.id)) } }
+        TakeOffMapFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } }
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader?.username, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -197,8 +198,8 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
-        card.details?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
-        card.details?.let { place -> TakeOffMapFact(place.mySpot) { onAction(MapAction.Spot.TakeOff(place.id, place.name)) } }
+        EditSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Edit(it.id)) } }
+        TakeOffMapFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -223,16 +224,18 @@ private fun PinDetails(
 ) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).windowInsetsPadding(WindowInsets.bottomSystemBar)) {
         SheetHeader(title = title, subtitle = subtitle, onClose = onClose, subtitleInlineContent = categoryIconContent(category), joinedActions = listOfNotNull(action))
-        Column(
-            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large).padding(bottom = MaterialTheme.spacing.large),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-        ) {
+        Column(Modifier.padding(horizontal = MaterialTheme.spacing.large).padding(bottom = MaterialTheme.spacing.large)) {
+            // Lines that come and go glide, their gap with them (Shahin, 2026-11-30).
             stateLine()
-            buttons()
-            photoStrip()
-            // In full, plain, under the photos (Shahin, 2026-11-29).
-            description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            Column { facts() }
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                buttons()
+                photoStrip()
+                Column {
+                    // In full, plain, under the photos (Shahin, 2026-11-29).
+                    Gliding(description) { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium)) }
+                    facts()
+                }
+            }
         }
     }
 }
@@ -244,9 +247,9 @@ private fun PinDetails(
 @Composable
 internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: String?, onOpenProfile: (username: String) -> Unit) {
     val uriHandler = LocalUriHandler.current
-    addedBy?.let { AddedByFact(it, it.spotText(), onOpenProfile) }
-    openingHours?.let { Fact(Icons.Outlined.Schedule, "${stringResource(Res.string.map_place_opening_hours)}: $it") }
-    website?.let { site ->
+    Gliding(addedBy) { AddedByFact(it, it.spotText(), onOpenProfile) }
+    Gliding(openingHours) { Fact(Icons.Outlined.Schedule, "${stringResource(Res.string.map_place_opening_hours)}: $it") }
+    Gliding(website) { site ->
         Fact(Icons.Outlined.Language, site, onClick = {
             val url = if ("://" in site) site else "https://$site"
             // OpenStreetMap's value may not be a link a browser takes.
@@ -266,36 +269,50 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Bo
     val mySpot = place?.mySpot
     val error = MaterialTheme.colorScheme.error
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    when {
-        place == null -> Unit
+    val line: (@Composable () -> Unit)? = when {
+        place == null -> null
         // Its maker deleted it: my stop keeps a copy nobody can edit or share, gone once I remove the stop (Shahin, 2026-11-30).
-        place.spotDeleted -> IconLine(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_spot_deleted_line), quiet)
+        place.spotDeleted -> {
+            { IconLine(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_spot_deleted_line), quiet) }
+        }
         mySpot != null && mySpot.state == SpotState.HIDDEN -> {
-            val reason = LocalReportReasons.current.firstOrNull { it.key == mySpot.hiddenReason }?.label
-            StateLine(
-                icon = Icons.Outlined.Block,
-                text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
-                color = error,
-            ) {
-                when (mySpot.appeal) {
-                    null -> ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = { onAction(MapAction.Spot.Appeal(place.id, place.name, mySpot.hiddenReason)) }, quietWhenChecked = true)
-                    AppealStatus.OPEN -> ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
-                    else -> Unit
+            {
+                val reason = LocalReportReasons.current.firstOrNull { it.key == mySpot.hiddenReason }?.label
+                StateLine(
+                    icon = Icons.Outlined.Block,
+                    text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+                    color = error,
+                ) {
+                    when (mySpot.appeal) {
+                        null -> ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = { onAction(MapAction.Spot.Appeal(place.id, place.name, mySpot.hiddenReason)) }, quietWhenChecked = true)
+                        AppealStatus.OPEN -> ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
+                        else -> Unit
+                    }
                 }
             }
         }
         mySpot != null && mySpot.state == SpotState.OFF -> {
-            val line = if (mySpot.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-            StateLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet) {
-                if (mySpot.canRetry || isRetrying) {
-                    ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = { onAction(MapAction.Spot.Retry(place.id)) }, isLoading = isRetrying, quietWhenChecked = true)
+            {
+                val line = if (mySpot.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
+                StateLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet) {
+                    if (mySpot.canRetry || isRetrying) {
+                        ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = { onAction(MapAction.Spot.Retry(place.id)) }, isLoading = isRetrying, quietWhenChecked = true)
+                    }
                 }
             }
         }
-        place.pin?.isNew == true -> SpotLineText(SpotLine.New)
-        isOnMap -> SpotLineText(SpotLine.OnTheMap)
+        place.pin?.isNew == true -> {
+            { SpotLineText(SpotLine.New) }
+        }
+        isOnMap -> {
+            { SpotLineText(SpotLine.OnTheMap) }
+        }
+        else -> null
     }
+    // It comes and goes with its gap to the buttons (Shahin, 2026-11-30).
+    Gliding(line) { Box(Modifier.padding(bottom = MaterialTheme.spacing.medium)) { it() } }
 }
+
 
 /** A state line with a button at its end. */
 @Composable
@@ -316,8 +333,9 @@ private fun SpotTripsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
 /** "In N trips" with the covers of the first three trips; [ring] is the surface they sit on. */
 @Composable
 internal fun SpotTripsFact(count: Int, covers: List<String>, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
-    if (count <= 0) return
-    Fact(Icons.Outlined.Luggage, pluralStringResource(Res.plurals.map_in_trips, count, count), onClick = onOpen, end = { TripCovers(covers, ring = ring) })
+    Gliding((count to covers).takeIf { count > 0 }) { (shown, shownCovers) ->
+        Fact(Icons.Outlined.Luggage, pluralStringResource(Res.plurals.map_in_trips, shown, shown), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) })
+    }
 }
 
 /** A custom spot's description as a fact row with the notes icon, where there is no room under photos (the spot map's bar). */
@@ -330,8 +348,7 @@ private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && !isFromOsm &
 /** "Report spot": someone else's custom spot. */
 @Composable
 private fun ReportSpotFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
-    if (place == null || !place.isOthersSpot()) return
-    ReportSpotFact { onAction(MapAction.PlaceCard.Report(place.id)) }
+    Gliding(place?.takeIf { it.isOthersSpot() }) { shown -> ReportSpotFact { onAction(MapAction.PlaceCard.Report(shown.id)) } }
 }
 
 /** "Report spot", in the error colour. */
@@ -346,17 +363,18 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
  */
 @Composable
 internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> Unit) {
-    val off = mySpot?.takeIf { it.state == SpotState.OFF } ?: return
-    val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-    Fact(
-        icon = Icons.Outlined.PublicOff,
-        text = stringResource(line),
-        end = if (off.canRetry || isRetrying) {
-            { ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true) }
-        } else {
-            null
-        },
-    )
+    Gliding(mySpot?.takeIf { it.state == SpotState.OFF }) { off ->
+        val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
+        Fact(
+            icon = Icons.Outlined.PublicOff,
+            text = stringResource(line),
+            end = if (off.canRetry || isRetrying) {
+                { ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true) }
+            } else {
+                null
+            },
+        )
+    }
 }
 
 /**
@@ -365,29 +383,31 @@ internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> 
  */
 @Composable
 internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
-    val hidden = mySpot?.takeIf { it.state == SpotState.HIDDEN } ?: return
-    val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
-    Fact(
-        icon = Icons.Outlined.Block,
-        color = MaterialTheme.colorScheme.error,
-        text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
-        end = when (hidden.appeal) {
-            null -> {
-                { ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true) }
-            }
-            AppealStatus.OPEN -> {
-                { ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true) }
-            }
-            else -> null
-        },
-    )
+    Gliding(mySpot?.takeIf { it.state == SpotState.HIDDEN }) { hidden ->
+        val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
+        Fact(
+            icon = Icons.Outlined.Block,
+            color = MaterialTheme.colorScheme.error,
+            text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+            end = when (hidden.appeal) {
+                null -> {
+                    { ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true) }
+                }
+                AppealStatus.OPEN -> {
+                    { ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true) }
+                }
+                else -> null
+            },
+        )
+    }
 }
 
 /** "Edit spot": my own custom spot ([mySpot] only for its maker), where others see Report spot; none while it is hidden. */
 @Composable
 internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
-    if (mySpot == null || mySpot.state == SpotState.HIDDEN) return
-    Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+    GlidingIf(mySpot != null && mySpot.state != SpotState.HIDDEN) {
+        Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+    }
 }
 
 /**
@@ -396,8 +416,9 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
  */
 @Composable
 internal fun TakeOffMapFact(mySpot: MySpot?, onTakeOff: () -> Unit) {
-    if (mySpot?.isPublic != true || mySpot.state == SpotState.HIDDEN) return
-    Fact(Icons.Outlined.PublicOff, stringResource(Res.string.map_take_off_map), onClick = onTakeOff)
+    GlidingIf(mySpot?.isPublic == true && mySpot.state != SpotState.HIDDEN) {
+        Fact(Icons.Outlined.PublicOff, stringResource(Res.string.map_take_off_map), onClick = onTakeOff)
+    }
 }
 
 /** Who added a stop or made a spot (Shahin's D1, 2026-11-13): their face first; a tap opens their profile, not for me. */

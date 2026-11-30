@@ -115,7 +115,6 @@ import com.falcon.tripingly.feature.map.presentation.map.state.withPinMargin
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
-import kotlinx.coroutines.CompletableDeferred
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.LikeState
 import kotlin.test.assertEquals
@@ -127,6 +126,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -2638,9 +2638,15 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
+        // Put on the map spins on What goes public, never Edit spot again, and then the details come back.
+        val answer = CompletableDeferred<Unit>().also { spots.editGate = it }
         viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
         testScheduler.advanceUntilIdle()
+        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isSaving)
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
         assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
     }
 
     @Test
@@ -2777,6 +2783,26 @@ class MapViewModelTest {
         assertNull(viewModel.uiState.value.dialog)
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `my stop's globe follows my spot's own answer before the trip reloads`() = runTest(testDispatcher) {
+        places.mySpots["fake-louvre"] = mySpot(SpotState.NEW, isPublic = true)
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        assertTrue(assertNotNull(viewModel.uiState.value.stopCard).stop.spotOnMap)
+
+        // Taken off: no "On the map for everyone" while the trip still says so.
+        spots.details = louvreAnswer(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.StopCard.OpenDetails)
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+        assertFalse(assertNotNull(viewModel.uiState.value.stopCard).stop.spotOnMap)
     }
 
     @Test

@@ -105,7 +105,7 @@ internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapA
                 Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.large).padding(top = MaterialTheme.spacing.large),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
             ) {
-                SecondaryButton(stringResource(Res.string.map_public_not_now), onClick = { onAction(sheet.answer(putOnMap = false)) }, modifier = Modifier.weight(1f))
+                SecondaryButton(stringResource(Res.string.map_public_not_now), onClick = { onAction(sheet.answer(putOnMap = false)) }, modifier = Modifier.weight(1f), enabled = !sheet.isSaving)
                 PrimaryButton(
                     stringResource(Res.string.map_public_put_on_map),
                     onClick = {
@@ -113,6 +113,7 @@ internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapA
                         onAction(sheet.answer(putOnMap = true))
                     },
                     modifier = Modifier.weight(1f),
+                    isLoading = sheet.isSaving,
                 )
             }
         }

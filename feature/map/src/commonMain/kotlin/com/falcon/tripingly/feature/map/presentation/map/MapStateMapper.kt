@@ -26,6 +26,7 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
 import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_only
 import com.falcon.tripingly.feature.map.presentation.component.AroundRing
@@ -458,6 +459,7 @@ internal class MapStateMapper(
                 description = form.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
                 isEdit = true,
+                isSaving = form.isSaving,
             )
         } ?: (model.selection as? Selection.NewSpot)?.let { spot ->
             MapSheet.WhatGoesPublic(
@@ -626,12 +628,16 @@ internal class MapStateMapper(
         isNaming = name.isBlank() && id in model.namingStopIds,
         isRemoving = id in model.removingStopIds,
         // The globe is for the trip's people only, never a visitor (Shahin, 2026-11-30); the server sends it only on a
-        // trip the spot's maker is on.
-        spotOnMap = spotOnMap && canEdit,
+        // trip the spot's maker is on. My spot's own answer is newer than the trip's: Take off showed "On the map for
+        // everyone" until the trip reloaded (Shahin, 2026-11-30).
+        spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.let { it.state in OnMapStates } ?: spotOnMap),
         spotHidden = spotHidden,
     )
 
     private companion object {
+        /** My spot's states while it is on the public map. */
+        val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT)
+
         /** With two stops there's only one order (the first stays first); the server orders up to 25. */
         const val MIN_BEST_ORDER_STOPS = 3
         const val MAX_BEST_ORDER_STOPS = 25

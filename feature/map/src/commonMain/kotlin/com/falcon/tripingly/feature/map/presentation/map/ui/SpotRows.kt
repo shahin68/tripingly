@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,15 +48,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The spot's rows under a pin card's credit: [line] (see [SpotLine]) and, with [onOpenTrips], "In N trips" for its
- * [tripCount] public trips with their [tripCovers]. Nothing when there is neither.
+ * [tripCount] public trips with their [tripCovers]. Each comes and goes gliding, with its gap above it (Shahin, 2026-11-30).
  */
 @Composable
-internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, onOpenTrips: (() -> Unit)?, modifier: Modifier = Modifier) {
-    val trips = onOpenTrips?.takeIf { tripCount > 0 }
-    if (line == null && trips == null) return
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        line?.let { SpotLineText(it, Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall)) }
-        trips?.let { SpotTripsRow(tripCount, tripCovers, it) }
+internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, onOpenTrips: (() -> Unit)?) {
+    Column {
+        Gliding(line) { SpotLineText(it, Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall)) }
+        Gliding((tripCount to tripCovers).takeIf { onOpenTrips != null && tripCount > 0 }) { (count, covers) ->
+            Box(Modifier.padding(top = MaterialTheme.spacing.small)) { SpotTripsRow(count, covers, onClick = { onOpenTrips?.invoke() }) }
+        }
     }
 }
 

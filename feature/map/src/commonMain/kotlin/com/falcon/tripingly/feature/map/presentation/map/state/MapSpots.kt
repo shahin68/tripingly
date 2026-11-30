@@ -156,11 +156,17 @@ internal class MapSpots(
         }
     }
 
-    /** What goes public from Edit spot: Put on the map saves (the check ran before); Not now goes back to the sheet with Public off again. */
+    /**
+     * What goes public from Edit spot: Put on the map saves (the check ran before), spinning on this sheet until the
+     * server answers, and then the details come back, without Edit spot in between (Shahin, 2026-11-30); Not now goes
+     * back to the sheet with Public off again.
+     */
     fun answerWhatGoesPublic(putOnMap: Boolean) {
-        val sheet = (context.model.value.sheet as? Sheet.WhatGoesPublic)?.edit ?: return
+        val shown = context.model.value.sheet as? Sheet.WhatGoesPublic ?: return
+        val sheet = shown.edit ?: return
+        if (sheet.form.isSaving) return
         if (putOnMap) {
-            send(sheet, sheet.form.changes(), confirmed = true)
+            send(sheet, sheet.form.changes(), confirmed = true) { saving -> shown.copy(edit = saving) }
         } else {
             context.update { it.copy(sheet = sheet.copy(form = sheet.form.copy(isPublic = sheet.form.savedPublic))) }
         }
@@ -217,11 +223,12 @@ internal class MapSpots(
     /**
      * The changes go to the server with Save showing its spinner. Done: the details show what the server has and say
      * so. Similar spots for a rename: their sheet; my spot changed meanwhile: its details again; else the sheet stays.
+     * [shownAs]: the sheet that spins meanwhile (Edit spot itself, or What goes public over it).
      */
-    private fun send(sheet: Sheet.EditSpot, edit: SpotEdit, confirmed: Boolean = false) {
+    private fun send(sheet: Sheet.EditSpot, edit: SpotEdit, confirmed: Boolean = false, shownAs: (saving: Sheet.EditSpot) -> Sheet = { it }) {
         val form = sheet.form.copy(isSaving = false)
         val saving = sheet.copy(form = form.copy(isSaving = true))
-        context.update { it.copy(sheet = saving) }
+        context.update { it.copy(sheet = shownAs(saving)) }
         context.scope.launch {
             when (val result = spotRepository.edit(form.placeId, edit.copy(confirmed = confirmed))) {
                 is AppResult.Success -> {
@@ -266,9 +273,9 @@ internal class MapSpots(
         }
     }
 
-    /** The sheet the server answered for, if it is still the one shown (it may have been closed meanwhile). */
+    /** The sheet the server answered for, if it is still the one shown, or What goes public over it (it may have been closed meanwhile). */
     private fun replaceIfShown(shown: Sheet.EditSpot, with: (MapModel) -> Sheet?) =
-        context.update { if (it.sheet == shown) it.copy(sheet = with(it)) else it }
+        context.update { if (it.sheet == shown || (it.sheet as? Sheet.WhatGoesPublic)?.edit == shown) it.copy(sheet = with(it)) else it }
 
     /** Back to the details it was opened from while they're still there, else no sheet. */
     private fun Sheet.EditSpot.closed(model: MapModel): Sheet? = if (fromDetails && model.selection != null) Sheet.Details else null

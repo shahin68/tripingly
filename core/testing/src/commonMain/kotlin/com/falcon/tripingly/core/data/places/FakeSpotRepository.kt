@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.SpotEdit
 import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 
@@ -23,13 +24,20 @@ class FakeSpotRepository : SpotRepository {
     var spots: AppResult<Page<ProfileSpot>, DataError.Network> = AppResult.Success(Page(emptyList(), null))
     var unit: AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
     val lastEdits = mutableListOf<SpotEdit>()
+    /** Set: an edit waits for it, so a test sees what shows while the server answers. */
+    var editGate: CompletableDeferred<Unit>? = null
     val changesFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val changes: Flow<String> get() = changesFlow
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?) = similar.also { calls += "similar:$name" }
     override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
     override suspend fun retry(placeId: String) = details.also { calls += "retry:$placeId" }
-    override suspend fun edit(placeId: String, edit: SpotEdit) = details.also { calls += "edit:$placeId"; lastEdits += edit }
+    override suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network> {
+        calls += "edit:$placeId"
+        lastEdits += edit
+        editGate?.await()
+        return details
+    }
     override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
     override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
     override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }

@@ -93,6 +93,8 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.TakeOffMapFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
+import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
@@ -346,12 +348,12 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
                 onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
             )
             // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
-            spot.description?.let { DescriptionFact(it) }
+            Gliding(spot.description) { DescriptionFact(it) }
             SpotTripsFact(spot.tripCount, spot.tripCovers) { onAction(SpotMapAction.OpenTrips) }
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             TakeOffMapFact(spot.mySpot) { onAction(SpotMapAction.TakeOff) }
-            if (!spot.isFromOsm && spot.mySpot == null) ReportSpotFact { onAction(SpotMapAction.ReportSpot) }
+            GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }
     }
 }

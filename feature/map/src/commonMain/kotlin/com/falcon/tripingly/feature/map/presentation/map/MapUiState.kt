@@ -530,6 +530,8 @@ sealed interface MapSheet {
         val description: String?,
         val username: String?,
         val isEdit: Boolean = false,
+        /** Put on the map spins: the server is saving it (from Edit spot). */
+        val isSaving: Boolean = false,
     ) : MapSheet {
         override val hasBack get() = isEdit
     }
