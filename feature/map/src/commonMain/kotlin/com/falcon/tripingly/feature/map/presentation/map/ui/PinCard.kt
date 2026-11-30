@@ -51,8 +51,8 @@ import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlace
 /*
  * How the map's pin cards come and go: they bloom out of the pin (design: the "Final" board of the pin card canvas,
  * Shahin, 2026-11-12). Opening, the card grows out of a point on the pin (nothing at first, Shahin 2026-11-12) into the whole card, slowing down at the end, and the
- * card's rows rise into place one after another, the row nearest the pin first. Closing is quick and even: the card
- * shrinks back into that point and the rows only fade. A map tap or drag closes it at once from wherever it is. One
+ * card's rows rise into place one after another, the row nearest the pin first. Closing is quick and speeds up at the
+ * end: the card shrinks back into that point and the rows only fade. A map tap or drag closes it at once from wherever it is. One
  * transition drives it all, read only while drawing, so a frame lays nothing out again.
  *
  * Each card shows what it last showed while it leaves and only updates while it stays, so no screen code keeps old
@@ -156,7 +156,8 @@ internal class PinCardScope(private val transition: Transition<EnterExitState>) 
 /** The card's growth out of the pin: 0 is nothing (a point over it), 1 the whole card. */
 @Composable
 private fun Transition<EnterExitState>.animateBloom(): State<Float> = animateFloat(
-    transitionSpec = { if (targetState == EnterExitState.Visible) tween(OPEN_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = LinearEasing) },
+    // Closing starts gently and speeds up at the end, so the card looks pulled into its pin (Shahin, 2026-12-01).
+    transitionSpec = { if (targetState == EnterExitState.Visible) tween(OPEN_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = Accelerate) },
     label = "bloom",
 ) { if (it == EnterExitState.Visible) 1f else 0f }
 
@@ -174,14 +175,17 @@ private class BloomShape(private val progress: Float, private val radius: Float)
 }
 
 private val CardRadius = 28.dp
-private const val OPEN_MILLIS = 320
+internal const val OPEN_MILLIS = 320
 private const val CLOSE_MILLIS = 120
 private const val ROW_RISE_MILLIS = 380
 private const val ROW_DELAY_MILLIS = 40
 private const val ROW_STAGGER_MILLIS = 35
 private const val ROW_FADE_OUT_MILLIS = 80
 private val RowRise = 12.dp
-private val Bloom = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+internal val Bloom = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+/** Material's emphasized accelerate: slow at first, fastest at the end. */
+private val Accelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** A place's card over the middle, where its pin is. */

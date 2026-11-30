@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -117,7 +118,17 @@ internal fun PinCardScope.StopCard(
     val onDeleteShown = onDelete.takeIf { stop.canDelete }
     val onAddShown = onAdd.takeIf { card.add != null }
     val addLabel = card.add?.label().orEmpty()
-    AnimatedContent(targetState = isExpanded, modifier = modifier.widthIn(max = MapCardMaxWidth)) { expanded ->
+    // One animation (Shahin, 2026-12-01): the size glides on the bloom's curve and time while the pill and the big card
+    // only cross-fade, no scale and no separate spring, so each frame moves one thing.
+    AnimatedContent(
+        targetState = isExpanded,
+        transitionSpec = {
+            fadeIn(tween(OPEN_MILLIS, easing = Bloom)) togetherWith fadeOut(tween(EXPAND_FADE_OUT_MILLIS)) using
+                SizeTransform { _, _ -> tween(OPEN_MILLIS, easing = Bloom) }
+        },
+        label = "stop card expand",
+        modifier = modifier.widthIn(max = MapCardMaxWidth),
+    ) { expanded ->
         if (expanded) {
             val images = card.images
             val pagerState = rememberPagerState { images.size }
@@ -302,6 +313,8 @@ private fun StopImage(card: StopCardState, modifier: Modifier) {
     }
 }
 
+/** How fast the face that goes fades out while the stop card grows or shrinks. */
+private const val EXPAND_FADE_OUT_MILLIS = 90
 private val PillInset = 6.dp
 // The image and ⌃ are as high as the joined Delete between them.
 private val PillImageSize = JoinedButtonDefaults.Height
