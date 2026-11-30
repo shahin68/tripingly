@@ -94,7 +94,6 @@
     <string name="social_people_tip_close">Tipp bezárása</string>
     <string name="social_friend_tag">Barát</string>
     <string name="social_spots">Helyek</string>
-    <string name="social_segment_count">%1$s %2$s</string>
     <string name="social_spot_new">Új a térképen</string>
     <plurals name="social_spot_new_days">
         <item quantity="one">Új a térképen · még %1$d nap</item>

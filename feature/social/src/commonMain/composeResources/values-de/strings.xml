@@ -94,7 +94,6 @@
     <string name="social_people_tip_close">Hinweis schließen</string>
     <string name="social_friend_tag">Befreundet</string>
     <string name="social_spots">Spots</string>
-    <string name="social_segment_count">%1$s %2$s</string>
     <string name="social_spot_new">Neu auf der Karte</string>
     <plurals name="social_spot_new_days">
         <item quantity="one">Neu auf der Karte · noch %1$d Tag</item>

@@ -227,7 +227,7 @@ private fun PersonProfileContent(
                 isFollowPending = state.isFollowPending,
             )
         }
-        item(key = "segments") { ProfileSegments(segment, profile, onSegment, Modifier.animateItem()) }
+        item(key = "segments") { ProfileSegments(segment, onSegment, Modifier.animateItem()) }
         when (segment) {
             ProfileSegment.Trips -> {
                 if (state.trips.isEmpty()) {

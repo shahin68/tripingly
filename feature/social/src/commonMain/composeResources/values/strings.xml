@@ -94,7 +94,6 @@
     <string name="social_people_tip_close">Close tip</string>
     <string name="social_friend_tag">Friend</string>
     <string name="social_spots">Spots</string>
-    <string name="social_segment_count">%1$s %2$s</string>
     <string name="social_spot_new">New on the map</string>
     <plurals name="social_spot_new_days">
         <item quantity="one">New on the map · %1$d day left</item>

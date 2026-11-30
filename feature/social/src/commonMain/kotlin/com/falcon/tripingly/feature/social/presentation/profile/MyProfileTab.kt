@@ -43,7 +43,6 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
-import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -51,7 +50,6 @@ import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.PeopleList
-import com.falcon.tripingly.core.model.social.Profile
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
@@ -65,7 +63,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_friends_em
 import com.falcon.tripingly.feature.social.generated.resources.social_notifications
 import com.falcon.tripingly.feature.social.generated.resources.social_profile_no_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_retry
-import com.falcon.tripingly.feature.social.generated.resources.social_segment_count
 import com.falcon.tripingly.feature.social.generated.resources.social_spots
 import com.falcon.tripingly.feature.social.generated.resources.social_trips
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
@@ -267,7 +264,7 @@ internal fun MyProfileScreen(
                             NotificationsButton(hasBadge = hasUnseenNotifications, onClick = onOpenNotifications)
                         }
                     }
-                    item(key = "segments") { ProfileSegments(segment, it, onSegment, Modifier.animateItem()) }
+                    item(key = "segments") { ProfileSegments(segment, onSegment, Modifier.animateItem()) }
                 }
                 when (segment) {
                     ProfileSegment.Trips -> tripItems(state, onAction)
@@ -285,20 +282,12 @@ internal fun MyProfileScreen(
     }
 }
 
-/** Trips | Spots with the profile's counts; the same on my profile and on someone else's. */
+/** Trips | Spots, without counts; the same on my profile, someone else's and while loading (Shahin, 2026-11-30). */
 @Composable
-internal fun ProfileSegments(segment: ProfileSegment, profile: Profile, onSegment: (ProfileSegment) -> Unit, modifier: Modifier = Modifier) {
+internal fun ProfileSegments(segment: ProfileSegment, onSegment: (ProfileSegment) -> Unit, modifier: Modifier = Modifier) {
     SegmentedToggle(modifier.fillMaxWidth()) {
         ProfileSegment.entries.forEach { entry ->
-            val count = when (entry) {
-                ProfileSegment.Trips -> profile.publicTripCount
-                ProfileSegment.Spots -> profile.spotCount
-            }
-            SegmentedToggleOption(
-                label = stringResource(Res.string.social_segment_count, stringResource(entry.label), compactCount(count)),
-                selected = entry == segment,
-                onClick = { onSegment(entry) },
-            )
+            SegmentedToggleOption(label = stringResource(entry.label), selected = entry == segment, onClick = { onSegment(entry) })
         }
     }
 }
@@ -329,7 +318,7 @@ private fun MyProfileSkeleton(segment: ProfileSegment, contentPadding: PaddingVa
             MyProfileHeader(placeholderProfile, MyProfilePhotoViewModel.State(), onChoosePhoto = {}, onRemovePhoto = {}, onOpenList = {}) {
                 NotificationsButton(hasBadge = false, onClick = {})
             }
-            ProfileSegments(segment, placeholderProfile, onSegment = {})
+            ProfileSegments(segment, onSegment = {})
             when (segment) {
                 ProfileSegment.Trips ->
                     placeholderTrips.forEach { PublicTripCard(trip = it, onOpen = {}, onLike = {}, onToggleSave = {}, onAskToJoin = {}, onReport = {}) }
