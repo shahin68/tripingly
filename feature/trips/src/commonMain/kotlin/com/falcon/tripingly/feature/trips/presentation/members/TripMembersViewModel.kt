@@ -180,7 +180,7 @@ class TripMembersViewModel(
      * 2026-11-21: a remove crossed an earlier one and failed).
      */
     private fun want(user: UserSummary, isOnTrip: Boolean) {
-        ui.update { it.copy(wanted = it.wanted.put(user.username, Wanted(user, isOnTrip))) }
+        ui.update { it.copy(wanted = it.wanted.putting(user.username, Wanted(user, isOnTrip))) }
         if (syncing[user.username]?.isActive == true) return
         syncing[user.username] = viewModelScope.launch { sync(user.username) }
     }
@@ -195,7 +195,7 @@ class TripMembersViewModel(
             val saved = tripRepository.observeTrip(tripId).first()?.members.orEmpty().firstOrNull { it.user.username == username }
             if ((saved != null) == wanted.isOnTrip) {
                 // Done, unless a newer tap came in meanwhile.
-                if (ui.value.wanted[username] == wanted) return ui.update { it.copy(wanted = it.wanted.remove(username)) }
+                if (ui.value.wanted[username] == wanted) return ui.update { it.copy(wanted = it.wanted.removing(username)) }
                 continue
             }
             val result = if (saved == null) tripRepository.addMember(tripId, username) else tripRepository.removeMember(tripId, saved.user.id)
@@ -204,7 +204,7 @@ class TripMembersViewModel(
                     val isOnTrip = result.data.members.any { it.user.username == username }
                     awaitCache(username, isOnTrip)
                     // The server keeps them otherwise than asked: its answer stands, never asked again in a loop.
-                    if (isOnTrip != wanted.isOnTrip && ui.value.wanted[username] == wanted) return ui.update { it.copy(wanted = it.wanted.remove(username)) }
+                    if (isOnTrip != wanted.isOnTrip && ui.value.wanted[username] == wanted) return ui.update { it.copy(wanted = it.wanted.removing(username)) }
                 }
                 is AppResult.Error -> {
                     // Removed already, elsewhere: the trip is read again and shows them as the server has them.
@@ -212,7 +212,7 @@ class TripMembersViewModel(
                     if (isGone) tripRepository.refreshTrip(tripId)
                     return ui.update {
                         it.copy(
-                            wanted = it.wanted.remove(username),
+                            wanted = it.wanted.removing(username),
                             added = if (saved == null) it.added?.takeUnless { added -> added.username == username } else it.added,
                             message = if (isGone) it.message else result.error.toUiText(if (saved == null) Res.string.members_error_add else Res.string.members_error_remove),
                         )

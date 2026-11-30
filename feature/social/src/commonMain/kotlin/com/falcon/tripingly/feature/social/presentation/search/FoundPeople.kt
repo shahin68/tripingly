@@ -99,7 +99,7 @@ internal class FoundPeople(
 
     private fun setPending(userId: String, isPending: Boolean) = state.update { nearby ->
         val found = nearby.search.people
-        val pending = if (isPending) found.pendingFollows.add(userId) else found.pendingFollows.remove(userId)
+        val pending = if (isPending) found.pendingFollows.adding(userId) else found.pendingFollows.removing(userId)
         nearby.copy(search = nearby.search.copy(people = found.copy(pendingFollows = pending)))
     }
 
