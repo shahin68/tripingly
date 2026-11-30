@@ -270,6 +270,7 @@
     <string name="map_spot_card_type">Art</string>
     <string name="map_spot_card_flames">Flammen</string>
     <string name="map_spot_card_in_trips">In Reisen</string>
+    <string name="map_spot_card_in_other_trips">In anderen Reisen</string>
     <string name="map_error_load_spot">Der Ort konnte nicht geladen werden.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d Kommentar</item>
@@ -305,6 +306,10 @@
     <plurals name="map_in_trips">
         <item quantity="one">In %1$d Reise</item>
         <item quantity="other">In %1$d Reisen</item>
+    </plurals>
+    <plurals name="map_in_other_trips">
+        <item quantity="one">In %1$d anderen Reise</item>
+        <item quantity="other">In %1$d anderen Reisen</item>
     </plurals>
     <string name="map_public_title">Was öffentlich wird</string>
     <string name="map_public_line">Auf der Karte für alle</string>

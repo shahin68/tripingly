@@ -87,10 +87,8 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_place_opening_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_report
-import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_report_spot
 import com.falcon.tripingly.core.model.place.PlaceDetails
-import org.jetbrains.compose.resources.pluralStringResource
 import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
@@ -334,14 +332,16 @@ private fun StateLine(icon: ImageVector, text: String, color: Color, button: @Co
 @Composable
 private fun SpotTripsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
     place ?: return
-    SpotTripsFact(place.tripCount, place.tripCovers) { onAction(MapAction.PlaceCard.OpenTrips(place.id, place.tripCount)) }
+    SpotTripsFact(place.tripCount, place.tripCovers, place.inMyTrips) { onAction(MapAction.PlaceCard.OpenTrips(place.id, place.tripCount, place.inMyTrips)) }
 }
 
-/** "In N trips" with the covers of the first three trips; [ring] is the surface they sit on. */
+/** "In N trips" (or "In N other trips", [inMyTrips]) with the covers of the first three trips; [ring] is the surface they sit on. */
 @Composable
-internal fun SpotTripsFact(count: Int, covers: List<String>, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
+internal fun SpotTripsFact(count: Int, covers: List<String>, inMyTrips: Boolean, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
     Gliding((count to covers).takeIf { count > 0 }) { (shown, shownCovers) ->
-        Fact(Icons.Outlined.Luggage, pluralStringResource(Res.plurals.map_in_trips, shown, shown), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) })
+        Fact(Icons.Outlined.Luggage, inTripsText(shown, inMyTrips), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) }) { modifier ->
+            InTripsText(shown, inMyTrips, MaterialTheme.typography.bodyMedium, modifier)
+        }
     }
 }
 
@@ -447,6 +447,7 @@ private fun Fact(
     color: Color = MaterialTheme.colorScheme.onSurface,
     avatar: UserSummary? = null,
     end: (@Composable () -> Unit)? = null,
+    label: (@Composable (Modifier) -> Unit)? = null,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
@@ -463,7 +464,7 @@ private fun Fact(
         } else {
             Icon(icon, contentDescription = null, tint = if (color == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else color, modifier = Modifier.size(20.dp))
         }
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
+        label?.invoke(Modifier.weight(1f)) ?: Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
         end?.invoke()
         if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }

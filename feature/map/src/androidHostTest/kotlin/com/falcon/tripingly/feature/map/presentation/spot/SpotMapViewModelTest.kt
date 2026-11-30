@@ -38,6 +38,7 @@ import com.falcon.tripingly.core.model.route.TransitTime
 import com.falcon.tripingly.core.model.route.TravelMode
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.core.model.trip.NewTrip
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_add_to_trip_no_trips
@@ -383,6 +384,23 @@ class SpotMapViewModelTest {
         assertEquals<UiText?>(UiText.Resource(Res.string.map_add_to_trip_no_trips), viewModel.uiState.value.map.message?.text)
         assertNull(viewModel.uiState.value.map.placeCard)
         assertFalse(viewModel.uiState.value.map.layers.selectedPlace?.id == EIFFEL)
+    }
+
+    @Test
+    fun `once the spot goes on one of my trips its row says other trips at once`() = runTest(testDispatcher) {
+        val mine = (backend.createTrip(NewTrip("Mine", LocalDate(2024, 2, 1), LocalDate(2024, 2, 2))) as AppResult.Success).data
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(false, viewModel.uiState.value.spot?.inMyTrips)
+
+        viewModel.onAction(SpotMapAction.Add)
+        testScheduler.advanceUntilIdle()
+        viewModel.onMapAction(MapAction.Sheet.PickTrip(mine.trip.id))
+        testScheduler.advanceUntilIdle()
+        viewModel.onMapAction(MapAction.Sheet.PickDay(mine.days[0].id))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.value.spot?.inMyTrips)
     }
 
     private companion object {

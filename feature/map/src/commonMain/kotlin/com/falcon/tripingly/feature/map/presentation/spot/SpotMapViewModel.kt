@@ -128,7 +128,11 @@ class SpotMapViewModel(
     )
     private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = { sendEvent(MapEvent.ShowWholePlan) })
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
-    private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
+    private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { addedPlaceId ->
+        // Now in one of my trips: "In N other trips" at once (Shahin, 2026-11-30).
+        if (addedPlaceId == placeId) spot.update { it.copy(details = it.details?.copy(inMyTrips = true)) }
+        sendEvent(MapEvent.AddedToMyTrip)
+    }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
     /** My own spot's Retry and Edit spot, also for the spot itself, whose details the spot map keeps in [spot]. */
     private val spots = MapSpots(
@@ -185,7 +189,7 @@ class SpotMapViewModel(
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
-            SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, fromDetails = false)) } }
+            SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, details.inMyTrips, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
         }
     }
@@ -205,7 +209,7 @@ class SpotMapViewModel(
             is MapAction.Plan -> onPlan(action)
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.let { place -> context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen())) } }
-            is MapAction.PlaceCard.OpenTrips -> context.update { it.copy(sheet = Sheet.SpotTrips(action.placeId, action.count, fromDetails = isDetailsOpen())) }
+            is MapAction.PlaceCard.OpenTrips -> context.update { it.copy(sheet = Sheet.SpotTrips(action.placeId, action.count, action.inMyTrips, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) context.update { it.copy(sheet = Sheet.Details) }
             is MapAction.PlaceCard.Add -> addToTrip.open(fromDetails = isDetailsOpen())
@@ -433,6 +437,7 @@ class SpotMapViewModel(
                 isNew = pin.isNew,
                 tripCount = details.tripCount,
                 tripCovers = details.tripCovers,
+                inMyTrips = details.inMyTrips,
                 description = details.description,
                 openingHours = details.openingHours,
                 website = details.website,
@@ -512,6 +517,8 @@ data class SpotState(
     /** Public trips with a stop here, and the covers of the first three. */
     val tripCount: Int,
     val tripCovers: List<String> = emptyList(),
+    /** It is in one of my trips: "In N other trips". */
+    val inMyTrips: Boolean = false,
     /** A custom spot's description by its maker. */
     val description: String? = null,
     /** Its details, shown under the bar's buttons, so the spot map needs no details sheet (Shahin, 2026-11-24). */

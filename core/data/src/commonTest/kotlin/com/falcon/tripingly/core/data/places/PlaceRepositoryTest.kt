@@ -337,6 +337,7 @@ class PlaceRepositoryTest {
         assertTrue(details.isFromOsm)
         assertEquals("Stephansplatz 1, Wien", details.address)
         assertEquals(4, details.tripCount)
+        assertTrue(details.inMyTrips)
         assertTrue(details.hotByMe)
         // Its own pin, for a map that shows only this spot.
         assertEquals(
@@ -385,7 +386,7 @@ class PlaceRepositoryTest {
                             "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
                             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien.jpg"}}
               ],
-              "address": "Stephansplatz 1, Wien", "tripCount": 4,
+              "address": "Stephansplatz 1, Wien", "tripCount": 4, "inMyTrips": true,
               "addedBy": null,
               "attribution": "© OpenStreetMap contributors"
             }

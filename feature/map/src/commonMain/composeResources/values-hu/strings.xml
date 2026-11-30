@@ -270,6 +270,7 @@
     <string name="map_spot_card_type">Típus</string>
     <string name="map_spot_card_flames">Lángok</string>
     <string name="map_spot_card_in_trips">Utakban</string>
+    <string name="map_spot_card_in_other_trips">Más utakban</string>
     <string name="map_error_load_spot">Nem sikerült betölteni a helyet.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d hozzászólás</item>
@@ -305,6 +306,10 @@
     <plurals name="map_in_trips">
         <item quantity="one">%1$d utazásban</item>
         <item quantity="other">%1$d utazásban</item>
+    </plurals>
+    <plurals name="map_in_other_trips">
+        <item quantity="one">%1$d másik utazásban</item>
+        <item quantity="other">%1$d másik utazásban</item>
     </plurals>
     <string name="map_public_title">Mi lesz nyilvános</string>
     <string name="map_public_line">A térképen mindenkinek</string>

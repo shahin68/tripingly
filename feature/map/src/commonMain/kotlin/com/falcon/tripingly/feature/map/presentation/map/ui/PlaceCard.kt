@@ -92,6 +92,7 @@ internal fun PinCardScope.PlaceCard(
                     line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true),
                     tripCount = details?.tripCount ?: 0,
                     tripCovers = details?.tripCovers.orEmpty(),
+                    inMyTrips = details?.inMyTrips == true,
                     onOpenTrips = onOpenTrips,
                 )
             }

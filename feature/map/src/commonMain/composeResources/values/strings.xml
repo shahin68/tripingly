@@ -271,6 +271,7 @@
     <string name="map_spot_card_type">Type</string>
     <string name="map_spot_card_flames">Flames</string>
     <string name="map_spot_card_in_trips">In trips</string>
+    <string name="map_spot_card_in_other_trips">In other trips</string>
     <string name="map_error_load_spot">Couldn’t load this spot.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d comment</item>
@@ -306,6 +307,10 @@
     <plurals name="map_in_trips">
         <item quantity="one">In %1$d trip</item>
         <item quantity="other">In %1$d trips</item>
+    </plurals>
+    <plurals name="map_in_other_trips">
+        <item quantity="one">In %1$d other trip</item>
+        <item quantity="other">In %1$d other trips</item>
     </plurals>
     <string name="map_public_title">What goes public</string>
     <string name="map_public_line">On the map for everyone</string>

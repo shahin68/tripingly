@@ -52,37 +52,38 @@ import com.falcon.tripingly.core.model.trip.Trip
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_trip_row
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_trips_empty
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.time.Instant
+import com.falcon.tripingly.feature.map.presentation.map.ui.inTripsText
 
 /** "In N trips" ([count] as the details showed it): the spot's public trips; a tap opens one. */
 @Composable
 internal fun SpotTripsRoute(
     placeId: String,
     count: Int,
+    inMyTrips: Boolean,
     onOpenTrip: (tripId: String) -> Unit,
     onClose: () -> Unit,
     viewModel: SpotTripsViewModel = koinViewModel(key = "spot-trips:$placeId") { parametersOf(placeId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onShown() }
-    SpotTripsSheet(state, count, onOpenTrip, onLike = viewModel::toggleLike, onLoadMore = viewModel::loadMore, onMessageShown = viewModel::onMessageShown, onClose = onClose)
+    SpotTripsSheet(state, count, inMyTrips, onOpenTrip, onLike = viewModel::toggleLike, onLoadMore = viewModel::loadMore, onMessageShown = viewModel::onMessageShown, onClose = onClose)
 }
 
 @Composable
 internal fun SpotTripsSheet(
     state: SpotTripsViewModel.State,
     count: Int,
+    inMyTrips: Boolean,
     onOpenTrip: (tripId: String) -> Unit,
     onLike: (tripId: String) -> Unit,
     onLoadMore: () -> Unit,
@@ -92,7 +93,7 @@ internal fun SpotTripsSheet(
     ShowMessage(message = state.message?.asString(), onShown = onMessageShown)
     Box {
         Column(Modifier.fillMaxWidth()) {
-            SheetHeader(title = pluralStringResource(Res.plurals.map_in_trips, count, count), onClose = onClose)
+            SheetHeader(title = inTripsText(count, inMyTrips), onClose = onClose)
             val trips = state.trips
             when {
                 state.loadError != null -> SheetNote(state.loadError.asString())
@@ -206,7 +207,7 @@ private val previewTrips = SpotTripsViewModel.State(
 
 @Composable
 private fun SpotTripsPreviewContent(state: SpotTripsViewModel.State) {
-    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { SpotTripsSheet(state, count = 3, onOpenTrip = {}, onLike = {}, onLoadMore = {}, onMessageShown = {}, onClose = {}) }
+    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { SpotTripsSheet(state, count = 3, inMyTrips = false, onOpenTrip = {}, onLike = {}, onLoadMore = {}, onMessageShown = {}, onClose = {}) }
 }
 
 @Preview

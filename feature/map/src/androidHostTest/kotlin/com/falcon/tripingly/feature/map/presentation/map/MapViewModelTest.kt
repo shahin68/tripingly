@@ -3112,6 +3112,11 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.PlaceCard.OpenTrips("p-bench", count = 4))
         testScheduler.runCurrent()
         assertEquals(MapSheet.SpotTrips("p-bench", 4), viewModel.uiState.value.sheet)
+        // In one of my trips: the sheet says "In 4 other trips".
+        viewModel.onAction(MapAction.Sheet.CloseAll)
+        viewModel.onAction(MapAction.PlaceCard.OpenTrips("p-bench", count = 4, inMyTrips = true))
+        testScheduler.runCurrent()
+        assertEquals(MapSheet.SpotTrips("p-bench", 4, inMyTrips = true), viewModel.uiState.value.sheet)
 
         viewModel.onAction(MapAction.Sheet.CloseAll)
         viewModel.onAction(MapAction.PlaceCard.Report("p-bench"))

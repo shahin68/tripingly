@@ -192,7 +192,7 @@ sealed interface MapAction {
         /** The flame on the place's photo or in its details: hot or not, at once (not on my own spot). */
         data object ToggleHot : PlaceCard
         /** "In N trips" in a place's or a stop's details: the place's public trips ([count] as the details show it). */
-        data class OpenTrips(val placeId: String, val count: Int) : PlaceCard
+        data class OpenTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false) : PlaceCard
         /** "Report spot" in a custom spot's or its stop's details. */
         data class Report(val placeId: String) : PlaceCard
     }

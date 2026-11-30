@@ -264,7 +264,8 @@ internal class MapStateMapper(
 
     private fun stopDetails(selection: Selection.Stop): StopCardState? {
         val stop = stops.firstOrNull { it.id == selection.markerId } ?: return null
-        val place = stop.placeId?.let { model.stopPlaces[it] }
+        // A stop on a trip I edit is in one of my trips: "In N other trips" at once, before the place loads again.
+        val place = stop.placeId?.let { model.stopPlaces[it] }?.let { if (canEdit) it.copy(inMyTrips = true) else it }
         val marker = days.getOrNull(activeIndex)?.markers?.firstOrNull { it.id == stop.id }
         val creatorId = marker?.createdById
         val maker = place?.addedBy
@@ -453,7 +454,7 @@ internal class MapStateMapper(
                 isRename = sheet.rename != null,
             )
         }
-        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.fromOpenDetails)
+        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.inMyTrips, sheet.fromOpenDetails)
         is Sheet.WhatGoesPublic -> sheet.edit?.form?.let { form ->
             MapSheet.WhatGoesPublic(
                 name = form.name.text.toString().trim(),

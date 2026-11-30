@@ -112,6 +112,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.label
 import com.falcon.tripingly.feature.map.presentation.map.ui.placeButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.rowMotion
 import org.jetbrains.compose.resources.stringResource
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_other_trips
 
 /*
  * The spot map's own parts (Shahin, 2026-11-23), made of the trip map's: its header (the trip map's back button and
@@ -311,7 +312,7 @@ internal fun SpotCard(
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
                 DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
-                DetailTile(stringResource(Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), Icons.Outlined.Luggage) }
+                DetailTile(stringResource(if (spot.inMyTrips) Res.string.map_spot_card_in_other_trips else Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), Icons.Outlined.Luggage) }
             }
         }
     }
@@ -352,7 +353,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             )
             // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
             Gliding(spot.description) { DescriptionFact(it) }
-            SpotTripsFact(spot.tripCount, spot.tripCovers) { onAction(SpotMapAction.OpenTrips) }
+            SpotTripsFact(spot.tripCount, spot.tripCovers, spot.inMyTrips) { onAction(SpotMapAction.OpenTrips) }
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             TakeOffMapFact(spot.mySpot) { onAction(SpotMapAction.TakeOff) }

@@ -45,7 +45,6 @@ import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_line
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_map_place
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_mine
@@ -59,7 +58,6 @@ import com.falcon.tripingly.feature.map.presentation.map.SimilarSpotRow
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlace
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -159,7 +157,7 @@ private fun SimilarSpotCard(row: SimilarSpotRow, onUse: (() -> Unit)?, modifier:
 /** Its trips and maker in one line ("In 3 trips · Spot by @anna"), or empty when it has neither. */
 @Composable
 private fun facts(match: SimilarSpot): String = listOfNotNull(
-    match.tripCount.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.map_in_trips, it, it) },
+    match.tripCount.takeIf { it > 0 }?.let { inTripsText(it, other = match.isMine) },
     match.addedBy?.let { AddedBy(it, isMe = match.isMine).spotText() },
 ).joinToString(" · ")
 

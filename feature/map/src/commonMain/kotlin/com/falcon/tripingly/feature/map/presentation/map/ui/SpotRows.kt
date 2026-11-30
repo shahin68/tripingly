@@ -39,6 +39,13 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_new_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.text.TextStyle
+import com.falcon.tripingly.feature.map.generated.resources.map_in_other_trips
 
 /*
  * A custom spot's own rows on the pin cards, under the credit line (board 4 of the custom spots canvas, figures A and B;
@@ -51,12 +58,31 @@ import org.jetbrains.compose.resources.stringResource
  * [tripCount] public trips with their [tripCovers]. Each comes and goes gliding, with its gap above it (Shahin, 2026-11-30).
  */
 @Composable
-internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, onOpenTrips: (() -> Unit)?) {
+internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, inMyTrips: Boolean, onOpenTrips: (() -> Unit)?) {
     Column {
         Gliding(line) { SpotLineText(it, Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall)) }
         Gliding((tripCount to tripCovers).takeIf { onOpenTrips != null && tripCount > 0 }) { (count, covers) ->
-            Box(Modifier.padding(top = MaterialTheme.spacing.small)) { SpotTripsRow(count, covers, onClick = { onOpenTrips?.invoke() }) }
+            Box(Modifier.padding(top = MaterialTheme.spacing.small)) { SpotTripsRow(count, covers, inMyTrips, onClick = { onOpenTrips?.invoke() }) }
         }
+    }
+}
+
+/** "In N trips", or "In N other trips" once the place is in one of my trips ([other]; Shahin, 2026-11-30). */
+@Composable
+internal fun inTripsText(count: Int, other: Boolean): String =
+    pluralStringResource(if (other) Res.plurals.map_in_other_trips else Res.plurals.map_in_trips, count, count)
+
+/** [inTripsText] on one line, fading from one wording to the other like the card's bylines. */
+@Composable
+internal fun InTripsText(count: Int, other: Boolean, style: TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    AnimatedContent(
+        targetState = other,
+        transitionSpec = { fadeIn(BylineFade) togetherWith fadeOut(BylineFade) using SizeTransform(clip = false) { _, _ -> BylineSize } },
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier,
+        label = "in trips",
+    ) { shown ->
+        Text(inTripsText(count, shown), style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -94,7 +120,7 @@ internal fun IconLine(icon: ImageVector, text: String, color: Color, modifier: M
  * opens the trips sheet. A pill like the trip card's members strip.
  */
 @Composable
-private fun SpotTripsRow(count: Int, covers: List<String>, onClick: () -> Unit) {
+private fun SpotTripsRow(count: Int, covers: List<String>, other: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -107,13 +133,7 @@ private fun SpotTripsRow(count: Int, covers: List<String>, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TripCovers(covers, ring = MaterialTheme.colorScheme.surfaceContainerHigh)
-        Text(
-            pluralStringResource(Res.plurals.map_in_trips, count, count),
-            style = MaterialTheme.typography.labelLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        InTripsText(count, other, MaterialTheme.typography.labelLarge, Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -149,8 +169,8 @@ private fun SpotRowsPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-        SpotCardRows(SpotLine.New, tripCount = 12, tripCovers = listOf("a", "b", "c"), onOpenTrips = {})
-        SpotCardRows(SpotLine.OnTheMap, tripCount = 0, tripCovers = emptyList(), onOpenTrips = {})
+        SpotCardRows(SpotLine.New, tripCount = 12, tripCovers = listOf("a", "b", "c"), inMyTrips = true, onOpenTrips = {})
+        SpotCardRows(SpotLine.OnTheMap, tripCount = 0, tripCovers = emptyList(), inMyTrips = false, onOpenTrips = {})
     }
 }
 

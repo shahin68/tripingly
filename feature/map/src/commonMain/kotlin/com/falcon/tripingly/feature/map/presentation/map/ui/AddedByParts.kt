@@ -85,9 +85,9 @@ private fun AddedByInline(addedBy: AddedBy?, withDot: Boolean, text: @Composable
     }
 }
 
-private val BylineEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private val BylineFade = tween<Float>(durationMillis = 300, easing = BylineEasing)
-private val BylineSize = tween<IntSize>(durationMillis = 300, easing = BylineEasing)
+internal val BylineEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val BylineFade = tween<Float>(durationMillis = 300, easing = BylineEasing)
+internal val BylineSize = tween<IntSize>(durationMillis = 300, easing = BylineEasing)
 
 /** "Added by @handle" or "Added by you": who put a stop on the trip, for the details. */
 @Composable

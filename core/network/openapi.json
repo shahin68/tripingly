@@ -8453,7 +8453,7 @@
           },
           "tripCount": {
             "type": "number",
-            "description": "Public, visible trips with a visible stop here, not counting trips of people with a block with you either way"
+            "description": "Public, visible trips with a visible stop here that you are not part of (neither owner nor member: \"In N other trips\" when inMyTrips), not counting trips of people with a block with you either way. 0 for a custom spot that is not on the map (new or hot)"
           },
           "tripCovers": {
             "description": "Cover thumbnails of the first three of those trips, most liked first (the 'In N trips' row); trips without a cover are left out",
@@ -8500,6 +8500,10 @@
             "nullable": true,
             "example": "© OpenStreetMap contributors",
             "description": "Set for OSM-derived places"
+          },
+          "inMyTrips": {
+            "type": "boolean",
+            "description": "This place is on a stop in a trip of mine (owned or joined, public or private): the app says \"In N other trips\" instead of \"In N trips\""
           }
         },
         "required": [
