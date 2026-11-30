@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
-import com.falcon.tripingly.core.designsystem.generated.resources.appeal_count
+import com.falcon.tripingly.core.designsystem.generated.resources.text_count
 import com.falcon.tripingly.core.designsystem.generated.resources.appeal_placeholder
 import com.falcon.tripingly.core.designsystem.generated.resources.appeal_send
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -49,7 +49,7 @@ fun AppealForm(label: String, message: TextFieldState, isSending: Boolean, onSen
                 inputTransformation = InputTransformation.maxLength(maxChars),
             )
             Text(
-                stringResource(Res.string.appeal_count, message.text.length, maxChars),
+                stringResource(Res.string.text_count, message.text.length, maxChars),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.extraSmall),

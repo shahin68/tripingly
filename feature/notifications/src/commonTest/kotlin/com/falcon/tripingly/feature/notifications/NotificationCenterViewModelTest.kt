@@ -216,7 +216,7 @@ class NotificationCenterViewModelTest {
         assertNotNull(viewModel.uiState.value.message)
     }
     @Test
-    fun `Retry on my spot's notices goes at once on each and stays gone once it worked`() = runTest(dispatcher) {
+    fun `Retry on my spot's notices spins once on each and goes once it worked`() = runTest(dispatcher) {
         val off = entry("n2").copy(spot = SpotNotice("p1", canRetry = true))
         val earlier = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off, earlier), nextCursor = null)))
@@ -224,11 +224,14 @@ class NotificationCenterViewModelTest {
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnRetrySpot(off))
-        // Both notices about the spot lose Retry before the server answers.
-        assertTrue(viewModel.uiState.value.entries.none { it.spot?.canRetry == true })
+        viewModel.onAction(Action.OnRetrySpot(earlier))
+        // Both notices about the spot spin while the server answers.
+        assertEquals(setOf("p1"), viewModel.uiState.value.retrying)
+        assertTrue(viewModel.uiState.value.entries.all { it.spot?.canRetry == true })
         advanceUntilIdle()
 
         assertEquals(listOf("retry:p1"), spots.calls)
+        assertTrue(viewModel.uiState.value.retrying.isEmpty())
         assertTrue(viewModel.uiState.value.entries.none { it.spot?.canRetry == true })
         assertNotNull(viewModel.uiState.value.message)
     }
@@ -244,6 +247,7 @@ class NotificationCenterViewModelTest {
         viewModel.onAction(Action.OnRetrySpot(off))
         advanceUntilIdle()
         assertEquals(true, viewModel.uiState.value.entries.single().spot?.canRetry)
+        assertTrue(viewModel.uiState.value.retrying.isEmpty())
 
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
         viewModel.onAction(Action.OnRetrySpot(viewModel.uiState.value.entries.single()))

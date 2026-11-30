@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +43,7 @@ import com.falcon.tripingly.core.designsystem.component.LocalAppealMaxChars
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
+import com.falcon.tripingly.core.designsystem.component.LocalMessageBanner
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -66,9 +68,11 @@ import com.falcon.tripingly.feature.trips.presentation.members.TripMembersSheets
 import com.falcon.tripingly.shell.KeepMapSceneStrategy
 import com.falcon.tripingly.shell.MainTabs
 import com.falcon.tripingly.shell.ScreenTransitions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import com.falcon.tripingly.core.navigation.SpotMap
@@ -124,6 +128,16 @@ private fun MainNavigation() {
     val backStack = rememberNavBackStack(NavConfig, Home)
     val goBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) }
     val openAppeal: (placeId: String, name: String, reason: String?) -> Unit = { placeId, name, reason -> backStack.add(Appeal(placeId, name, reason)) }
+    // A screen that is done closes first; its note shows on the banner once the screen under it is back (board 7).
+    val banner = LocalMessageBanner.current
+    val scope = rememberCoroutineScope()
+    val goBackWithNote: (String) -> Unit = { note ->
+        goBack()
+        scope.launch {
+            delay(ScreenTransitions.BACK_MILLIS.milliseconds)
+            banner.show(note, isError = false)
+        }
+    }
 
     // A tapped push opens what it's about, once signed in.
     val deepLinks = koinInject<DeepLinks>()
@@ -231,7 +245,7 @@ private fun MainNavigation() {
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })
-                    is Appeal -> AppealRoute(placeId = key.placeId, name = key.name, reason = key.reason, onBack = { goBack() })
+                    is Appeal -> AppealRoute(placeId = key.placeId, name = key.name, reason = key.reason, onBack = { goBack() }, onSent = goBackWithNote)
                     is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.add(Paywall) })
                     is Paywall -> PaywallRoute(onBack = { goBack() })
                 }

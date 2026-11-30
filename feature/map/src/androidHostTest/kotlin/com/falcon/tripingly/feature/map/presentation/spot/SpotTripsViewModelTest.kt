@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.spot
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.FakeSpotRepository
+import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.social.PublicTrip
@@ -29,6 +30,7 @@ class SpotTripsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val spots = FakeSpotRepository()
+    private val social = FakeSocialRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -39,7 +41,7 @@ class SpotTripsViewModelTest {
     @Test
     fun `loads the spot's trips, then the next page at the end of the list`() = runTest(testDispatcher) {
         spots.trips = AppResult.Success(Page(listOf(trip("t1"), trip("t2")), nextCursor = "c1"))
-        val viewModel = SpotTripsViewModel("p1", spots)
+        val viewModel = SpotTripsViewModel("p1", spots, social)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("t1", "t2"), viewModel.uiState.value.trips?.map { it.trip.id })
         assertEquals(true, viewModel.uiState.value.hasMore)
@@ -62,7 +64,7 @@ class SpotTripsViewModelTest {
     @Test
     fun `a failed first page shows its line instead of the list and loads again when the sheet opens again`() = runTest(testDispatcher) {
         spots.trips = AppResult.Error(DataError.Network.NoInternet)
-        val viewModel = SpotTripsViewModel("p1", spots)
+        val viewModel = SpotTripsViewModel("p1", spots, social)
         testScheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.trips)
@@ -79,6 +81,22 @@ class SpotTripsViewModelTest {
         viewModel.onShown()
         testScheduler.advanceUntilIdle()
         assertEquals(2, spots.calls.size)
+    }
+
+    @Test
+    fun `a heart shows at once and stays`() = runTest(testDispatcher) {
+        spots.trips = AppResult.Success(Page(listOf(trip("t1")), nextCursor = null))
+        val viewModel = SpotTripsViewModel("p1", spots, social)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.toggleLike("t1")
+        val shown = viewModel.uiState.value.trips?.single()
+        assertEquals(true, shown?.likedByMe)
+        assertEquals(1, shown?.likeCount)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.value.trips?.single()?.likedByMe)
+        assertNull(viewModel.uiState.value.message)
     }
 
     private fun trip(id: String) = PublicTrip(

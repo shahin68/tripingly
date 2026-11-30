@@ -2562,7 +2562,7 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Public on from a private trip shows what goes public and Not now goes back to Edit spot`() = runTest(testDispatcher) {
+    fun `Public on from a private trip checks for similar spots, shows what goes public and Not now goes back to Edit spot`() = runTest(testDispatcher) {
         backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
         val viewModel = openMySpot(SpotState.PRIVATE)
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
@@ -2570,7 +2570,10 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
+        // Save spins while the check runs, before what goes public.
+        assertTrue(editSheet(viewModel).form.isSaving)
         testScheduler.advanceUntilIdle()
+        assertTrue(spots.calls.any { it.startsWith("similar:") })
         val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
         assertTrue(sheet.isEdit)
         assertTrue(sheet.hasBack)
@@ -2582,9 +2585,34 @@ class MapViewModelTest {
         spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
         testScheduler.advanceUntilIdle()
-        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
+        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+    }
+
+    @Test
+    fun `Public on from a private trip shows similar spots first and Keep mine goes on to what goes public`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel)
+
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+
+        viewModel.onAction(MapAction.Spot.KeepName)
+        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isEdit)
+        assertTrue(spots.lastEdits.isEmpty())
+
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
     }
 
     @Test
@@ -2672,10 +2700,11 @@ class MapViewModelTest {
         sheet.form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true), spots.lastEdits.single())
+        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true, confirmed = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }

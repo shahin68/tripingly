@@ -51,6 +51,7 @@ import com.falcon.tripingly.core.designsystem.generated.resources.report_title_p
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_place
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_trip
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_user
+import com.falcon.tripingly.core.designsystem.generated.resources.text_count
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.config.ConfigItem
@@ -70,7 +71,7 @@ val LocalReportNoteMaxChars = staticCompositionLocalOf { 1000 }
 /**
  * The one report sheet for a person, trip, stop, photo, comment or spot (board 5 of the spots flow, Shahin 2026-11-29):
  * "Report [name]" (or "Report spot" without one) and what's wrong with it, the server's reasons for [target] ("Not a
- * real place" only for a spot), an optional note and Send report, off until a reason is picked. It slides up while
+ * real place" only for a spot), an optional note with its count and Send report, off until a reason is picked. It slides up while
  * [target] is set and down once it is null. The note's text ([details]) is held by the screen's view model, which reads
  * it when [onReport] sends the report and clears it when the sheet closes; while [isSending] the sheet stays.
  */
@@ -127,15 +128,25 @@ internal fun ReportContent(target: ReportTarget, details: TextFieldState, name: 
                         }
                     }
                 }
-                AppTextField(
-                    state = details,
-                    placeholder = stringResource(Res.string.report_details),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isSending,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                    inputTransformation = InputTransformation.maxLength(LocalReportNoteMaxChars.current),
-                )
+                val maxChars = LocalReportNoteMaxChars.current
+                Column {
+                    AppTextField(
+                        state = details,
+                        placeholder = stringResource(Res.string.report_details),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isSending,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
+                        inputTransformation = InputTransformation.maxLength(maxChars),
+                    )
+                    // Its count, as under an appeal's message (board 7).
+                    Text(
+                        stringResource(Res.string.text_count, details.text.length, maxChars),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.extraSmall),
+                    )
+                }
             }
             PrimaryButton(
                 text = stringResource(Res.string.report_send),

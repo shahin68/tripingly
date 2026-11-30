@@ -46,7 +46,7 @@ internal object ScreenTransitions {
 
     private const val DURATION_MILLIS = 450
     /** Back is quicker than coming in: a back press or a let-go swipe closes the screen briskly (Shahin, 2026-11-08). */
-    private const val BACK_MILLIS = 280
+    const val BACK_MILLIS = 280
     /** How far the screen underneath shrinks back. */
     private const val BEHIND_SCALE = 0.92f
     /**

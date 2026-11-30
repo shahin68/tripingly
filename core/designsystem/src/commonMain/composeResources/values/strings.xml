@@ -31,7 +31,7 @@
 
     <!-- Appeal -->
     <string name="appeal_placeholder">Your message</string>
-    <string name="appeal_count">%1$d/%2$d</string>
+    <string name="text_count">%1$d/%2$d</string>
     <string name="appeal_send">Send appeal</string>
 
     <!-- Shell and states -->

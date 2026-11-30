@@ -44,7 +44,6 @@ import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_hidden_for
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_label
@@ -63,23 +62,33 @@ fun AppealRoute(
     name: String,
     reason: String?,
     onBack: () -> Unit,
+    onSent: (note: String) -> Unit,
     viewModel: AppealViewModel = koinViewModel(key = "appeal:$placeId") { parametersOf(placeId) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     // A primary button is felt only once it worked.
     LaunchedEffect(state.sent != null) { if (state.sent != null) haptics.success() }
-    AppealScreen(name, reason, viewModel.message, state, viewModel::onAction, onBack)
+    AppealScreen(name, reason, viewModel.message, state, viewModel::onAction, onBack, onSent)
 }
 
+/** Sent: [onSent] closes the screen first and then shows its note on the banner, over the spot (board 7). */
 @Composable
-internal fun AppealScreen(name: String, reason: String?, message: TextFieldState, state: State, onAction: (Action) -> Unit, onBack: () -> Unit) {
+internal fun AppealScreen(
+    name: String,
+    reason: String?,
+    message: TextFieldState,
+    state: State,
+    onAction: (Action) -> Unit,
+    onBack: () -> Unit,
+    onSent: (note: String) -> Unit,
+) {
     Scaffold(
         topBar = { FloatingTopBar(title = stringResource(Res.string.social_appeal_title), navigationIcon = { BackAction(onBack) }) },
     ) { padding ->
         ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) })
-        // Sent: the note shows on the app's banner, over the spot this goes back to.
-        ShowMessage(message = state.sent?.asString(), onShown = onBack, isError = state.sent !is UiText.Note)
+        val sent = state.sent?.asString()
+        LaunchedEffect(sent) { sent?.let(onSent) }
         Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
@@ -127,7 +136,7 @@ private val ContentMaxWidth = 600.dp
 @Composable
 private fun AppealScreenPreviewContent(darkTheme: Boolean, isSending: Boolean = false) {
     TripinglyTheme(darkTheme = darkTheme) {
-        AppealScreen("Graffiti wall", "offensive", rememberTextFieldState("It’s a public mural by the city, not offensive."), State(isSending = isSending), onAction = {}, onBack = {})
+        AppealScreen("Graffiti wall", "offensive", rememberTextFieldState("It’s a public mural by the city, not offensive."), State(isSending = isSending), onAction = {}, onBack = {}, onSent = {})
     }
 }
 

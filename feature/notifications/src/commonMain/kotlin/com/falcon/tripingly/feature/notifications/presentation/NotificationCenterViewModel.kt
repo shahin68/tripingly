@@ -20,8 +20,11 @@ import com.falcon.tripingly.feature.notifications.generated.resources.notificati
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_back_on_map
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_cooldown_retry
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,18 +94,25 @@ class NotificationCenterViewModel(
     }
 
     /**
-     * Retry for my spot off the map: its Retry goes at once, on every notice about that spot, and comes back only if the
-     * server refuses (the error says why: the week after my first spot, the share break, or the connection).
+     * Retry for my spot off the map: the button spins until the server answers, on every notice about that spot (board
+     * 6); then it goes, or it comes back if the server refuses (the error says why: the week after my first spot, the
+     * share break, or the connection).
      */
     private fun retrySpot(entry: NotificationEntry) {
         val spot = entry.spot?.takeIf { it.canRetry } ?: return
-        setCanRetry(spot.placeId, canRetry = false)
+        if (spot.placeId in _uiState.value.retrying) return
+        _uiState.update { it.copy(retrying = (it.retrying + spot.placeId).toImmutableSet()) }
         viewModelScope.launch {
-            when (val result = spotRepository.retry(spot.placeId)) {
-                is AppResult.Success -> _uiState.update { it.copy(message = UiText.Note(UiText.Resource(Res.string.notifications_spot_back_on_map, result.data.name))) }
+            val result = spotRepository.retry(spot.placeId)
+            _uiState.update { it.copy(retrying = (it.retrying - spot.placeId).toImmutableSet()) }
+            when (result) {
+                is AppResult.Success -> {
+                    setCanRetry(spot.placeId, canRetry = false)
+                    _uiState.update { it.copy(message = UiText.Note(UiText.Resource(Res.string.notifications_spot_back_on_map, result.data.name))) }
+                }
                 is AppResult.Error -> {
                     // Used meanwhile, on another device: it stays without Retry.
-                    if (!result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) setCanRetry(spot.placeId, canRetry = true)
+                    if (result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) setCanRetry(spot.placeId, canRetry = false)
                     val message = if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
                         UiText.Note(UiText.Resource(Res.string.notifications_spot_cooldown_retry))
                     } else {
@@ -182,6 +192,8 @@ class NotificationCenterViewModel(
         val hasLoaded: Boolean = false,
         /** Why the entries couldn't load; shown with a retry while there are none. */
         val loadError: UiText? = null,
+        /** My spots whose Retry waits for the server: their Retry spins. */
+        val retrying: ImmutableSet<String> = persistentSetOf(),
         /** Clear all asks first, since it can't be taken back. */
         val isConfirmingClear: Boolean = false,
         /** A failure, shown once. */

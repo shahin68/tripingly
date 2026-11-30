@@ -20,6 +20,7 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_retry
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
@@ -122,8 +123,9 @@ internal class MapSpots(
     }
 
     /**
-     * Save: nothing changed goes back to the details; Public on from a trip that isn't public shows what goes public
-     * first; Public off asks first; else the changes are sent.
+     * Save: nothing changed goes back to the details; Public on from a trip that isn't public first checks for similar
+     * spots, then shows what goes public (as the new spot card does, board 3); Public off asks first; else the changes
+     * are sent.
      */
     fun save() {
         val sheet = context.model.value.sheet as? Sheet.EditSpot ?: return
@@ -132,18 +134,37 @@ internal class MapSpots(
         val edit = form.changes()
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
-            edit.isPublic == true && context.trip.value?.trip?.visibility != TripVisibility.PUBLIC ->
-                context.update { it.copy(sheet = Sheet.WhatGoesPublic(account()?.username, edit = sheet)) }
+            edit.goesPublicFromPrivateTrip() -> checkThenShowWhatGoesPublic(sheet)
             edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff) }
             else -> send(sheet, edit)
         }
     }
 
-    /** What goes public from Edit spot: Put on the map saves; Not now goes back to the sheet with Public off again. */
+    private fun SpotEdit.goesPublicFromPrivateTrip() = isPublic == true && context.trip.value?.trip?.visibility != TripVisibility.PUBLIC
+
+    /** Save spins while spots like mine are looked for: found ones show (Keep mine goes on), else what goes public. */
+    private fun checkThenShowWhatGoesPublic(sheet: Sheet.EditSpot) {
+        val saving = sheet.copy(form = sheet.form.copy(isSaving = true))
+        context.update { it.copy(sheet = saving) }
+        context.scope.launch {
+            val form = sheet.form
+            when (val found = spotRepository.similar(form.name.text.toString().trim(), form.location, excludePlaceId = form.placeId)) {
+                is AppResult.Success -> replaceIfShown(saving) {
+                    if (found.data.isEmpty()) Sheet.WhatGoesPublic(account()?.username, edit = sheet) else Sheet.SimilarSpots(found.data, rename = sheet)
+                }
+                is AppResult.Error -> {
+                    replaceIfShown(saving) { sheet }
+                    context.showMessage(found.error.toUiText(Res.string.map_spot_check_failed))
+                }
+            }
+        }
+    }
+
+    /** What goes public from Edit spot: Put on the map saves (the check ran before); Not now goes back to the sheet with Public off again. */
     fun answerWhatGoesPublic(putOnMap: Boolean) {
         val sheet = (context.model.value.sheet as? Sheet.WhatGoesPublic)?.edit ?: return
         if (putOnMap) {
-            send(sheet, sheet.form.changes())
+            send(sheet, sheet.form.changes(), confirmed = true)
         } else {
             context.update { it.copy(sheet = sheet.copy(form = sheet.form.copy(isPublic = sheet.form.savedPublic))) }
         }
@@ -183,10 +204,15 @@ internal class MapSpots(
 
     fun dismissDelete() = context.update { if (it.dialog is Dialog.DeleteSpot) it.copy(dialog = null) else it }
 
-    /** A rename's similar spots: keep my name anyway. */
+    /** A rename's similar spots: keep my name anyway; going public from a private trip shows what goes public next. */
     fun keepName() {
         val sheet = (context.model.value.sheet as? Sheet.SimilarSpots)?.rename ?: return
-        send(sheet, sheet.form.changes(), confirmed = true)
+        val edit = sheet.form.changes()
+        if (edit.goesPublicFromPrivateTrip()) {
+            context.update { it.copy(sheet = Sheet.WhatGoesPublic(account()?.username, edit = sheet)) }
+        } else {
+            send(sheet, edit, confirmed = true)
+        }
     }
 
     /** A sheet's back arrow: the rename's matches and What goes public go back to Edit spot. False: not one of those. */
