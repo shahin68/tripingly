@@ -1,11 +1,11 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,21 +18,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,26 +47,32 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import com.falcon.tripingly.core.designsystem.component.label
+import com.falcon.tripingly.core.designsystem.component.BannerButton
+import com.falcon.tripingly.core.designsystem.component.BannerCountButton
+import com.falcon.tripingly.core.designsystem.component.BannerHotButton
 import com.falcon.tripingly.core.designsystem.component.CreditLine
 import com.falcon.tripingly.core.designsystem.component.HotJoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
+import com.falcon.tripingly.core.designsystem.component.LoadingTitle
+import com.falcon.tripingly.core.designsystem.component.PhotoBanner
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.PinMark
+import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
 import com.falcon.tripingly.feature.map.generated.resources.map_place_image_position
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_collapse
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_expand
-import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_number
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_photos
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
@@ -79,12 +84,6 @@ import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceDet
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceImages
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
 import org.jetbrains.compose.resources.stringResource
-import com.falcon.tripingly.core.designsystem.component.PhotoBanner
-import com.falcon.tripingly.core.designsystem.component.PinMark
-import com.falcon.tripingly.core.designsystem.component.BannerButton
-import com.falcon.tripingly.core.designsystem.component.BannerHotButton
-import com.falcon.tripingly.core.designsystem.component.BannerCountButton
-import com.falcon.tripingly.core.designsystem.component.LoadingTitle
 
 /**
  * A stop tapped on the map, floating above its pin: a slim pill (its image, name, "Stop 2 · Attraction", Delete or +,
@@ -131,7 +130,7 @@ internal fun PinCardScope.StopCard(
                         subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader?.username),
                         isTitleLoading = stop.isNaming,
                         afterSubtitle = {
-                            if (stop.spotHidden) HiddenMark(tint = LocalContentColor.current, modifier = Modifier.align(Alignment.CenterVertically))
+                            if (stop.spotHidden) HiddenMark(Modifier.align(Alignment.CenterVertically))
                         },
                         image = if (images.isEmpty()) null else pagerImages(images, pagerState, description, onOpen = { onOpenPhotos() }),
                         onClick = onOpenPhotos,
@@ -274,7 +273,7 @@ private fun StopPill(card: StopCardState, onDelete: (() -> Unit)?, onAdd: (() ->
         Column(Modifier.weight(1f, fill = false).padding(end = MaterialTheme.spacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                 LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), maxLines = 2)
-                if (stop.spotHidden) HiddenMark(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (stop.spotHidden) HiddenMark()
             }
             Text(stopSubtitle(card, MaterialTheme.colorScheme.onSurface), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
@@ -368,10 +367,16 @@ private fun StopCardDarkPreview() {
     TripinglyTheme(darkTheme = true) { StopCardPreviewContent(StopCardPreviewStates().values.first()) }
 }
 
-/** My spot hidden after reports: a small mark after its name, which only I see (board 3 of report, hide and appeal). */
+/**
+ * My spot hidden after reports: a small mark after its name, which only I see: ⊘ in the error red on a white circle, like
+ * the pin badges (board 7 C of the custom spots canvas).
+ */
 @Composable
-private fun HiddenMark(tint: Color, modifier: Modifier = Modifier) {
-    Icon(Icons.Outlined.VisibilityOff, contentDescription = stringResource(Res.string.map_spot_hidden), tint = tint, modifier = modifier.size(HiddenMarkSize))
+private fun HiddenMark(modifier: Modifier = Modifier) {
+    Box(modifier.size(HiddenMarkSize).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(Icons.Outlined.Block, contentDescription = stringResource(Res.string.map_spot_hidden), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(HiddenIconSize))
+    }
 }
 
-private val HiddenMarkSize = 14.dp
+private val HiddenMarkSize = 18.dp
+private val HiddenIconSize = 14.dp

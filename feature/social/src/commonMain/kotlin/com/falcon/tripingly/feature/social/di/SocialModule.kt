@@ -26,5 +26,5 @@ val socialModule = module {
     }
     viewModel { params -> PeopleViewModel(list = params.get(), userRepository = get()) }
     viewModel { params -> ProfileSpotsViewModel(username = params.getOrNull(), spotRepository = get()) }
-    viewModel { params -> AppealViewModel(placeId = params.get(), spotRepository = get()) }
+    viewModel { params -> AppealViewModel(placeId = params.get(), spotRepository = get(), placeRepository = get()) }
 }

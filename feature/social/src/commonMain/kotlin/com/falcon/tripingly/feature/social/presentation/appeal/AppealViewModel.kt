@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.trips.hasCode
@@ -24,16 +25,25 @@ import kotlinx.coroutines.launch
 /**
  * The appeal for my spot hidden after reports (board 5): an optional [message], then Send appeal. Once the server has it
  * (or already had one, from another device) the screen closes with a note; its spot then shows Appealed everywhere.
+ * The spot's photo comes from its details, for the card at the top (board 7 D of the custom spots canvas).
  */
 class AppealViewModel(
     private val placeId: String,
     private val spotRepository: SpotRepository,
+    private val placeRepository: PlaceRepository,
 ) : ViewModel() {
 
     val message = TextFieldState()
 
     private val _uiState = MutableStateFlow(State())
     val uiState: StateFlow<State> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val details = (placeRepository.place(placeId) as? AppResult.Success)?.data ?: return@launch
+            _uiState.update { it.copy(photoUrl = details.pin?.coverThumbUrl ?: details.images.firstOrNull()?.thumbUrl) }
+        }
+    }
 
     fun onAction(action: Action) {
         when (action) {
@@ -59,6 +69,8 @@ class AppealViewModel(
 
     @Immutable
     data class State(
+        /** The spot's photo, once its details load; its kind's mark until then or without one. */
+        val photoUrl: String? = null,
         val isSending: Boolean = false,
         /** Why it couldn't be sent: the banner; the screen stays. */
         val message: UiText? = null,

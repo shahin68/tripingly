@@ -18,7 +18,9 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -42,6 +44,7 @@ import com.falcon.tripingly.core.designsystem.component.AppealForm
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.BackAction
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
@@ -133,8 +136,14 @@ private fun SuspensionInfo(suspension: Suspension, state: State, onAction: (Acti
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
             ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurfaceVariant) {
-                    Icon(Icons.Outlined.Block, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.medium).size(MarkSize))
+                // A lock in a soft red circle while suspended, a letter while the appeal waits (board 7 E of the custom spots canvas).
+                val sent = state.appeal == SuspensionAppeal.OPEN
+                Surface(
+                    shape = CircleShape,
+                    color = if (sent) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.errorContainer,
+                    contentColor = if (sent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                ) {
+                    Icon(if (sent) Icons.Filled.Email else Icons.Filled.Lock, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.medium).size(MarkSize))
                 }
                 Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -162,33 +171,29 @@ private fun SuspensionAppealForm(suspension: Suspension, state: State, message: 
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-                ) {
-                    suspension.username?.let { AvatarCircle(name = it, photo = null) }
-                    Column(Modifier.weight(1f)) {
-                        suspension.username?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
-                        Text(
-                            suspension.about?.let { stringResource(Res.string.suspended_appeal_about, it) } ?: stringResource(Res.string.suspended_appeal_about_none),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                // One card with whose account and what it was about, and the form, as for a hidden spot (board 7 E3).
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                            suspension.username?.let { AvatarCircle(name = it, photo = null) }
+                            Column(Modifier.weight(1f)) {
+                                suspension.username?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+                                Text(
+                                    suspension.about?.let { stringResource(Res.string.suspended_appeal_about, it) } ?: stringResource(Res.string.suspended_appeal_about_none),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        AppealForm(
+                            label = stringResource(Res.string.suspended_appeal_label),
+                            message = message,
+                            isSending = state.isSending,
+                            onSend = { onAction(Action.SendAppeal) },
                         )
                     }
                 }
-                AppealForm(
-                    label = stringResource(Res.string.suspended_appeal_label),
-                    message = message,
-                    isSending = state.isSending,
-                    onSend = { onAction(Action.SendAppeal) },
-                )
-                Text(
-                    stringResource(Res.string.suspended_appeal_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
-                )
+                NoteCard(Icons.Outlined.Info, stringResource(Res.string.suspended_appeal_note))
             }
         }
     }
