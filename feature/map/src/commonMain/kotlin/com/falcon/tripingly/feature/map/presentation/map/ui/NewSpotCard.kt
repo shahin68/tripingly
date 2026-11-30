@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.AppTextField
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -128,6 +130,14 @@ internal fun PinCardScope.NewSpotCard(
                 }
             }
         }
+        AppTextField(
+            state = card.description,
+            placeholder = stringResource(Res.string.map_new_spot_description),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
+        )
         CategoryRow(
             categories = card.categories,
             selected = card.category,
@@ -135,33 +145,35 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.tick()
                 onPickCategory(category)
             },
-            modifier = Modifier.bloomRow(fromPin = 2),
+            modifier = Modifier.bloomRow(fromPin = 1),
         )
-        AppTextField(
-            state = card.description,
-            placeholder = stringResource(Res.string.map_new_spot_description),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
-            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
-        )
+        val shareWaitNote = card.shareWaitNote?.asString()
         PublicRow(
             isPublic = card.isPublic,
-            line = card.shareWaitNote?.asString() ?: stringResource(Res.string.map_new_spot_public_line),
-            enabled = card.shareWaitNote == null,
+            line = stringResource(Res.string.map_new_spot_public_line),
+            enabled = shareWaitNote == null,
             onPublic = { on ->
                 haptics.toggle(on)
                 onPublic(on)
             },
-            // The last row runs to the card's bottom edge, so its ripple fills the card's bottom corners.
+            // As the card's last row it runs to the bottom edge, so its ripple fills the card's bottom corners.
             contentPadding = PaddingValues(
                 start = MaterialTheme.spacing.medium,
                 end = MaterialTheme.spacing.medium,
                 top = MaterialTheme.spacing.extraSmall,
-                bottom = MaterialTheme.spacing.extraSmall + MaterialTheme.spacing.small,
+                bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
             ),
             modifier = Modifier.bloomRow(fromPin = 0),
         )
+        if (shareWaitNote != null) {
+            NoteCard(
+                icon = Icons.Outlined.HourglassEmpty,
+                text = shareWaitNote,
+                modifier = Modifier
+                    .padding(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small)
+                    .bloomRow(fromPin = 0),
+            )
+        }
     }
 }
 

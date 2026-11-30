@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,8 +41,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Public" with its [line] ("Share it on the map for everyone") and its switch; the whole row toggles. When it can't
- * switch ([enabled] false) it is greyed, and [line] says why (the week after my first spot). [contentPadding] sits inside
- * the tappable area, so a row at its container's edge ripples right up to it.
+ * switch ([enabled] false) its icon and texts dim and the switch fades; the caller shows why in a NoteCard under it.
+ * [contentPadding] sits inside the tappable area, so a row at its container's edge ripples right up to it.
  */
 @Composable
 internal fun PublicRow(
@@ -60,8 +61,14 @@ internal fun PublicRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(FormIconSize))
-        Column(Modifier.weight(1f)) {
+        val alpha = if (enabled) 1f else DIMMED_ALPHA
+        Icon(
+            Icons.Outlined.Public,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(FormIconSize).alpha(alpha),
+        )
+        Column(Modifier.weight(1f).alpha(alpha)) {
             Text(stringResource(Res.string.map_new_spot_public), style = MaterialTheme.typography.bodyLarge)
             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -101,3 +108,6 @@ internal fun CategoryRow(
 }
 
 private val FormIconSize = 18.dp
+
+/** How far a row that can't be used dims, like a disabled chip. */
+private const val DIMMED_ALPHA = 0.38f

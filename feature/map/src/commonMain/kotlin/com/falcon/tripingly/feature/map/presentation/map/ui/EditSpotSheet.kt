@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
@@ -118,8 +120,7 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                 )
                 PublicRow(
                     isPublic = form.isPublic,
-                    line = form.publicNote?.asString()
-                        ?: stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_new_spot_public_line),
+                    line = stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_new_spot_public_line),
                     enabled = form.canSwitchPublic && !form.isSaving,
                     onPublic = { on ->
                         haptics.toggle(on)
@@ -128,6 +129,13 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                     // The row pads itself by medium: its icon lines up with the fields' text.
                     modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large - MaterialTheme.spacing.medium),
                 )
+                form.publicNote?.let { note ->
+                    NoteCard(
+                        icon = Icons.Outlined.HourglassEmpty,
+                        text = note.asString(),
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large),
+                    )
+                }
             }
             PrimaryButton(
                 text = stringResource(Res.string.map_edit_spot_save),
