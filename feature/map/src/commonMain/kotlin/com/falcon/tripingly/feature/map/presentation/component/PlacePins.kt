@@ -279,7 +279,7 @@ fun drawPlaceLogoPin(
 
 /**
  * A custom spot new on the map: its [pin] with the small flame badge on its lower end edge, a white circle with the
- * flame in the attention orange (`MapColors.SpotBadge`, both themes, like the globe badge on stops). The bitmap grows by
+ * flame in the attention orange (`MapColors.SpotBadge`, both themes). The bitmap grows by
  * half a badge on every side, so the pin's centre stays its anchor.
  */
 fun drawNewSpotBadge(pin: ImageBitmap, flame: Painter, density: Density, layoutDirection: LayoutDirection): ImageBitmap {

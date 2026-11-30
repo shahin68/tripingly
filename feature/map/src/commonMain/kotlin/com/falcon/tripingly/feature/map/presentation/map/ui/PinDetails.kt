@@ -17,6 +17,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.em
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.icon
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -197,7 +198,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
                 Modifier.horizontalScroll(rememberScrollState()),
             )
         },
-        stateLine = { SpotStateLine(card.details, isOnMap = false, isRetrying = card.isRetryingSpot, onAction = onAction) },
+        stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, isRetrying = card.isRetryingSpot, onAction = onAction) },
         description = card.details?.description,
         photoStrip = photoStrip,
     ) {

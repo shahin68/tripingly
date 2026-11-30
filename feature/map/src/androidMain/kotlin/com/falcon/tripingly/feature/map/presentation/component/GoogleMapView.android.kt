@@ -507,7 +507,6 @@ actual fun GoogleMapView(
                         // Empty until the cover's thumbnail has loaded.
                         marker.coverPhotoId.takeIf { cover != null }.orEmpty(),
                         marker.isNew,
-                        marker.spotOnMap,
                         layers.stopHalo ?: Color.Unspecified,
                         state = markerState,
                         title = marker.title.asString(),
@@ -530,7 +529,6 @@ actual fun GoogleMapView(
                             cover = cover,
                             isNew = marker.isNew,
                             halo = layers.stopHalo,
-                            isOnMap = marker.spotOnMap,
                         )
                     }
                 }

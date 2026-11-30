@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,16 +22,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.TextStyle
@@ -43,7 +34,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -58,9 +48,8 @@ import kotlin.math.roundToInt
  * once the stop has a cover photo, the photo in that ring with the number in a small badge, its right half-circle on
  * the ring at 315°, stretched outwards to the left into a pill when the number is wider (Shahin, 2026-11-26). [isNew]:
  * a red dot on the ring at 45°, in a gap cut out of the pin so the map shows through, says something happened here
- * I haven't seen. [isOnMap]: the stop's custom spot is on the map for everyone, so a small white globe badge sits on
- * the ring at 135° (board 3 of the spots flow, Shahin 2026-11-29). [halo]: the day's route shows, so the pin stands in
- * a soft halo of the route's colour (see [STOP_HALO_WIDTH]). The marker reaches as far on each side of the stop as on the opposite one, so the stop stays at
+ * I haven't seen. [halo]: the day's route shows, so the pin stands in a soft halo of the route's colour (see
+ * [STOP_HALO_WIDTH]). The marker reaches as far on each side of the stop as on the opposite one, so the stop stays at
  * its center (see [stopMarkerHalfSize]).
  */
 @Composable
@@ -70,24 +59,19 @@ fun TripMarkerIcon(
     cover: ImageBitmap? = null,
     isNew: Boolean = false,
     halo: Color? = null,
-    isOnMap: Boolean = false,
 ) {
     val hasCover = cover != null
-    val globe = rememberVectorPainter(Icons.Outlined.Public)
-    val globeTint = MapColors.SpotBadge
     Layout(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier
             Box(haloModifier) { PinBody(orderNumber, cover) }
-            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 10, padding = BADGE_NUMBER_PADDING)
+            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING)
         },
-        modifier = modifier
-            .then(if (isNew) Modifier.newDot(hasCover) else Modifier)
-            .then(if (isOnMap) Modifier.globeBadge(hasCover, globe, globeTint) else Modifier),
+        modifier = if (isNew) modifier.newDot(hasCover) else modifier,
     ) { measurables, _ ->
         val body = measurables[0].measure(Constraints())
         val badge = measurables.getOrNull(1)?.measure(Constraints())
-        val half = stopMarkerHalfSize(hasCover, isNew, Size(body.width.toFloat(), body.height.toFloat()), badge?.width?.toFloat() ?: 0f, isOnMap)
+        val half = stopMarkerHalfSize(hasCover, isNew, Size(body.width.toFloat(), body.height.toFloat()), badge?.width?.toFloat() ?: 0f)
         // The same room on opposite sides, whole pixels, so the stop stays exactly at the marker's center.
         val roomX = ceil(half.width - body.width / 2f).toInt()
         val roomY = ceil(half.height - body.height / 2f).toInt()
@@ -116,33 +100,6 @@ private fun Modifier.newDot(hasCover: Boolean): Modifier = drawWithContent {
     drawCircle(Color.Black, radius = NEW_DOT_SIZE.toPx() / 2 + NEW_DOT_GAP.toPx(), center = dot, blendMode = BlendMode.Clear)
     drawContext.canvas.restore()
     drawCircle(MapColors.NewActivity, radius = NEW_DOT_SIZE.toPx() / 2, center = dot)
-}
-
-/** The globe badge on the pin's ring at 135° (see [drawGlobeBadge]). */
-private fun Modifier.globeBadge(hasCover: Boolean, globe: Painter, tint: Color): Modifier = drawWithContent {
-    drawContent()
-    val corner = ringCorner(hasCover).toPx()
-    drawGlobeBadge(center + Offset(corner, corner), globe, tint)
-}
-
-/**
- * The white globe badge centered on [center] (the pin's ring at 135°): the stop's spot is on the map for everyone. The
- * same drawing on both platforms ([drawGlobeBadge] into a bitmap on iOS).
- */
-internal fun DrawScope.drawGlobeBadge(center: Offset, globe: Painter, tint: Color) {
-    drawCircle(MapColors.PinStroke, radius = GLOBE_BADGE_SIZE.toPx() / 2, center = center)
-    val icon = GLOBE_BADGE_SIZE.toPx() * GLOBE_BADGE_ICON
-    translate(center.x - icon / 2, center.y - icon / 2) { with(globe) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(tint)) } }
-}
-
-/** The globe badge alone in a bitmap of its own size, for pins drawn without Compose (iOS). */
-fun drawGlobeBadge(globe: Painter, tint: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
-    val side = with(density) { GLOBE_BADGE_SIZE.roundToPx() }
-    val bitmap = ImageBitmap(side, side)
-    CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(side.toFloat(), side.toFloat())) {
-        drawGlobeBadge(Offset(side / 2f, side / 2f), globe, tint)
-    }
-    return bitmap
 }
 
 /**
@@ -220,15 +177,11 @@ internal fun stopPinRadius(hasCover: Boolean): Dp = (if (hasCover) COVER_PIN_SIZ
 
 /** A pin with a cover photo: the photo's circle, its white ring and the number badge on it. */
 internal val COVER_PIN_SIZE = 44.dp
-internal val COVER_BADGE_SIZE = 18.dp
+internal val COVER_BADGE_SIZE = 20.dp
 
 /** The "new" dot and the gap cut round it (Shahin, 2026-11-26: smaller than the approved 10 dp, a thicker edge, cut). */
 internal val NEW_DOT_SIZE = 8.dp
 internal val NEW_DOT_GAP = 2.dp
-
-/** The globe badge of a stop whose spot is on the map, and how much of it the globe fills. */
-internal val GLOBE_BADGE_SIZE = 16.dp
-private const val GLOBE_BADGE_ICON = 0.75f
 
 /**
  * From the pin's center to the middle of its ring at 45°, along each axis: the number badge is centered there at 315°
@@ -238,18 +191,16 @@ internal fun ringCorner(hasCover: Boolean): Dp = (stopPinRadius(hasCover) - PIN_
 
 /**
  * Half the stop marker's width and height, in px: as far as the [body] (with its halo), the number badge [badgeWidth]
- * wide (0 without one), the "new" dot or the globe badge ([isOnMap]) reach from the stop. Both platforms draw the
- * marker this big around the stop.
+ * wide (0 without one) or the "new" dot reach from the stop. Both platforms draw the marker this big around the stop.
  */
-internal fun Density.stopMarkerHalfSize(hasCover: Boolean, isNew: Boolean, body: Size, badgeWidth: Float, isOnMap: Boolean = false): Size {
+internal fun Density.stopMarkerHalfSize(hasCover: Boolean, isNew: Boolean, body: Size, badgeWidth: Float): Size {
     val corner = ringCorner(hasCover).toPx()
     val badge = COVER_BADGE_SIZE.toPx() / 2
     val dot = if (isNew) corner + NEW_DOT_SIZE.toPx() / 2 + NEW_DOT_GAP.toPx() else 0f
-    val globe = if (isOnMap) corner + GLOBE_BADGE_SIZE.toPx() / 2 else 0f
     val hasBadge = badgeWidth > 0f
     return Size(
-        maxOf(body.width / 2, if (hasBadge) badgeWidth + corner - badge else 0f, dot, globe),
-        maxOf(body.height / 2, if (hasBadge) corner + badge else 0f, dot, globe),
+        maxOf(body.width / 2, if (hasBadge) badgeWidth + corner - badge else 0f, dot),
+        maxOf(body.height / 2, if (hasBadge) corner + badge else 0f, dot),
     )
 }
 
@@ -271,8 +222,6 @@ private fun TripMarkerIconPreview() {
             TripMarkerIcon(orderNumber = 6, cover = ImageBitmap(64, 64), isNew = true)
             TripMarkerIcon(orderNumber = 4, halo = Color(0xFF1F9E6B))
             TripMarkerIcon(orderNumber = 5, cover = ImageBitmap(64, 64), isNew = true, halo = Color(0xFF1F9E6B))
-            TripMarkerIcon(orderNumber = 9, isOnMap = true)
-            TripMarkerIcon(orderNumber = 10, cover = ImageBitmap(64, 64), isNew = true, isOnMap = true)
         }
     }
 }
