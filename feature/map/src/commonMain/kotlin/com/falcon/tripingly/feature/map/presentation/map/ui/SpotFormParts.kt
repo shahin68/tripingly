@@ -14,10 +14,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -89,20 +91,23 @@ internal fun CategoryRow(
     inset: Dp = MaterialTheme.spacing.small,
 ) {
     val state = rememberLazyListState(initialFirstVisibleItemIndex = categories.indexOf(selected).coerceAtLeast(0))
-    LazyRow(
-        state = state,
-        modifier = modifier.fillMaxWidth().horizontalFadingEdge(state),
-        contentPadding = PaddingValues(horizontal = inset),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-        items(categories, key = { it.key }) { category ->
-            PillChip(
-                label = category.label(),
-                onClick = { onPick(category) },
-                selected = category == selected,
-                leading = { Icon(category.icon(), contentDescription = null, modifier = Modifier.padding(start = MaterialTheme.spacing.small).size(FormIconSize)) },
-                modifier = Modifier.animateItem(),
-            )
+    // No touch margins, so the row sits as far from its neighbours as every other row (taps still reach each chip over 48 dp).
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        LazyRow(
+            state = state,
+            modifier = modifier.fillMaxWidth().horizontalFadingEdge(state),
+            contentPadding = PaddingValues(horizontal = inset),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            items(categories, key = { it.key }) { category ->
+                PillChip(
+                    label = category.label(),
+                    onClick = { onPick(category) },
+                    selected = category == selected,
+                    leading = { Icon(category.icon(), contentDescription = null, modifier = Modifier.padding(start = MaterialTheme.spacing.small).size(FormIconSize)) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
         }
     }
 }
