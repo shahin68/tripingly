@@ -186,6 +186,7 @@ class SpotMapViewModel(
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
+            SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
         }
     }
@@ -426,6 +427,8 @@ class SpotMapViewModel(
                 isHot = hot?.hot ?: details.hotByMe,
                 hotCount = hot?.hotCount ?: details.hotCount,
                 tripCount = details.tripCount,
+                tripCovers = details.tripCovers,
+                description = details.description,
                 openingHours = details.openingHours,
                 website = details.website,
                 routes = model.route.pinRoutes(pin.location, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == pin.location),
@@ -495,8 +498,11 @@ data class SpotState(
     val distanceMeters: Int?,
     val isHot: Boolean,
     val hotCount: Int,
-    /** Public trips with a stop here. */
+    /** Public trips with a stop here, and the covers of the first three. */
     val tripCount: Int,
+    val tripCovers: List<String> = emptyList(),
+    /** A custom spot's description by its maker. */
+    val description: String? = null,
     /** Its details, shown under the bar's buttons, so the spot map needs no details sheet (Shahin, 2026-11-24). */
     val openingHours: String? = null,
     val website: String? = null,
@@ -525,6 +531,9 @@ sealed interface SpotMapAction {
     data object DeleteSpot : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
+
+    /** "In N trips": the spot's public trips, in their sheet. */
+    data object OpenTrips : SpotMapAction
     /** My hidden spot: Appeal. */
     data object AppealSpot : SpotMapAction
 }

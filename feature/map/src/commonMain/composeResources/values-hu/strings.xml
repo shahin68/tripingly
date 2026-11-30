@@ -241,7 +241,6 @@
     <string name="map_card_delete">Megálló törlése</string>
     <string name="map_photos_add">Hozzáadás</string>
     <string name="map_photos_more">+%1$d</string>
-    <string name="map_details_comments">Hozzászólások · %1$d</string>
     <string name="map_add_to_my_trip">Hozzáadás az utazásomhoz</string>
     <string name="map_add_to_trip_pick_trip">Melyik utazáshoz add hozzá: %1$s?</string>
     <string name="map_add_to_trip_pick_day">%1$s melyik napjára?</string>

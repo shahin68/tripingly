@@ -241,7 +241,6 @@
     <string name="map_card_delete">Stopp löschen</string>
     <string name="map_photos_add">Hinzufügen</string>
     <string name="map_photos_more">+%1$d</string>
-    <string name="map_details_comments">Kommentare · %1$d</string>
     <string name="map_add_to_my_trip">Zu meiner Reise hinzufügen</string>
     <string name="map_add_to_trip_pick_trip">%1$s zu welcher Reise hinzufügen?</string>
     <string name="map_add_to_trip_pick_day">Welcher Tag von %1$s?</string>

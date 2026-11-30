@@ -86,6 +86,8 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
@@ -341,6 +343,9 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
                 website = spot.website,
                 onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
             )
+            // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
+            spot.description?.let { DescriptionFact(it) }
+            SpotTripsFact(spot.tripCount, spot.tripCovers) { onAction(SpotMapAction.OpenTrips) }
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }

@@ -242,7 +242,6 @@
     <string name="map_card_delete">Delete stop</string>
     <string name="map_photos_add">Add</string>
     <string name="map_photos_more">+%1$d</string>
-    <string name="map_details_comments">Comments · %1$d</string>
     <string name="map_add_to_my_trip">Add to my trip</string>
     <string name="map_add_to_trip_pick_trip">Add %1$s to which trip?</string>
     <string name="map_add_to_trip_pick_day">Which day of %1$s?</string>
