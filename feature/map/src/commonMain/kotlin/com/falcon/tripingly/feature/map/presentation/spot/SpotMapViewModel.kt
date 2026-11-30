@@ -139,6 +139,7 @@ class SpotMapViewModel(
             // The pin stays the one the map has when an answer comes without it.
             if (details.id == placeId) spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin)) }
         },
+        onPlaceDeleted = { id -> if (id == placeId) sendEvent(MapEvent.NavigateBack) },
     )
 
     private var loadJob: Job? = null
@@ -183,6 +184,7 @@ class SpotMapViewModel(
             SpotMapAction.Add -> forSpot { addToTrip.open(fromDetails = false) }
             SpotMapAction.RetrySpot -> spots.retry(placeId)
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
+            SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
         }
@@ -287,6 +289,9 @@ class SpotMapViewModel(
             is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
+            is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
+            is MapAction.Spot.DismissDelete -> spots.dismissDelete()
         }
     }
 
@@ -516,6 +521,8 @@ sealed interface SpotMapAction {
     /** My spot off the map: Retry. */
     data object RetrySpot : SpotMapAction
     data object EditSpot : SpotMapAction
+    /** My spot: Delete spot, asked first; once deleted the spot map goes back. */
+    data object DeleteSpot : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
     /** My hidden spot: Appeal. */

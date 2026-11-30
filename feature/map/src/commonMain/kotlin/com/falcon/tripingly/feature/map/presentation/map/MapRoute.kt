@@ -149,7 +149,7 @@ internal fun MapSheets(
     val closeAll = { onAction(MapAction.Sheet.CloseAll) }
     val back = { onAction(MapAction.Sheet.Back) }
     val onReportPhoto: (Photo) -> Unit = { photo -> onAction(MapAction.Sheet.ReportPhoto(photo)) }
-    AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
+    AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay || it is MapSheet.EditSpot }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
         when (shown) {
             is MapSheet.StopPhotos -> PhotosRoute(
                 owner = PhotoOwner.Stop(shown.stop.id),
@@ -166,10 +166,9 @@ internal fun MapSheets(
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
-            is MapSheet.EditSpot -> EditSpotSheet(shown.form, onAction, onClose = close)
             is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
             is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, onOpenTrip, onClose = close)
-            MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails -> Unit
+            MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit
         }
     }
     // A pin's details open half high, in a sheet of their own. Its photos and comments open in their own sheets in its
@@ -197,6 +196,11 @@ internal fun MapSheets(
             }
             else -> Unit
         }
+    }
+    // Edit spot in a sheet of its own: the similar spots and What goes public slide up in its place, and their back arrow
+    // slides it up again (Shahin, 2026-11-30).
+    AppBottomSheet(value = sheet as? MapSheet.EditSpot, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
+        EditSpotSheet(shown.form, onAction, onClose = close)
     }
     // The members and their Add people page, each a sheet of its own, one at a time; kept composed so they slide away.
     members(sheet is MapSheet.Members, closeAll)

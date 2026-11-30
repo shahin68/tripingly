@@ -85,6 +85,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
+import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
@@ -311,7 +312,7 @@ internal fun SpotCard(
  * The bottom bar, in the day tabs' place: the spot's buttons as on a pin card, its photos, Go here and Around on the
  * left and the green + onto one of my trips on the right; under them what its details sheet would say (who made it,
  * its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also sees why it is off the map
- * with Retry, and Edit spot; anyone else Report spot for a custom spot.
+ * with Retry, Edit spot and Delete spot; anyone else Report spot for a custom spot.
  */
 @Composable
 internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifier: Modifier = Modifier) {
@@ -342,6 +343,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             )
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
+            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
             if (!spot.isFromOsm && spot.mySpot == null) ReportSpotFact { onAction(SpotMapAction.ReportSpot) }
         }
     }

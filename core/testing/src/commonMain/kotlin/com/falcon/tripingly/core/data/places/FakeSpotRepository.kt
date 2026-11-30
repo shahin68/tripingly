@@ -30,6 +30,7 @@ class FakeSpotRepository : SpotRepository {
     override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
     override suspend fun retry(placeId: String) = details.also { calls += "retry:$placeId" }
     override suspend fun edit(placeId: String, edit: SpotEdit) = details.also { calls += "edit:$placeId"; lastEdits += edit }
+    override suspend fun delete(placeId: String) = unit.also { calls += "delete:$placeId" }
     override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
     override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
     override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }

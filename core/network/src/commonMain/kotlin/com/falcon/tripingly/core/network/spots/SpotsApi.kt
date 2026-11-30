@@ -15,6 +15,7 @@ import com.falcon.tripingly.core.network.model.SuspensionAppealDto
 import com.falcon.tripingly.core.network.model.TripSummaryPageDto
 import com.falcon.tripingly.core.network.model.UpdateSpotDto
 import de.jensklingenberg.ktorfit.http.Body
+import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.PATCH
@@ -42,6 +43,10 @@ interface SpotsApi {
     @PATCH("places/{id}")
     @Headers("Content-Type: application/json")
     suspend fun update(@Path("id") placeId: String, @Body body: UpdateSpotDto): AppResult<PlaceDetailDto, DataError.Network>
+
+    /** My spot goes for everyone, in any state; my stops on it go too, others keep theirs as plain stops. 404 for a place not my spot. */
+    @DELETE("places/{id}")
+    suspend fun delete(@Path("id") placeId: String): AppResult<Unit, DataError.Network>
 
     /** Public trips with the spot, most liked first. */
     @GET("places/{id}/trips")

@@ -34,7 +34,7 @@ class FakePlaceRepository : PlaceRepository {
         PlaceSearchResult("KFC", null, GeoPoint(48.2000, 16.3738), SearchResultType.Place),
     )
 
-    private val sights = listOf(
+    private var sights = listOf(
         MapPlace("fake-eiffel", "Eiffel Tower", PlaceCategory("landmark"), GeoPoint(48.8584, 2.2945), isTripinly = true, hotCount = 12, prominence = 100),
         MapPlace("fake-louvre", "Louvre", PlaceCategory("museum"), GeoPoint(48.8606, 2.3376), isTripinly = true, hotCount = 8, prominence = 97),
         MapPlace("fake-stephansdom", "Stephansdom", PlaceCategory("attraction"), GeoPoint(48.2085, 16.3731), isTripinly = true, hotCount = 5, prominence = 90),
@@ -68,6 +68,10 @@ class FakePlaceRepository : PlaceRepository {
                 emptyList(),
             )
         }
+
+    override suspend fun forget(placeId: String) {
+        sights = sights.filterNot { it.id == placeId }
+    }
 
     override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
         val place = sights.firstOrNull { it.id == id } ?: return AppResult.Error(DataError.Network.Api(404, "NOT_FOUND", "This place isn't available."))

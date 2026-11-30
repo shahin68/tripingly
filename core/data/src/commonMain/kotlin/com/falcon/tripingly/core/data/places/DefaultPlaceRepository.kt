@@ -134,6 +134,10 @@ internal class DefaultPlaceRepository(
         }.toMap()
     }
 
+    override suspend fun forget(placeId: String) = lock.withLock {
+        squares.values.forEach { loaded -> loaded.places = loaded.places?.let { it.copy(places = it.places.filterNot { place -> place.id == placeId }) } }
+    }
+
     /** Sends the waiting squares, one request per zoom, filter (kinds or name) and 16 squares, once callers stop adding for a moment. */
     private suspend fun send() {
         delay(GATHER_FOR)

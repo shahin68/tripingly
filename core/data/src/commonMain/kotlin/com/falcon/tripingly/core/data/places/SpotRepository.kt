@@ -31,6 +31,9 @@ interface SpotRepository {
 
     suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network>
 
+    /** Deletes my spot for everyone (Shahin, 2026-11-30): my stops on it go, other people keep theirs as plain stops. */
+    suspend fun delete(placeId: String): AppResult<Unit, DataError.Network>
+
     /** Public trips with the spot, most liked first. */
     suspend fun trips(placeId: String, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network>
 

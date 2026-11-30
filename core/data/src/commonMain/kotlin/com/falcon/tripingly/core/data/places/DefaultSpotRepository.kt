@@ -40,10 +40,13 @@ internal class DefaultSpotRepository(
     realtime: RealtimeClient,
 ) : SpotRepository {
 
-    /** My appeals sent from this device: the server sends no event for one, and its spot then shows Appealed. */
-    private val appealed = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /**
+     * My appeals and deletes sent from this device: the server sends no event for an appeal, and its spot then shows
+     * Appealed; a delete's event may come after the lists that show it ask again.
+     */
+    private val sentHere = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
-    override val changes: Flow<String> = merge(realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }, appealed)
+    override val changes: Flow<String> = merge(realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }, sentHere)
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?): AppResult<List<SimilarSpot>, DataError.Network> =
         api.similar(SimilarSpotsBodyDto(name = name.trim(), location = at.toDto(), excludePlaceId = excludePlaceId)).map { response ->
@@ -90,6 +93,9 @@ internal class DefaultSpotRepository(
             ),
         ).map { it.toPlaceDetails(apiConfig) }
 
+    override suspend fun delete(placeId: String): AppResult<Unit, DataError.Network> =
+        api.delete(placeId).also { if (it is AppResult.Success) sentHere.tryEmit(placeId) }
+
     override suspend fun trips(placeId: String, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> =
         api.trips(placeId, cursor, PAGE_SIZE).map { page -> Page(page.items.map { it.toPublicTrip() }, page.nextCursor) }
 
@@ -112,7 +118,7 @@ internal class DefaultSpotRepository(
         ).map { }.also {
             // Sent now, or earlier on another device: the server sends no event for an appeal, so my spot reloads from here.
             val sent = it is AppResult.Success || (it is AppResult.Error && it.error.hasCode(SpotErrorCodes.ALREADY_APPEALED))
-            if (sent && target is AppealTarget.Spot) appealed.tryEmit(target.id)
+            if (sent && target is AppealTarget.Spot) sentHere.tryEmit(target.id)
         }
 
     override suspend fun appealSuspension(appealToken: String, message: String?): AppResult<Unit, DataError.Network> =

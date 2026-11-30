@@ -44,6 +44,9 @@ interface PlaceRepository {
 
     suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network>
 
+    /** A place that is gone (my deleted spot) leaves the squares loaded so far, so no pin brings it back. */
+    suspend fun forget(placeId: String)
+
     /**
      * Popular places around [point] (the user's location), nearest pages first; topped up with OpenStreetMap
      * sights where Tripinly has few. The point is used for the request only.

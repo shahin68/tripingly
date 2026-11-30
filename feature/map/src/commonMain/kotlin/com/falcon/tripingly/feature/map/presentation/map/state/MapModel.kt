@@ -413,4 +413,6 @@ internal sealed interface Dialog {
     data object LeaveAt : Dialog
     /** Edit spot's Save with Public switched off: it goes off the map once I agree; the sheet stays under it. */
     data object TakeSpotOff : Dialog
+    /** Delete spot: [name] goes for everyone once I agree. */
+    data class DeleteSpot(val placeId: String, val name: String) : Dialog
 }

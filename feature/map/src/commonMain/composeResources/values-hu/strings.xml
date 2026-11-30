@@ -344,6 +344,11 @@
     <string name="map_take_off_title">Leveszed a térképről: %1$s?</string>
     <string name="map_take_off_text">Mindenki számára lekerül a térképről. Akik már hozzáadták, megtartják a megállójukat, és a lángjai megmaradnak, ha később visszateszed.</string>
     <string name="map_take_off_confirm">Levétel</string>
+    <string name="map_delete_spot">Hely törlése</string>
+    <string name="map_delete_spot_title">Mindenkinek törlöd: %1$s?</string>
+    <string name="map_delete_spot_text">Mindenki számára lekerül a térképről a lángjaival, a térképen látható fotóival és a leírásával. Akik hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <string name="map_spot_deleted">%1$s törölve.</string>
+    <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
     <string name="map_public_photos_these">Ezek és amiket később hozzáadsz</string>
     <string name="map_photos_on_map">Ezek mindenki számára látszanak a térképen.</string>

@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,6 +51,7 @@ import com.falcon.tripingly.core.model.place.SpotState
 import androidx.compose.material.icons.outlined.VisibilityOff
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
@@ -162,6 +164,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         }
         ReportSpotFact(card.place, onAction)
         card.place?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
+        card.place?.let { place -> DeleteSpotFact(place.mySpot) { onAction(MapAction.Spot.Delete(place.id, place.name)) } }
         StopCredit(card, Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -204,6 +207,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
         card.details?.let { place -> EditSpotFact(place.mySpot) { onAction(MapAction.Spot.Edit(place.id)) } }
+        card.details?.let { place -> DeleteSpotFact(place.mySpot) { onAction(MapAction.Spot.Delete(place.id, place.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -345,6 +349,13 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
 internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
     if (mySpot == null || mySpot.state == SpotState.HIDDEN) return
     Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+}
+
+/** "Delete spot", in red under Edit spot: my own spot in any state, hidden too; it asks first (Shahin, 2026-11-30). */
+@Composable
+internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
+    if (mySpot == null) return
+    Fact(Icons.Outlined.Delete, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
 }
 
 /** Who added a stop or made a spot (Shahin's D1, 2026-11-13): their face first; a tap opens their profile, not for me. */

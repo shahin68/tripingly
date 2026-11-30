@@ -2680,6 +2680,39 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Delete spot asks first, then my spot leaves the map with its details`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.HIDDEN, canPublish = false, editable = emptySet())
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.DeleteSpot("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("delete") })
+
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("delete:fake-louvre", spots.calls.last())
+        assertNull(viewModel.uiState.value.dialog)
+        assertNull(viewModel.uiState.value.sheet)
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `a failed Delete spot changes nothing and says so`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        spots.unit = AppResult.Error(DataError.Network.NoInternet)
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("delete:fake-louvre", spots.calls.last())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
     fun `a hidden spot has no Edit spot`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.HIDDEN, canPublish = false, editable = emptySet())
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))

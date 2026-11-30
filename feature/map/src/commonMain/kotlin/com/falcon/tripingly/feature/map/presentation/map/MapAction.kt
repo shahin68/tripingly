@@ -227,6 +227,10 @@ sealed interface MapAction {
         /** Take it off: Public off is saved. */
         data object ConfirmTakeOff : Spot
         data object DismissTakeOff : Spot
+        /** Delete spot, under Edit spot: asks first ([ConfirmDelete]), then it goes for everyone (Shahin, 2026-11-30). */
+        data class Delete(val placeId: String, val name: String) : Spot
+        data object ConfirmDelete : Spot
+        data object DismissDelete : Spot
     }
 
     /** The sheet or full-screen viewer open over the map. */

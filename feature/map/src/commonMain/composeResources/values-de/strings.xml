@@ -344,6 +344,11 @@
     <string name="map_take_off_title">%1$s von der Karte nehmen?</string>
     <string name="map_take_off_text">Er verschwindet für alle von der Karte. Wer ihn schon hinzugefügt hat, behält seinen Stopp, und seine Flammen bleiben, falls du ihn später wieder auf die Karte bringst.</string>
     <string name="map_take_off_confirm">Von der Karte nehmen</string>
+    <string name="map_delete_spot">Spot löschen</string>
+    <string name="map_delete_spot_title">%1$s für alle löschen?</string>
+    <string name="map_delete_spot_text">Er verschwindet für alle von der Karte, mit seinen Flammen, seinen Fotos auf der Karte und seiner Beschreibung. Wer ihn hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
+    <string name="map_spot_deleted">%1$s ist gelöscht.</string>
+    <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_similar_keep_mine">Meinen behalten</string>
     <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
     <string name="map_photos_on_map">Sie sind für alle auf der Karte zu sehen.</string>
