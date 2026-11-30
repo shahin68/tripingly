@@ -1,5 +1,8 @@
 package com.falcon.tripingly
 
+import com.falcon.tripingly.core.data.account.SessionRepository
+import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.designsystem.component.LocalMyUserId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -127,6 +130,9 @@ private fun MainNavigation() {
     val koin = getKoin()
     LaunchedEffect(koin) { koin.getAll<SignedInStart>().forEach { it.start() } }
     val backStack = rememberNavBackStack(NavConfig, Home)
+    // Wherever the app names a person, it names me "You".
+    val session by koinInject<SessionRepository>().session.collectAsState()
+    val myUserId = (session as? SessionState.SignedIn)?.account?.id
     val goBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) }
     val openAppeal: (placeId: String, name: String, reason: String?) -> Unit = { placeId, name, reason -> backStack.openOnce(Appeal(placeId, name, reason)) }
     // A screen that is done closes first; its note shows on the banner once the screen under it is back (board 7).
@@ -202,7 +208,7 @@ private fun MainNavigation() {
                 value = true
             }
             // Only the top screen shows its sheets: under the screen a back swipe leaves, they'd cover it.
-            CompositionLocalProvider(LocalScreenOnTop provides (key == backStack.lastOrNull()), LocalScreenArrived provides arrived) {
+            CompositionLocalProvider(LocalScreenOnTop provides (key == backStack.lastOrNull()), LocalScreenArrived provides arrived, LocalMyUserId provides myUserId) {
                 when (key) {
                     is Home -> MainTabs(
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },

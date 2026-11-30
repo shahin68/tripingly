@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_trip_row_you
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -134,7 +137,11 @@ private fun SpotTripRow(item: PublicTrip, onClick: () -> Unit, onLike: () -> Uni
             Text(trip.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
             val dates = DateUtils.formatShortRange(trip.startDate, trip.endDate)
             Text(
-                text = if (dates != null) stringResource(Res.string.map_spot_trip_row, trip.owner.username, dates) else "@${trip.owner.username}",
+                text = when {
+                    trip.owner.isMe() -> if (dates != null) stringResource(Res.string.map_spot_trip_row_you, dates) else trip.owner.nameOrYou()
+                    dates != null -> stringResource(Res.string.map_spot_trip_row, trip.owner.username, dates)
+                    else -> "@${trip.owner.username}"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

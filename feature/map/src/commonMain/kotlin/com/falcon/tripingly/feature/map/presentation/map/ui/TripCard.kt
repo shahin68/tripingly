@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by_you
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
@@ -130,7 +132,7 @@ private fun OwnerRow(header: HeaderState, onOwnerClick: () -> Unit, onClose: () 
     val owner = header.owner
     CardTitleRow(
         title = header.tripName,
-        byline = owner?.let { stringResource(Res.string.map_trip_card_by, it.displayName) },
+        byline = owner?.let { if (it.isMe()) stringResource(Res.string.map_trip_card_by_you) else stringResource(Res.string.map_trip_card_by, it.displayName) },
         onClose = onClose,
         modifier = modifier,
     ) {

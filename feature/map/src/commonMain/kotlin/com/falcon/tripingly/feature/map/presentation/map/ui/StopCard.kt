@@ -69,7 +69,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
+import com.falcon.tripingly.core.designsystem.component.photoByText
 import com.falcon.tripingly.feature.map.generated.resources.map_place_image_position
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_collapse
@@ -129,7 +129,7 @@ internal fun PinCardScope.StopCard(
                 banner = {
                     PhotoBanner(
                         title = stop.title.asString(),
-                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader?.username),
+                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader),
                         isTitleLoading = stop.isNaming,
                         afterSubtitle = {
                             if (stop.spotHidden) HiddenMark(Modifier.align(Alignment.CenterVertically))
@@ -222,14 +222,14 @@ internal fun imagePosition(count: Int, page: Int): String? =
 
 /**
  * "**Stop 2** · Attraction", the type once the stop's place is loaded, then which image shows ([position]) and who took
- * it ([photoBy], "Photo by @handle", on the card's photo). The stop's number has no other mark, so it is extra bold, in
+ * it ([photoBy], "Photo by @handle" or "Photo by you", on the card's photo). The stop's number has no other mark, so it is extra bold, in
  * [numberColor] where the line itself is a quieter grey (on the photo banner the line's own colour).
  */
 @Composable
-internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false, photoBy: String? = null): AnnotatedString {
+internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false, photoBy: UserSummary? = null): AnnotatedString {
     val number = stringResource(Res.string.map_stop_number, card.stop.orderNumber)
     val type = card.category?.label()
-    val photo = photoBy?.let { stringResource(Res.string.map_photo_by, it) }
+    val photo = photoBy?.photoByText()
     return buildAnnotatedString {
         withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = numberColor)) { append(number) }
         type?.let {
@@ -247,7 +247,7 @@ internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspec
  * "Photo by @handle" when [photoBy] is given (the details; the card has it on its photo).
  */
 @Composable
-internal fun StopCredit(card: StopCardState, photoBy: String?, modifier: Modifier = Modifier, page: Int = 0) {
+internal fun StopCredit(card: StopCardState, photoBy: UserSummary?, modifier: Modifier = Modifier, page: Int = 0) {
     CreditLine(
         osm = card.place?.isFromOsm == true,
         credit = card.images.getOrNull(page)?.credit,

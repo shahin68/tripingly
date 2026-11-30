@@ -11,6 +11,8 @@
     <string name="mark_hot">Megjelölés hotspotként</string>
     <string name="photo_viewer_close">Bezárás</string>
     <string name="photo_viewer_uploaded_by">Fotó: @%1$s</string>
+    <string name="photo_by_you">A te fotód</string>
+    <string name="you">Te</string>
 
     <!-- Report -->
     <string name="report_title_named">%1$s jelentése</string>

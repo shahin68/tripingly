@@ -79,7 +79,7 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_back
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_by
+import com.falcon.tripingly.feature.map.presentation.map.ui.spotText
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_type
@@ -293,7 +293,7 @@ internal fun SpotCard(
                 title = spot.name,
                 // A custom spot names its maker as the cards do: "Spot by @x" (board 9 of the custom spots canvas).
                 byline = when {
-                    owner != null -> stringResource(Res.string.map_spot_by, owner.username)
+                    owner != null -> AddedBy(owner, isMe = spot.isOwnerMe).spotText()
                     spot.isFromOsm -> stringResource(Res.string.map_spot_from_osm)
                     else -> null
                 },

@@ -39,7 +39,7 @@
     <string name="map_place_added_by">Added by @%1$s</string>
     <string name="map_added_by_you">Added by you</string>
     <string name="map_spot_by">Spot by @%1$s</string>
-    <string name="map_photo_by">Photo by @%1$s</string>
+    <string name="map_spot_by_you">Spot by you</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Report image</string>
     <string name="map_photos_commons_note">Images from Wikimedia Commons: open one to see its author and licence.</string>
@@ -52,7 +52,6 @@
     <string name="map_new_spot_create">Create</string>
     <string name="map_new_spot_add_photo">Add a photo</string>
     <string name="map_new_spot_remove_photo">Remove photo</string>
-    <string name="map_new_spot_categories">Category</string>
     <string name="map_stop_no_photos">No photos yet</string>
     <string name="map_photos_add_first">Add the first photo</string>
     <string name="map_stop_photos">Photos</string>
@@ -113,6 +112,7 @@
     <string name="map_comment_hide_replies">Hide replies</string>
     <string name="map_comment_more_replies">View more replies</string>
     <string name="map_comment_replying_to">Replying to %1$s</string>
+    <string name="map_comment_replying_to_you">Replying to your comment</string>
     <string name="map_comment_cancel_reply">Cancel reply</string>
     <string name="map_comment_reply_placeholder">Add a reply…</string>
 
@@ -227,6 +227,7 @@
     <string name="map_comments">Comments</string>
     <!-- The trip card that opens from the trip map's title, laid out like a residence permit. -->
     <string name="map_trip_card_by">by %1$s</string>
+    <string name="map_trip_card_by_you">by you</string>
     <string name="map_trip_card_dates">Dates</string>
     <string name="map_trip_card_no_dates">No dates</string>
     <string name="map_trip_card_likes">Likes</string>
@@ -322,6 +323,7 @@
     <string name="map_spot_on_map_line">On the map for everyone</string>
     <string name="map_report_spot">Report spot</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trip_row_you">You · %1$s</string>
     <string name="map_spot_trips_error">Couldn’t load the trips. Open them again to retry.</string>
     <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
     <string name="map_spot_off_trial_ended">Off the map. It didn’t get enough flames.</string>

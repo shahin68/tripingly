@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -259,7 +262,11 @@ fun StopCommentsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(Res.string.map_comment_replying_to, "@${comment.author.username}"),
+                    text = if (comment.author.isMe()) {
+                        stringResource(Res.string.map_comment_replying_to_you)
+                    } else {
+                        stringResource(Res.string.map_comment_replying_to, "@${comment.author.username}")
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -322,7 +329,7 @@ private fun CommentRow(
         Column(modifier = Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = comment.author.displayName,
+                    text = comment.author.nameOrYou(),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier
                         .skeletonText()

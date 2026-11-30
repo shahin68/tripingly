@@ -30,7 +30,6 @@
     <string name="social_nearby_empty_hint">A környék kedvelt helyei itt jelennek meg.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
-    <string name="social_day_number">%1$d. nap</string>
 
     <!-- Profile -->
     <string name="social_followers">Követők</string>
@@ -122,4 +121,6 @@
     <string name="social_error_appeal">Nem sikerült elküldeni a fellebbezést.</string>
     <string name="social_spot_appeal">Fellebbezés</string>
     <string name="social_spot_appealed">Fellebbezve</string>
+    <string name="social_owner_profile">@%1$s profilja</string>
+    <string name="social_your_profile">A profilod</string>
 </resources>

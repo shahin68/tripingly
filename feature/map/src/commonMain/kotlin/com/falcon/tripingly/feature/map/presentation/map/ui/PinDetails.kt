@@ -159,7 +159,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         ReportSpotFact(card.place, onAction)
         EditSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Edit(it.id)) } }
         TakeOffMapFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } }
-        StopCredit(card, photoBy = card.images.firstOrNull()?.uploader?.username, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
+        StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
 

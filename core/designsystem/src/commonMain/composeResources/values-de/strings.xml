@@ -11,6 +11,8 @@
     <string name="mark_hot">Als Hotspot markieren</string>
     <string name="photo_viewer_close">Schließen</string>
     <string name="photo_viewer_uploaded_by">Foto von @%1$s</string>
+    <string name="photo_by_you">Foto von dir</string>
+    <string name="you">Du</string>
 
     <!-- Report -->
     <string name="report_title_named">%1$s melden</string>

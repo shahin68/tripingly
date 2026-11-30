@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.component
 
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -70,7 +71,7 @@ internal fun PersonRow(user: UserSummary, onClick: () -> Unit, modifier: Modifie
         ) {
             AvatarCircle(user, size = AvatarSize.Row)
             Column(Modifier.weight(1f)) {
-                Text(user.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
+                Text(user.nameOrYou(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
                 Text(
                     text = "@${user.username}",
                     style = MaterialTheme.typography.bodySmall,

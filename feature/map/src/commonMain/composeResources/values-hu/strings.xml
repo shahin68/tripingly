@@ -39,7 +39,7 @@
     <string name="map_place_added_by">Hozzáadta: @%1$s</string>
     <string name="map_added_by_you">Te adtad hozzá</string>
     <string name="map_spot_by">Létrehozta: @%1$s</string>
-    <string name="map_photo_by">Fotó: @%1$s</string>
+    <string name="map_spot_by_you">Te hoztad létre</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Kép jelentése</string>
     <string name="map_photos_commons_note">Képek a Wikimedia Commonsról: nyiss meg egyet a szerző és a licenc megtekintéséhez.</string>
@@ -52,7 +52,6 @@
     <string name="map_new_spot_create">Létrehozás</string>
     <string name="map_new_spot_add_photo">Fotó hozzáadása</string>
     <string name="map_new_spot_remove_photo">Fotó eltávolítása</string>
-    <string name="map_new_spot_categories">Kategória</string>
     <string name="map_stop_no_photos">Még nincs fotó</string>
     <string name="map_photos_add_first">Első fotó hozzáadása</string>
     <string name="map_stop_photos">Fotók</string>
@@ -113,6 +112,7 @@
     <string name="map_comment_hide_replies">Válaszok elrejtése</string>
     <string name="map_comment_more_replies">További válaszok</string>
     <string name="map_comment_replying_to">Válasz neki: %1$s</string>
+    <string name="map_comment_replying_to_you">Válasz a saját hozzászólásodra</string>
     <string name="map_comment_cancel_reply">Válasz megszakítása</string>
     <string name="map_comment_reply_placeholder">Válasz írása…</string>
 
@@ -226,6 +226,7 @@
     <!-- Redesign -->
     <string name="map_comments">Hozzászólások</string>
     <string name="map_trip_card_by">%1$s utazása</string>
+    <string name="map_trip_card_by_you">A te utazásod</string>
     <string name="map_trip_card_dates">Dátum</string>
     <string name="map_trip_card_no_dates">Nincs dátum</string>
     <string name="map_trip_card_likes">Kedvelések</string>
@@ -321,6 +322,7 @@
     <string name="map_spot_on_map_line">A térképen mindenkinek</string>
     <string name="map_report_spot">Hely jelentése</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trip_row_you">Te · %1$s</string>
     <string name="map_spot_trips_error">Nem sikerült betölteni az utakat. Nyisd meg újra a próbálkozáshoz.</string>
     <string name="map_spot_trips_empty">Most nincs nyilvános út ezzel a hellyel.</string>
     <string name="map_spot_off_trial_ended">Lekerült a térképről. Nem kapott elég lángot.</string>

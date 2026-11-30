@@ -26,7 +26,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_place_images
-import com.falcon.tripingly.feature.map.generated.resources.map_photo_by
+import com.falcon.tripingly.core.designsystem.component.photoByText
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceImages
 import org.jetbrains.compose.resources.stringResource
 import com.falcon.tripingly.core.designsystem.component.PhotoBanner
@@ -53,7 +53,7 @@ internal fun PlaceBanner(
     modifier: Modifier = Modifier,
 ) {
     val position = imagePosition(images.orEmpty().size, pagerState.currentPage)
-    val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.username?.let { stringResource(Res.string.map_photo_by, it) }
+    val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.photoByText()
     val description = stringResource(Res.string.map_place_images)
     PhotoBanner(
         title = name,

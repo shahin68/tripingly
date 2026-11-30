@@ -39,7 +39,7 @@
     <string name="map_place_added_by">Hinzugefügt von @%1$s</string>
     <string name="map_added_by_you">Von dir hinzugefügt</string>
     <string name="map_spot_by">Ort von @%1$s</string>
-    <string name="map_photo_by">Foto von @%1$s</string>
+    <string name="map_spot_by_you">Ort von dir</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Bild melden</string>
     <string name="map_photos_commons_note">Bilder von Wikimedia Commons: Öffne eines, um Urheber und Lizenz zu sehen.</string>
@@ -52,7 +52,6 @@
     <string name="map_new_spot_create">Erstellen</string>
     <string name="map_new_spot_add_photo">Foto hinzufügen</string>
     <string name="map_new_spot_remove_photo">Foto entfernen</string>
-    <string name="map_new_spot_categories">Kategorie</string>
     <string name="map_stop_no_photos">Noch keine Fotos</string>
     <string name="map_photos_add_first">Erstes Foto hinzufügen</string>
     <string name="map_stop_photos">Fotos</string>
@@ -113,6 +112,7 @@
     <string name="map_comment_hide_replies">Antworten ausblenden</string>
     <string name="map_comment_more_replies">Weitere Antworten ansehen</string>
     <string name="map_comment_replying_to">Antwort an %1$s</string>
+    <string name="map_comment_replying_to_you">Antwort auf deinen Kommentar</string>
     <string name="map_comment_cancel_reply">Antwort abbrechen</string>
     <string name="map_comment_reply_placeholder">Antwort schreiben…</string>
 
@@ -226,6 +226,7 @@
     <!-- Redesign -->
     <string name="map_comments">Kommentare</string>
     <string name="map_trip_card_by">von %1$s</string>
+    <string name="map_trip_card_by_you">von dir</string>
     <string name="map_trip_card_dates">Datum</string>
     <string name="map_trip_card_no_dates">Ohne Daten</string>
     <string name="map_trip_card_likes">Likes</string>
@@ -321,6 +322,7 @@
     <string name="map_spot_on_map_line">Auf der Karte für alle</string>
     <string name="map_report_spot">Spot melden</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trip_row_you">Du · %1$s</string>
     <string name="map_spot_trips_error">Die Reisen konnten nicht geladen werden. Öffne sie noch einmal, um es erneut zu versuchen.</string>
     <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
     <string name="map_spot_off_trial_ended">Nicht mehr auf der Karte. Er hat nicht genug Flammen bekommen.</string>

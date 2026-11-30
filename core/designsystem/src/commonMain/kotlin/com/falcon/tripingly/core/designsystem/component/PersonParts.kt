@@ -54,7 +54,7 @@ fun PersonRow(
         AvatarCircle(user, size = AvatarSize.Row)
         Column(Modifier.weight(1f)) {
             Text(
-                user.displayName,
+                user.nameOrYou(),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -85,7 +85,7 @@ fun PersonFace(
     onClickLabel: String? = null,
     badge: @Composable BoxScope.() -> Unit = {},
 ) {
-    FaceSlot(user.displayName, onClick, modifier, onClickLabel) {
+    FaceSlot(user.nameOrYou(), onClick, modifier, onClickLabel) {
         Box {
             AvatarCircle(user, size = AvatarSize.Medium)
             badge()

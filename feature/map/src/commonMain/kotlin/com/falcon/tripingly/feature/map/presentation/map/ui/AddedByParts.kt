@@ -27,6 +27,8 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_added_by_you
 import com.falcon.tripingly.feature.map.generated.resources.map_place_added_by
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_by
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_by_you
+import com.falcon.tripingly.core.designsystem.component.isMe
 import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -92,9 +94,13 @@ private val BylineSize = tween<IntSize>(durationMillis = 300, easing = BylineEas
 internal fun AddedBy.text(): String =
     if (isMe) stringResource(Res.string.map_added_by_you) else stringResource(Res.string.map_place_added_by, user?.username.orEmpty())
 
-/** "Spot by @handle": who made a custom spot, on the trip or off it (Shahin, 2026-11-13: "added by" is only for the trip). */
+/**
+ * "Spot by @handle", or "Spot by you" on mine: who made a custom spot, on the trip or off it (Shahin, 2026-11-13:
+ * "added by" is only for the trip).
+ */
 @Composable
-internal fun AddedBy.spotText(): String = stringResource(Res.string.map_spot_by, user?.username.orEmpty())
+internal fun AddedBy.spotText(): String =
+    if (isMe || user?.isMe() == true) stringResource(Res.string.map_spot_by_you) else stringResource(Res.string.map_spot_by, user?.username.orEmpty())
 
 /** A stop on an OSM place added by me, a stop on someone's spot, and a spot off the trip, as under the card's photo. */
 @Composable

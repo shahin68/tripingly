@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.feature.social.generated.resources.social_owner_profile
+import com.falcon.tripingly.feature.social.generated.resources.social_your_profile
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -147,13 +150,14 @@ internal fun ExploreTripCard(
 /** The owner's avatar, as tall as the like button (just the avatar: the card stays calm); it opens their profile. */
 @Composable
 private fun OwnerChip(owner: UserSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val profile = if (owner.isMe()) stringResource(Res.string.social_your_profile) else stringResource(Res.string.social_owner_profile, owner.username)
     AvatarCircle(
         owner,
         size = LikeButtonHeight,
         modifier = modifier
             .clip(CircleShape)
-            .clickable(onClickLabel = "@${owner.username}", role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "@${owner.username}" },
+            .clickable(onClickLabel = profile, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = profile },
     )
 }
 

@@ -124,7 +124,9 @@ fun MapRoute(
         onAction = onAction,
     )
 
-    MapSheets(state.sheet, onAction, onOpenProfile, onOpenTrip) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
+    // "In N trips" lists this trip too: tapping it closes the sheets and shows it (it opened nothing before).
+    val openTrip: (String) -> Unit = { id -> if (id == tripId) onAction(MapAction.Sheet.CloseAll) else onOpenTrip(id) }
+    MapSheets(state.sheet, onAction, onOpenProfile, openTrip) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
 
     MapDialogs(state.dialog, onAction)
 }

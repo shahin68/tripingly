@@ -142,6 +142,8 @@ A screen must stay readable: from the state alone you can tell which UI element 
 - Search as you type (Shahin, 2026-10-09): a search that calls the server is debounced 300 ms with coroutines in the ViewModel (each keystroke cancels the pending `Job`, then `delay` and call), so fast typing sends one request and never runs into rate limits; a cleared field clears results at once. Searching local data (e.g. filtering My Trips) is cheap and runs on every keystroke.
 - One Koin module per Gradle module, `viewModelOf(::XViewModel)` with constructor injection, platform bindings through `expect/actual` modules.
 - Navigation 3 with typed, serializable keys in `core:navigation`; ViewModels read arguments from their key; deep links map to keys in one place.
+- Every screen opens with `backStack.openOnce(route)` (Shahin, 2026-11-30): each screen is in the back stack at most once. A screen already open further down is gone back to, the screens over it closing, as pressing back until it shows would; so going round in circles (spot map, its trip, the maker's profile, the spot again) never builds up and back always leads out.
+- Naming me (Shahin, 2026-11-30): wherever the app names a person, I am "You". `LocalMyUserId` (core:designsystem, provided in `App.kt`) with `UserSummary.isMe()`, `nameOrYou()` and `photoByText()`; texts with a handle get a `_you` string ("Spot by you", "by you", "You · dates"). Not on my own profile, nor in "What goes public", which shows how others see my name.
 
 ## Networking (`core:network`, built in stage 2)
 

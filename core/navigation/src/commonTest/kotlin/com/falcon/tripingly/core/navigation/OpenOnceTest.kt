@@ -23,22 +23,24 @@ class OpenOnceTest {
     }
 
     @Test
-    fun aMapAlreadyOpenFurtherDown_movesToTheTop_andBackGoesWhereIWas() {
-        // A trip's map, its spot's map, and that spot's trips open the same trip again.
-        val backStack = stack(Home, TripMap("t1"), SpotMap("p1"))
+    fun aScreenAlreadyOpenFurtherDown_goesBackToIt_andTheScreensOverItClose() {
+        // Shahin's loop: a spot's map, its trip, the maker's profile, the same spot again.
+        val backStack = stack(Home, SpotMap("p1"), TripMap("t1"), Profile("anna"))
+        backStack.openOnce(SpotMap("p1"))
+        assertEquals<List<NavKey>>(listOf(Home, SpotMap("p1")), backStack)
+
+        // And round again: never more than the way there.
+        backStack.openOnce(TripMap("t1"))
+        backStack.openOnce(Profile("anna"))
         backStack.openOnce(TripMap("t1"))
         assertEquals<List<NavKey>>(listOf(Home, SpotMap("p1"), TripMap("t1")), backStack)
-
-        // And round again: still each map once.
-        backStack.openOnce(SpotMap("p1"))
-        assertEquals<List<NavKey>>(listOf(Home, TripMap("t1"), SpotMap("p1")), backStack)
     }
 
     @Test
     fun theSameScreenOnSomethingElse_startsAgainOnIt() {
         val backStack = stack(Home, TripMap("t1"), Profile("anna"))
         backStack.openOnce(TripMap("t1", stopId = "s1", showComments = true))
-        assertEquals<List<NavKey>>(listOf(Home, Profile("anna"), TripMap("t1", stopId = "s1", showComments = true)), backStack)
+        assertEquals<List<NavKey>>(listOf(Home, TripMap("t1", stopId = "s1", showComments = true)), backStack)
     }
 
     @Test
@@ -53,7 +55,6 @@ class OpenOnceTest {
             backStack,
         )
         backStack.openOnce(Profile("anna"))
-        assertEquals(Profile("anna"), backStack.last())
-        assertEquals(1, backStack.count { it == Profile("anna") })
+        assertEquals<List<NavKey>>(listOf(Home, TripMap("t1"), SpotMap("p1"), Profile("anna")), backStack)
     }
 }

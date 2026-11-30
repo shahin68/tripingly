@@ -53,7 +53,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_similar_mine_is_
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_keep_mine
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_title
 import com.falcon.tripingly.feature.map.generated.resources.map_similar_use
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_by
+import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.SimilarSpotRow
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlace
@@ -160,7 +160,7 @@ private fun SimilarSpotCard(row: SimilarSpotRow, onUse: (() -> Unit)?, modifier:
 @Composable
 private fun facts(match: SimilarSpot): String = listOfNotNull(
     match.tripCount.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.map_in_trips, it, it) },
-    match.addedBy?.let { stringResource(Res.string.map_spot_by, it.username) },
+    match.addedBy?.let { AddedBy(it, isMe = match.isMine).spotText() },
 ).joinToString(" · ")
 
 /** Its cover or first photo in a circle, its kind's icon in one otherwise. */

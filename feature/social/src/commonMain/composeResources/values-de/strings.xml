@@ -30,7 +30,6 @@
     <string name="social_nearby_empty_hint">Orte, die Leute hier mögen, erscheinen hier.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
-    <string name="social_day_number">Tag %1$d</string>
 
     <!-- Profile -->
     <string name="social_followers">Follower</string>
@@ -122,4 +121,6 @@
     <string name="social_error_appeal">Dein Einspruch konnte nicht gesendet werden.</string>
     <string name="social_spot_appeal">Einspruch</string>
     <string name="social_spot_appealed">Einspruch eingelegt</string>
+    <string name="social_owner_profile">Profil von @%1$s</string>
+    <string name="social_your_profile">Dein Profil</string>
 </resources>

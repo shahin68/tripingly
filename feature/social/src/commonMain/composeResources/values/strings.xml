@@ -30,7 +30,6 @@
     <string name="social_nearby_empty_hint">Places people love nearby show up here.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
-    <string name="social_day_number">Day %1$d</string>
 
     <!-- Profile -->
     <string name="social_followers">Followers</string>
@@ -122,4 +121,6 @@
     <string name="social_error_appeal">Couldn’t send your appeal.</string>
     <string name="social_spot_appeal">Appeal</string>
     <string name="social_spot_appealed">Appealed</string>
+    <string name="social_owner_profile">@%1$s’s profile</string>
+    <string name="social_your_profile">Your profile</string>
 </resources>

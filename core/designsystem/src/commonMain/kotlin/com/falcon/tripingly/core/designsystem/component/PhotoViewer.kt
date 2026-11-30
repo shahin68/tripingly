@@ -37,7 +37,6 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import androidx.compose.material3.Text
-import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_uploaded_by
 import com.falcon.tripingly.core.model.trip.UserSummary
 
 /**
@@ -95,7 +94,7 @@ fun PhotoViewer(
                 .padding(MaterialTheme.spacing.medium)
             current?.uploader?.takeIf { current.credit == null }?.let { uploader ->
                 Text(
-                    text = stringResource(Res.string.photo_viewer_uploaded_by, uploader.username),
+                    text = uploader.photoByText(),
                     color = Color.White,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = bottom,
