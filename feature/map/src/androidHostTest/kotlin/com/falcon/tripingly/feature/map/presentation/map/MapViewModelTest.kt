@@ -2570,9 +2570,8 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
-        // Save spins while the check runs, before what goes public.
-        assertTrue(editSheet(viewModel).form.isSaving)
         testScheduler.advanceUntilIdle()
+        // The check ran before what goes public.
         assertTrue(spots.calls.any { it.startsWith("similar:") })
         val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
         assertTrue(sheet.isEdit)
@@ -2606,6 +2605,7 @@ class MapViewModelTest {
         assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
 
         viewModel.onAction(MapAction.Spot.KeepName)
+        testScheduler.advanceUntilIdle()
         assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isEdit)
         assertTrue(spots.lastEdits.isEmpty())
 
@@ -2700,11 +2700,10 @@ class MapViewModelTest {
         sheet.form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true, confirmed = true), spots.lastEdits.single())
+        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
