@@ -1,6 +1,9 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -22,19 +25,20 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -200,8 +204,10 @@ fun <T : Any> AppBottomSheet(
                     // infinity maximum height"; Shahin's Xcode log, 2026-11-22). A normal measure already passes the window's
                     // height or less, so this changes nothing else.
                     // A Column, so content with several parts stacks as it did in the sheet's own column.
+                    // Its height glides when the content changes (a field's error, a note, a list filling in), so every
+                    // sheet grows and shrinks with it instead of snapping to the new height (Shahin, 2026-11-30).
                     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-                    Column(Modifier.heightIn(max = windowHeight)) {
+                    Column(Modifier.heightIn(max = windowHeight).animateContentSize(SheetHeightGlide)) {
                         CompositionLocalProvider(LocalSheetBack provides goBack, LocalOverscrollFactory provides null, LocalSheetArrived provides arrived) {
                             content(current, close)
                         }
@@ -211,6 +217,9 @@ fun <T : Any> AppBottomSheet(
         }
     }
 }
+
+/** How a sheet's height follows its content: 300 ms, emphasized decelerate, as the members list does. */
+private val SheetHeightGlide = tween<IntSize>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
 
 /** [base], but the sheet slides in (and settles after a drag) with the fast spatial motion. */
 private class FastSheetMotion(private val base: MotionScheme) : MotionScheme by base {
