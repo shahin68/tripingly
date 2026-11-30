@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -73,8 +74,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The card over a long-pressed point (Shahin, 2026-11-23, layout D): the photo, the spot's name and a round Create in
- * one row, then one sideways row of every kind of place (Spot first, picked until another is), then an optional
- * description and the Public switch (2026-11-29: off by default; greyed with its note in the week after my first spot).
+ * one row, then an optional description, one sideways row of every kind of place (Spot first, picked until another
+ * is), a divider and the Public switch (2026-11-29: off by default; greyed with its note in the week after my first spot).
  * Create first checks for spots nearby (a small spinner meanwhile), then makes the place and adds it as a stop on the
  * open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
  * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: Public is nearest.
@@ -146,6 +147,10 @@ internal fun PinCardScope.NewSpotCard(
                 onPickCategory(category)
             },
             modifier = Modifier.bloomRow(fromPin = 1),
+        )
+        HorizontalDivider(
+            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 0),
+            color = MaterialTheme.colorScheme.outlineVariant,
         )
         val shareWaitNote = card.shareWaitNote?.asString()
         PublicRow(
