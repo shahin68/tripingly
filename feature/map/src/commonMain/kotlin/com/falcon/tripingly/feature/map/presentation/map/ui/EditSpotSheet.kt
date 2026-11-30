@@ -45,6 +45,8 @@ import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
+import com.falcon.tripingly.core.designsystem.component.icon
+import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -55,7 +57,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_cancel_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_edit_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
-import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_settled
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
@@ -69,7 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  * Edit spot, for my own spot (board 4 of the spots flow, Shahin 2026-11-29): its name, kind, description and Public, as
  * on the new spot card; nothing is sent before Save. The fields work like the route's A and B: a pencil at rest, ✕
  * while typing puts back what the field had, the keyboard's Done keeps it. What its state doesn't let me change shows
- * greyed (once hot, its name and kind are settled and a line says so). Opened from the details, its back arrow returns
+ * greyed (once hot, its name and kind are settled: plain text, no list). Opened from the details, its back arrow returns
  * to them.
  */
 @Composable
@@ -84,30 +85,28 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                 Modifier.weight(1f, fill = false).verticalFadingEdge(scroll).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
             ) {
-                SpotTextField(
-                    state = form.name,
-                    placeholder = stringResource(Res.string.map_new_spot_name),
-                    enabled = form.canEditName && !form.isSaving,
-                    maxLength = MAX_SPOT_NAME_LENGTH,
-                    capitalization = KeyboardCapitalization.Words,
-                )
-                CategoryRow(
-                    categories = form.categories,
-                    selected = form.category,
-                    onPick = { category ->
-                        if (form.canEditCategory && category != form.category) {
-                            haptics.tick()
-                            onAction(MapAction.Spot.PickCategory(category))
-                        }
-                    },
-                    inset = MaterialTheme.spacing.large,
-                )
                 if (form.isSettled) {
-                    Text(
-                        stringResource(Res.string.map_edit_spot_settled),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large),
+                    // Once hot its name and kind are settled: plain text, the kind with its icon under the name, no
+                    // list (board 2 L of the custom spots canvas).
+                    SettledName(form.name.text.toString(), form.category, Modifier.padding(horizontal = MaterialTheme.spacing.large))
+                } else {
+                    SpotTextField(
+                        state = form.name,
+                        placeholder = stringResource(Res.string.map_new_spot_name),
+                        enabled = form.canEditName && !form.isSaving,
+                        maxLength = MAX_SPOT_NAME_LENGTH,
+                        capitalization = KeyboardCapitalization.Words,
+                    )
+                    CategoryRow(
+                        categories = form.categories,
+                        selected = form.category,
+                        onPick = { category ->
+                            if (form.canEditCategory && category != form.category) {
+                                haptics.tick()
+                                onAction(MapAction.Spot.PickCategory(category))
+                            }
+                        },
+                        inset = MaterialTheme.spacing.large,
                     )
                 }
                 SpotTextField(
@@ -149,6 +148,15 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
             )
         }
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** A hot spot's [name], with its [category]'s icon and words under it. */
+@Composable
+private fun SettledName(name: String, category: PlaceCategory, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        IconLine(category.icon(), category.label(), MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

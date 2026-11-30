@@ -335,7 +335,6 @@
     <string name="map_edit_spot_save">Speichern</string>
     <string name="map_edit_spot_edit_field">Bearbeiten</string>
     <string name="map_edit_spot_cancel_field">Abbrechen</string>
-    <string name="map_edit_spot_settled">Name und Art stehen fest, seit er heiß ist. Die Beschreibung kannst du noch ändern.</string>
     <string name="map_edit_spot_public_used_up">Seine Zeit auf der Karte ist aufgebraucht.</string>
     <string name="map_spot_saved">Gespeichert</string>
     <string name="map_spot_taken_off">%1$s ist nicht mehr auf der Karte. In deiner Reise bleibt er.</string>

@@ -335,7 +335,6 @@
     <string name="map_edit_spot_save">Mentés</string>
     <string name="map_edit_spot_edit_field">Szerkesztés</string>
     <string name="map_edit_spot_cancel_field">Mégse</string>
-    <string name="map_edit_spot_settled">A neve és a fajtája már végleges, mert népszerű lett. A leírását még módosíthatod.</string>
     <string name="map_edit_spot_public_used_up">Lejárt az ideje a térképen.</string>
     <string name="map_spot_saved">Mentve</string>
     <string name="map_spot_taken_off">%1$s lekerült a térképről. Az utazásodban megmarad.</string>

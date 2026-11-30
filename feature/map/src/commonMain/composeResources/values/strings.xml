@@ -336,7 +336,6 @@
     <string name="map_edit_spot_save">Save</string>
     <string name="map_edit_spot_edit_field">Edit</string>
     <string name="map_edit_spot_cancel_field">Cancel</string>
-    <string name="map_edit_spot_settled">Its name and kind are settled now that it’s hot. You can still change its description.</string>
     <string name="map_edit_spot_public_used_up">Its time on the map is used up.</string>
     <string name="map_spot_saved">Saved</string>
     <string name="map_spot_taken_off">%1$s is off the map. It stays in your trip.</string>
