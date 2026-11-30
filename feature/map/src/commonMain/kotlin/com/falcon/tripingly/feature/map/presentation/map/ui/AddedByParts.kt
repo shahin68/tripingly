@@ -46,6 +46,8 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 @Composable
 internal fun CardCredits(osm: Boolean, credit: ImageCredit?, spotBy: AddedBy?, addedBy: AddedBy?, modifier: Modifier = Modifier) {
     val hasCredit = osm || credit != null
+    // Nothing to credit: no row, so no padding either (an empty row's gap doubled the card's spacing; Shahin, 2026-11-30).
+    if (!hasCredit && spotBy == null && addedBy == null) return
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), itemVerticalAlignment = Alignment.CenterVertically) {
         if (hasCredit) CreditLine(osm = osm, credit = credit, cropped = true, maxLines = 2)
         AddedByInline(spotBy, withDot = hasCredit) { it.spotText() }

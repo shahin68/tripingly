@@ -147,13 +147,13 @@ internal fun PinCardScope.StopCard(
                     )
                 },
                 credit = {
-                    Column(Modifier.padding(top = MaterialTheme.spacing.small)) {
+                    Column {
                         CardCredits(
                             osm = card.place?.isFromOsm == true,
                             credit = images.getOrNull(pagerState.currentPage)?.credit,
                             spotBy = card.spotBy,
                             addedBy = card.addedBy,
-                            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+                            modifier = Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall),
                         )
                         // Its spot's line and "In N trips" (board 4, B: a stop keeps both).
                         SpotCardRows(
