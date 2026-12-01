@@ -75,6 +75,7 @@ class StopCommentsViewModel(
             is Action.OnShown -> watchLiveChanges(isShown = true)
             is Action.OnHidden -> watchLiveChanges(isShown = false)
             is Action.OnSend -> send()
+            is Action.OnSentShown -> _uiState.update { if (it.sentComment?.id == action.commentId) it.copy(sentComment = null) else it }
             is Action.OnLoadMore -> _uiState.value.nextCursor?.takeUnless { _uiState.value.isLoading }?.let { load(it) }
             is Action.OnToggleReplies -> toggleReplies(action.main)
             is Action.OnLoadMoreReplies -> _uiState.value.threads[action.main.id]?.nextCursor?.let { loadReplies(action.main.id, it) }
@@ -217,7 +218,7 @@ class StopCommentsViewModel(
                     add(result.data)
                     // A reply shows its whole thread.
                     result.data.parentId?.let(::openThread)
-                    _uiState.update { it.copy(isSending = false, replyingTo = null, sentCommentId = result.data.id) }
+                    _uiState.update { it.copy(isSending = false, replyingTo = null, sentComment = result.data) }
                 }
                 is AppResult.Error -> _uiState.update { it.copy(isSending = false, message = result.error.toUiText(Res.string.map_error_send_comment)) }
             }
@@ -341,8 +342,8 @@ class StopCommentsViewModel(
         val isLoading: Boolean = true,
         /** The draft is waiting for the server. */
         val isSending: Boolean = false,
-        /** The comment I sent last: the list glides to it. */
-        val sentCommentId: String? = null,
+        /** The comment I just sent: the list glides to it once, then [Action.OnSentShown] clears it. */
+        val sentComment: Comment? = null,
         /** The draft answers this comment: it goes under its main comment. */
         val replyingTo: Comment? = null,
         /** The trip's people matching the `@` being typed. */
@@ -360,6 +361,8 @@ class StopCommentsViewModel(
         data object OnShown : Action
         data object OnHidden : Action
         data object OnSend : Action
+        /** The list has glided to the comment I sent (or the user scrolled away first). */
+        data class OnSentShown(val commentId: String) : Action
         data object OnLoadMore : Action
         /** Opens or folds a main comment's replies. */
         data class OnToggleReplies(val main: Comment) : Action

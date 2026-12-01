@@ -49,5 +49,5 @@ internal fun GlidingIf(visible: Boolean, modifier: Modifier = Modifier, content:
     Gliding(Unit.takeIf { visible }, modifier) { content() }
 
 private val RowEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private val RowGlide = tween<IntSize>(durationMillis = 300, easing = RowEasing)
+internal val RowGlide = tween<IntSize>(durationMillis = 300, easing = RowEasing)
 private val RowFade = tween<Float>(durationMillis = 300, easing = RowEasing)

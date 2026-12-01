@@ -84,8 +84,12 @@ class StopCommentsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("Great view", state.comments.single().body)
         assertEquals("", viewModel.draft.text.toString())
-        // The list scrolls down to it.
-        assertEquals(state.comments.single().id, state.sentCommentId)
+        // The list glides to it once: shown, it's cleared, so the sheet opened again doesn't glide back to it.
+        assertEquals(state.comments.single().id, state.sentComment?.id)
+        viewModel.onAction(Action.OnSentShown("another"))
+        assertEquals(state.comments.single().id, viewModel.uiState.value.sentComment?.id)
+        viewModel.onAction(Action.OnSentShown(state.comments.single().id))
+        assertNull(viewModel.uiState.value.sentComment)
     }
 
     @Test
@@ -175,7 +179,7 @@ class StopCommentsViewModelTest {
         assertTrue(thread.isOpen)
         assertEquals(listOf("Second"), thread.replies.map { it.body })
         assertNull(state.replyingTo)
-        assertEquals(thread.replies.single().id, state.sentCommentId)
+        assertEquals(thread.replies.single().id, state.sentComment?.id)
     }
 
     @Test
