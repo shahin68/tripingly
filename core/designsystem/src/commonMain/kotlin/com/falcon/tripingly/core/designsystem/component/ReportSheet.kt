@@ -119,7 +119,7 @@ internal fun ReportContent(target: ReportTarget, details: TextFieldState, name: 
                                     if (reason != option.key) haptics.tick()
                                     reason = option.key
                                 }
-                                .padding(vertical = MaterialTheme.spacing.extraSmall),
+                                .heightIn(min = ReportReasonHeight),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                         ) {
@@ -204,6 +204,9 @@ private fun ReportTripSheetDarkPreview() = ReportSheetPreview(ReportTarget.Trip,
 private fun ReportSheetLandscapePreview() = ReportSheetPreview(ReportTarget.Comment, null, darkTheme = false)
 
 private val ReportListMaxHeight = 480.dp
+
+/** A reason row's height, its whole touch area: 4dp more than its text and radio with the old 4dp padding (Shahin, 2026-12-01), so the list barely grows. */
+private val ReportReasonHeight = 36.dp
 
 private val PreviewReportReasons = listOf(
     ConfigItem("spam", "Spam or advertising"),
