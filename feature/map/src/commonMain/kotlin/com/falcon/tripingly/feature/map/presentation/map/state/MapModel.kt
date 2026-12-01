@@ -98,6 +98,11 @@ internal data class MapModel(
     val around: AroundModel? = null,
     /** My spots whose Retry is on its way ([MapSpots]): a spinner shows in its place until the server answers. */
     val retryingSpotIds: Set<String> = emptySet(),
+    /**
+     * My spots whose Take off / Put back is on its way ([MapSpots]): the row spins and can't be tapped until the server
+     * answers (Shahin, 2026-12-01).
+     */
+    val publicMapSendingIds: Set<String> = emptySet(),
 )
 
 /**

@@ -255,6 +255,7 @@ internal class MapStateMapper(
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
         isRetryingSpot = selection.place.id in model.retryingSpotIds,
+        isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
     )
 
     private fun stopCard(): StopCardState? {
@@ -289,6 +290,7 @@ internal class MapStateMapper(
                 hot = StopNews(stop.id, NewsKind.Hot) in model.news,
             ),
             isRetryingSpot = stop.placeId in model.retryingSpotIds,
+            isSendingPublicMap = stop.placeId in model.publicMapSendingIds,
         )
     }
 

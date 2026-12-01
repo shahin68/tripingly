@@ -2929,6 +2929,50 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Take off spins until the server answers, and a tap meanwhile asks nothing`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        spots.details = louvreAnswer(SpotState.PRIVATE)
+        val answer = CompletableDeferred<Unit>()
+        spots.editGate = answer
+        fun card() = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
+
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+        assertTrue(card().isSendingPublicMap)
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        assertNull(viewModel.uiState.value.dialog)
+
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertFalse(card().isSendingPublicMap)
+        assertEquals(SpotState.PRIVATE, card().details?.mySpot?.state)
+        assertEquals(1, spots.lastEdits.size)
+    }
+
+    @Test
+    fun `Put back spins until the server answers, a second tap sends nothing, and an error stops it`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        spots.details = AppResult.Error(DataError.Network.Api(500, "INTERNAL", "Down."))
+        val answer = CompletableDeferred<Unit>()
+        spots.editGate = answer
+        fun card() = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
+
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        assertTrue(card().isSendingPublicMap)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, spots.lastEdits.size)
+        assertFalse(card().isSendingPublicMap)
+        assertEquals(SpotState.PRIVATE, card().details?.mySpot?.state)
+        assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
     fun `my spot taken off the public map leaves the map's places at once`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.NEW, isPublic = true)
         spots.details = louvreAnswer(SpotState.PRIVATE)

@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,6 +63,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -162,6 +164,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         EditSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Edit(it.id)) } }
         PublicMapFact(
             card.place?.mySpot,
+            isSending = card.isSendingPublicMap,
             onTakeOff = { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.place?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
@@ -213,6 +216,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         EditSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Edit(it.id)) } }
         PublicMapFact(
             card.details?.mySpot,
+            isSending = card.isSendingPublicMap,
             onTakeOff = { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.details?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
@@ -431,16 +435,18 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
 /**
  * "Take off the public map", under Edit spot: only while my spot is on the map; it asks first (Shahin, 2026-11-30: it
  * replaced Delete spot, so the details sheet has one delete, the stop's, at its top). Taken off, the same row turns
- * into "Put back on the public map" in place (Shahin, 2026-12-01), a plain toggle back on.
+ * into "Put back on the public map" in place (Shahin, 2026-12-01), a plain toggle back on. [isSending]: either is on
+ * its way; a spinner in the icon's place, and no taps until the server answers (Shahin, 2026-12-01).
  */
 @Composable
-internal fun PublicMapFact(mySpot: MySpot?, onTakeOff: () -> Unit, onPutBack: () -> Unit) {
+internal fun PublicMapFact(mySpot: MySpot?, isSending: Boolean, onTakeOff: () -> Unit, onPutBack: () -> Unit) {
     val onMap = mySpot?.isPublic == true && mySpot.state != SpotState.HIDDEN
     GlidingIf(onMap || mySpot?.canPutBack == true) {
         Fact(
             icon = if (onMap) Icons.Outlined.PublicOff else Icons.Outlined.Public,
             text = stringResource(if (onMap) Res.string.map_take_off_map else Res.string.map_put_back_map),
-            onClick = if (onMap) onTakeOff else onPutBack,
+            onClick = (if (onMap) onTakeOff else onPutBack).takeUnless { isSending },
+            isLoading = isSending,
         )
     }
 }
@@ -465,6 +471,7 @@ private fun Fact(
     avatar: UserSummary? = null,
     end: (@Composable () -> Unit)? = null,
     label: (@Composable (Modifier) -> Unit)? = null,
+    isLoading: Boolean = false,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
@@ -479,7 +486,15 @@ private fun Fact(
         if (avatar != null) {
             AvatarCircle(avatar, size = AvatarSize.Small)
         } else {
-            Icon(icon, contentDescription = null, tint = if (color == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else color, modifier = Modifier.size(20.dp))
+            val tint = if (color == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else color
+            // [isLoading]: a spinner the icon's size fades in its place while the row's action is on its way.
+            Crossfade(isLoading, Modifier.size(FactIconSize)) { loading ->
+                if (loading) {
+                    CircularProgressIndicator(Modifier.size(FactIconSize).padding(FactSpinnerInset), color = tint, strokeWidth = FactSpinnerStroke)
+                } else {
+                    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(FactIconSize))
+                }
+            }
         }
         label?.invoke(Modifier.weight(1f)) ?: Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
         end?.invoke()
@@ -488,6 +503,9 @@ private fun Fact(
 }
 
 private val FactHeight = 48.dp
+private val FactIconSize = 20.dp
+private val FactSpinnerInset = 2.dp
+private val FactSpinnerStroke = 2.dp
 
 @Composable
 private fun PinDetailsPreviewContent() {

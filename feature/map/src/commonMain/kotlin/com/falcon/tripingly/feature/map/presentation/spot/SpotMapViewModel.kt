@@ -446,6 +446,7 @@ class SpotMapViewModel(
                 routes = model.route.pinRoutes(pin.location, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == pin.location),
                 mySpot = details.mySpot,
                 isRetrying = pin.id in model.retryingSpotIds,
+                isSendingPublicMap = pin.id in model.publicMapSendingIds,
             ),
             isLoading = spot.isLoading,
             loadError = spot.loadError,
@@ -532,6 +533,8 @@ data class SpotState(
     val mySpot: MySpot? = null,
     /** Its Retry is on its way. */
     val isRetrying: Boolean = false,
+    /** Its Take off / Put back is on its way: the row spins. */
+    val isSendingPublicMap: Boolean = false,
 )
 
 sealed interface SpotMapAction {

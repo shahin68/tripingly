@@ -115,14 +115,15 @@ internal class MapSpots(
      * details; else to no sheet, as on the spot map's card.
      */
     fun putBack(placeId: String, fromDetails: Boolean) {
-        if (putBackSent?.isActive == true || detailsOf(placeId)?.mySpot?.canPutBack != true) return
+        if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.canPutBack != true) return
         val sheet = editSheet(placeId, fromDetails) ?: return
         val back = sheet.copy(form = sheet.form.copy(isPublic = true), putBack = true)
-        putBackSent = send(back, back.form.changes())
+        // The row spins until the server answers, whatever the answer; a tap meanwhile does nothing.
+        context.update { it.copy(publicMapSendingIds = it.publicMapSendingIds + placeId) }
+        send(back, back.form.changes()).invokeOnCompletion {
+            context.update { it.copy(publicMapSendingIds = it.publicMapSendingIds - placeId) }
+        }
     }
-
-    /** Put back sent straight from the details, which show no spinner: a second tap meanwhile does nothing. */
-    private var putBackSent: Job? = null
 
     private fun editSheet(placeId: String, fromDetails: Boolean): Sheet.EditSpot? {
         val details = detailsOf(placeId) ?: return null
@@ -214,7 +215,7 @@ internal class MapSpots(
 
     /** "Take off the public map" in my spot's details asks first, as Public off in Edit spot does. */
     fun takeOff(placeId: String, name: String) {
-        if (detailsOf(placeId)?.mySpot?.isPublic != true) return
+        if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.isPublic != true) return
         context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
     }
 
@@ -228,13 +229,21 @@ internal class MapSpots(
             return
         }
         val edit = SpotEdit(isPublic = false)
+        // The row spins until the server answers (Shahin, 2026-12-01).
+        if (dialog.placeId in context.model.value.publicMapSendingIds) return
+        context.update { it.copy(publicMapSendingIds = it.publicMapSendingIds + dialog.placeId) }
         context.scope.launch {
-            when (val result = spotRepository.edit(dialog.placeId, edit)) {
-                is AppResult.Success -> {
-                    placeChanged(result.data)
-                    context.showMessage(edit.savedMessage(result.data.name))
+            // The spinner stops together with the row turning into Put back, not a frame before.
+            try {
+                when (val result = spotRepository.edit(dialog.placeId, edit)) {
+                    is AppResult.Success -> {
+                        placeChanged(result.data)
+                        context.showMessage(edit.savedMessage(result.data.name))
+                    }
+                    is AppResult.Error -> context.showMessage(result.error.spotMessage(Res.string.map_spot_save_failed))
                 }
-                is AppResult.Error -> context.showMessage(result.error.spotMessage(Res.string.map_spot_save_failed))
+            } finally {
+                context.update { it.copy(publicMapSendingIds = it.publicMapSendingIds - dialog.placeId) }
             }
         }
     }

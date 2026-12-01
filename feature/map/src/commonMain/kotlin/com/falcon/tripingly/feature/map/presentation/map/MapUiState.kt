@@ -418,6 +418,8 @@ data class PlaceCardState(
     val images: List<PlaceImage>? = null,
     /** My spot's Retry is on its way: a spinner in its place. */
     val isRetryingSpot: Boolean = false,
+    /** My spot's Take off / Put back is on its way: its row spins. */
+    val isSendingPublicMap: Boolean = false,
 )
 
 /**
@@ -457,6 +459,8 @@ data class StopCardState(
     val news: StopCardNews = StopCardNews(),
     /** My spot's Retry is on its way: a spinner in its place. */
     val isRetryingSpot: Boolean = false,
+    /** My spot's Take off / Put back is on its way: its row spins. */
+    val isSendingPublicMap: Boolean = false,
 ) {
     /** The stop's kind of place: it comes with the stop, so the card never waits for [place] to show it. */
     val category: PlaceCategory? get() = stop.category ?: place?.category
