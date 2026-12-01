@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
+import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
 import com.falcon.tripingly.core.designsystem.component.BackAction
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.ErrorScreen
@@ -190,17 +191,28 @@ internal fun PersonProfileScreen(
             )
             return@Scaffold
         }
-        LoadStateContent(
-            isLoading = state.profile == null && state.isLoading,
-            errorMessage = state.loadError?.asString(),
-            onRetry = { onAction(Action.Retry) },
-            contentPadding = contentPadding,
-            // The profile's own layout, drawn from placeholders.
-            loading = {
-                Skeleton { PersonProfileContent(placeholderProfile, State(isMe = true, trips = placeholderTrips.toImmutableList()), onAction = {}, contentPadding, segment) }
+        // Pulls like my own profile (Shahin, 2026-12-01): around everything, so the error screen pulls too; its spinner
+        // shows for a reload, not the first load's skeleton.
+        AppPullToRefresh(
+            isRefreshing = state.isLoading && (state.profile != null || state.loadError != null),
+            onRefresh = {
+                onAction(Action.Retry)
+                if (segment == ProfileSegment.Spots) onSpotsAction(ProfileSpotsViewModel.Action.Reload)
             },
+            contentPadding = contentPadding,
         ) {
-            state.profile?.let { PersonProfileContent(it, state, onAction, contentPadding, segment, onSegment, spots, onSpotsAction, onOpenSpot) }
+            LoadStateContent(
+                isLoading = state.profile == null && state.isLoading,
+                errorMessage = state.loadError?.asString(),
+                onRetry = { onAction(Action.Retry) },
+                contentPadding = contentPadding,
+                // The profile's own layout, drawn from placeholders.
+                loading = {
+                    Skeleton { PersonProfileContent(placeholderProfile, State(isMe = true, trips = placeholderTrips.toImmutableList()), onAction = {}, contentPadding, segment) }
+                },
+            ) {
+                state.profile?.let { PersonProfileContent(it, state, onAction, contentPadding, segment, onSegment, spots, onSpotsAction, onOpenSpot) }
+            }
         }
     }
 }
