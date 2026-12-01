@@ -470,8 +470,8 @@ private fun Fact(
     color: Color = MaterialTheme.colorScheme.onSurface,
     avatar: UserSummary? = null,
     end: (@Composable () -> Unit)? = null,
-    label: (@Composable (Modifier) -> Unit)? = null,
     isLoading: Boolean = false,
+    label: (@Composable (Modifier) -> Unit)? = null,
 ) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Row(
