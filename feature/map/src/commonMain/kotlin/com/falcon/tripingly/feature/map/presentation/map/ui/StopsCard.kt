@@ -201,6 +201,15 @@ private fun StopChips(card: StopsCardState, onAction: (MapAction) -> Unit) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0))
     val onScreen = remember { OnScreen() }
     LaunchedEffect(card.selectedStopId) { listState.reveal(selectedIndex, onScreen, toStart = true) }
+    // A stop just added to the day goes at its end, and the row glides there to show it (Shahin, 2026-12-02). Only one
+    // new stop at the end counts, so another day's stops (all new to this row) leave it where it is.
+    var shownIds by remember { mutableStateOf(card.stops.mapTo(HashSet()) { it.id }) }
+    LaunchedEffect(card.stops) {
+        val ids = card.stops.mapTo(HashSet()) { it.id }
+        val added = ids - shownIds
+        shownIds = ids
+        if (added.size == 1 && card.stops.last().id in added) listState.animateScrollToItem(card.stops.lastIndex)
+    }
     val legColor = card.route?.mode?.lineColor ?: MaterialTheme.colorScheme.outlineVariant
     LazyRow(
         state = listState,
