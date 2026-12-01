@@ -3,8 +3,13 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,6 +52,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.BannerButton
 import com.falcon.tripingly.core.designsystem.component.BannerCount
@@ -117,7 +123,18 @@ internal fun PinCardScope.StopCard(
     val onDeleteShown = onDelete.takeIf { stop.canDelete }
     val onAddShown = onAdd.takeIf { card.add != null }
     val addLabel = card.add?.label().orEmpty()
-    AnimatedContent(targetState = isExpanded, modifier = modifier.widthIn(max = MapCardMaxWidth)) { expanded ->
+    // Compose's own switch (fade and scale in after a short wait, the size springing), only quicker: growing a bit,
+    // shrinking a bit more (Shahin, 2026-12-01). Same curves as the default.
+    AnimatedContent(
+        targetState = isExpanded,
+        transitionSpec = {
+            val speed = if (targetState) ExpandSpeed.Grow else ExpandSpeed.Shrink
+            (fadeIn(tween(speed.fadeIn, delayMillis = speed.delay)) + scaleIn(tween(speed.fadeIn, delayMillis = speed.delay), initialScale = 0.92f)) togetherWith
+                fadeOut(tween(speed.fadeOut)) using SizeTransform { _, _ -> spring(stiffness = speed.stiffness, visibilityThreshold = IntSize.VisibilityThreshold) }
+        },
+        label = "stop card expand",
+        modifier = modifier.widthIn(max = MapCardMaxWidth),
+    ) { expanded ->
         if (expanded) {
             val images = card.images
             val pagerState = rememberPagerState { images.size }
@@ -300,6 +317,15 @@ private fun StopImage(card: StopCardState, modifier: Modifier) {
     } else {
         PinMark(card.category, isStop = true, modifier = modifier)
     }
+}
+
+/**
+ * How quickly the stop card grows and shrinks: Compose's default for [AnimatedContent] is 220 ms in after 90 ms, 90 ms
+ * out and a spring of stiffness 400 ([Spring.StiffnessMediumLow]).
+ */
+private enum class ExpandSpeed(val fadeIn: Int, val delay: Int, val fadeOut: Int, val stiffness: Float) {
+    Grow(fadeIn = 180, delay = 70, fadeOut = 70, stiffness = 600f),
+    Shrink(fadeIn = 150, delay = 60, fadeOut = 60, stiffness = 900f),
 }
 
 private val PillInset = 6.dp
