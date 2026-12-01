@@ -4,9 +4,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.border
@@ -26,11 +31,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -61,8 +68,8 @@ data class TabFabAction(
 /**
  * The tab shell's one floating button (Shahin, 2026-12-01): the brand's green with a very thin glass edge, so it still shows
  * over green cards. It grows up from its bottom edge when a tab has an [action] and shrinks back into it when one has none
- * (Profile). Between tabs it stays and turns into the next tab's button: icon and text roll over like the top bar's title,
- * the button's own shape cutting them, and its width glides to the new text. Within a tab, a new icon (Near me on, off,
+ * (Profile). Between tabs it stays and turns into the next tab's button: the icon turns over with a pop, the text rolls like
+ * the top bar's title, the button's own shape cutting it, and its width glides to the new text. Within a tab, a new icon (Near me on, off,
  * finding the location) crossfades. It folds to its icon once the tab's list scrolls, like Gmail's Compose.
  */
 @Composable
@@ -86,9 +93,17 @@ private fun TabFabButton(action: TabFabAction) {
             }
         },
         icon = {
-            AnimatedContent(targetState = action, contentKey = { it.key }, transitionSpec = { Roll }) { shown ->
+            AnimatedContent(targetState = action, contentKey = { it.key }, transitionSpec = { Turn }) { shown ->
+                // The old icon turns away a quarter to the left as the new one turns in from the right (Shahin, 2026-12-01).
+                val turn by transition.animateFloat(transitionSpec = { tween(TURN_MILLIS, easing = Pop) }, label = "fabIconTurn") { state ->
+                    when (state) {
+                        EnterExitState.PreEnter -> TURN_DEGREES
+                        EnterExitState.Visible -> 0f
+                        EnterExitState.PostExit -> -TURN_DEGREES
+                    }
+                }
                 Crossfade(targetState = if (shown.isBusy) null else shown.icon, label = "fabIcon") { icon ->
-                    Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(IconSize).graphicsLayer { rotationZ = turn }, contentAlignment = Alignment.Center) {
                         if (icon == null) {
                             CircularProgressIndicator(modifier = Modifier.size(SpinnerSize), color = LocalContentColor.current, strokeWidth = 2.dp)
                         } else {
@@ -109,7 +124,20 @@ private fun TabFabButton(action: TabFabAction) {
     )
 }
 
-/** Icon and text roll as the top bar's title does; the size glides and isn't clipped, so the button's shape cuts them. */
+/**
+ * Between tabs the icon pops: the old one shrinks to a third and fades as it turns away, the new one grows in with a
+ * slight overshoot as it turns in (the turn itself is in [TabFabButton]); its off and on icons only crossfade.
+ */
+private val Pop = CubicBezierEasing(0.34f, 1.45f, 0.64f, 1f)
+private const val TURN_MILLIS = 320
+private const val TURN_DEGREES = 90f
+private val Turn = ContentTransform(
+    targetContentEnter = fadeIn(tween(200)) + scaleIn(tween(TURN_MILLIS, easing = Pop), initialScale = 0.3f),
+    initialContentExit = fadeOut(tween(200)) + scaleOut(tween(TURN_MILLIS, easing = Pop), targetScale = 0.3f),
+    sizeTransform = null,
+)
+
+/** The text rolls as the top bar's title does; the size glides and isn't clipped, so the button's shape cuts them. */
 private val Roll = ContentTransform(TitleIn, TitleOut, sizeTransform = SizeTransform(clip = false))
 
 /** Grows from and shrinks into its bottom edge, quickly (Shahin, 2026-11-08). */
