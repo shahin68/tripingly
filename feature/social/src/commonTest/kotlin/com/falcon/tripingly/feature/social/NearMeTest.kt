@@ -56,7 +56,8 @@ class NearMeTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.nearMe() = NearMe(location, backgroundScope, testScheduler.timeSource)
+    // On the test's own scope: advanceUntilIdle runs its looks (it leaves backgroundScope's alone).
+    private fun TestScope.nearMe() = NearMe(location, this, testScheduler.timeSource)
 
     private fun TestScope.turnedOn() = nearMe().also {
         it.onTap(LocationPermission.Granted)
