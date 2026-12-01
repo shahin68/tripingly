@@ -112,7 +112,7 @@
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
     <string name="social_spots_note">To keep the map clean for everyone:\n\n• Hot spots stay public on the map while they’re hot.\n• New spots need flames to become hot spots.</string>
     <string name="social_spots_note_close">Close the note</string>
-    <string name="social_spots_empty_mine">No spots yet. Spots you share on the map show up here.</string>
+    <string name="social_spots_empty_mine">No spots yet. Spots you create show up here, private or public.</string>
     <string name="social_spots_empty">No spots on the map yet.</string>
     <string name="social_appeal_title">Appeal</string>
     <string name="social_appeal_hidden_for">Hidden for: %1$s</string>

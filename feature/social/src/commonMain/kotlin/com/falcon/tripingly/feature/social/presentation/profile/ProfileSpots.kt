@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +83,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A profile's Spots (board 3): each spot as a card, its skeleton while the first page loads, why it failed with a retry,
+ * A profile's Spots (board 3): each spot as a card (mine all of them, private ones too; others' only those on the map), its skeleton while the first page loads, why it failed with a retry,
  * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a spot off the map with its
  * Retry left has Retry ([onRetry], spinning while [retrying]), a hidden one Appeal ([onAppeal]) or a greyed Appealed.
  * Mine start with a short note on how spots stay on the map until its ✕ ([noteBloom], [onDismissNote]; Shahin, 2026-11-30).
@@ -125,8 +126,8 @@ internal fun LazyListScope.spotItems(
 
 /**
  * One spot on a card, like a trip's (board 8 of the custom spots canvas): its photo (or its kind's icon), the name, then
- * on mine where it stands ("New on the map · 9 days left" after the new spot's flame, "Hot spot", "Off the map", "Hidden
- * after reports · See why"), its kind and first trip, and when I made it. At the end Retry or Appeal at the top and its
+ * on mine where it stands ("New on the map · 9 days left" after the new spot's flame, "Hot spot" after the globe, "Off
+ * the map", "Private", "Hidden after reports · See why"), its kind and first trip, and when I made it. At the end Retry or Appeal at the top and its
  * flames at the bottom. A hidden spot is greyed, all but its Appeal.
  */
 @Composable
@@ -233,8 +234,8 @@ private fun DetailLine(text: String) {
 }
 
 /**
- * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, and hidden carries "See why",
- * which a tap on the row opens.
+ * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, a hot spot's with the globe
+ * (only hot spots, Shahin 2026-12-01), and hidden carries "See why", which a tap on the row opens.
  */
 @Composable
 private fun StateLine(mine: MySpot) {
@@ -254,6 +255,7 @@ private fun StateLine(mine: MySpot) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
         if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize))
+        if (mine.state == SpotState.HOT) Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize))
         Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
     }
 }
@@ -276,6 +278,7 @@ internal val previewSpots = listOf(
     previewSpot("s2", "Tulip corner", "garden", SpotState.HOT, hot = 27, madeDaysAgo = 31),
     previewSpot("s3", "Rooftop view", "viewpoint", SpotState.OFF, hot = 2, madeDaysAgo = 21, canRetry = true),
     previewSpot("s4", "Graffiti wall", "artwork", SpotState.HIDDEN, hot = 4, madeDaysAgo = 14),
+    previewSpot("s5", "Quiet stairs", "viewpoint", SpotState.PRIVATE, hot = 12, madeDaysAgo = 40),
 )
 
 private fun previewSpot(id: String, name: String, kind: String, state: SpotState, hot: Int, madeDaysAgo: Int, daysLeft: Int? = null, canRetry: Boolean = false) = ProfileSpot(

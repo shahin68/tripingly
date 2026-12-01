@@ -2966,6 +2966,71 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Put back on the public map saves only Public on from the details, without Edit spot`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
+
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `Put back from a private trip shows what goes public, and Not now goes back to the details`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        assertTrue(spots.calls.any { it.startsWith("similar:") })
+        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isEdit)
+
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = false))
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertTrue(spots.lastEdits.isEmpty())
+
+        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `Put back with a similar spot nearby shows it, and back returns to the details`() = runTest(testDispatcher) {
+        val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.SIMILAR_SPOTS_FOUND, "Similar spots nearby."))
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+
+        viewModel.onAction(MapAction.Sheet.Back)
+        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `only a spot taken off the map can be put back`() = runTest(testDispatcher) {
+        val neverShared = openMySpot(SpotState.PRIVATE)
+        neverShared.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        val onMap = openMySpot(SpotState.HOT, isPublic = true, sharedBefore = true)
+        onMap.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        val noRetryLeft = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
+        noRetryLeft.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(spots.lastEdits.isEmpty())
+        assertIs<MapSheet.PlaceDetails>(neverShared.uiState.value.sheet)
+    }
+
+    @Test
     fun `a spot not on the map can't be taken off it, and a failed take off says so`() = runTest(testDispatcher) {
         val privateSpot = openMySpot(SpotState.PRIVATE)
         privateSpot.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))

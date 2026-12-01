@@ -13,6 +13,7 @@ import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.canPutBack
 import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.SpotEdit
 import com.falcon.tripingly.core.model.place.SpotField
@@ -32,6 +33,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_save_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
@@ -102,9 +104,32 @@ internal class MapSpots(
 
     /** Edit spot for my spot whose details are open; none for a hidden one. */
     fun openEdit(placeId: String, fromDetails: Boolean) {
-        val details = detailsOf(placeId) ?: return
-        val mySpot = details.mySpot?.takeIf { it.state != SpotState.HIDDEN } ?: return
-        val location = details.pin?.location ?: locationOf(placeId) ?: return
+        val sheet = editSheet(placeId, fromDetails) ?: return
+        context.update { it.copy(sheet = sheet) }
+    }
+
+    /**
+     * "Put back on the public map" on my spot taken off it (Shahin, 2026-12-01): Edit spot's Save with only Public on,
+     * without the sheet. From a trip that isn't public, spots like it and then what goes public show first, as from
+     * Edit spot; Not now or back returns to the details ([fromDetails]; else to no sheet, as on the spot map's card).
+     */
+    fun putBack(placeId: String, fromDetails: Boolean) {
+        if (putBackSent?.isActive == true || detailsOf(placeId)?.mySpot?.canPutBack != true) return
+        val sheet = editSheet(placeId, fromDetails) ?: return
+        val back = sheet.copy(form = sheet.form.copy(isPublic = true), putBack = true)
+        when {
+            back.form.changes().goesPublicFromPrivateTrip() -> checkThenShowWhatGoesPublic(back)
+            else -> putBackSent = send(back, back.form.changes())
+        }
+    }
+
+    /** Put back sent straight from the details, which show no spinner: a second tap meanwhile does nothing. */
+    private var putBackSent: Job? = null
+
+    private fun editSheet(placeId: String, fromDetails: Boolean): Sheet.EditSpot? {
+        val details = detailsOf(placeId) ?: return null
+        val mySpot = details.mySpot?.takeIf { it.state != SpotState.HIDDEN } ?: return null
+        val location = details.pin?.location ?: locationOf(placeId) ?: return null
         val description = details.description.orEmpty()
         val form = SpotForm(
             placeId = placeId,
@@ -123,7 +148,7 @@ internal class MapSpots(
             shareWaitDays = account()?.spotShareWaitDays.takeUnless { mySpot.sharedBefore },
             photoThumbUrls = details.images.mapNotNull { it.thumbUrl },
         )
-        context.update { it.copy(sheet = Sheet.EditSpot(form, fromDetails)) }
+        return Sheet.EditSpot(form, fromDetails)
     }
 
     fun pickCategory(category: PlaceCategory) =
@@ -157,7 +182,7 @@ internal class MapSpots(
     /** Save spins while spots like mine are looked for: found ones show (Keep mine goes on), else what goes public. */
     private fun checkThenShowWhatGoesPublic(sheet: Sheet.EditSpot) {
         val saving = sheet.copy(form = sheet.form.copy(isSaving = true))
-        context.update { it.copy(sheet = saving) }
+        context.update { it.copy(sheet = saving.orDetails(it)) }
         context.scope.launch {
             val form = sheet.form
             when (val found = spotRepository.similar(form.name.text.toString().trim(), form.location, excludePlaceId = form.placeId)) {
@@ -184,7 +209,7 @@ internal class MapSpots(
         if (putOnMap) {
             send(sheet, sheet.form.changes(), confirmed = true) { saving -> shown.copy(edit = saving) }
         } else {
-            context.update { it.copy(sheet = sheet.copy(form = sheet.form.copy(isPublic = sheet.form.savedPublic))) }
+            context.update { it.copy(sheet = sheet.copy(form = sheet.form.copy(isPublic = sheet.form.savedPublic)).orDetails(it)) }
         }
     }
 
@@ -199,7 +224,10 @@ internal class MapSpots(
         val dialog = context.model.value.dialog as? Dialog.TakeSpotOff ?: return
         context.update { it.copy(dialog = null) }
         val sheet = (context.model.value.sheet as? Sheet.EditSpot)?.takeIf { it.form.placeId == dialog.placeId }
-        if (sheet != null) return send(sheet, sheet.form.changes())
+        if (sheet != null) {
+            send(sheet, sheet.form.changes())
+            return
+        }
         val edit = SpotEdit(isPublic = false)
         context.scope.launch {
             when (val result = spotRepository.edit(dialog.placeId, edit)) {
@@ -232,7 +260,7 @@ internal class MapSpots(
             is Sheet.WhatGoesPublic -> sheet.edit
             else -> null
         } ?: return false
-        context.update { it.copy(sheet = to) }
+        context.update { it.copy(sheet = to.orDetails(it)) }
         return true
     }
 
@@ -241,11 +269,11 @@ internal class MapSpots(
      * so. Similar spots for a rename: their sheet; my spot changed meanwhile: its details again; else the sheet stays.
      * [shownAs]: the sheet that spins meanwhile (Edit spot itself, or What goes public over it).
      */
-    private fun send(sheet: Sheet.EditSpot, edit: SpotEdit, confirmed: Boolean = false, shownAs: (saving: Sheet.EditSpot) -> Sheet = { it }) {
+    private fun send(sheet: Sheet.EditSpot, edit: SpotEdit, confirmed: Boolean = false, shownAs: (saving: Sheet.EditSpot) -> Sheet = { it }): Job {
         val form = sheet.form.copy(isSaving = false)
         val saving = sheet.copy(form = form.copy(isSaving = true))
-        context.update { it.copy(sheet = shownAs(saving)) }
-        context.scope.launch {
+        context.update { it.copy(sheet = shownAs(saving).orDetails(it)) }
+        return context.scope.launch {
             when (val result = spotRepository.edit(form.placeId, edit.copy(confirmed = confirmed))) {
                 is AppResult.Success -> {
                     placeChanged(result.data)
@@ -261,7 +289,7 @@ internal class MapSpots(
                         reload(form.placeId)
                         if (edit.category != null && context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
                         replaceIfShown(saving) { saving.closed(it) }
-                        context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_cooldown_saved)))
+                        context.showMessage(UiText.Note(UiText.Resource(if (sheet.putBack) Res.string.map_spot_cooldown_retry else Res.string.map_spot_cooldown_saved)))
                     }
                     result.error.hasCode(SpotErrorCodes.SPOT_NOT_EDITABLE) -> {
                         reload(form.placeId)
@@ -290,8 +318,13 @@ internal class MapSpots(
     }
 
     /** The sheet the server answered for, if it is still the one shown, or What goes public over it (it may have been closed meanwhile). */
-    private fun replaceIfShown(shown: Sheet.EditSpot, with: (MapModel) -> Sheet?) =
-        context.update { if (it.sheet == shown || (it.sheet as? Sheet.WhatGoesPublic)?.edit == shown) it.copy(sheet = with(it)) else it }
+    private fun replaceIfShown(shown: Sheet.EditSpot, with: (MapModel) -> Sheet?) = context.update {
+        val isShown = it.sheet == shown || (it.sheet as? Sheet.WhatGoesPublic)?.edit == shown || (shown.putBack && it.sheet == shown.closed(it))
+        if (isShown) it.copy(sheet = with(it).orDetails(it)) else it
+    }
+
+    /** Put back never shows Edit spot itself: the details it came from instead. */
+    private fun Sheet?.orDetails(model: MapModel): Sheet? = if (this is Sheet.EditSpot && putBack) closed(model) else this
 
     /** Back to the details it was opened from while they're still there, else no sheet. */
     private fun Sheet.EditSpot.closed(model: MapModel): Sheet? = if (fromDetails && model.selection != null) Sheet.Details else null

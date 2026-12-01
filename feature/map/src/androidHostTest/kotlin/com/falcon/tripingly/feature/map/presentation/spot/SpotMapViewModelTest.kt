@@ -14,6 +14,7 @@ import kotlin.test.assertIs
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.place.SpotEdit
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.MySpot
@@ -204,6 +205,31 @@ class SpotMapViewModelTest {
 
         assertEquals(listOf("retry:$EIFFEL"), spots.calls)
         assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
+    }
+
+    @Test
+    fun `my spot taken off the map goes back on from its card through what goes public, without Edit spot`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.PRIVATE, isPublic = false, canPublish = true, canRetry = false, offReason = null,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
+            sharedBefore = true,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        viewModel.onAction(SpotMapAction.PutBack)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.map.sheet)
+
+        spots.details = AppResult.Success(
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.HOT, isPublic = true)),
+        )
+        viewModel.onMapAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+        assertNull(viewModel.uiState.value.map.sheet)
+        assertEquals(SpotState.HOT, viewModel.uiState.value.spot?.mySpot?.state)
     }
 
     @Test

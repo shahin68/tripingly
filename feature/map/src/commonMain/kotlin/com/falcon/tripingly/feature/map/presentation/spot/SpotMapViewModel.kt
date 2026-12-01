@@ -188,6 +188,7 @@ class SpotMapViewModel(
             SpotMapAction.RetrySpot -> spots.askRetry(placeId)
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
+            SpotMapAction.PutBack -> spots.putBack(placeId, fromDetails = false)
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, details.inMyTrips, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
@@ -298,6 +299,7 @@ class SpotMapViewModel(
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
             is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
+            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
         }
     }
 
@@ -547,6 +549,8 @@ sealed interface SpotMapAction {
     data object EditSpot : SpotMapAction
     /** My spot on the map: Take off the public map, asked first. */
     data object TakeOff : SpotMapAction
+    /** "Put back on the public map" on my spot taken off it. */
+    data object PutBack : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
 

@@ -380,8 +380,12 @@ internal sealed interface Sheet {
      * ([edit]), Not now goes back to it.
      */
     data class WhatGoesPublic(val username: String?, val edit: EditSpot? = null) : Sheet
-    /** Edit spot, for my own spot; nothing is sent before Save. */
-    data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false) : Sheet
+    /**
+     * Edit spot, for my own spot; nothing is sent before Save. [putBack]: "Put back on the public map" saving it with
+     * only Public on, which never shows the sheet itself: what it leads to (similar spots, What goes public) goes back
+     * to the details.
+     */
+    data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false, val putBack: Boolean = false) : Sheet
     /** A spot's public trips ("In N trips", [count] as its details showed it). */
     data class SpotTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false, override val fromDetails: Boolean = false) : Sheet
     data class AddToTrip(

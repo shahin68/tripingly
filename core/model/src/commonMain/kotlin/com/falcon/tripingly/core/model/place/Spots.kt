@@ -79,3 +79,9 @@ sealed interface AppealTarget {
 val MySpot.isOnMap: Boolean get() = state in OnMapStates
 
 private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT)
+
+/**
+ * My spot taken off the public map can go back on with one tap ("Put back on the public map", Shahin 2026-12-01):
+ * private after being on it, and the server lets Public on. A spot never shared goes on through Edit spot.
+ */
+val MySpot.canPutBack: Boolean get() = state == SpotState.PRIVATE && sharedBefore && canPublish

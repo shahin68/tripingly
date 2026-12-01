@@ -377,6 +377,7 @@ class MapViewModel(
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
             is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
+            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
         }
     }
 

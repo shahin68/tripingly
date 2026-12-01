@@ -352,6 +352,7 @@
     <string name="map_take_off_text">Mindenki számára lekerül a térképről. Akik már hozzáadták, megtartják a megállójukat, és a lángjai megmaradnak, ha később visszateszed.</string>
     <string name="map_take_off_confirm">Levétel</string>
     <string name="map_take_off_map">Levétel a nyilvános térképről</string>
+    <string name="map_put_back_map">Visszatétel a nyilvános térképre</string>
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
     <string name="map_public_photos_these">Ezek és amiket később hozzáadsz</string>
     <string name="map_photos_on_map">Ezek mindenki számára látszanak a térképen.</string>

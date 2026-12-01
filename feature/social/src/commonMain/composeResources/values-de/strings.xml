@@ -112,7 +112,7 @@
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
     <string name="social_spots_note">Damit die Karte für alle übersichtlich bleibt:\n\n• Hotspots bleiben öffentlich auf der Karte, solange sie hot sind.\n• Neue Spots brauchen Flammen, um zum Hotspot zu werden.</string>
     <string name="social_spots_note_close">Hinweis schließen</string>
-    <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf der Karte teilst, erscheinen hier.</string>
+    <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du erstellst, erscheinen hier, privat oder öffentlich.</string>
     <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
     <string name="social_appeal_title">Einspruch</string>
     <string name="social_appeal_hidden_for">Ausgeblendet wegen: %1$s</string>

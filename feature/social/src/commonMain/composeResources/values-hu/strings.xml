@@ -112,7 +112,7 @@
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
     <string name="social_spots_note">Hogy a térkép mindenkinek rendezett maradjon:\n\n• A hotspotok addig nyilvánosak a térképen, amíg hotspotok maradnak.\n• Az új helyeknek lángok kellenek ahhoz, hogy hotspottá váljanak.</string>
     <string name="social_spots_note_close">Megjegyzés bezárása</string>
-    <string name="social_spots_empty_mine">Még nincs helyed. A térképen megosztott helyeid itt jelennek meg.</string>
+    <string name="social_spots_empty_mine">Még nincs helyed. Az általad létrehozott helyek itt jelennek meg, akár privátak, akár nyilvánosak.</string>
     <string name="social_spots_empty">Még nincs hely a térképen.</string>
     <string name="social_appeal_title">Fellebbezés</string>
     <string name="social_appeal_hidden_for">Elrejtés oka: %1$s</string>

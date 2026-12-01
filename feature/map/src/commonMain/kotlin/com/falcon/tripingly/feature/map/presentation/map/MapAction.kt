@@ -237,6 +237,8 @@ sealed interface MapAction {
         /** Take it off: Public off is saved. */
         data object ConfirmTakeOff : Spot
         data object DismissTakeOff : Spot
+        /** "Put back on the public map" in place of Take off, on my spot taken off it (Shahin, 2026-12-01). */
+        data class PutBack(val placeId: String) : Spot
     }
 
     /** The sheet or full-screen viewer open over the map. */

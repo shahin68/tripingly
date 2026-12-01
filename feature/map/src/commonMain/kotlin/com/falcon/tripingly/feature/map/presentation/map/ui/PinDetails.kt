@@ -43,13 +43,16 @@ import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PublicOff
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.place.canPutBack
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_map
+import com.falcon.tripingly.feature.map.generated.resources.map_put_back_map
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
@@ -157,7 +160,11 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         }
         ReportSpotFact(card.place, onAction)
         EditSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Edit(it.id)) } }
-        TakeOffMapFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } }
+        PublicMapFact(
+            card.place?.mySpot,
+            onTakeOff = { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
+            onPutBack = { card.place?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
+        )
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -204,7 +211,11 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         SpotTripsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
         EditSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Edit(it.id)) } }
-        TakeOffMapFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } }
+        PublicMapFact(
+            card.details?.mySpot,
+            onTakeOff = { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
+            onPutBack = { card.details?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
+        )
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -419,12 +430,16 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
 
 /**
  * "Take off the public map", under Edit spot: only while my spot is on the map; it asks first (Shahin, 2026-11-30: it
- * replaced Delete spot, so the details sheet has one delete, the stop's, at its top).
+ * replaced Delete spot, so the details sheet has one delete, the stop's, at its top). Taken off, the same row turns
+ * into "Put back on the public map" (Shahin, 2026-12-01), which saves as Edit spot does with only Public on.
  */
 @Composable
-internal fun TakeOffMapFact(mySpot: MySpot?, onTakeOff: () -> Unit) {
+internal fun PublicMapFact(mySpot: MySpot?, onTakeOff: () -> Unit, onPutBack: () -> Unit) {
     GlidingIf(mySpot?.isPublic == true && mySpot.state != SpotState.HIDDEN) {
         Fact(Icons.Outlined.PublicOff, stringResource(Res.string.map_take_off_map), onClick = onTakeOff)
+    }
+    GlidingIf(mySpot?.canPutBack == true) {
+        Fact(Icons.Outlined.Public, stringResource(Res.string.map_put_back_map), onClick = onPutBack)
     }
 }
 
