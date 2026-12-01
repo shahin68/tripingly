@@ -354,8 +354,11 @@ private fun StopChipCounts(stop: MapMarker, color: Color) {
     }
 }
 
-/** Between a plan chip's comment and flame counts. */
-private val ChipCountsGap = 6.dp
+/** Between a plan chip's comment and flame counts (Shahin, 2026-12-01: more compact). */
+private val ChipCountsGap = 4.dp
+
+/** Between a plan chip's counts and its ✕'s round touch area. */
+private val ChipCountsToClose = 2.dp
 
 /** The globe on a plan chip whose spot is on the map: as big as the counts' icons. */
 private val ChipGlobeSize = 14.dp
@@ -379,19 +382,27 @@ private fun StopChip(stop: MapMarker, isSelected: Boolean, onAction: (MapAction)
             Box(Modifier.size(StopNumberSize).background(MaterialTheme.extendedColors.stop, CircleShape), contentAlignment = Alignment.Center) {
                 Text(stop.orderNumber.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.extendedColors.onStop)
             }
-            LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val quiet = if (isSelected) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant
-            // Its spot is on the map for everyone, as the globe on its pin says.
-            if (stop.spotOnMap) Icon(Icons.Outlined.Public, contentDescription = stringResource(Res.string.map_spot_on_map_line), tint = quiet, modifier = Modifier.size(ChipGlobeSize))
-            StopChipCounts(stop, color = quiet)
-            if (stop.canDelete) {
-                // While a delete waits for the server (a stop with photos or comments), the ✕ spins (a second tap does nothing).
-                IconButton(onClick = { onAction(MapAction.Plan.RemoveStop(stop.id)) }, modifier = Modifier.size(ChipHeight)) {
-                    AnimatedContent(stop.isRemoving, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "stop chip remove") { removing ->
-                        if (removing) {
-                            CircularProgressIndicator(modifier = Modifier.size(ChipCloseSize), strokeWidth = 2.dp, color = LocalContentColor.current)
-                        } else {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
+            // Its spot is on the map for everyone, as the globe on its pin says: small, just before its name (Shahin, 2026-12-01).
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+                if (stop.spotOnMap) Icon(Icons.Outlined.Public, contentDescription = stringResource(Res.string.map_spot_on_map_line), tint = quiet, modifier = Modifier.size(ChipGlobeSize))
+                LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val hasCounts = stop.commentCount > 0 || stop.hotCount > 0
+            if (hasCounts || stop.canDelete) {
+                // The counts sit just off the ✕'s round touch area (Shahin, 2026-12-01).
+                Row(horizontalArrangement = Arrangement.spacedBy(ChipCountsToClose), verticalAlignment = Alignment.CenterVertically) {
+                    StopChipCounts(stop, color = quiet)
+                    if (stop.canDelete) {
+                        // While a delete waits for the server (a stop with photos or comments), the ✕ spins (a second tap does nothing).
+                        IconButton(onClick = { onAction(MapAction.Plan.RemoveStop(stop.id)) }, modifier = Modifier.size(ChipHeight)) {
+                            AnimatedContent(stop.isRemoving, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "stop chip remove") { removing ->
+                                if (removing) {
+                                    CircularProgressIndicator(modifier = Modifier.size(ChipCloseSize), strokeWidth = 2.dp, color = LocalContentColor.current)
+                                } else {
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
+                                }
+                            }
                         }
                     }
                 }
