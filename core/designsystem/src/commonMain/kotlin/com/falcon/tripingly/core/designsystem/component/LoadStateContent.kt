@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -19,6 +20,11 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  * placeholders) until the first answer, the [ErrorScreen] when that answer is an error and there's nothing to show ([errorMessage] not null), otherwise
  * the [content]. Errors after something is shown go to the message banner instead, so content never vanishes.
  * Switches with a short crossfade.
+ *
+ * A screen or sheet that opened loading keeps its skeleton until its slide in has ended ([LocalScreenArrived],
+ * [LocalSheetArrived]): content arriving mid-slide would be built in one heavy frame and make the slide, and the sheet
+ * sliding away under it, skip frames (Shahin, 2026-12-01). The data still loads at once; only the swap waits, and
+ * content that's already there when it opens shows from the first frame.
  */
 @Composable
 fun LoadStateContent(
@@ -31,9 +37,11 @@ fun LoadStateContent(
     error: @Composable (message: String) -> Unit = { ErrorScreen(onRetry = onRetry, message = it, contentPadding = contentPadding) },
     content: @Composable () -> Unit,
 ) {
+    val settled = LocalScreenArrived.current && LocalSheetArrived.current
+    val openedLoading = remember { isLoading }
     val face = when {
         errorMessage != null -> LoadFace.Error
-        isLoading -> LoadFace.Loading
+        isLoading || (openedLoading && !settled) -> LoadFace.Loading
         else -> LoadFace.Content
     }
     Crossfade(targetState = face, modifier = modifier) {
