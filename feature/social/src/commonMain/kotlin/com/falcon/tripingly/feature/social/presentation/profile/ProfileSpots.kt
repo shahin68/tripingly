@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.PublicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -242,8 +244,9 @@ private fun DetailLine(text: String) {
 }
 
 /**
- * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, a hot spot's with the globe
- * (only hot spots, Shahin 2026-12-01), and hidden carries "See why", which a tap on the row opens.
+ * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, a hot spot's with the globe,
+ * off the map's with the crossed-out globe and a private one's with the lock (Shahin 2026-12-01), and hidden carries
+ * "See why", which a tap on the row opens.
  */
 @Composable
 private fun StateLine(mine: MySpot) {
@@ -263,7 +266,12 @@ private fun StateLine(mine: MySpot) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
         if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize).skeleton(CircleShape))
-        if (mine.state == SpotState.HOT) Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize).skeleton(CircleShape))
+        when (mine.state) {
+            SpotState.HOT -> Icons.Outlined.Public
+            SpotState.OFF -> Icons.Outlined.PublicOff
+            SpotState.PRIVATE -> Icons.Outlined.Lock
+            else -> null
+        }?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize).skeleton(CircleShape)) }
         Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
     }
 }
