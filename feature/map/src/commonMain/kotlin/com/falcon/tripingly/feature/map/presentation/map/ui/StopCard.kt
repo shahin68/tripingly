@@ -3,13 +3,8 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,7 +47,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.BannerButton
 import com.falcon.tripingly.core.designsystem.component.BannerCount
@@ -123,20 +117,7 @@ internal fun PinCardScope.StopCard(
     val onDeleteShown = onDelete.takeIf { stop.canDelete }
     val onAddShown = onAdd.takeIf { card.add != null }
     val addLabel = card.add?.label().orEmpty()
-    // Compose's own switch (a fade and a small scale in, the size springing), minus its 90 ms wait before the new
-    // face starts: Shahin, 2026-12-01, "get rid of artificial delays ... and keep it fast".
-    AnimatedContent(
-        targetState = isExpanded,
-        transitionSpec = {
-            (fadeIn(tween(EXPAND_FADE_IN_MILLIS)) + scaleIn(tween(EXPAND_FADE_IN_MILLIS), initialScale = EXPAND_INITIAL_SCALE)) togetherWith
-                fadeOut(tween(EXPAND_FADE_OUT_MILLIS)) using SizeTransform { initial, target ->
-                    // Growing springs as Compose's default does; shrinking speeds up at the end, into the pill (Shahin, 2026-12-01).
-                    if (target.height < initial.height) tween(EXPAND_FADE_IN_MILLIS, easing = Accelerate) else spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntSize.VisibilityThreshold)
-                }
-        },
-        label = "stop card expand",
-        modifier = modifier.widthIn(max = MapCardMaxWidth),
-    ) { expanded ->
+    AnimatedContent(targetState = isExpanded, modifier = modifier.widthIn(max = MapCardMaxWidth)) { expanded ->
         if (expanded) {
             val images = card.images
             val pagerState = rememberPagerState { images.size }
@@ -321,10 +302,6 @@ private fun StopImage(card: StopCardState, modifier: Modifier) {
     }
 }
 
-/** The stop card's grow and shrink: Compose's default times and scale for [AnimatedContent], without its delay. */
-private const val EXPAND_FADE_IN_MILLIS = 220
-private const val EXPAND_FADE_OUT_MILLIS = 90
-private const val EXPAND_INITIAL_SCALE = 0.92f
 private val PillInset = 6.dp
 // The image and ⌃ are as high as the joined Delete between them.
 private val PillImageSize = JoinedButtonDefaults.Height
