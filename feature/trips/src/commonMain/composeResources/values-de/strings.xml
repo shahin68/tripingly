@@ -21,6 +21,10 @@
         <item quantity="one">Mit %1$d Person geteilt</item>
         <item quantity="other">Mit %1$d Personen geteilt</item>
     </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Eine Reise darf höchstens %1$d Tag lang sein. Wähle einen kürzeren Zeitraum.</item>
+        <item quantity="other">Eine Reise darf höchstens %1$d Tage lang sein. Wähle einen kürzeren Zeitraum.</item>
+    </plurals>
     <plurals name="trip_day_count">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>

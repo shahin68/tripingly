@@ -28,6 +28,7 @@ import com.falcon.tripingly.feature.trips.generated.resources.create_trip_error_
 import com.falcon.tripingly.feature.trips.generated.resources.home_error_make_private
 import com.falcon.tripingly.feature.trips.generated.resources.home_offline_cached
 import com.falcon.tripingly.feature.trips.generated.resources.reschedule_error_days_not_empty
+import com.falcon.tripingly.feature.trips.generated.resources.trip_error_too_many_days
 import com.falcon.tripingly.feature.trips.presentation.screen.CreateTripForm
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Action
@@ -175,7 +176,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun createTrip_refused_keepsTheDialogOpenWithTheServersMessage() = runTest {
+    fun createTrip_refused_keepsTheSheetOpenWithTheServersMessageInTheBanner() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
         backend.nextError = DataError.Network.Api(422, "LIMIT_REACHED", "You've reached the trip limit.")
@@ -185,8 +186,23 @@ class HomeViewModelTest {
 
         val state = viewModel.uiState.value
         assertIs<Dialog.Create>(state.dialog?.dialog)
-        assertEquals(UiText.Server("You've reached the trip limit."), state.dialog?.error)
+        assertNull(state.dialog?.error)
+        assertEquals(UiText.Server("You've reached the trip limit."), state.message)
         assertTrue(state.trips.isEmpty())
+    }
+
+    @Test
+    fun createTrip_longerThanATripMayBe_saysHowManyDaysInTheBanner() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        backend.nextError = DataError.Network.Api(422, "LIMIT_REACHED", "You've reached the limit for this.", mapOf("resource" to "days", "max" to "20"))
+
+        createTrip(viewModel, "Vienna", LocalDate(2026, 12, 1), LocalDate(2027, 2, 5))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertIs<Dialog.Create>(state.dialog?.dialog)
+        assertEquals(UiText.Plural(Res.plurals.trip_error_too_many_days, 20, 20), state.message)
     }
 
     @Test
@@ -491,7 +507,7 @@ class HomeViewModelTest {
 
         val state = viewModel.uiState.value
         assertIs<Dialog.Create>(state.dialog?.dialog)
-        assertEquals(UiText.Resource(Res.string.create_trip_error_members), state.dialog?.error)
+        assertEquals(UiText.Resource(Res.string.create_trip_error_members), state.message)
         assertEquals(listOf(anna), state.form.members)
         assertTrue(state.trips.isEmpty())
 
