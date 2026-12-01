@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -156,7 +158,8 @@ internal fun MyProfileTab(
     sheetList?.let { list ->
         // One list per tile, each loaded the first time its sheet opens and kept while the tab lives.
         val people = key(list) { koinViewModel<PeopleViewModel>(key = "people:$list") { parametersOf(list) } }
-        val peopleState by people.uiState.collectAsStateWithLifecycle()
+        // Keyed too: a new list's state from its first frame, never the last list's for a frame.
+        val peopleState by key(list) { people.uiState.collectAsStateWithLifecycle() }
         AppBottomSheet(value = list.takeIf { isSheetOpen }, onDismiss = { isSheetOpen = false }, followsKeyboard = false) { shown, close ->
             PeopleSheet(shown, peopleState, people::onAction, onOpenProfile, onClose = close)
         }
@@ -164,21 +167,24 @@ internal fun MyProfileTab(
 }
 
 /**
- * My Followers, Following or Friends in a sheet: the person rows of my profile; Following and Friends have ⋮ (or a long
+ * My Followers, Following or Friends in a sheet: the person rows of my profile, in a sheet of one fixed height (Shahin,
+ * 2026-12-02: it peeked and then slid on as the list came in). Skeleton, people, nobody or an error never move it; a long
+ * list scrolls inside. In landscape it takes the whole height. Following and Friends have ⋮ (or a long
  * press) Unfollow, and the row leaves the list. Followers may be people I don't follow, so theirs have none; reporting
  * and blocking stay on their profile.
  */
 @Composable
 private fun PeopleSheet(list: PeopleList, people: PeopleViewModel.State, onAction: (PeopleViewModel.Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
     ShowMessage(message = people.message?.asString(), onShown = { onAction(PeopleViewModel.Action.OnDismissMessage) })
+    val isLandscape = LocalWindowInfo.current.containerSize.let { it.width > it.height }
     Box {
-        Column(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(if (isLandscape) 1f else PeopleSheetHeight)) {
             SheetHeader(title = stringResource(list.title), onClose = onClose)
             val listState = rememberLazyListState()
             LoadMoreAtEnd(listState) { onAction(PeopleViewModel.Action.OnLoadMore) }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.verticalFadingEdge(listState),
+                modifier = Modifier.weight(1f).verticalFadingEdge(listState),
                 contentPadding = PaddingValues(start = MaterialTheme.spacing.large, end = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.large),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
@@ -441,3 +447,6 @@ private fun FriendsEmptySheetDarkPreview() = PeopleSheetPreview(PeopleList.Frien
 /** The bell's circle (Material's icon button) and its touch box. */
 private val BellSize = 40.dp
 private val TouchSize = 48.dp
+
+/** The people sheet's height in portrait: most of the screen, the same for every list and while it loads. */
+private const val PeopleSheetHeight = 0.6f

@@ -205,9 +205,10 @@ fun <T : Any> AppBottomSheet(
                     // height or less, so this changes nothing else.
                     // A Column, so content with several parts stacks as it did in the sheet's own column.
                     // Its height glides when the content changes (a field's error, a note, a list filling in), so every
-                    // sheet grows and shrinks with it instead of snapping to the new height (Shahin, 2026-11-30).
+                    // sheet grows and shrinks with it instead of snapping to the new height (Shahin, 2026-11-30). Only once
+                    // it has arrived: a glide during the slide up made it stop low and then slide on (Shahin, 2026-12-02).
                     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-                    Column(Modifier.heightIn(max = windowHeight).animateContentSize(SheetHeightGlide)) {
+                    Column(Modifier.heightIn(max = windowHeight).then(if (arrived) Modifier.animateContentSize(SheetHeightGlide) else Modifier)) {
                         CompositionLocalProvider(LocalSheetBack provides goBack, LocalOverscrollFactory provides null, LocalSheetArrived provides arrived) {
                             content(current, close)
                         }
