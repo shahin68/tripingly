@@ -50,7 +50,6 @@ import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
-import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.AppealStatus
@@ -244,13 +243,12 @@ private fun DetailLine(text: String) {
 }
 
 /**
- * Where my spot stands, in one line; a new spot's starts with the flame of its pin badge, a hot spot's with the globe,
+ * Where my spot stands, in one line; a new spot's starts with a flame, a hot spot's with the globe,
  * off the map's with the crossed-out globe and a private one's with the lock (Shahin 2026-12-01), and hidden carries
  * "See why", which a tap on the row opens.
  */
 @Composable
 private fun StateLine(mine: MySpot) {
-    val isNew = mine.state == SpotState.NEW || mine.state == SpotState.NOTICED || mine.state == SpotState.ALMOST
     val text = when (mine.state) {
         SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST ->
             mine.daysLeft?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.social_spot_new_days, it, it) } ?: stringResource(Res.string.social_spot_new)
@@ -265,13 +263,14 @@ private fun StateLine(mine: MySpot) {
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(stringResource(Res.string.social_spot_see_why)) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
-        if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize).skeleton(CircleShape))
+        // Every icon in the text's colour (Shahin, 2026-12-01).
         when (mine.state) {
+            SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST -> Icons.Outlined.LocalFireDepartment
             SpotState.HOT -> Icons.Outlined.Public
             SpotState.OFF -> Icons.Outlined.PublicOff
             SpotState.PRIVATE -> Icons.Outlined.Lock
-            else -> null
-        }?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize).skeleton(CircleShape)) }
+            SpotState.HIDDEN -> null
+        }?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(StateIconSize).skeleton(CircleShape)) }
         Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
     }
 }
