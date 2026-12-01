@@ -57,10 +57,11 @@ interface PlaceRepository {
     suspend fun forget(placeId: String)
 
     /**
-     * Popular places around [point] (the user's location), nearest pages first; topped up with OpenStreetMap
-     * sights where Tripinly has few. The point is used for the request only.
+     * The Search tab's grid (`GET /places/spots` without a query): with [near] (Near me on) the places around it in the map's
+     * order, with their distance, topped up with OpenStreetMap sights where Tripinly has few; without it popular spots from
+     * everywhere, with their city. The point is used for the request only.
      */
-    suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network>
+    suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network>
 
     /**
      * The Search tab's spot search: our spots named like [query] (two characters at least; shorter returns nothing without

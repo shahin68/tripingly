@@ -194,11 +194,11 @@ private object TopBarDefaults {
 /**
  * The new title rolls up from below while the old one rolls out upwards, together, as one strip. They travel one and a
  * half title heights: from the middle of the row past the pill's edge (half the pill plus half the title), so the pill
- * cuts them, not a line inside it.
+ * cuts them, not a line inside it. The tab shell's floating button rolls its icon and text the same way ([TabFab]).
  */
 private val TitleRoll = tween<IntOffset>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
-private val TitleIn = slideInVertically(TitleRoll) { it * 3 / 2 } + fadeIn(tween(300))
-private val TitleOut = slideOutVertically(TitleRoll) { -it * 3 / 2 } + fadeOut(tween(200))
+internal val TitleIn = slideInVertically(TitleRoll) { it * 3 / 2 } + fadeIn(tween(300))
+internal val TitleOut = slideOutVertically(TitleRoll) { -it * 3 / 2 } + fadeOut(tween(200))
 
 /** The search row, as the trip card's content: in, it slides down a quarter of its height and fades; out, it only fades. */
 private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)

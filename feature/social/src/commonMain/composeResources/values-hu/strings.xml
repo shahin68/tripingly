@@ -6,7 +6,6 @@
     <string name="social_reported">Köszönjük, hogy szóltál. Megnézzük.</string>
 
     <!-- Social tab -->
-    <string name="social_nearby">A közelben</string>
     <string name="social_explore_empty">Még nincsenek itt utazások</string>
     <string name="social_explore_empty_hint">Próbálj másik időszakot, vagy nézz vissza kicsit később.</string>
     <string name="social_save_trip">Mentés</string>
@@ -21,13 +20,11 @@
     </plurals>
 
     <!-- Search tab -->
-    <string name="social_nearby_ask">Nézd meg a népszerű helyeket a közeledben. A helyzetedet csak ehhez használjuk, és soha nem mentjük.</string>
-    <string name="social_nearby_blocked">A helymeghatározás ki van kapcsolva a Tripinly számára. Engedélyezd a Beállításokban, hogy lásd a közeli népszerű helyeket.</string>
-    <string name="social_nearby_allow">Helyzet engedélyezése</string>
-    <string name="social_nearby_open_settings">Beállítások megnyitása</string>
     <string name="social_nearby_location_unavailable">A helyzeted most nem érhető el.</string>
     <string name="social_nearby_empty">Még nincs népszerű hely a közeledben</string>
     <string name="social_nearby_empty_hint">A környék kedvelt helyei itt jelennek meg.</string>
+    <string name="social_popular_empty">Még nincsenek népszerű helyek</string>
+    <string name="social_popular_empty_hint">Az emberek kedvenc helyei itt jelennek meg.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
 
@@ -65,11 +62,12 @@
     <string name="social_error_load_people">Nem sikerült betölteni a listát.</string>
 
     <!-- Explore filters -->
-    <string name="social_explore_nearby_blocked">A Tripinly nem fér hozzá a helyadatokhoz. Kapcsold be a Beállításokban, hogy lásd a közeli utazásokat.</string>
     <string name="social_trip_created">Létrehozva %1$s</string>
 
     <!-- Tabs (redesign) -->
     <string name="social_near_me">A közelemben</string>
+    <string name="social_near_me_blocked">A Tripinly nem fér hozzá a helyadatokhoz. Kapcsold be a Beállításokban, hogy lásd, mi van a közeledben.</string>
+    <string name="social_near_me_ended">A „A közelemben” kikapcsolt, mert a helyhozzáférés véget ért.</string>
     <string name="social_trips">Utazások</string>
     <string name="social_explore_period">Időszak: %1$s</string>
     <string name="social_ask_to_join">Csatlakozás kérése</string>

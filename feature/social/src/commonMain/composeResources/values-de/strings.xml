@@ -6,7 +6,6 @@
     <string name="social_reported">Danke für den Hinweis. Wir sehen es uns an.</string>
 
     <!-- Social tab -->
-    <string name="social_nearby">In der Nähe</string>
     <string name="social_explore_empty">Noch keine Reisen hier</string>
     <string name="social_explore_empty_hint">Probiere einen anderen Zeitraum oder schau etwas später wieder vorbei.</string>
     <string name="social_save_trip">Speichern</string>
@@ -21,13 +20,11 @@
     </plurals>
 
     <!-- Search tab -->
-    <string name="social_nearby_ask">Sieh beliebte Orte in deiner Nähe. Dein Standort wird nur dafür verwendet und nie gespeichert.</string>
-    <string name="social_nearby_blocked">Der Standort ist für Tripinly ausgeschaltet. Erlaube ihn in den Einstellungen, um beliebte Orte in deiner Nähe zu sehen.</string>
-    <string name="social_nearby_allow">Standort erlauben</string>
-    <string name="social_nearby_open_settings">Einstellungen öffnen</string>
     <string name="social_nearby_location_unavailable">Dein Standort ist gerade nicht verfügbar.</string>
     <string name="social_nearby_empty">Noch keine beliebten Orte in deiner Nähe</string>
     <string name="social_nearby_empty_hint">Orte, die Leute hier mögen, erscheinen hier.</string>
+    <string name="social_popular_empty">Noch keine beliebten Orte</string>
+    <string name="social_popular_empty_hint">Orte, die Leute mögen, erscheinen hier.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
 
@@ -65,11 +62,12 @@
     <string name="social_error_load_people">Die Liste konnte nicht geladen werden.</string>
 
     <!-- Explore filters -->
-    <string name="social_explore_nearby_blocked">Der Standort ist für Tripinly aus. Schalte ihn in den Einstellungen ein, um Reisen in deiner Nähe zu sehen.</string>
     <string name="social_trip_created">Erstellt %1$s</string>
 
     <!-- Tabs (redesign) -->
     <string name="social_near_me">In meiner Nähe</string>
+    <string name="social_near_me_blocked">Der Standort ist für Tripinly aus. Schalte ihn in den Einstellungen ein, um zu sehen, was in deiner Nähe ist.</string>
+    <string name="social_near_me_ended">„In meiner Nähe“ ist aus, weil der Standortzugriff beendet wurde.</string>
     <string name="social_trips">Reisen</string>
     <string name="social_explore_period">Zeitraum: %1$s</string>
     <string name="social_ask_to_join">Mitmachen anfragen</string>

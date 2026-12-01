@@ -88,8 +88,8 @@ class FakePlaceRepository : PlaceRepository {
         return AppResult.Success(PlacesAround(shown, counts))
     }
 
-    /** The sights by distance, as the crow flies. */
-    override suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
+    /** With [near], the sights by distance as the crow flies; without it, the hottest first, with no distance. */
+    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
         AppResult.Success(
             Page(
                 sights.map { place ->
@@ -104,9 +104,9 @@ class FakePlaceRepository : PlaceRepository {
                         coverImageId = null,
                         coverSource = null,
                         coverThumbUrl = null,
-                        distanceMeters = distanceMeters(point, place.location),
+                        distanceMeters = near?.let { distanceMeters(it, place.location) },
                     )
-                }.sortedBy { it.distanceMeters },
+                }.let { places -> if (near != null) places.sortedBy { it.distanceMeters } else places.sortedByDescending { it.hotCount } },
                 nextCursor = null,
             ),
         )

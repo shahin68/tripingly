@@ -32,17 +32,20 @@ import com.falcon.tripingly.core.designsystem.component.AnimatedTopBar
 import com.falcon.tripingly.core.designsystem.component.FloatingNavigationBar
 import com.falcon.tripingly.core.designsystem.component.NavBarItem
 import com.falcon.tripingly.core.designsystem.component.SearchSettingsPill
+import com.falcon.tripingly.core.designsystem.component.TabFab
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.deeplink.DeepLinks
 import com.falcon.tripingly.feature.social.presentation.explore.ExplorePeriodAction
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreRoute
+import com.falcon.tripingly.feature.social.presentation.explore.rememberExploreFab
 import com.falcon.tripingly.feature.social.presentation.search.SearchRoute
 import com.falcon.tripingly.feature.social.presentation.search.SearchTabField
+import com.falcon.tripingly.feature.social.presentation.search.rememberSearchFab
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
-import com.falcon.tripingly.feature.trips.presentation.screen.AddTripButton
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeRoute
 import com.falcon.tripingly.feature.trips.presentation.screen.TripsSearchField
+import com.falcon.tripingly.feature.trips.presentation.screen.rememberAddTripFab
 import com.falcon.tripingly.shared.generated.resources.Res
 import com.falcon.tripingly.shared.generated.resources.tab_explore
 import com.falcon.tripingly.shared.generated.resources.tab_search
@@ -66,8 +69,8 @@ internal enum class MainTab(val label: StringResource, val icon: ImageVector, va
  * like pages or picks in the bottom bar (tap, or drag its selection; a tap on a far tab jumps there without passing the tabs in between). The top bar animates to the page shown: its
  * title, the page's own action (Explore's period) and the search button in the Settings pill (Trips, Search).
  * The button (and the Search tab's people tip) opens the tab's search field with the keyboard; the field's ✕ closes both. A tab keeps its search open
- * while another is shown, like its scroll position. The Add Trip button
- * shrinks away off the Trips tab. Every tab keeps its scroll position and view models while another is shown
+ * while another is shown, like its scroll position. One floating button ([TabFab]) is New trip on Trips and Near me on
+ * Explore and Search, its text and icon rolling from one to the other; it shrinks away on Profile. Every tab keeps its scroll position and view models while another is shown
  * (they live as long as this screen); content scrolls behind both bars. Profile has a red dot while something new
  * waits in the notification center.
  */
@@ -135,7 +138,13 @@ internal fun MainTabs(
         },
         // 8 dp closer to the bottom bar than the Scaffold's spacing (Shahin, 2026-11-08).
         floatingActionButton = {
-            AddTripButton(visible = shown == MainTab.Trips, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
+            val action = when (shown) {
+                MainTab.Trips -> rememberAddTripFab()
+                MainTab.Explore -> rememberExploreFab()
+                MainTab.Search -> rememberSearchFab()
+                MainTab.Profile -> null
+            }
+            TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
         },
     ) { barsPadding ->
         HorizontalPager(state = pagerState, key = { tabs[it].name }) { page ->

@@ -12,10 +12,10 @@ import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.feature.social.presentation.nearme.NearMe
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Event
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Status
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -47,11 +47,15 @@ class SearchViewModelTest : SocialTestBase() {
     private val tips = FakeTipRepository()
 
     private fun viewModel(config: AppConfig = AppConfig()) =
-        SearchViewModel(social, FakePlaceRepository(), people, location, FakeAppConfigRepository(config), tips)
+        SearchViewModel(social, FakePlaceRepository(), people, nearMe, FakeAppConfigRepository(config), tips)
 
-    private fun TestScope.located(): SearchViewModel = viewModel().also {
-        it.onAction(Action.PermissionChecked(LocationPermission.Granted))
-        advanceUntilIdle()
+    /** The Search tab with Near me on. */
+    private fun TestScope.located(): SearchViewModel {
+        if (nearMe.state.value !is NearMe.State.On) {
+            nearMe.onTap(LocationPermission.Granted)
+            advanceUntilIdle()
+        }
+        return viewModel().also { advanceUntilIdle() }
     }
 
     @Test
@@ -61,30 +65,44 @@ class SearchViewModelTest : SocialTestBase() {
     }
 
     @Test
-    fun nearby_asksFirst_thenSettingsWhenBlocked_andListsPlacesOnceAllowed() = runTest {
+    fun `the spots are the most popular everywhere while Near me is off and around me while it is on`() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
+        val everywhere = viewModel.uiState.value
+        assertTrue(everywhere.hasLoaded)
+        assertFalse(everywhere.isAroundMe)
+        assertTrue(everywhere.places.isNotEmpty())
+        assertTrue(everywhere.places.all { it.distanceMeters == null }, "no distances without a location")
 
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.NotAsked))
-        assertEquals(Status.NeedsPermission, viewModel.uiState.value.status)
-        viewModel.onAction(Action.AllowLocation)
-        assertEquals(Event.RequestPermission, viewModel.events.first())
-
-        viewModel.onAction(Action.PermissionResult(LocationPermission.Blocked))
-        assertEquals(Status.Blocked, viewModel.uiState.value.status)
-        viewModel.onAction(Action.AllowLocation)
-        assertEquals(Event.OpenAppSettings, viewModel.events.first())
-
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.Granted))
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
-        assertEquals(Status.Ready, viewModel.uiState.value.status)
-        assertTrue(viewModel.uiState.value.places.isNotEmpty())
+        val aroundMe = viewModel.uiState.value
+        assertTrue(aroundMe.isAroundMe)
+        assertTrue(aroundMe.places.all { it.distanceMeters != null }, "each spot with its distance")
+        assertEquals(aroundMe.places.sortedBy { it.distanceMeters }, aroundMe.places, "nearest first")
+
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isAroundMe)
+    }
+
+    @Test
+    fun `a search on screen asks again around me once Near me turns on`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(Action.QueryChanged("Louv"))
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.search.spots.single().distanceMeters)
+
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.search.spots.single().distanceMeters)
+        assertFalse(viewModel.uiState.value.isRefreshing, "no pull spinner for it")
     }
 
     @Test
     fun aFlameMarkedElsewhere_showsInSearch_withoutAReload() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.Granted))
         advanceUntilIdle()
         val place = viewModel.uiState.value.places.first()
 

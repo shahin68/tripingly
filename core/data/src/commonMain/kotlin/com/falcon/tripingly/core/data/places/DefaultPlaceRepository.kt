@@ -23,8 +23,8 @@ import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.model.PlaceClusterDto
-import com.falcon.tripingly.core.network.model.NearbyPlaceDto
 import com.falcon.tripingly.core.network.model.SpotDto
+import com.falcon.tripingly.core.network.model.SpotPageDto
 import com.falcon.tripingly.core.network.model.SearchResultDto
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.places.PlacesApi
@@ -240,61 +240,38 @@ internal class DefaultPlaceRepository(
         }
     }
 
-    override suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
-        api.nearby(point.lat, point.lng, cursor, NEARBY_PAGE_SIZE).map { page ->
-            Page(
-                page.items.map { item ->
-                    NearbyPlace(
-                        id = item.id,
-                        name = item.name,
-                        category = PlaceCategory(item.category),
-                        location = GeoPoint(item.location.lat, item.location.lng),
-                        isTripinly = item.isTripinly,
-                        hotCount = item.hotCount.toInt(),
-                        hotByMe = item.hotByMe,
-                        coverImageId = item.coverImageId,
-                        coverSource = when (item.coverSource) {
-                            NearbyPlaceDto.CoverSource.TRIP -> PlaceImageSource.Trip
-                            NearbyPlaceDto.CoverSource.COMMONS -> PlaceImageSource.Commons
-                            null -> null
-                        },
-                        coverThumbUrl = item.coverThumbUrl,
-                        distanceMeters = item.distanceMeters.toInt(),
-                    )
-                },
-                page.nextCursor,
-            )
-        }
+    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
+        api.spots(query = null, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
 
     override suspend fun spots(query: String, near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SPOT_QUERY) return AppResult.Success(Page(emptyList(), nextCursor = null))
-        return api.spots(trimmed, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { page ->
-            Page(
-                page.items.map { item ->
-                    NearbyPlace(
-                        id = item.id,
-                        name = item.name,
-                        category = PlaceCategory(item.category),
-                        location = GeoPoint(item.location.lat, item.location.lng),
-                        isTripinly = item.isTripinly,
-                        hotCount = item.hotCount.toInt(),
-                        hotByMe = item.hotByMe,
-                        coverImageId = item.coverImageId,
-                        coverSource = when (item.coverSource) {
-                            SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
-                            SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
-                            null -> null
-                        },
-                        coverThumbUrl = item.coverThumbUrl,
-                        distanceMeters = item.distanceMeters?.toInt(),
-                        city = item.city,
-                    )
-                },
-                page.nextCursor,
-            )
-        }
+        return api.spots(trimmed, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
     }
+
+    private fun SpotPageDto.toSpots() = Page(
+        items.map { item ->
+            NearbyPlace(
+                id = item.id,
+                name = item.name,
+                category = PlaceCategory(item.category),
+                location = GeoPoint(item.location.lat, item.location.lng),
+                isTripinly = item.isTripinly,
+                hotCount = item.hotCount.toInt(),
+                hotByMe = item.hotByMe,
+                coverImageId = item.coverImageId,
+                coverSource = when (item.coverSource) {
+                    SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
+                    SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
+                    null -> null
+                },
+                coverThumbUrl = item.coverThumbUrl,
+                distanceMeters = item.distanceMeters?.toInt(),
+                city = item.city,
+            )
+        },
+        nextCursor,
+    )
 
     override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> =
         api.around(point.lat, point.lng, radiusMeters, categories.query(), excludePlaceId).map { response ->

@@ -9,7 +9,6 @@ import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_load_explore
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Status
 import kotlinx.collections.immutable.persistentListOf
 import com.falcon.tripingly.core.model.social.Person
 import kotlinx.collections.immutable.toImmutableList
@@ -76,25 +75,24 @@ internal class ExplorePreviewStates : PreviewParameterProvider<ExploreViewModel.
             hasLoaded = true,
         ),
         ExploreViewModel.State(isLoading = true),
-        ExploreViewModel.State(period = "week", isNearbyFilter = true, hasLoaded = true),
+        ExploreViewModel.State(period = "week", hasLoaded = true),
         ExploreViewModel.State(hasLoaded = true, loadError = UiText.Resource(Res.string.social_error_load_explore)),
     )
 }
 
 /**
- * The Search tab while locating, asking for the location, after it was blocked, with places (and the people tip), with none
- * around, failed, and searching (the top people on top).
+ * The Search tab loading, with no popular places anywhere, with none around me, with places around me (and the people tip),
+ * failed, and searching (the top people on top).
  */
 internal class SearchPreviewStates : PreviewParameterProvider<SearchViewModel.State> {
     override val values = sequenceOf(
-        SearchViewModel.State(status = Status.Locating),
-        SearchViewModel.State(status = Status.NeedsPermission),
-        SearchViewModel.State(status = Status.Blocked),
-        SearchViewModel.State(status = Status.Ready, places = previewNearbyPlaces, isPeopleTipShown = true),
-        SearchViewModel.State(status = Status.Ready),
-        SearchViewModel.State(status = Status.Ready, loadError = UiText.Resource(Res.string.social_error_load_explore)),
+        SearchViewModel.State(),
+        SearchViewModel.State(hasLoaded = true),
+        SearchViewModel.State(hasLoaded = true, isAroundMe = true),
+        SearchViewModel.State(places = previewNearbyPlaces, isAroundMe = true, hasLoaded = true, isPeopleTipShown = true),
+        SearchViewModel.State(hasLoaded = true, loadError = UiText.Resource(Res.string.social_error_load_explore)),
         SearchViewModel.State(
-            status = Status.Ready,
+            hasLoaded = true,
             places = previewNearbyPlaces,
             search = SearchViewModel.SearchState(query = "ma", people = previewFoundPeople, spots = previewNearbyPlaces, hasLoaded = true),
         ),

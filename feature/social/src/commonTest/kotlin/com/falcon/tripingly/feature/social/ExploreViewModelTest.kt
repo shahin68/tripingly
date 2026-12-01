@@ -1,16 +1,13 @@
 package com.falcon.tripingly.feature.social
 
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
-import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.config.ConfigItem
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ReportTarget
-import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,7 +28,7 @@ class ExploreViewModelTest : SocialTestBase() {
     )
     private val appConfig = FakeAppConfigRepository(AppConfig(explorePeriods = periods))
 
-    private fun viewModel() = ExploreViewModel(social, users, backend, location, appConfig)
+    private fun viewModel() = ExploreViewModel(social, users, backend, nearMe, appConfig)
 
     @Test
     fun likingATrip_showsAtOnce_andKeepsIt() = runTest {
@@ -121,46 +118,40 @@ class ExploreViewModelTest : SocialTestBase() {
     }
 
     @Test
-    fun exploreNearby_asksForTheLocationOnlyWhenSwitchedOn() = runTest {
-        val viewModel = viewModel()
+    fun nearMe_reloadsTheTripsAroundMe_andFromEverywhereOnceOff() = runTest {
+        viewModel()
         advanceUntilIdle()
 
-        viewModel.onAction(Action.ToggleNearby)
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
-        assertEquals(Event.CheckLocation, viewModel.events.first())
+        assertEquals(ExploreFilter("month", near = paris), filters.last(), "loads the trips near me")
 
-        viewModel.onAction(Action.LocationChecked(LocationPermission.NotAsked))
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
-        assertEquals(Event.RequestPermission, viewModel.events.first())
-
-        viewModel.onAction(Action.LocationPermissionResult(LocationPermission.Granted))
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.isNearbyFilter, "Nearby is on once allowed")
-        val paris = GeoPoint(Coordinates.Paris.latitude, Coordinates.Paris.longitude)
-        assertEquals(ExploreFilter("month", near = paris), filters.last(), "loads the trips near the user")
-
-        viewModel.onAction(Action.ToggleNearby)
-        advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.isNearbyFilter, "Nearby switches off")
-        assertEquals(ExploreFilter("month"), filters.last(), "reloads without the location")
+        assertEquals(listOf(ExploreFilter("month"), ExploreFilter("month", near = paris), ExploreFilter("month")), filters)
     }
 
     @Test
-    fun exploreNearby_staysOffWhenTheLocationIsRefused() = runTest {
-        val viewModel = viewModel()
+    fun nearMe_alreadyOn_theFirstLoadIsAroundMe() = runTest {
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
 
-        viewModel.onAction(Action.ToggleNearby)
-        viewModel.onAction(Action.LocationChecked(LocationPermission.ShouldExplain))
-        viewModel.onAction(Action.LocationPermissionResult(LocationPermission.ShouldExplain))
+        viewModel()
         advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.isNearbyFilter)
 
-        viewModel.onAction(Action.LocationChecked(LocationPermission.Blocked))
+        assertEquals(listOf(ExploreFilter("month", near = paris)), filters)
+    }
+
+    @Test
+    fun nearMe_refused_leavesTheTripsFromEverywhere() = runTest {
+        viewModel()
         advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.isNearbyFilter)
-        assertTrue(viewModel.uiState.value.message != null)
-        assertEquals(1, filters.size)
+
+        nearMe.onTap(LocationPermission.NotAsked)
+        nearMe.onPermissionAnswer(LocationPermission.ShouldExplain)
+        advanceUntilIdle()
+
+        assertEquals(listOf(ExploreFilter("month")), filters)
     }
 
     @Test
@@ -236,7 +227,7 @@ class ExploreViewModelTest : SocialTestBase() {
                 if (refused) com.falcon.tripingly.core.common.result.AppResult.Error(com.falcon.tripingly.core.common.error.DataError.Network.NoInternet) else social.explore(filter, cursor)
         }
         explore = listOf(publicTrip())
-        val viewModel = ExploreViewModel(failing, users, backend, location, appConfig)
+        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig)
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.loadError != null, "nothing to show: the error screen")
         assertEquals(null, viewModel.uiState.value.message, "no banner on top of it")
@@ -254,7 +245,7 @@ class ExploreViewModelTest : SocialTestBase() {
             override suspend fun explore(filter: ExploreFilter, cursor: String?) =
                 com.falcon.tripingly.core.common.result.AppResult.Error(com.falcon.tripingly.core.common.error.DataError.Network.NoInternet)
         }
-        val viewModel = ExploreViewModel(failing, users, backend, location, appConfig)
+        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig)
         advanceUntilIdle()
 
         viewModel.onAction(Action.Refresh)

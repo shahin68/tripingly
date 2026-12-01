@@ -3,7 +3,6 @@ package com.falcon.tripingly.core.network.places
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.network.model.AroundResponseDto
-import com.falcon.tripingly.core.network.model.NearbyPageDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.SearchResponseDto
 import com.falcon.tripingly.core.network.model.SpotPageDto
@@ -49,24 +48,14 @@ interface PlacesApi {
     suspend fun place(@Path("id") id: String): AppResult<PlaceDetailDto, DataError.Network>
 
     /**
-     * Popular places within 5 km of [lat], [lng], each with its distance; the
-     * first page is topped up with OpenStreetMap sights where Tripinly has few. The point isn't stored.
-     */
-    @GET("places/nearby")
-    suspend fun nearby(
-        @Query("lat") lat: Double,
-        @Query("lng") lng: Double,
-        @Query("cursor") cursor: String?,
-        @Query("limit") limit: Int,
-    ): AppResult<NearbyPageDto, DataError.Network>
-
-    /**
      * Our spots whose name matches [query] (2–100 characters), from anywhere: hot spots first, then OpenStreetMap
-     * places; no Photon. With [lat], [lng] nearer spots rank higher and carry their distance. The point isn't stored.
+     * places; no Photon. With [lat], [lng] nearer spots rank higher and carry their distance. Without [query]: the places
+     * around [lat], [lng] in the map's order (with distances), or without them popular spots everywhere (with their city).
+     * The point isn't stored.
      */
     @GET("places/spots")
     suspend fun spots(
-        @Query("q") query: String,
+        @Query("q") query: String?,
         @Query("lat") lat: Double?,
         @Query("lng") lng: Double?,
         @Query("cursor") cursor: String?,

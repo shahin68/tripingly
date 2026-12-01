@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,8 +8,6 @@ import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.data.users.UserRepository
-import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
-import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.config.ConfigItem
 import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
@@ -17,6 +16,7 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.presentation.component.PublicTripActions
 import com.falcon.tripingly.feature.social.presentation.component.ReportState
 import com.falcon.tripingly.feature.social.presentation.component.sendReport
+import com.falcon.tripingly.feature.social.presentation.nearme.NearMe
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -32,16 +32,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The Explore tab: public trips, most liked first, filtered by period and optionally near me; liked, saved to My
- * Trips and reported. The list and its filters are [ExploreFeed]; likes and saves are [PublicTripActions].
+ * The Explore tab: public trips, most liked first, filtered by period and, while Near me is on ([NearMe], the tab shell's
+ * button, shared with the Search tab), near me; liked, saved to My Trips and reported. The list and its filters are
+ * [ExploreFeed]; likes and saves are [PublicTripActions].
  */
 class ExploreViewModel(
     private val socialRepository: SocialRepository,
     userRepository: UserRepository,
     tripRepository: TripRepository,
-    getCurrentLocation: GetCurrentLocationUseCase,
+    nearMe: NearMe,
     appConfigRepository: AppConfigRepository,
 ) : ViewModel() {
+
+    /** The grid's scroll, shared with the shell's Near me button, which folds to its icon once the grid is scrolled. */
+    val grid = LazyGridState()
 
     private val _uiState = MutableStateFlow(State().withPeriods(appConfigRepository.config.value.explorePeriods))
     val uiState: StateFlow<State> = _uiState.asStateFlow()
@@ -57,10 +61,17 @@ class ExploreViewModel(
         updateTrip = { id, change -> _uiState.update { it.updateTrip(id, change) } },
         showMessage = ::showMessage,
     )
-    private val feed = ExploreFeed(viewModelScope, _uiState, socialRepository, getCurrentLocation, ::sendEvent, ::showMessage)
+    private val feed = ExploreFeed(viewModelScope, _uiState, socialRepository, ::showMessage)
 
     init {
-        feed.load()
+        // The first answer is the first load: around me if Near me is already on, else from everywhere. The grid goes back to
+        // its top for the new list.
+        viewModelScope.launch {
+            nearMe.point.collect { point ->
+                feed.near(point)
+                grid.requestScrollToItem(0)
+            }
+        }
         // The periods come from the server, labelled in the app's language (Shahin, 2026-11-23): a new language relabels them.
         viewModelScope.launch {
             appConfigRepository.config.map { it.explorePeriods }.distinctUntilChanged().drop(1).collect { periods ->
@@ -80,9 +91,6 @@ class ExploreViewModel(
     fun onAction(action: Action) {
         when (action) {
             is Action.PeriodSelected -> feed.selectPeriod(action.period)
-            Action.ToggleNearby -> feed.toggleNearby()
-            is Action.LocationChecked -> feed.onLocationChecked(action.permission)
-            is Action.LocationPermissionResult -> feed.onPermissionAnswer(action.permission)
             Action.Refresh -> feed.load()
             Action.LoadMore -> feed.loadMore()
             is Action.TripClick -> sendEvent(Event.OpenTrip(action.trip.trip.id))
@@ -119,8 +127,6 @@ class ExploreViewModel(
         val periods: ImmutableList<ConfigItem> = persistentListOf(),
         /** The picked period's key; the server's default one when the tab opens, null while there's no list. */
         val period: String? = null,
-        /** Only trips with a stop near me. */
-        val isNearbyFilter: Boolean = false,
         val isLoading: Boolean = false,
         val hasLoaded: Boolean = false,
         /** Why the first page couldn't load: the error screen with a retry. */
@@ -143,13 +149,6 @@ class ExploreViewModel(
 
     sealed interface Action {
         data class PeriodSelected(val period: String) : Action
-        data object ToggleNearby : Action
-
-        /** The permission, read when [Event.CheckLocation] asked for it. */
-        data class LocationChecked(val permission: LocationPermission) : Action
-
-        /** The answer to the location prompt the Near me filter asked for. */
-        data class LocationPermissionResult(val permission: LocationPermission) : Action
         data object Refresh : Action
         data object LoadMore : Action
         data class TripClick(val trip: PublicTrip) : Action
@@ -166,9 +165,5 @@ class ExploreViewModel(
     sealed interface Event {
         data class OpenTrip(val tripId: String) : Event
         data class OpenProfile(val username: String) : Event
-        data object RequestPermission : Event
-
-        /** Read the location permission for the Near me filter; answered with [Action.LocationChecked]. */
-        data object CheckLocation : Event
     }
 }

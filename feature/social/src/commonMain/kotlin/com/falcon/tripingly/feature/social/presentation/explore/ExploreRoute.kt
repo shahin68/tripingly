@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -23,10 +26,10 @@ import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TabFabAction
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.location.permission.rememberLocationPermissionController
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -38,6 +41,7 @@ import com.falcon.tripingly.feature.social.presentation.component.placeholderTri
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
+import com.falcon.tripingly.feature.social.presentation.nearme.rememberNearMeFab
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -51,17 +55,14 @@ fun ExploreRoute(
     viewModel: ExploreViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val locationPermission = rememberLocationPermissionController(onResult = { viewModel.onAction(Action.LocationPermissionResult(it)) })
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is Event.OpenTrip -> onOpenTrip(event.tripId)
             is Event.OpenProfile -> onOpenProfile(event.username)
-            Event.RequestPermission -> locationPermission.request()
-            Event.CheckLocation -> viewModel.onAction(Action.LocationChecked(locationPermission.status()))
         }
     }
 
-    ExploreScreen(state = state, onAction = viewModel::onAction, barsPadding = barsPadding)
+    ExploreScreen(state = state, onAction = viewModel::onAction, barsPadding = barsPadding, gridState = viewModel.grid)
 
     ReportSheet(
         target = state.report?.target,
@@ -80,6 +81,7 @@ internal fun ExploreScreen(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
     barsPadding: PaddingValues = PaddingValues(),
+    gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val contentPadding = screenContentPadding(barsPadding)
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
@@ -92,21 +94,27 @@ internal fun ExploreScreen(
             contentPadding = contentPadding,
             loading = { ExploreSkeleton(contentPadding) },
         ) {
-            ExploreGrid(state, onAction, contentPadding)
+            ExploreGrid(state, gridState, onAction, contentPadding)
         }
     }
 }
 
-/** The Explore tab's part of the shell's top bar: the period and Near me menu, on the tab's own view model. */
+/** The Explore tab's part of the shell's top bar: the period menu, on the tab's own view model; none until there are periods. */
 @Composable
 fun ExplorePeriodAction(viewModel: ExploreViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ExplorePeriodMenu(state.periods, state.pickedPeriod, state.isNearbyFilter, viewModel::onAction)
+    state.pickedPeriod?.let { ExplorePeriodMenu(state.periods, it, viewModel::onAction) }
+}
+
+/** The tab shell's floating button on the Explore tab: Near me, folded to its icon once the grid is scrolled. */
+@Composable
+fun rememberExploreFab(viewModel: ExploreViewModel = koinViewModel()): TabFabAction {
+    val expanded by remember(viewModel) { derivedStateOf { viewModel.grid.firstVisibleItemIndex == 0 } }
+    return rememberNearMeFab(expanded)
 }
 
 @Composable
-private fun ExploreGrid(state: State, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
-    val gridState = rememberLazyGridState()
+private fun ExploreGrid(state: State, gridState: LazyGridState, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     if (state.trips.isEmpty()) {
         EmptyExplore(contentPadding)

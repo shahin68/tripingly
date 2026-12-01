@@ -2,43 +2,32 @@ package com.falcon.tripingly.feature.social.presentation.explore
 
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.social.SocialRepository
-import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
-import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_load_explore
-import com.falcon.tripingly.feature.social.generated.resources.social_explore_nearby_blocked
-import com.falcon.tripingly.feature.social.generated.resources.social_nearby_location_unavailable
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Explore's list: public trips for the period, a page at a time. Its Nearby filter asks for the location only
- * when it's switched on, and keeps it in memory only while it's on.
+ * Explore's list: public trips for the period, a page at a time; only those near [point] while Near me is on (the tab
+ * shell's button, [com.falcon.tripingly.feature.social.presentation.nearme.NearMe]), which keeps it in memory only.
  */
 internal class ExploreFeed(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<State>,
     private val socialRepository: SocialRepository,
-    private val getCurrentLocation: GetCurrentLocationUseCase,
-    private val sendEvent: (Event) -> Unit,
     private val showMessage: (UiText) -> Unit,
 ) {
     private var cursor: String? = null
     private var point: GeoPoint? = null
-
-    /** The location was asked for because the Nearby filter was switched on. */
-    private var isAskingForLocation = false
     private var loading: Job? = null
     private var loadingMore: Job? = null
 
@@ -85,7 +74,7 @@ internal class ExploreFeed(
         }
     }
 
-    private fun filter() = ExploreFilter(period = state.value.period, near = point.takeIf { state.value.isNearbyFilter })
+    private fun filter() = ExploreFilter(period = state.value.period, near = point)
 
     fun selectPeriod(period: String) {
         if (period == state.value.period) return
@@ -93,48 +82,9 @@ internal class ExploreFeed(
         load()
     }
 
-    /** Off at once; on only once the location is known, asked for right then if it isn't allowed yet. */
-    fun toggleNearby() {
-        if (state.value.isNearbyFilter) {
-            point = null
-            update { it.copy(isNearbyFilter = false) }
-            load()
-        } else {
-            sendEvent(Event.CheckLocation)
-        }
-    }
-
-    fun onLocationChecked(permission: LocationPermission) {
-        when (permission) {
-            LocationPermission.Granted -> locate()
-            LocationPermission.NotAsked, LocationPermission.ShouldExplain -> {
-                isAskingForLocation = true
-                sendEvent(Event.RequestPermission)
-            }
-            LocationPermission.Blocked -> showMessage(UiText.Resource(Res.string.social_explore_nearby_blocked))
-        }
-    }
-
-    /** The answer to the prompt the Near me filter asked for; a no leaves the filter off. */
-    fun onPermissionAnswer(permission: LocationPermission) {
-        if (!isAskingForLocation) return
-        isAskingForLocation = false
-        if (permission == LocationPermission.Granted) locate()
-    }
-
-    private fun locate() {
-        update { it.copy(isNearbyFilter = true, isLoading = true) }
-        scope.launch {
-            when (val location = getCurrentLocation().first()) {
-                is AppResult.Success -> {
-                    point = GeoPoint(location.data.latitude, location.data.longitude)
-                    load()
-                }
-                is AppResult.Error -> {
-                    update { it.copy(isNearbyFilter = false, isLoading = false) }
-                    showMessage(UiText.Resource(Res.string.social_nearby_location_unavailable))
-                }
-            }
-        }
+    /** Near me changed ([point] while on, null while off): the list reloads around it, or from everywhere. */
+    fun near(point: GeoPoint?) {
+        this.point = point
+        load()
     }
 }

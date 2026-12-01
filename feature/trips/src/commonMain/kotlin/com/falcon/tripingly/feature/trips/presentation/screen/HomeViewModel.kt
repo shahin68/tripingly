@@ -61,7 +61,7 @@ class HomeViewModel(
     /** The search field in the top bar; each change comes back as [Action.SearchQueryChanged]. */
     val searchField = TextFieldState()
 
-    /** The trips list's scroll, shared with the [AddTripButton], which shrinks to its icon once the list is scrolled. */
+    /** The trips list's scroll, shared with the shell's New trip button ([rememberAddTripFab]), which shrinks to its icon once the list is scrolled. */
     val tripList = LazyListState()
 
     /** Everything but the trips, which come from the cache and are filled in below. */

@@ -2057,7 +2057,7 @@
           },
           {
             "name": "q",
-            "required": true,
+            "required": false,
             "in": "query",
             "description": "Part of a spot name, in any language OSM has. Debounce on the client (300 ms)",
             "schema": {
@@ -2185,7 +2185,8 @@
         "summary": "Popular places around a point",
         "tags": [
           "places"
-        ]
+        ],
+        "deprecated": true
       }
     },
     "/v1/places/around": {
