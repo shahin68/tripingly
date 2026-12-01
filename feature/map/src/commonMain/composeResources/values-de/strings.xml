@@ -84,8 +84,6 @@
     <string name="map_cancel_join">Anfrage zurückziehen</string>
     <string name="map_trip_saved">In meinen Reisen gespeichert.</string>
     <string name="map_trip_unsaved">Aus meinen Reisen entfernt.</string>
-    <string name="map_join_requested">Anfrage gesendet. Die Besitzerin oder der Besitzer entscheidet.</string>
-    <string name="map_join_withdrawn">Anfrage zurückgezogen.</string>
     <string name="map_join_declined">Deine Anfrage zum Mitmachen wurde abgelehnt.</string>
     <string name="map_join_request">@%1$s möchte mitmachen</string>
     <plurals name="map_join_requests">

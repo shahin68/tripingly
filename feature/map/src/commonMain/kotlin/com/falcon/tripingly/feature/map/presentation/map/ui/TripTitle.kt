@@ -14,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
+import androidx.compose.material3.ripple
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -67,10 +69,15 @@ internal fun TripTitle(
  */
 @Composable
 internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier, onOwnerClick: (() -> Unit)? = null, onToggleLike: (() -> Unit)? = null) {
-    // The avatar sits as far in from the pill's edge as from its top, like the buttons' icons.
+    // The avatar sits as far in from the pill's edge as from its top, like the buttons' icons; so does the heart's round
+    // touch area at the other end (Shahin, 2026-12-01: symmetry).
     val inset = (GlassButtonDefaults.HeaderSize - AvatarSize.Row) / 2
+    val hasHeart = header.like != null && !header.isLoading && header.owner != null && !header.isBusy
     Row(
-        modifier = modifier.fillMaxHeight().padding(start = inset, end = MaterialTheme.spacing.medium + MaterialTheme.spacing.extraSmall),
+        modifier = modifier.fillMaxHeight().padding(
+            start = inset,
+            end = if (hasHeart) (GlassButtonDefaults.HeaderSize - LikeButtonHeight) / 2 else MaterialTheme.spacing.medium + MaterialTheme.spacing.extraSmall,
+        ),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -96,7 +103,16 @@ internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier
             )
             TitleLine(header.tripName, Modifier.weight(1f))
             header.like?.let { like ->
-                LikeButton(liked = like.liked, count = like.likeCount, onToggle = onToggleLike ?: {}, enabled = onToggleLike != null, countFirst = true)
+                LikeButton(
+                    liked = like.liked,
+                    count = like.likeCount,
+                    onToggle = onToggleLike ?: {},
+                    enabled = onToggleLike != null,
+                    countFirst = true,
+                    modifier = Modifier.clip(CircleShape),
+                    indication = ripple(),
+                    horizontalPadding = MaterialTheme.spacing.small,
+                )
             }
         }
         if (header.isBusy) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)

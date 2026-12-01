@@ -327,7 +327,7 @@ internal fun MapScreen(
                             exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
                         ) {
                             shownViewerMenu?.let { menu ->
-                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction) }
+                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction, isSending = menu.isSending) }
                             }
                         }
                     }

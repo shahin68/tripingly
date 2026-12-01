@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -49,7 +50,7 @@ fun Modifier.glassSource(): Modifier = LocalGlass.current?.let { then(Modifier.h
  * Frosted glass: the content behind it blurred and tinted, with a thin light edge and a soft shadow. Used for
  * everything that floats: the top and bottom bars, map cards and sheets. Where blur isn't available (Android
  * before 12), or with [blur] off for glass over the native map, which can't be blurred, the tint is nearly
- * opaque instead, so text stays readable. [onLongClick] works only with [onClick].
+ * opaque instead, so text stays readable. [onLongClick] works only with [onClick]. Nothing under it gets touches through it.
  */
 @Composable
 fun GlassSurface(
@@ -72,7 +73,9 @@ fun GlassSurface(
             .then(if (glass != null) Modifier.hazeEffect(glass, HazeStyle(backgroundColor = MaterialTheme.colorScheme.background, tints = emptyList(), blurRadius = GlassDefaults.BlurRadius, noiseFactor = 0f)) else Modifier)
             .background(tint)
             .border(GlassDefaults.Edge, colors.glassEdge, shape)
-            .then(if (onClick != null) Modifier.combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick) else Modifier),
+            // Every part of it takes touches, its gaps and text too: nothing under it (the map) gets a tap, a pan or a long
+            // press through it (Shahin, 2026-12-01: the map moved under the header's search pill and the spot's card).
+            .then(if (onClick != null) Modifier.combinedClickable(role = Role.Button, onLongClick = onLongClick, onClick = onClick) else Modifier.pointerInput(Unit) {}),
     ) {
         CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
     }

@@ -84,8 +84,6 @@
     <string name="map_cancel_join">Kérés visszavonása</string>
     <string name="map_trip_saved">Elmentve az utazásaid közé.</string>
     <string name="map_trip_unsaved">Eltávolítva az utazásaid közül.</string>
-    <string name="map_join_requested">Kérés elküldve. A tulajdonos dönt.</string>
-    <string name="map_join_withdrawn">Kérés visszavonva.</string>
     <string name="map_join_declined">A tulajdonos elutasította a csatlakozási kérésedet.</string>
     <string name="map_join_request">@%1$s csatlakozna</string>
     <plurals name="map_join_requests">

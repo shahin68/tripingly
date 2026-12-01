@@ -194,7 +194,7 @@ internal class MapStateMapper(
                 ViewerMenu(
                     isSavedByMe = it.savedByMe,
                     myJoinRequest = details.myJoinRequest,
-                    isAsking = model.isAskingToJoin,
+                    isSending = model.isSendingJoin,
                 )
             },
             editorMenu = EditorMenu(canDeleteDay = days.size > 1 && canDeleteDay()).takeIf { canEdit },

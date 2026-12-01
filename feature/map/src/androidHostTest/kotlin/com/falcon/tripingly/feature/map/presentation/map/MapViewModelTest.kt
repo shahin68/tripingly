@@ -91,7 +91,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_best_order_alrea
 import com.falcon.tripingly.feature.map.generated.resources.map_change_not_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_error_load_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_error_stop_change
-import com.falcon.tripingly.feature.map.generated.resources.map_join_requested
 import com.falcon.tripingly.feature.map.generated.resources.map_route_my_location
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.presentation.FakeTripMapViewRepository
@@ -1721,18 +1720,39 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        // Asked: the pill shows the request sent until the owner decides; ⋮ withdraws.
+        // Asked: the pill shows the request sent until the owner decides, with no banner (Shahin, 2026-12-01).
         assertEquals(JoinButton.Sent, state.header.viewerMenu?.joinButton)
         assertTrue(state.header.viewerMenu?.isSavedByMe == true)
         assertEquals(JoinRequestStatus.PENDING, state.header.viewerMenu?.myJoinRequest)
-        assertEquals(Res.string.map_join_requested, assertIs<UiText.Resource>(assertIs<UiText.Note>(state.message?.text).text).resource)
         assertEquals(listOf(trip.trip.id), backend.observeMyTrips().first().map { it.id })
-        assertFalse(state.header.viewerMenu?.isAsking == true)
-        // Declined, the pill goes; while the server hasn't answered, it spins; sent wins once the trip says so.
+        assertFalse(state.header.viewerMenu?.isSending == true)
+        // Declined, the pill goes.
         assertNull(ViewerMenu(isSavedByMe = false, myJoinRequest = JoinRequestStatus.DECLINED).joinButton)
         assertEquals(JoinButton.Ask, ViewerMenu(isSavedByMe = false, myJoinRequest = null).joinButton)
-        assertEquals(JoinButton.Sending, ViewerMenu(isSavedByMe = false, myJoinRequest = null, isAsking = true).joinButton)
-        assertEquals(JoinButton.Sent, ViewerMenu(isSavedByMe = false, myJoinRequest = JoinRequestStatus.PENDING, isAsking = true).joinButton)
+    }
+
+    @Test
+    fun `Ask to join and withdraw spin on the pill only, keep their state until the server answers, and show no banner`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(role = TripRole.VIEWER)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        fun header() = viewModel.uiState.value.header
+
+        viewModel.onAction(MapAction.Header.RequestToJoin)
+        viewModel.onAction(MapAction.Header.RequestToJoin)
+        testScheduler.advanceUntilIdle()
+        assertEquals(JoinButton.Sent, header().viewerMenu?.joinButton)
+        assertFalse(header().isBusy)
+        assertNull(viewModel.uiState.value.message)
+
+        // A tap on Request sent withdraws it; a second tap meanwhile does nothing.
+        viewModel.onAction(MapAction.Header.CancelJoinRequest)
+        viewModel.onAction(MapAction.Header.RequestToJoin)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(JoinButton.Ask, header().viewerMenu?.joinButton)
+        assertFalse(header().viewerMenu?.isSending == true)
+        assertNull(viewModel.uiState.value.message)
     }
 
     @Test

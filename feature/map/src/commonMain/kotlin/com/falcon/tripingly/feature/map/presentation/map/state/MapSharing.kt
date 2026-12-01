@@ -18,13 +18,13 @@ import com.falcon.tripingly.feature.map.generated.resources.map_error_report
 import com.falcon.tripingly.feature.map.generated.resources.map_error_save_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_error_unsave_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_join_declined
-import com.falcon.tripingly.feature.map.generated.resources.map_join_requested
-import com.falcon.tripingly.feature.map.generated.resources.map_join_withdrawn
 import com.falcon.tripingly.feature.map.generated.resources.map_reported
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_unsaved
 import kotlinx.coroutines.Job
+import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import com.falcon.tripingly.core.model.social.LikeState
@@ -88,30 +88,27 @@ internal class MapSharing(
     }
 
     /**
-     * Ask to join waits for the server, spinning on the pill; once it agreed, the trip's cached request shows it sent
-     * (also next time), and an error puts the button back. The spin goes by itself either way.
+     * Ask to join (the pill) and withdrawing it (the pill once sent, or ⋮) wait for the server with one spinner, on the
+     * pill, and no banner (Shahin, 2026-12-01): the pill switches once the cached trip shows the answer, so it never
+     * flashes the old state in between; an error leaves it as it was, with the error's banner. A tap meanwhile does nothing.
      */
-    fun requestToJoin() {
-        if (context.model.value.isUpdatingSharing) return
-        context.update { it.copy(isAskingToJoin = true) }
-        update(Res.string.map_join_requested, Res.string.map_error_join) {
-            tripRepository.requestToJoin(context.tripId).also { result ->
-                when (result) {
-                    is AppResult.Error -> context.update { it.copy(isAskingToJoin = false) }
-                    // Spinning until the cached trip has the request, so the pill doesn't flash Ask to join in between.
-                    is AppResult.Success -> context.scope.launch {
-                        context.trip.first { it?.myJoinRequest != null }
-                        context.update { it.copy(isAskingToJoin = false) }
-                    }
+    fun requestToJoin() = changeJoinRequest(Res.string.map_error_join, done = { it != null }) { tripRepository.requestToJoin(context.tripId) }
+
+    fun cancelJoinRequest() = changeJoinRequest(Res.string.map_error_cancel_join, done = { it == null }) { tripRepository.cancelJoinRequest(context.tripId) }
+
+    private fun changeJoinRequest(failed: StringResource, done: (JoinRequestStatus?) -> Boolean, change: suspend () -> AppResult<Unit, DataError.Network>) {
+        if (context.model.value.isSendingJoin) return
+        context.update { it.copy(isSendingJoin = true) }
+        context.scope.launch {
+            when (val result = change()) {
+                // At most a moment: the repository saved the answer before it returned.
+                is AppResult.Success -> withTimeoutOrNull(CACHE_WAIT_MILLIS) { context.trip.first { done(it?.myJoinRequest) } }
+                is AppResult.Error -> context.update {
+                    it.copy(message = if (result.error.hasCode(TripErrorCodes.JOIN_REQUEST_DECLINED)) UiText.Resource(Res.string.map_join_declined) else result.error.toUiText(failed))
                 }
             }
+            context.update { it.copy(isSendingJoin = false) }
         }
-    }
-
-    fun cancelJoinRequest() {
-        if (context.model.value.isUpdatingSharing) return
-        context.update { it.copy(isAskingToJoin = false) }
-        update(Res.string.map_join_withdrawn, Res.string.map_error_cancel_join) { tripRepository.cancelJoinRequest(context.tripId) }
     }
 
     /** Leave trip asks first; nothing changes until I agree, then the map closes once the server agreed. */
@@ -169,3 +166,6 @@ internal class MapSharing(
         }
     }
 }
+
+/** How long the pill keeps spinning, at most, for the cached trip to show the server's answer. */
+private const val CACHE_WAIT_MILLIS = 2_000L

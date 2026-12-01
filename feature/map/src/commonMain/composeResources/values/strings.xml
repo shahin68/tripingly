@@ -84,8 +84,6 @@
     <string name="map_cancel_join">Withdraw join request</string>
     <string name="map_trip_saved">Saved to My Trips.</string>
     <string name="map_trip_unsaved">Removed from My Trips.</string>
-    <string name="map_join_requested">Request sent. The owner decides.</string>
-    <string name="map_join_withdrawn">Request withdrawn.</string>
     <string name="map_join_declined">The owner declined your request to join.</string>
     <string name="map_join_request">@%1$s wants to join</string>
     <plurals name="map_join_requests">

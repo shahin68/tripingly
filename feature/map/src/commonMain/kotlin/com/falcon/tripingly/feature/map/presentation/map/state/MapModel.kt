@@ -45,8 +45,8 @@ internal data class MapModel(
     val isSaving: Boolean = false,
     /** Saving or joining the trip is waiting for the server. */
     val isUpdatingSharing: Boolean = false,
-    /** My request to join is on its way: Ask to join shows it sent at once. */
-    val isAskingToJoin: Boolean = false,
+    /** My request to join, or its withdrawal, is on its way: the pill spins and takes no taps. */
+    val isSendingJoin: Boolean = false,
     /** My like of someone else's trip as shown: a tap shows at once; null until a tap or a like from elsewhere. */
     val tripLike: LikeState? = null,
     val activeDayIndex: Int = 0,

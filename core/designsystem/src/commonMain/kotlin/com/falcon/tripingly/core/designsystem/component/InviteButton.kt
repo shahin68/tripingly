@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,7 +76,8 @@ fun InviteButton(
         Row(
             modifier = modifier.height(height).clip(CircleShape).background(colors.invite).border(EdgeWidth, edgeBrush, CircleShape)
                 .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
-                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                // Without a tap of its own it still takes touches, so nothing under it (the map) gets one through it.
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier.pointerInput(Unit) {})
                 .padding(start = inset, end = inset + MaterialTheme.spacing.extraSmall),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,

@@ -25,17 +25,18 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 
 /**
  * Someone else's trip: Ask to join under the map's header at the end and as high as the header (Shahin, 2026-11-22);
- * the trip's heart is in the title pill (Shahin, 2026-11-30). Tapped, it plays into "Request sent" (a spinner on its
- * icon until the server answers) and stays so until the owner decides (also next time the trip opens; ⋮ withdraws).
+ * the trip's heart is in the title pill (Shahin, 2026-11-30). Tapped, it spins until the server answers, then turns
+ * into "Request sent", which stays until the owner decides (also next time the trip opens); a tap on that withdraws the
+ * request the same way, as ⋮ does (Shahin, 2026-12-01). While it spins ([isSending]) it keeps its state and takes no tap.
  */
 @Composable
-internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier, isSending: Boolean = false) {
     val isSent = joinButton == JoinButton.Sent
     InviteButton(
         text = stringResource(if (isSent) Res.string.map_join_sent else Res.string.map_join_trip),
         icon = if (isSent) Icons.Outlined.HowToReg else Icons.Outlined.PersonAdd,
-        onClick = { onAction(MapAction.Header.RequestToJoin) }.takeIf { joinButton == JoinButton.Ask },
-        isLoading = joinButton == JoinButton.Sending,
+        onClick = { onAction(if (isSent) MapAction.Header.CancelJoinRequest else MapAction.Header.RequestToJoin) }.takeUnless { isSending },
+        isLoading = isSending,
         height = GlassButtonDefaults.HeaderSize,
         modifier = modifier,
     )
@@ -50,7 +51,7 @@ private fun ViewerJoinPillPreviewContent() {
         horizontalAlignment = Alignment.End,
     ) {
         ViewerJoinPill(JoinButton.Ask, onAction = {})
-        ViewerJoinPill(JoinButton.Sending, onAction = {})
+        ViewerJoinPill(JoinButton.Ask, onAction = {}, isSending = true)
         ViewerJoinPill(JoinButton.Sent, onAction = {})
     }
 }

@@ -141,21 +141,20 @@ data class TripCardState(
 data class MembersEntry(val count: Int, val requestCount: Int)
 
 /** The Ask to join pill on someone else's trip: asking, waiting for the server, or the request sent and waiting for the owner. */
-enum class JoinButton { Ask, Sending, Sent }
+enum class JoinButton { Ask, Sent }
 
 @Immutable
 data class ViewerMenu(
     val isSavedByMe: Boolean,
     val myJoinRequest: JoinRequestStatus?,
-    /** My request to join waits for the server: the pill spins until it answers (sent), or goes back on an error. */
-    val isAsking: Boolean = false,
+    /** My request to join, or its withdrawal, waits for the server: the pill spins and keeps its state until it answers. */
+    val isSending: Boolean = false,
 ) {
     /** None once the owner declined; accepted, I'm on the trip and there's no viewer menu at all. */
     val joinButton: JoinButton?
         get() = when {
             myJoinRequest == JoinRequestStatus.DECLINED -> null
             myJoinRequest == JoinRequestStatus.PENDING -> JoinButton.Sent
-            isAsking -> JoinButton.Sending
             else -> JoinButton.Ask
         }
 }
