@@ -41,7 +41,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  * A pill-shaped control for picking one of a few options, e.g. Public / Private: a quiet track ([ExtendedColors.controlFill])
  * with the picked option as a pill in the theme's opposite: dark with a light icon in the light theme, white with a dark
  * icon in the dark theme (Shahin, 2026-11-16).
- * Put one [SegmentedToggleOption] per option in [content].
+ * Put one [SegmentedToggleOption] per option in [content]. Inside a [Skeleton] it draws as one shimmering pill.
  */
 @Composable
 fun SegmentedToggle(
@@ -49,7 +49,10 @@ fun SegmentedToggle(
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
+        // Inside a [Skeleton] the whole pill shimmers as one block: its options can't be tapped while it loads (Shahin,
+        // 2026-12-01: Trips | Spots stood out on the profiles' skeletons).
         modifier = modifier
+            .skeleton(CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.extendedColors.controlFill)
             .padding(SegmentPadding)
