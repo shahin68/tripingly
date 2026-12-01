@@ -208,7 +208,7 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my spot taken off the map goes back on from its card through what goes public, without Edit spot`() = runTest(testDispatcher) {
+    fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
             SpotState.PRIVATE, isPublic = false, canPublish = true, canRetry = false, offReason = null,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
@@ -217,17 +217,13 @@ class SpotMapViewModelTest {
         val viewModel = viewModel()
         restOnTarget(viewModel)
 
-        viewModel.onAction(SpotMapAction.PutBack)
-        testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.map.sheet)
-
         spots.details = AppResult.Success(
             PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.HOT, isPublic = true)),
         )
-        viewModel.onMapAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
+        viewModel.onAction(SpotMapAction.PutBack)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
         assertNull(viewModel.uiState.value.map.sheet)
         assertEquals(SpotState.HOT, viewModel.uiState.value.spot?.mySpot?.state)
     }

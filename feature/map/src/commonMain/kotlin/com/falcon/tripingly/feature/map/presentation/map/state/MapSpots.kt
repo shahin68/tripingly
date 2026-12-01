@@ -109,18 +109,16 @@ internal class MapSpots(
     }
 
     /**
-     * "Put back on the public map" on my spot taken off it (Shahin, 2026-12-01): Edit spot's Save with only Public on,
-     * without the sheet. From a trip that isn't public, spots like it and then what goes public show first, as from
-     * Edit spot; Not now or back returns to the details ([fromDetails]; else to no sheet, as on the spot map's card).
+     * "Put back on the public map" on my spot taken off it: Edit spot's Save with only Public on, without the sheet. A
+     * plain toggle (Shahin, 2026-12-01): it was checked when it first went on the map, so no spots like it and no what
+     * goes public; the server skips its check too. [fromDetails]: an answer the server refuses comes back to the
+     * details; else to no sheet, as on the spot map's card.
      */
     fun putBack(placeId: String, fromDetails: Boolean) {
         if (putBackSent?.isActive == true || detailsOf(placeId)?.mySpot?.canPutBack != true) return
         val sheet = editSheet(placeId, fromDetails) ?: return
         val back = sheet.copy(form = sheet.form.copy(isPublic = true), putBack = true)
-        when {
-            back.form.changes().goesPublicFromPrivateTrip() -> checkThenShowWhatGoesPublic(back)
-            else -> putBackSent = send(back, back.form.changes())
-        }
+        putBackSent = send(back, back.form.changes())
     }
 
     /** Put back sent straight from the details, which show no spinner: a second tap meanwhile does nothing. */
@@ -146,6 +144,7 @@ internal class MapSpots(
             canSwitchOn = mySpot.canPublish,
             // The week after my first spot holds back only a spot never on the map (Shahin, 2026-11-30).
             shareWaitDays = account()?.spotShareWaitDays.takeUnless { mySpot.sharedBefore },
+            sharedBefore = mySpot.sharedBefore,
             photoThumbUrls = details.images.mapNotNull { it.thumbUrl },
         )
         return Sheet.EditSpot(form, fromDetails)
@@ -161,8 +160,8 @@ internal class MapSpots(
 
     /**
      * Save: nothing changed goes back to the details; Public on from a trip that isn't public first checks for similar
-     * spots, then shows what goes public (as the new spot card does, board 3); Public off asks first; else the changes
-     * are sent.
+     * spots, then shows what goes public (as the new spot card does, board 3), unless the spot was on the map before
+     * (Shahin, 2026-12-01: a plain toggle); Public off asks first; else the changes are sent.
      */
     fun save() {
         val sheet = context.model.value.sheet as? Sheet.EditSpot ?: return
@@ -171,7 +170,7 @@ internal class MapSpots(
         val edit = form.changes()
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
-            edit.goesPublicFromPrivateTrip() -> checkThenShowWhatGoesPublic(sheet)
+            edit.goesPublicFromPrivateTrip() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
             edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName)) }
             else -> send(sheet, edit)
         }

@@ -2979,27 +2979,32 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Put back from a private trip shows what goes public, and Not now goes back to the details`() = runTest(testDispatcher) {
+    fun `Put back from a private trip is a plain toggle with no check and no what goes public`() = runTest(testDispatcher) {
         backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
         val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        testScheduler.advanceUntilIdle()
-        assertTrue(spots.calls.any { it.startsWith("similar:") })
-        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isEdit)
-
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = false))
-        testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-        assertTrue(spots.lastEdits.isEmpty())
-
         spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
+
         viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
         testScheduler.advanceUntilIdle()
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
-        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
+
+        assertTrue(spots.calls.none { it.startsWith("similar:") })
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+    }
+
+    @Test
+    fun `Edit spot's Public on for a spot on the map before saves with no check and no what goes public`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.SetPublic(true))
+        viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(spots.calls.none { it.startsWith("similar:") })
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
     }
 
     @Test

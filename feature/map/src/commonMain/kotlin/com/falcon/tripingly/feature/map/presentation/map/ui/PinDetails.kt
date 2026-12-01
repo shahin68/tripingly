@@ -431,15 +431,17 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
 /**
  * "Take off the public map", under Edit spot: only while my spot is on the map; it asks first (Shahin, 2026-11-30: it
  * replaced Delete spot, so the details sheet has one delete, the stop's, at its top). Taken off, the same row turns
- * into "Put back on the public map" (Shahin, 2026-12-01), which saves as Edit spot does with only Public on.
+ * into "Put back on the public map" in place (Shahin, 2026-12-01), a plain toggle back on.
  */
 @Composable
 internal fun PublicMapFact(mySpot: MySpot?, onTakeOff: () -> Unit, onPutBack: () -> Unit) {
-    GlidingIf(mySpot?.isPublic == true && mySpot.state != SpotState.HIDDEN) {
-        Fact(Icons.Outlined.PublicOff, stringResource(Res.string.map_take_off_map), onClick = onTakeOff)
-    }
-    GlidingIf(mySpot?.canPutBack == true) {
-        Fact(Icons.Outlined.Public, stringResource(Res.string.map_put_back_map), onClick = onPutBack)
+    val onMap = mySpot?.isPublic == true && mySpot.state != SpotState.HIDDEN
+    GlidingIf(onMap || mySpot?.canPutBack == true) {
+        Fact(
+            icon = if (onMap) Icons.Outlined.PublicOff else Icons.Outlined.Public,
+            text = stringResource(if (onMap) Res.string.map_take_off_map else Res.string.map_put_back_map),
+            onClick = if (onMap) onTakeOff else onPutBack,
+        )
     }
 }
 

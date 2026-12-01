@@ -104,7 +104,8 @@ internal data class MapModel(
  * My spot in Edit spot ([MapSpots]): its fields as typed and switched, and as the server has them ([savedName]…), so
  * Save sends only what changed. [editable]: what its state lets me change (once hot only its description).
  * [canSwitchOn]: Public can be switched on (the server's canPublish); [shareWaitDays]: the week after my first spot
- * still runs, so it can't. Everything typed stays while the sheets it opens are shown.
+ * still runs, so it can't; [sharedBefore]: it was on the map before, so Public on again is a plain toggle. Everything
+ * typed stays while the sheets it opens are shown.
  */
 internal data class SpotForm(
     val placeId: String,
@@ -120,6 +121,7 @@ internal data class SpotForm(
     val editable: Set<SpotField>,
     val canSwitchOn: Boolean,
     val shareWaitDays: Int? = null,
+    val sharedBefore: Boolean = false,
     /** The place's photos (thumbnails): What goes public shows they go too. */
     val photoThumbUrls: List<String> = emptyList(),
     val isSaving: Boolean = false,
