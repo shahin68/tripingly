@@ -1,9 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -38,7 +35,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.IntSize
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -205,10 +201,17 @@ fun <T : Any> AppBottomSheet(
                     // height or less, so this changes nothing else.
                     // A Column, so content with several parts stacks as it did in the sheet's own column.
                     // Its height glides when the content changes (a field's error, a note, a list filling in), so every
-                    // sheet grows and shrinks with it instead of snapping to the new height (Shahin, 2026-11-30).
+                    // sheet grows and shrinks with it instead of snapping to the new height (Shahin, 2026-11-30), in one
+                    // animation per change; the keyboard's room it follows at once (see [SheetHeightGlide]).
                     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-                    Column(Modifier.heightIn(max = windowHeight).animateContentSize(SheetHeightGlide)) {
-                        CompositionLocalProvider(LocalSheetBack provides goBack, LocalOverscrollFactory provides null, LocalSheetArrived provides arrived) {
+                    val heightGlide = rememberSheetHeightGlide()
+                    Column(Modifier.heightIn(max = windowHeight).sheetHeightGlide(heightGlide)) {
+                        CompositionLocalProvider(
+                            LocalSheetBack provides goBack,
+                            LocalOverscrollFactory provides null,
+                            LocalSheetArrived provides arrived,
+                            LocalSheetHeightGlide provides heightGlide,
+                        ) {
                             content(current, close)
                         }
                     }
@@ -217,9 +220,6 @@ fun <T : Any> AppBottomSheet(
         }
     }
 }
-
-/** How a sheet's height follows its content: 300 ms, emphasized decelerate, as the members list does. */
-private val SheetHeightGlide = tween<IntSize>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
 
 /** [base], but the sheet slides in (and settles after a drag) with the fast spatial motion. */
 private class FastSheetMotion(private val base: MotionScheme) : MotionScheme by base {

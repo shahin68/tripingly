@@ -95,8 +95,9 @@ fun SearchRoute(
 
     // The people sheet keeps its scroll here: a profile opened from it covers the Search tab, the sheet slides away, and on the
     // way back it comes up again where it was (AppBottomSheet hides while its screen isn't on top).
+    // Nothing to type in it: it doesn't rise over the search field's keyboard going away (Shahin, 2026-12-01).
     val sheetList = rememberLazyListState()
-    AppBottomSheet(value = state.search.people.takeIf { state.isPeopleSheetOpen }, onDismiss = { viewModel.onAction(Action.ClosePeople) }) { people, close ->
+    AppBottomSheet(value = state.search.people.takeIf { state.isPeopleSheetOpen }, onDismiss = { viewModel.onAction(Action.ClosePeople) }, followsKeyboard = false) { people, close ->
         PeopleSheet(people, sheetList, onAction = viewModel::onAction, onOpenProfile = onOpenProfile, onClose = close)
     }
 }
