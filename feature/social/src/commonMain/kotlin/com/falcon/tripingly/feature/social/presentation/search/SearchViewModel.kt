@@ -65,12 +65,11 @@ class SearchViewModel(
 
     init {
         // The first answer is the first load: around me if Near me is already on, else from everywhere. A search on the screen
-        // asks again; the grid goes back to its top for the new list.
+        // asks again. The grid stays where it is; its keyed items glide to the new list (Shahin, 2026-12-01).
         viewModelScope.launch {
             nearMe.point.collect { point ->
                 places.near(point)
                 search.reload()
-                grid.requestScrollToItem(0)
             }
         }
         tipRepository.isDismissed(Tip.SearchPeople)

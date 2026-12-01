@@ -64,14 +64,9 @@ class ExploreViewModel(
     private val feed = ExploreFeed(viewModelScope, _uiState, socialRepository, ::showMessage)
 
     init {
-        // The first answer is the first load: around me if Near me is already on, else from everywhere. The grid goes back to
-        // its top for the new list.
-        viewModelScope.launch {
-            nearMe.point.collect { point ->
-                feed.near(point)
-                grid.requestScrollToItem(0)
-            }
-        }
+        // The first answer is the first load: around me if Near me is already on, else from everywhere. The grid stays where
+        // it is; its keyed items glide to the new list (Shahin, 2026-12-01).
+        viewModelScope.launch { nearMe.point.collect(feed::near) }
         // The periods come from the server, labelled in the app's language (Shahin, 2026-11-23): a new language relabels them.
         viewModelScope.launch {
             appConfigRepository.config.map { it.explorePeriods }.distinctUntilChanged().drop(1).collect { periods ->
