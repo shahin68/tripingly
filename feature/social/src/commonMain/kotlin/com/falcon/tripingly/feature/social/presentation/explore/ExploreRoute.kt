@@ -86,7 +86,7 @@ internal fun ExploreScreen(
     val contentPadding = screenContentPadding(barsPadding)
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
     // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
-    AppPullToRefresh(isRefreshing = state.isLoading && state.hasLoaded, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding, modifier = modifier) {
+    AppPullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding, modifier = modifier) {
         LoadStateContent(
             isLoading = !state.hasLoaded,
             errorMessage = state.loadError?.asString(),

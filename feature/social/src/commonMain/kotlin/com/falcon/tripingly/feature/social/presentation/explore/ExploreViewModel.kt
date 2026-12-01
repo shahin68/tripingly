@@ -91,7 +91,7 @@ class ExploreViewModel(
     fun onAction(action: Action) {
         when (action) {
             is Action.PeriodSelected -> feed.selectPeriod(action.period)
-            Action.Refresh -> feed.load()
+            Action.Refresh -> feed.refresh()
             Action.LoadMore -> feed.loadMore()
             is Action.TripClick -> sendEvent(Event.OpenTrip(action.trip.trip.id))
             is Action.OwnerClick -> sendEvent(Event.OpenProfile(action.owner.username))
@@ -128,6 +128,11 @@ class ExploreViewModel(
         /** The picked period's key; the server's default one when the tab opens, null while there's no list. */
         val period: String? = null,
         val isLoading: Boolean = false,
+        /**
+         * The user pulled to refresh: its spinner shows until the answer. Only a pull shows it; Near me or a new period loads
+         * on its own, the trips changing as they arrive (Shahin, 2026-12-01).
+         */
+        val isRefreshing: Boolean = false,
         val hasLoaded: Boolean = false,
         /** Why the first page couldn't load: the error screen with a retry. */
         val loadError: UiText? = null,

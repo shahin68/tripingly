@@ -132,6 +132,26 @@ class ExploreViewModelTest : SocialTestBase() {
     }
 
     @Test
+    fun onlyAPullShowsTheRefreshSpinner_neverNearMeOrAPeriod() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        viewModel.onAction(Action.PeriodSelected("week"))
+        assertFalse(viewModel.uiState.value.isRefreshing, "a new period loads on its own")
+        advanceUntilIdle()
+        nearMe.onTap(LocationPermission.Granted)
+        assertFalse(viewModel.uiState.value.isRefreshing, "Near me loads on its own")
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.Refresh)
+        assertTrue(viewModel.uiState.value.isRefreshing)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isRefreshing)
+    }
+
+    @Test
     fun nearMe_alreadyOn_theFirstLoadIsAroundMe() = runTest {
         nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()

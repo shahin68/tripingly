@@ -33,6 +33,12 @@ internal class ExploreFeed(
 
     private fun update(change: (State) -> State) = state.update(change)
 
+    /** A pull to refresh: its spinner shows until the answer. Only a pull shows it, never a load of its own (Near me, a period). */
+    fun refresh() {
+        update { it.copy(isRefreshing = true) }
+        load()
+    }
+
     /** The first page for the current filters; replaces a load still on its way, and stops loading more of the old list. */
     fun load() {
         loading?.cancel()
@@ -45,13 +51,13 @@ internal class ExploreFeed(
             when (val result = socialRepository.explore(filter(), cursor = null)) {
                 is AppResult.Success -> {
                     cursor = result.data.nextCursor
-                    update { it.copy(trips = result.data.items.toImmutableList(), isLoading = false, hasLoaded = true, loadError = null) }
+                    update { it.copy(trips = result.data.items.toImmutableList(), isLoading = false, isRefreshing = false, hasLoaded = true, loadError = null) }
                 }
                 is AppResult.Error -> {
                     // Nothing to show yet: the error screen; trips already shown stay, with a banner.
                     val message = result.error.toUiText(Res.string.social_error_load_explore)
                     val isEmpty = state.value.trips.isEmpty()
-                    update { it.copy(isLoading = false, hasLoaded = true, loadError = message.takeIf { isEmpty }) }
+                    update { it.copy(isLoading = false, isRefreshing = false, hasLoaded = true, loadError = message.takeIf { isEmpty }) }
                     if (!isEmpty || isRetry) showMessage(message)
                 }
             }
