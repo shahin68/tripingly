@@ -3016,6 +3016,38 @@ class MapViewModelTest {
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
     }
 
+    // PROBES (temporary)
+    private fun TestScope.probePrivate(): MapViewModel {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        return viewModel
+    }
+    private fun TestScope.probeSimilar(): MapViewModel {
+        val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.SIMILAR_SPOTS_FOUND, "Similar spots nearby."))
+        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+        return viewModel
+    }
+    @Test fun `probe P1 private details open before`() = runTest(testDispatcher) { backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE))); assertIs<MapSheet.PlaceDetails>(openMySpot(SpotState.PRIVATE, sharedBefore = true).uiState.value.sheet) }
+    @Test fun `probe P2 private similar called`() = runTest(testDispatcher) { probePrivate(); assertTrue(spots.calls.any { it.startsWith("similar:") }) }
+    @Test fun `probe P3 private no edit sent`() = runTest(testDispatcher) { probePrivate(); assertTrue(spots.lastEdits.isEmpty()) }
+    @Test fun `probe P4 private sheet what goes public`() = runTest(testDispatcher) { assertIs<MapSheet.WhatGoesPublic>(probePrivate().uiState.value.sheet) }
+    @Test fun `probe P5 private sheet details`() = runTest(testDispatcher) { assertIs<MapSheet.PlaceDetails>(probePrivate().uiState.value.sheet) }
+    @Test fun `probe P6 private sheet null`() = runTest(testDispatcher) { assertNull(probePrivate().uiState.value.sheet) }
+    @Test fun `probe P7 private body ends`() = runTest(testDispatcher) { probePrivate() }
+    @Test fun `probe S1 similar edit sent`() = runTest(testDispatcher) { probeSimilar(); assertEquals(1, spots.lastEdits.size) }
+    @Test fun `probe S2 similar called`() = runTest(testDispatcher) { probeSimilar(); assertTrue(spots.calls.any { it.startsWith("similar:") }) }
+    @Test fun `probe S3 similar sheet similar`() = runTest(testDispatcher) { assertIs<MapSheet.SimilarSpots>(probeSimilar().uiState.value.sheet) }
+    @Test fun `probe S4 similar sheet details`() = runTest(testDispatcher) { assertIs<MapSheet.PlaceDetails>(probeSimilar().uiState.value.sheet) }
+    @Test fun `probe S5 similar sheet null`() = runTest(testDispatcher) { assertNull(probeSimilar().uiState.value.sheet) }
+    @Test fun `probe S6 similar body ends`() = runTest(testDispatcher) { probeSimilar() }
+    @Test fun `probe S7 similar message`() = runTest(testDispatcher) { assertNull(probeSimilar().uiState.value.message) }
+
     @Test
     fun `only a spot taken off the map can be put back`() = runTest(testDispatcher) {
         val neverShared = openMySpot(SpotState.PRIVATE)
