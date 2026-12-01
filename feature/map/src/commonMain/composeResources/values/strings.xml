@@ -103,6 +103,8 @@
     <string name="map_comment_delete_message">The comment will be deleted for everyone.</string>
     <string name="map_comment_report">Report comment</string>
     <string name="map_comment_reply">Reply</string>
+    <string name="map_comment_deleted">Comment deleted</string>
+    <string name="map_comment_removed">Comment removed</string>
     <plurals name="map_comment_view_replies">
         <item quantity="one">View %1$d reply</item>
         <item quantity="other">View %1$d replies</item>

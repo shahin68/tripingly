@@ -103,6 +103,8 @@
     <string name="map_comment_delete_message">A hozzászólás mindenki számára törlődik.</string>
     <string name="map_comment_report">Hozzászólás jelentése</string>
     <string name="map_comment_reply">Válasz</string>
+    <string name="map_comment_deleted">Törölt hozzászólás</string>
+    <string name="map_comment_removed">Eltávolított hozzászólás</string>
     <plurals name="map_comment_view_replies">
         <item quantity="one">%1$d válasz megtekintése</item>
         <item quantity="other">%1$d válasz megtekintése</item>

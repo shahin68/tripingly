@@ -57,6 +57,9 @@ internal interface TripLocalDataSource {
     /** Counts comments added to (positive [delta]) or deleted from a cached marker. */
     suspend fun addToCommentCount(markerId: String, delta: Int)
 
+    /** A cached marker's comment count as the server sent it with a deleted comment. */
+    suspend fun saveCommentCount(markerId: String, count: Int)
+
     suspend fun deleteMarkers(markerIds: List<String>)
 
     /** Applies a day's marker order ([markerIds] in the new order). */

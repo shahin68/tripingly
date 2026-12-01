@@ -112,6 +112,8 @@ internal class InMemoryTripLocalDataSource : TripLocalDataSource {
     override suspend fun addToCommentCount(markerId: String, delta: Int) =
         updateMarker(markerId) { it.copy(commentCount = maxOf(0, it.commentCount + delta)) }
 
+    override suspend fun saveCommentCount(markerId: String, count: Int) = updateMarker(markerId) { it.copy(commentCount = count) }
+
     private fun updateMarker(markerId: String, change: (TripMarker) -> TripMarker) {
         trips.update { all ->
             all.mapValues { (_, details) ->

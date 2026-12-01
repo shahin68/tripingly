@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.map.presentation.comments
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -37,6 +38,19 @@ private val previewComments = persistentListOf(
         canDelete = true,
         createdAt = Instant.parse("2026-10-22T18:30:00Z"),
     ),
+    // Deleted by its writer: a grey line that keeps its replies' place.
+    Comment(
+        id = "c3",
+        markerId = "s1",
+        body = "",
+        author = null,
+        likeCount = 0,
+        likedByMe = false,
+        canDelete = false,
+        createdAt = Instant.parse("2026-10-19T12:00:00Z"),
+        replyCount = 1,
+        deletion = CommentDeletion.Deleted,
+    ),
 )
 
 private val previewReplies = persistentListOf(
@@ -66,7 +80,7 @@ private val previewReplies = persistentListOf(
     ),
 )
 
-/** Comments with an open thread, loading, no comments yet, an error while sending, and replying with suggestions. */
+/** Comments with an open thread and a deleted one, loading, no comments yet, an error while sending, and replying with suggestions. */
 internal class StopCommentsPreviewStates : PreviewParameterProvider<State> {
     override val values = sequenceOf(
         State(comments = previewComments, threads = persistentMapOf("c1" to Thread(replies = previewReplies, isOpen = true)), isLoading = false),

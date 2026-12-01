@@ -171,6 +171,9 @@ class RealtimeSyncTest {
         assertEquals(1, stop.commentCount)
         sync.apply(RealtimeEvent.CommentDeleted("t1", OTHER, "c1", "m0"))
         assertEquals(0, local.marker("m0")!!.commentCount)
+        // The server's count wins, mine too: a grey line someone's account took for good didn't count.
+        sync.apply(RealtimeEvent.CommentDeleted("t1", ME, "c2", "m0", deletion = "deleted", commentCount = 3))
+        assertEquals(3, local.marker("m0")!!.commentCount)
     }
 
     @Test

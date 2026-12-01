@@ -50,11 +50,17 @@ sealed interface RealtimeEvent {
     /** `comment.created`; the comment is viewer-neutral (`likedByMe` and `canDelete` false). */
     data class CommentAdded(override val tripId: String, override val actorId: String?, val comment: CommentDto) : InTrip
 
+    /**
+     * `comment.deleted`: [deletion] `deleted` or `removed` when it stays as a grey line, null when it's gone for good;
+     * [commentCount] the stop's count now (null from a server before 2026-12-01).
+     */
     data class CommentDeleted(
         override val tripId: String,
         override val actorId: String?,
         val commentId: String,
         val markerId: String,
+        val deletion: String? = null,
+        val commentCount: Int? = null,
     ) : InTrip
 
     /** `like.count_changed` for a trip, photo or comment: [targetType] as in `PUT /likes/{targetType}/…`. */
@@ -167,7 +173,7 @@ private data class PhotoIdData(val photoId: String, val markerId: String? = null
 private data class CommentData(val comment: CommentDto)
 
 @Serializable
-private data class CommentIdData(val commentId: String, val markerId: String)
+private data class CommentIdData(val commentId: String, val markerId: String, val deletion: String? = null, val commentCount: Int? = null)
 
 @Serializable
 private data class LikeCountData(val targetType: String, val targetId: String, val count: Int)
@@ -242,7 +248,7 @@ internal fun parseRealtimeEvent(name: String, payload: JsonElement): RealtimeEve
             inTrip { RealtimeEvent.CommentAdded(it, actorId, NetworkJson.decodeFromJsonElement<CommentData>(data).comment) }
         "comment.deleted" -> inTrip {
             val ids = NetworkJson.decodeFromJsonElement<CommentIdData>(data)
-            RealtimeEvent.CommentDeleted(it, actorId, ids.commentId, ids.markerId)
+            RealtimeEvent.CommentDeleted(it, actorId, ids.commentId, ids.markerId, ids.deletion, ids.commentCount)
         }
         "like.count_changed" -> inTrip {
             val like = NetworkJson.decodeFromJsonElement<LikeCountData>(data)

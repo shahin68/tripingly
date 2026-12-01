@@ -61,7 +61,8 @@ internal class DefaultSocialRepository(
             .onSuccess { local.addToCommentCount(markerId, 1) }
 
     override suspend fun deleteComment(comment: Comment): AppResult<Unit, DataError.Network> =
-        api.deleteComment(comment.id).onSuccess { local.addToCommentCount(comment.markerId, -1 - comment.replyCount) }
+        // It stays as a grey line with its replies; grey lines don't count.
+        api.deleteComment(comment.id).onSuccess { local.addToCommentCount(comment.markerId, -1) }
 
     /** Per item, while taps on its heart or flame are being sent: see [sendLatest]. */
     private class Sync(var wanted: Boolean) {
@@ -187,7 +188,8 @@ internal class DefaultSocialRepository(
         .mapNotNull { event ->
             when (event) {
                 is RealtimeEvent.CommentAdded -> CommentChange.Added(event.comment.toComment()).takeUnless { event.byMe() }
-                is RealtimeEvent.CommentDeleted -> CommentChange.Deleted(event.markerId, event.commentId).takeUnless { event.byMe() }
+                is RealtimeEvent.CommentDeleted ->
+                    CommentChange.Deleted(event.markerId, event.commentId, event.deletion.toCommentDeletion()).takeUnless { event.byMe() }
                 else -> null
             }
         }

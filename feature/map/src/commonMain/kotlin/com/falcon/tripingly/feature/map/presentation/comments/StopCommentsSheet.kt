@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
@@ -100,6 +101,7 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
@@ -113,6 +115,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_rep
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_more_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_placeholder
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_removed
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply_placeholder
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to
@@ -335,15 +339,17 @@ fun StopCommentsScreen(
  */
 @Composable
 private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
+    // As it was when Reply was tapped: a grey line has no Reply.
+    val author = comment.author
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = if (comment.author.isMe()) {
+            text = if (author == null || author.isMe()) {
                 stringResource(Res.string.map_comment_replying_to_you)
             } else {
-                stringResource(Res.string.map_comment_replying_to, "@${comment.author.username}")
+                stringResource(Res.string.map_comment_replying_to, "@${author.username}")
             },
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -422,6 +428,8 @@ private fun CommentRow(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val author = comment.author
+    if (comment.deletion != null || author == null) return DeletedComment(comment, modifier)
     var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
@@ -436,9 +444,9 @@ private fun CommentRow(
         horizontalArrangement = Arrangement.spacedBy(AvatarGap),
     ) {
         AvatarCircle(
-            user = comment.author,
+            user = author,
             size = AvatarSize.Small,
-            modifier = Modifier.clip(CircleShape).clickable { onOpenProfile(comment.author.username) },
+            modifier = Modifier.clip(CircleShape).clickable { onOpenProfile(author.username) },
         )
         Column(modifier = Modifier.weight(1f)) {
             Row(
@@ -447,7 +455,7 @@ private fun CommentRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = comment.author.nameOrYou(),
+                    text = author.nameOrYou(),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -455,7 +463,7 @@ private fun CommentRow(
                         .weight(1f, fill = false)
                         .skeletonText()
                         .clip(MaterialTheme.shapes.small)
-                        .clickable { onOpenProfile(comment.author.username) },
+                        .clickable { onOpenProfile(author.username) },
                 )
                 CommentTime(comment.createdAt)
             }
@@ -507,6 +515,34 @@ private fun CommentRow(
                 ),
             )
         }
+    }
+}
+
+/**
+ * A deleted comment stays where it was as a grey line, so its replies keep their place (Shahin, 2026-12-01): a blank
+ * circle where the avatar was and what happened to it, in the same insets as a comment, with nothing to tap.
+ */
+@Composable
+private fun DeletedComment(comment: Comment, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = MaterialTheme.spacing.medium + if (comment.parentId != null) ReplyIndent else 0.dp,
+                end = MaterialTheme.spacing.medium,
+                top = MaterialTheme.spacing.small,
+                bottom = MaterialTheme.spacing.small,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(AvatarGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(AvatarSize.Small).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape))
+        Text(
+            text = stringResource(if (comment.deletion == CommentDeletion.Removed) Res.string.map_comment_removed else Res.string.map_comment_deleted),
+            style = MaterialTheme.typography.bodyMedium,
+            fontStyle = FontStyle.Italic,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -76,6 +76,11 @@ class RealtimeEventTest {
             RealtimeEvent.CommentDeleted("t1", "u2", "c1", "m1"),
             parse("comment.deleted", envelope("comment.deleted", """{"commentId":"c1","markerId":"m1"}""")),
         )
+        // Since 2026-12-01: a grey line, and the stop's count now.
+        assertEquals(
+            RealtimeEvent.CommentDeleted("t1", "u2", "c1", "m1", deletion = "removed", commentCount = 4),
+            parse("comment.deleted", envelope("comment.deleted", """{"commentId":"c1","markerId":"m1","deletion":"removed","commentCount":4}""")),
+        )
         assertEquals(
             RealtimeEvent.LikeCountChanged("t1", "u2", "photo", "ph1", 3),
             parse("like.count_changed", envelope("like.count_changed", """{"targetType":"photo","targetId":"ph1","count":3,"liked":true}""")),

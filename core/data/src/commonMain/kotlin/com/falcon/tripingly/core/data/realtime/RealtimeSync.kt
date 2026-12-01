@@ -92,7 +92,11 @@ internal class RealtimeSync(
             is RealtimeEvent.TripDeleted -> local.deleteTrip(event.tripId)
             // My own comments were counted when the server took them.
             is RealtimeEvent.CommentAdded -> if (!byMe) local.addToCommentCount(event.comment.markerId, 1)
-            is RealtimeEvent.CommentDeleted -> if (!byMe) local.addToCommentCount(event.markerId, -1)
+            // The server sends the stop's count with it; one from before 2026-12-01 doesn't.
+            is RealtimeEvent.CommentDeleted -> when (val count = event.commentCount) {
+                null -> if (!byMe) local.addToCommentCount(event.markerId, -1)
+                else -> local.saveCommentCount(event.markerId, count)
+            }
             // My own flame showed at once; an echo of an earlier tap would move it.
             is RealtimeEvent.PlaceHotChanged -> if (!byMe) local.savePlaceHot(event.placeId, event.hotCount, hotByMe = null)
             is RealtimeEvent.LikeCountChanged -> photos.applyLive(event, byMe)

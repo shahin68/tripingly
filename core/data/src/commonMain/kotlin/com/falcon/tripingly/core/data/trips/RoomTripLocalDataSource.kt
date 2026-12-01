@@ -91,6 +91,8 @@ internal class RoomTripLocalDataSource(
 
     override suspend fun addToCommentCount(markerId: String, delta: Int) = dao.addToMarkerCommentCount(markerId, delta)
 
+    override suspend fun saveCommentCount(markerId: String, count: Int) = dao.updateMarkerCommentCount(markerId, count)
+
     override suspend fun deleteMarkers(markerIds: List<String>) = dao.removeMarkers(markerIds)
 
     override suspend fun reorderMarkers(markerIds: List<String>) = dao.reorderMarkers(markerIds)

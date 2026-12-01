@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.LikeState
@@ -57,7 +58,18 @@ class FakeSocialRepository(
     }
 
     override suspend fun deleteComment(comment: Comment): AppResult<Unit, DataError.Network> {
-        comments.removeAll { it.id == comment.id || it.parentId == comment.id }
+        // It stays as a grey line with its replies, as the server keeps it.
+        val index = comments.indexOfFirst { it.id == comment.id }
+        if (index >= 0) {
+            comments[index] = comments[index].copy(
+                body = "",
+                author = null,
+                deletion = CommentDeletion.Deleted,
+                likeCount = 0,
+                canDelete = false,
+                mentions = emptyList(),
+            )
+        }
         return AppResult.Success(Unit)
     }
 

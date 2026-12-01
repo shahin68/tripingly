@@ -79,6 +79,9 @@ abstract class TripDao {
     @Query("UPDATE markers SET commentCount = MAX(0, commentCount + :delta) WHERE id = :markerId")
     abstract suspend fun addToMarkerCommentCount(markerId: String, delta: Int)
 
+    @Query("UPDATE markers SET commentCount = :count WHERE id = :markerId")
+    abstract suspend fun updateMarkerCommentCount(markerId: String, count: Int)
+
     @Query("UPDATE trips SET savedByMe = :saved WHERE id = :tripId")
     abstract suspend fun updateSavedByMe(tripId: String, saved: Boolean)
 

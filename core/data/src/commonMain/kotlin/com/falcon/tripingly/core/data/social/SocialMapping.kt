@@ -3,6 +3,7 @@ package com.falcon.tripingly.core.data.social
 import com.falcon.tripingly.core.data.trips.toTrip
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.Profile
 import com.falcon.tripingly.core.model.social.PublicTrip
@@ -38,7 +39,7 @@ internal fun CommentDto.toComment() = Comment(
     id = id,
     markerId = markerId,
     body = body,
-    author = author.toUser(),
+    author = author?.toUser(),
     likeCount = likeCount.toInt(),
     likedByMe = likedByMe,
     canDelete = canDelete,
@@ -46,7 +47,19 @@ internal fun CommentDto.toComment() = Comment(
     parentId = parentId,
     replyCount = replyCount.toInt(),
     mentions = mentions.map { it.username },
+    deletion = when (deletion) {
+        null -> null
+        CommentDto.Deletion.DELETED -> CommentDeletion.Deleted
+        CommentDto.Deletion.REMOVED -> CommentDeletion.Removed
+    },
 )
+
+/** `deleted` or `removed`, as in `comment.deleted`. */
+internal fun String?.toCommentDeletion() = when (this) {
+    null -> null
+    "removed" -> CommentDeletion.Removed
+    else -> CommentDeletion.Deleted
+}
 
 /** The name in `/likes/{targetType}/…` and in `like.count_changed`. */
 internal val LikeTarget.wireName: String get() = when (this) {

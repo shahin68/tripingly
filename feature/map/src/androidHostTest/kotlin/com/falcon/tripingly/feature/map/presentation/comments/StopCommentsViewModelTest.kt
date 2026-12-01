@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -105,9 +106,21 @@ class StopCommentsViewModelTest {
         assertEquals(listOf("c1"), viewModel.uiState.value.comments.map { it.id })
         assertEquals(3, viewModel.uiState.value.comments.single().likeCount)
 
-        live.emit(CommentChange.Deleted(MARKER_ID, "c1"))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", deletion = null))
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.comments.isEmpty())
+
+        // Deleted by the trip's owner: a grey line where it was.
+        live.emit(CommentChange.Added(comment("c2")))
+        liveLikes.emit(LikeCount(LikeTarget.Comment, "c2", 3))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c2", CommentDeletion.Removed))
+        testScheduler.advanceUntilIdle()
+        val greyLine = viewModel.uiState.value.comments.single()
+        assertEquals(CommentDeletion.Removed, greyLine.deletion)
+        assertNull(greyLine.author)
+        assertEquals("", greyLine.body)
+        assertEquals(0, greyLine.likeCount)
+        assertFalse(greyLine.canDelete)
     }
 
     @Test
@@ -200,7 +213,7 @@ class StopCommentsViewModelTest {
     }
 
     @Test
-    fun `deleting a main comment takes its replies`() = runTest(testDispatcher) {
+    fun `a deleted main comment keeps its replies, one gone for good takes them`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         live.emit(CommentChange.Added(comment("c1")))
@@ -211,11 +224,42 @@ class StopCommentsViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("r1"), viewModel.uiState.value.threads.getValue("c1").replies.map { it.id })
 
-        live.emit(CommentChange.Deleted(MARKER_ID, "c1"))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", CommentDeletion.Deleted))
         testScheduler.advanceUntilIdle()
+        assertEquals(CommentDeletion.Deleted, viewModel.uiState.value.comments.single().deletion)
+        assertEquals(listOf("r1"), viewModel.uiState.value.threads.getValue("c1").replies.map { it.id })
 
+        // Its writer's account went with it for good.
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", deletion = null))
+        testScheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.comments.isEmpty())
         assertTrue(viewModel.uiState.value.threads.isEmpty())
+    }
+
+    @Test
+    fun `deleting leaves a grey line, deleted when mine and removed when someone else's`() = runTest(testDispatcher) {
+        // The first fake account is the fake social repository's "me".
+        account.signInForDevelopment("me", "Me")
+        account.updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+        account.accept((account.legalDocuments("en") as AppResult.Success).data)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.draft.setTextAndPlaceCursorAtEnd("Mine")
+        viewModel.onAction(Action.OnSend)
+        live.emit(CommentChange.Added(comment("theirs").copy(canDelete = true)))
+        testScheduler.advanceUntilIdle()
+
+        for (comment in viewModel.uiState.value.comments) {
+            viewModel.onAction(Action.OnDelete(comment))
+            viewModel.onAction(Action.OnConfirmDelete)
+            testScheduler.advanceUntilIdle()
+        }
+
+        val deletions = viewModel.uiState.value.comments.associate { (it.body.ifEmpty { it.id }) to it.deletion }
+        assertEquals(2, deletions.size)
+        assertEquals(CommentDeletion.Removed, deletions.getValue("theirs"))
+        assertEquals(setOf(CommentDeletion.Deleted, CommentDeletion.Removed), deletions.values.toSet())
+        assertTrue(viewModel.uiState.value.comments.all { it.author == null })
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -44,9 +45,9 @@ import kotlinx.coroutines.launch
  * One stop's comments in the sheet: main comments, most liked first, then newest first, each with its replies
  * folded under it (oldest first). Everyone who sees the trip reads, writes, replies and likes; the author and
  * the trip's owner delete; others report. Typing `@` suggests who can be mentioned: the trip's people, then on a
- * public trip my friends (Shahin, 2026-12-01), as the server keeps them. Comments added or
- * deleted by others, and new like counts, show up live while the sheet is open, and the server sends no pushes
- * about this stop's comments meanwhile.
+ * public trip my friends (Shahin, 2026-12-01), as the server keeps them. A deleted comment stays as a grey line
+ * with its replies (Shahin, 2026-12-01). Comments added or deleted by others, and new like counts, show up live
+ * while the sheet is open, and the server sends no pushes about this stop's comments meanwhile.
  */
 class StopCommentsViewModel(
     private val markerId: String,
@@ -157,8 +158,9 @@ class StopCommentsViewModel(
     /** Replies go under the main comment; replying to someone else starts with their handle. */
     private fun reply(comment: Comment) {
         _uiState.update { it.copy(replyingTo = comment) }
-        val handle = "@${comment.author.username} "
-        if (comment.author.id != myUserId && !draft.text.startsWith(handle)) draft.setTextAndPlaceCursorAtEnd(handle + draft.text)
+        val author = comment.author ?: return
+        val handle = "@${author.username} "
+        if (author.id != myUserId && !draft.text.startsWith(handle)) draft.setTextAndPlaceCursorAtEnd(handle + draft.text)
     }
 
     /**
@@ -223,7 +225,7 @@ class StopCommentsViewModel(
             socialRepository.commentChanges(markerId).collect { change ->
                 when (change) {
                     is CommentChange.Added -> add(change.comment)
-                    is CommentChange.Deleted -> remove(change.commentId)
+                    is CommentChange.Deleted -> takeDown(change.commentId, change.deletion)
                 }
             }
         }
@@ -278,7 +280,17 @@ class StopCommentsViewModel(
         if (thread != null && thread.nextCursor == null) updateThread(mainId) { it.copy(replies = (it.replies + comment).toImmutableList()) }
     }
 
-    /** A main comment goes with its replies. */
+    /**
+     * A deleted comment stays as a grey line where it was, with its replies (Shahin, 2026-12-01); one gone for good
+     * (its writer deleted their account) goes with them.
+     */
+    private fun takeDown(commentId: String, deletion: CommentDeletion?) {
+        if (deletion == null) return remove(commentId)
+        updateComment(commentId) {
+            it.copy(body = "", author = null, deletion = deletion, likeCount = 0, likedByMe = false, canDelete = false, mentions = emptyList())
+        }
+    }
+
     private fun remove(commentId: String) {
         val state = _uiState.value
         val mainId = state.threads.entries.firstOrNull { (_, thread) -> thread.replies.any { it.id == commentId } }?.key
@@ -312,7 +324,7 @@ class StopCommentsViewModel(
         _uiState.update { it.copy(commentToDelete = null) }
         viewModelScope.launch {
             when (val result = socialRepository.deleteComment(comment)) {
-                is AppResult.Success -> remove(comment.id)
+                is AppResult.Success -> takeDown(comment.id, if (comment.author?.id == myUserId) CommentDeletion.Deleted else CommentDeletion.Removed)
                 is AppResult.Error -> _uiState.update { it.copy(message = result.error.toUiText(Res.string.map_error_delete_comment)) }
             }
         }

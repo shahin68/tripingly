@@ -5,6 +5,7 @@ import com.falcon.tripingly.core.data.trips.InMemoryTripLocalDataSource
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.data.trips.toDetails
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.network.ApiConfig
@@ -226,6 +227,31 @@ class SocialRepositoryTest {
     }
 
     @Test
+    fun aDeletedComment_comesAsAGreyLine_andDeletingCountsOnlyItOff() = runTest {
+        cacheTrip()
+        local.addToCommentCount("m0", 3)
+        val greyLine = """{"id":"c2","markerId":"m0","body":"","author":null,"deletion":"removed","likeCount":0,"likedByMe":false,
+            "canDelete":false,"replyCount":1,"mentions":[],"createdAt":"2026-10-11T10:00:00Z"}"""
+        val repository = repository { request ->
+            if (request.method == HttpMethod.Delete) {
+                respond("", HttpStatusCode.NoContent)
+            } else {
+                val main = comment(author = ME, canDelete = true).replace("\"replyCount\":0", "\"replyCount\":2")
+                respond("""{"items":[$main,$greyLine],"nextCursor":null}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            }
+        }
+
+        val (mine, removed) = (repository.comments("m0", cursor = null) as AppResult.Success).data.items
+        assertEquals(CommentDeletion.Removed, removed.deletion)
+        assertEquals(null, removed.author)
+        assertEquals(null, mine.deletion)
+
+        assertTrue(repository.deleteComment(mine) is AppResult.Success)
+        // Its two replies stay under its grey line.
+        assertEquals(2, local.marker("m0")!!.commentCount)
+    }
+
+    @Test
     fun report_sendsTheReasonAndLeavesOutBlankDetails() = runTest {
         val repository = repository(
             """{"id":"r1","targetType":"comment","targetId":"c1","reason":"spam","status":"open","replyCount":0,"mentions":[],"createdAt":"2026-10-11T10:00:00Z"}""",
@@ -255,6 +281,7 @@ class SocialRepositoryTest {
         realtime.send(RealtimeEvent.CommentAdded("t1", ME, NetworkJson.decodeFromString<CommentDto>(comment(author = ME))))
         realtime.send(RealtimeEvent.CommentAdded("t1", OTHER, NetworkJson.decodeFromString<CommentDto>(comment(author = OTHER))))
         realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c1", "m0"))
+        realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c3", "m0", deletion = "removed"))
         // Another stop's.
         realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c2", "m9"))
         // While collected, the server knows the comments are open.
@@ -262,9 +289,10 @@ class SocialRepositoryTest {
         collecting.cancelAndJoin()
         assertEquals(emptySet(), realtime.watchedComments)
 
-        assertEquals(2, changes.size)
-        assertEquals(OTHER, (changes[0] as CommentChange.Added).comment.author.id)
-        assertEquals(CommentChange.Deleted("m0", "c1"), changes[1])
+        assertEquals(3, changes.size)
+        assertEquals(OTHER, (changes[0] as CommentChange.Added).comment.author?.id)
+        assertEquals(CommentChange.Deleted("m0", "c1", deletion = null), changes[1])
+        assertEquals(CommentChange.Deleted("m0", "c3", CommentDeletion.Removed), changes[2])
     }
 
     @Test

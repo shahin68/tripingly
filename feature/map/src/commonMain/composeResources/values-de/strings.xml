@@ -103,6 +103,8 @@
     <string name="map_comment_delete_message">Der Kommentar wird für alle gelöscht.</string>
     <string name="map_comment_report">Kommentar melden</string>
     <string name="map_comment_reply">Antworten</string>
+    <string name="map_comment_deleted">Kommentar gelöscht</string>
+    <string name="map_comment_removed">Kommentar entfernt</string>
     <plurals name="map_comment_view_replies">
         <item quantity="one">%1$d Antwort ansehen</item>
         <item quantity="other">%1$d Antworten ansehen</item>
