@@ -2,14 +2,13 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -111,7 +110,7 @@ private fun TabFabButton(action: TabFabAction) {
 }
 
 /** Icon and text roll as the top bar's title does; the size glides and isn't clipped, so the button's shape cuts them. */
-private val Roll = TitleIn togetherWith TitleOut using SizeTransform(clip = false)
+private val Roll = ContentTransform(TitleIn, TitleOut, sizeTransform = SizeTransform(clip = false))
 
 /** Grows from and shrinks into its bottom edge, quickly (Shahin, 2026-11-08). */
 private val FabOrigin = TransformOrigin(0.5f, 1f)
