@@ -105,6 +105,7 @@
     <string name="social_spot_hidden">Hidden after reports</string>
     <string name="social_spot_see_why">See why</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>
+    <string name="social_spot_in_trips">%1$s · in %2$s and more</string>
     <string name="social_spot_made">Made %1$s</string>
     <string name="social_spot_retry">Retry</string>
     <string name="social_spot_back_on_map">%1$s is back on the map. Flames keep it there.</string>

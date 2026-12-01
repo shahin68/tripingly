@@ -105,6 +105,7 @@
     <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
     <string name="social_spot_see_why">Miért?</string>
     <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
+    <string name="social_spot_in_trips">%1$s · itt: %2$s és máshol</string>
     <string name="social_spot_made">Létrehozva %1$s</string>
     <string name="social_spot_retry">Újra</string>
     <string name="social_spot_back_on_map">%1$s újra a térképen van. A lángok tartják ott.</string>

@@ -105,6 +105,7 @@
     <string name="social_spot_hidden">Nach Meldungen ausgeblendet</string>
     <string name="social_spot_see_why">Warum?</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>
+    <string name="social_spot_in_trips">%1$s · in %2$s und weiteren</string>
     <string name="social_spot_made">Erstellt %1$s</string>
     <string name="social_spot_retry">Erneut versuchen</string>
     <string name="social_spot_back_on_map">%1$s ist wieder auf der Karte. Flammen halten ihn dort.</string>

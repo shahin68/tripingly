@@ -141,6 +141,9 @@ internal class DefaultSpotRepository(
                     isNew = spot.isNew,
                 ),
                 mySpot = spot.mySpot?.toMySpot(),
+                madeAt = spot.madeAt,
+                tripTitle = spot.tripTitle,
+                moreTrips = spot.moreTrips == true,
             )
         },
         nextCursor = nextCursor,

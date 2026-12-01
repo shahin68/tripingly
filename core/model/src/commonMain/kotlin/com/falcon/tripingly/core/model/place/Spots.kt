@@ -52,10 +52,16 @@ data class SimilarSpot(
     val addedBy: UserSummary? = null,
 )
 
-/** A spot on a profile's Spots list; [mySpot] only on my own. */
+/**
+ * A spot on a profile's Spots list; [mySpot] only on my own. [tripTitle]: the first of the maker's own trips holding it
+ * ("in Bb", public ones only on someone else's profile), [moreTrips] when more do ("in Bb and more"; Shahin, 2026-12-01).
+ */
 data class ProfileSpot(
     val place: MapPlace,
     val mySpot: MySpot?,
+    val madeAt: Instant? = null,
+    val tripTitle: String? = null,
+    val moreTrips: Boolean = false,
 )
 
 /** Edit spot's changes; null fields stay unchanged. [isPublic] switches Public; [confirmed] says "Mine is new". */

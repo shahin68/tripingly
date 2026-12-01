@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocalFireDepartment
@@ -65,6 +66,7 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_appea
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_hidden
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_hot
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_trip
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_made
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new_days
@@ -126,8 +128,9 @@ internal fun LazyListScope.spotItems(
 
 /**
  * One spot on a card, like a trip's (board 8 of the custom spots canvas): its photo (or its kind's icon), the name, then
- * on mine where it stands ("New on the map · 9 days left" after the new spot's flame, "Hot spot" after the globe, "Off
- * the map", "Private", "Hidden after reports · See why"), its kind and first trip, and when I made it. At the end Retry or Appeal at the top and its
+ * where it stands (on mine "New on the map · 9 days left" after the new spot's flame, "Hot spot" after the globe, "Off
+ * the map", "Private", "Hidden after reports · See why"; on someone else's only "Hot spot" or "New on the map"), its
+ * kind and the maker's first own trip ("in Bb and more"), and when it was made. At the end Retry or Appeal at the top and its
  * flames at the bottom. A hidden spot is greyed, all but its Appeal.
  */
 @Composable
@@ -150,10 +153,15 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
             SpotCover(spot.place, greyed)
             Column(Modifier.weight(1f).then(greyed)) {
                 Text(spot.place.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
-                mine?.let { StateLine(it) }
+                // Someone else's spot is on the map, so new or hot, as its pin shows; no days left (Shahin, 2026-12-01).
+                StateLine(mine ?: spot.place.publicState())
                 val kind = spot.place.category.label()
-                DetailLine(mine?.tripTitle?.let { stringResource(Res.string.social_spot_in_trip, kind, it) } ?: kind)
-                mine?.madeAt?.let { DetailLine(stringResource(Res.string.social_spot_made, timeAgo(it))) }
+                DetailLine(
+                    spot.tripTitle?.let {
+                        stringResource(if (spot.moreTrips) Res.string.social_spot_in_trips else Res.string.social_spot_in_trip, kind, it)
+                    } ?: kind,
+                )
+                spot.madeAt?.let { DetailLine(stringResource(Res.string.social_spot_made, timeAgo(it))) }
             }
             Column(Modifier.height(SpotCoverSize), horizontalAlignment = Alignment.End) {
                 when {
@@ -254,11 +262,26 @@ private fun StateLine(mine: MySpot) {
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append(stringResource(Res.string.social_spot_see_why)) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
-        if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize))
-        if (mine.state == SpotState.HOT) Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize))
+        if (isNew) Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MapColors.SpotBadge, modifier = Modifier.size(StateIconSize).skeleton(CircleShape))
+        if (mine.state == SpotState.HOT) Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(StateIconSize).skeleton(CircleShape))
         Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
     }
 }
+
+/** Someone else's spot as its state line shows it: on the map, so new or hot. */
+private fun MapPlace.publicState() = MySpot(
+    state = if (isNew) SpotState.NEW else SpotState.HOT,
+    isPublic = true,
+    canPublish = false,
+    canRetry = false,
+    offReason = null,
+    editable = emptySet(),
+    hiddenReason = null,
+    appeal = null,
+    daysLeft = null,
+    madeAt = null,
+    tripTitle = null,
+)
 
 /** As tall as a trip card's cover. */
 private val SpotCoverSize = 80.dp
@@ -293,9 +316,12 @@ private fun previewSpot(id: String, name: String, kind: String, state: SpotState
         hiddenReason = null,
         appeal = null,
         daysLeft = daysLeft,
-        madeAt = Clock.System.now() - madeDaysAgo.days,
-        tripTitle = "Me3",
+        madeAt = null,
+        tripTitle = null,
     ),
+    madeAt = Clock.System.now() - madeDaysAgo.days,
+    tripTitle = "Me3".takeIf { state != SpotState.PRIVATE },
+    moreTrips = state == SpotState.HOT,
 )
 
 @Composable
@@ -304,7 +330,7 @@ private fun SpotRowsPreview(darkTheme: Boolean) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             previewSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
             SpotRow(previewSpots[2], isRetrying = true, onClick = {}, onRetry = {}, onAppeal = {})
-            SpotRow(previewSpots[1].copy(mySpot = null), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
+            SpotRow(previewSpots[1].copy(mySpot = null, moreTrips = false), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
         }
     }
 }
