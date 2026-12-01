@@ -98,6 +98,7 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -127,6 +128,8 @@ import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -368,16 +371,21 @@ private fun MentionSuggestions(people: ImmutableList<UserSummary>, onPick: (User
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .animateContentSize(RowGlide)
-            .padding(vertical = MaterialTheme.spacing.extraSmall),
+            .animateContentSize(RowGlide),
     ) {
-        people.forEach { person ->
+        people.forEachIndexed { index, person ->
             key(person.id) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = SuggestionHeight)
                         .clickable { onPick(person) }
+                        // The card's own top and bottom inset belongs to its first and last row, so their ripple
+                        // reaches the card's edges.
+                        .padding(
+                            top = if (index == 0) MaterialTheme.spacing.extraSmall else 0.dp,
+                            bottom = if (index == people.lastIndex) MaterialTheme.spacing.extraSmall else 0.dp,
+                        )
+                        .heightIn(min = SuggestionHeight)
                         .padding(horizontal = MaterialTheme.spacing.medium),
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
                     verticalAlignment = Alignment.CenterVertically,
@@ -449,12 +457,7 @@ private fun CommentRow(
                         .clip(MaterialTheme.shapes.small)
                         .clickable { onOpenProfile(comment.author.username) },
                 )
-                Text(
-                    text = shortTimeAgo(comment.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.skeletonText(),
-                )
+                CommentTime(comment.createdAt)
             }
             Text(text = withMentions(comment, onOpenProfile), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.skeletonText())
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
@@ -506,6 +509,37 @@ private fun CommentRow(
         }
     }
 }
+
+/**
+ * When a comment was written; one from the last day sits in a small ivy pill, so new ones stand out among the most
+ * liked at the top (Shahin, 2026-12-01).
+ */
+@Composable
+private fun CommentTime(createdAt: Instant) {
+    val isNew = Clock.System.now() - createdAt < NewCommentAge
+    Text(
+        text = shortTimeAgo(createdAt),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (isNew) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .skeletonText()
+            .then(
+                if (isNew) {
+                    Modifier
+                        .background(MaterialTheme.extendedColors.highlight, CircleShape)
+                        .padding(horizontal = MaterialTheme.spacing.small, vertical = NewPillVerticalInset)
+                } else {
+                    Modifier
+                },
+            ),
+    )
+}
+
+/** A comment this young shows its time in the ivy pill. */
+private val NewCommentAge = 1.days
+
+/** The ivy pill around a new comment's time: snug to the text, rounder than it is tall. */
+private val NewPillVerticalInset = 2.dp
 
 /** What the list shows, in order: main comments, each followed by its replies button and its open replies. */
 private sealed interface CommentListRow {

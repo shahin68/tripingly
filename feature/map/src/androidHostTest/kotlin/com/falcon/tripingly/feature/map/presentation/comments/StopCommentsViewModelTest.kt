@@ -262,6 +262,19 @@ class StopCommentsViewModelTest {
     }
 
     @Test
+    fun `closing the sheet clears what was typed and who it answers`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(Action.OnReply(comment("c1")))
+        viewModel.draft.setTextAndPlaceCursorAtEnd("@anna see you there")
+
+        viewModel.onAction(Action.OnHidden)
+
+        assertEquals("", viewModel.draft.text.toString())
+        assertNull(viewModel.uiState.value.replyingTo)
+    }
+
+    @Test
     fun `a mention is only typed after a space or at the start`() {
         assertEquals(MentionQuery(0, 3, "an"), mentionQuery("@an", 3))
         assertEquals(MentionQuery(4, 6, "a"), mentionQuery("Hi, @a", 6))

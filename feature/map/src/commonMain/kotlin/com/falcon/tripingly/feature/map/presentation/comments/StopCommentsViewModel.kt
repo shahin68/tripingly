@@ -210,7 +210,13 @@ class StopCommentsViewModel(
     private fun watchLiveChanges(isShown: Boolean) {
         liveChanges?.cancel()
         liveChanges = null
-        if (!isShown) return
+        if (!isShown) {
+            // Closed: the next time it opens fresh, with nothing half typed or answered (Shahin, 2026-12-01). The trip
+            // map stays composed under a profile opened from here, so that doesn't close it.
+            draft.clearText()
+            _uiState.update { it.copy(replyingTo = null) }
+            return
+        }
         if (wasShown) load(cursor = null)
         wasShown = true
         liveChanges = viewModelScope.launch {
