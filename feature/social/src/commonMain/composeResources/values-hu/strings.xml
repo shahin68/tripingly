@@ -110,7 +110,7 @@
     <string name="social_error_spot_retry">Nem sikerült visszatenni a helyedet a térképre.</string>
     <string name="social_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
-    <string name="social_spots_note">A kellő lánggal rendelkező helyek a nyilvános térképen maradnak. Így mindenkinek átlátható marad.</string>
+    <string name="social_spots_note">Hogy a térkép mindenkinek rendezett maradjon:\n\n• A hotspotok addig nyilvánosak a térképen, amíg hotspotok maradnak.\n• Az új helyeknek lángok kellenek ahhoz, hogy hotspottá váljanak.</string>
     <string name="social_spots_note_close">Megjegyzés bezárása</string>
     <string name="social_spots_empty_mine">Még nincs helyed. A térképen megosztott helyeid itt jelennek meg.</string>
     <string name="social_spots_empty">Még nincs hely a térképen.</string>

@@ -110,7 +110,7 @@
     <string name="social_error_spot_retry">Dein Spot konnte nicht wieder auf die Karte.</string>
     <string name="social_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
-    <string name="social_spots_note">Spots mit genug Flammen bleiben auf der öffentlichen Karte. So bleibt sie für alle übersichtlich.</string>
+    <string name="social_spots_note">Damit die Karte für alle übersichtlich bleibt:\n\n• Hotspots bleiben öffentlich auf der Karte, solange sie hot sind.\n• Neue Spots brauchen Flammen, um zum Hotspot zu werden.</string>
     <string name="social_spots_note_close">Hinweis schließen</string>
     <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf der Karte teilst, erscheinen hier.</string>
     <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
