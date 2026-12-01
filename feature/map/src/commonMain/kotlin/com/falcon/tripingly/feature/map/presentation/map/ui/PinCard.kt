@@ -157,7 +157,7 @@ internal class PinCardScope(private val transition: Transition<EnterExitState>) 
 @Composable
 private fun Transition<EnterExitState>.animateBloom(): State<Float> = animateFloat(
     // Closing starts gently and speeds up at the end, so the card looks pulled into its pin (Shahin, 2026-12-01).
-    transitionSpec = { if (targetState == EnterExitState.Visible) tween(BLOOM_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = Accelerate) },
+    transitionSpec = { if (targetState == EnterExitState.Visible) tween(OPEN_MILLIS, easing = Bloom) else tween(CLOSE_MILLIS, easing = Accelerate) },
     label = "bloom",
 ) { if (it == EnterExitState.Visible) 1f else 0f }
 
@@ -175,17 +175,17 @@ private class BloomShape(private val progress: Float, private val radius: Float)
 }
 
 private val CardRadius = 28.dp
-internal const val BLOOM_MILLIS = 320
+private const val OPEN_MILLIS = 320
 private const val CLOSE_MILLIS = 120
 private const val ROW_RISE_MILLIS = 380
 private const val ROW_DELAY_MILLIS = 40
 private const val ROW_STAGGER_MILLIS = 35
 private const val ROW_FADE_OUT_MILLIS = 80
 private val RowRise = 12.dp
-internal val Bloom = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val Bloom = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /** Material's emphasized accelerate: slow at first, fastest at the end. */
-private val Accelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
+internal val Accelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** A place's card over the middle, where its pin is. */
