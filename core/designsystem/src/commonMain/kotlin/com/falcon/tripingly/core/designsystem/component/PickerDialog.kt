@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,10 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -62,11 +69,24 @@ fun PickerDialog(
     header: @Composable ColumnScope.() -> Unit = {},
     picker: @Composable () -> Unit,
 ) {
-    val isLandscape = LocalWindowInfo.current.containerSize.let { it.width > it.height }
+    val window = LocalWindowInfo.current.containerSize
+    val isLandscape = window.width > window.height
+    // The room the dialog really has: the app's window less its safe areas (notch, home indicator) and a margin. A dialog
+    // window can hand its content more than the screen (iOS, in landscape), so this caps the card too and it never
+    // reaches past the screen's edges (Shahin, 2026-12-02).
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val margin = MaterialTheme.spacing.medium
+    val room = with(LocalDensity.current) {
+        DpSize(
+            width = window.width.toDp() - safe.calculateLeftPadding(LayoutDirection.Ltr) - safe.calculateRightPadding(LayoutDirection.Ltr) - margin * 2,
+            height = window.height.toDp() - safe.calculateTopPadding() - safe.calculateBottomPadding() - margin * 2,
+        )
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier
-                .padding(MaterialTheme.spacing.medium)
+                .padding(margin)
+                .sizeIn(maxWidth = room.width.coerceAtLeast(0.dp), maxHeight = room.height.coerceAtLeast(0.dp))
                 .then(if (isLandscape) Modifier.widthIn(max = LandscapeMaxWidth).heightIn(max = PortraitMaxHeight).fillMaxSize() else Modifier.widthIn(max = PortraitMaxWidth).fillMaxWidth()),
             shape = DialogShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
