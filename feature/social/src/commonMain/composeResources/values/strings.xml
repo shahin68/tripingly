@@ -110,7 +110,7 @@
     <string name="social_error_spot_retry">Couldn’t put your spot back on the map.</string>
     <string name="social_spot_cooldown_retry">Take a short break from sharing spots. Try again later.</string>
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
-    <string name="social_spots_note">Spots you share stay on the map while they have enough flames. Without them, they leave the public map, so it stays clear and organized for everyone.</string>
+    <string name="social_spots_note">Spots with enough flames stay on the public map. It keeps the map clean for everyone.</string>
     <string name="social_spots_note_close">Close the note</string>
     <string name="social_spots_empty_mine">No spots yet. Spots you share on the map show up here.</string>
     <string name="social_spots_empty">No spots on the map yet.</string>
