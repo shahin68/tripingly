@@ -79,6 +79,7 @@
     <string name="social_error_profile_photo">Nem sikerült menteni a profilképedet.</string>
     <string name="social_error_profile_photo_remove">Nem sikerült eltávolítani a profilképedet.</string>
     <string name="social_trip_private">Privát</string>
+    <string name="social_trip_public">Nyilvános</string>
     <string name="social_trip_member">Benne vagy</string>
     <string name="social_trip_own">A te utazásod</string>
     <string name="social_notifications">Értesítések</string>

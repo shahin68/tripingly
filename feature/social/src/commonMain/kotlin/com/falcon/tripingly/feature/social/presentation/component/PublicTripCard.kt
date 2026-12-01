@@ -65,6 +65,17 @@ import com.falcon.tripingly.feature.social.generated.resources.social_trip_creat
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_member
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_own
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_private
+import com.falcon.tripingly.feature.social.generated.resources.social_trip_public
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.layout.fillMaxSize
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_save_count
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_stop_count
 import org.jetbrains.compose.resources.pluralStringResource
@@ -112,16 +123,26 @@ internal fun PublicTripCard(
                 DateUtils.formatRange(trip.trip.startDate, trip.trip.endDate)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.skeletonText())
                 }
+                val isPrivate = trip.trip.visibility == TripVisibility.PRIVATE
+                // Every trip says whether it's private or public, with its small icon (Shahin, 2026-12-01).
+                val visibility = stringResource(if (isPrivate) Res.string.social_trip_private else Res.string.social_trip_public)
+                val rest = buildList {
+                    if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
+                    // Not on my own profile, where every trip is mine: it has no ⋮ and its heart is read-only.
+                    if (!isOnMyProfile) trip.trip.role.ownershipLabel()?.let(::add)
+                }
                 DetailLine(
-                    buildList {
-                        add(pluralStringResource(Res.plurals.social_trip_stop_count, trip.trip.markerCount, trip.trip.markerCount))
-                        if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
-                        if (trip.trip.visibility == TripVisibility.PRIVATE) add(stringResource(Res.string.social_trip_private))
-                        // Not on my own profile, where every trip is mine: it has no ⋮ and its heart is read-only.
-                        if (!isOnMyProfile) trip.trip.role.ownershipLabel()?.let(::add)
-                    }.joinToString(" · "),
+                    text = buildAnnotatedString {
+                        append(pluralStringResource(Res.plurals.social_trip_stop_count, trip.trip.markerCount, trip.trip.markerCount))
+                        append(" · ")
+                        appendInlineContent(VISIBILITY_ICON)
+                        append(" ")
+                        append(visibility)
+                        rest.forEach { append(" · $it") }
+                    },
+                    inlineContent = visibilityIconContent(isPrivate),
                 )
-                DetailLine(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt)))
+                DetailLine(AnnotatedString(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt))))
             }
             Column(Modifier.height(CoverSize), horizontalAlignment = Alignment.End) {
                 if (!isMine) {
@@ -181,14 +202,28 @@ internal fun publicTripActions(trip: PublicTrip, onToggleSave: () -> Unit, onAsk
 
 /** One small detail line under the dates: counts, or when the trip was created. */
 @Composable
-private fun DetailLine(text: String) {
+private fun DetailLine(text: AnnotatedString, inlineContent: Map<String, InlineTextContent> = emptyMap()) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        inlineContent = inlineContent,
         modifier = Modifier.skeletonText(),
+    )
+}
+
+private const val VISIBILITY_ICON = "visibilityIcon"
+
+/** The lock or globe before Private or Public, in the line's own colour (light and dark). */
+@Composable
+private fun visibilityIconContent(isPrivate: Boolean): Map<String, InlineTextContent> {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    return mapOf(
+        VISIBILITY_ICON to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+            Icon(if (isPrivate) Icons.Outlined.Lock else Icons.Outlined.Public, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+        },
     )
 }
 
