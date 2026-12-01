@@ -212,6 +212,29 @@ class SocialRepositoryTest {
     }
 
     @Test
+    fun aTripRefreshedWhileAFlameIsOnItsWay_getsTheFlameAsItEnds() = runTest {
+        cacheTrip()
+        val sent = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val repository = repository {
+            sent.complete(Unit)
+            release.await()
+            respond("""{"placeId":"$PLACE","hot":true,"hotCount":4}""", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+
+        val tap = async { repository.setHot(PLACE, hot = true) }
+        sent.await()
+        // The refresh brings the stop as the server had it before the tap.
+        cacheTrip()
+        release.complete(Unit)
+        tap.await()
+
+        val stop = local.marker("m0")!!
+        assertTrue(stop.hotByMe)
+        assertEquals(4, stop.hotCount)
+    }
+
+    @Test
     fun addingAComment_countsItOnTheStop_andSendsAnIdempotencyKey() = runTest {
         cacheTrip()
         val repository = repository(comment(author = ME, canDelete = true))

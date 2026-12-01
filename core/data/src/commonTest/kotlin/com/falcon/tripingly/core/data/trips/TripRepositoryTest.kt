@@ -46,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -309,6 +310,34 @@ class TripRepositoryTest {
         assertTrue(harness.trips.observeMyTrips().first().isEmpty())
         assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), harness.requests.map { it.method })
         assertEquals("/v1/trips/t1/save", harness.requests[0].url.encodedPath)
+    }
+
+    @Test
+    fun saveThenRemoveFast_sendsOneRequestAtATime_andTheLastTapWins() = runTest {
+        val firstSent = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var sent = 0
+        val harness = Harness {
+            if (++sent == 1) {
+                firstSent.complete(Unit)
+                release.await()
+            }
+            respond("", HttpStatusCode.NoContent)
+        }
+        val trip = details(TripJson.trip("t1", myRole = "viewer")).trip
+
+        val save = async { harness.trips.setSaved(trip, saved = true) }
+        firstSent.await()
+        val remove = async { harness.trips.setSaved(trip, saved = false) }
+        testScheduler.runCurrent()
+        // Remove waits for Save's answer instead of racing it.
+        assertEquals(1, harness.requests.size)
+        release.complete(Unit)
+
+        assertIs<AppResult.Success<Unit>>(save.await())
+        assertIs<AppResult.Success<Unit>>(remove.await())
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), harness.requests.map { it.method })
+        assertTrue(harness.trips.observeMyTrips().first().isEmpty())
     }
 
     @Test

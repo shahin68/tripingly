@@ -2,6 +2,9 @@ package com.falcon.tripingly.core.data.trips
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.common.result.map
+import com.falcon.tripingly.core.common.result.onSuccess
+import com.falcon.tripingly.core.data.LatestToggles
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.JoinRequest
@@ -18,9 +21,11 @@ import com.falcon.tripingly.core.network.model.UpdateTripDto
 import com.falcon.tripingly.core.network.newIdempotencyKey
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.trips.TripsApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 
 internal class OfflineFirstTripRepository(
     private val api: TripsApi,
@@ -107,10 +112,14 @@ internal class OfflineFirstTripRepository(
         return result
     }
 
-    override suspend fun setSaved(trip: Trip, saved: Boolean): AppResult<Unit, DataError.Network> {
-        val result = if (saved) api.save(trip.id) else api.unsave(trip.id)
-        if (result is AppResult.Success) local.saveSavedByMe(trip, saved)
-        return result
+    /** Per trip: the last tap of Save or Remove wins, one request at a time (see [LatestToggles]). */
+    private val saves = LatestToggles<Boolean> { it }
+
+    // Sent to its end like a like, so My Trips gets the trip (or loses it) even when the screen that tapped it closes.
+    override suspend fun setSaved(trip: Trip, saved: Boolean): AppResult<Unit, DataError.Network> = withContext(NonCancellable) {
+        saves.set(trip.id, saved) { on -> (if (on) api.save(trip.id) else api.unsave(trip.id)).map { on } }
+            .onSuccess { local.saveSavedByMe(trip, it) }
+            .map { }
     }
 
     override suspend fun requestToJoin(tripId: String): AppResult<Unit, DataError.Network> =
