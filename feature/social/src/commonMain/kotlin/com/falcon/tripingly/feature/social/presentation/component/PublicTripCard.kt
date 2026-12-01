@@ -124,20 +124,24 @@ internal fun PublicTripCard(
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.skeletonText())
                 }
                 val isPrivate = trip.trip.visibility == TripVisibility.PRIVATE
-                // Every trip says whether it's private or public, with its small icon (Shahin, 2026-12-01).
+                // On my profile every trip says whether it's private or public, with its small icon; someone else's keeps
+                // the plain "Private" (Shahin, 2026-12-01).
                 val visibility = stringResource(if (isPrivate) Res.string.social_trip_private else Res.string.social_trip_public)
                 val rest = buildList {
                     if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
+                    if (!isOnMyProfile && isPrivate) add(visibility)
                     // Not on my own profile, where every trip is mine: it has no ⋮ and its heart is read-only.
                     if (!isOnMyProfile) trip.trip.role.ownershipLabel()?.let(::add)
                 }
                 DetailLine(
                     text = buildAnnotatedString {
                         append(pluralStringResource(Res.plurals.social_trip_stop_count, trip.trip.markerCount, trip.trip.markerCount))
-                        append(" · ")
-                        appendInlineContent(VISIBILITY_ICON)
-                        append(" ")
-                        append(visibility)
+                        if (isOnMyProfile) {
+                            append(" · ")
+                            appendInlineContent(VISIBILITY_ICON)
+                            append("\u2009")
+                            append(visibility)
+                        }
                         rest.forEach { append(" · $it") }
                     },
                     inlineContent = visibilityIconContent(isPrivate),
