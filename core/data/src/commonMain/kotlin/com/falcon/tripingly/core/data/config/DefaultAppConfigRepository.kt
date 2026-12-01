@@ -103,6 +103,7 @@ internal class DefaultAppConfigRepository(
         appealMaxChars = appealMaxChars?.toInt() ?: AppConfig().appealMaxChars,
         reportNoteMaxChars = reportNoteMaxChars?.toInt() ?: AppConfig().reportNoteMaxChars,
         spotTrialDays = spotTrialDays?.toInt() ?: AppConfig().spotTrialDays,
+        tripMaxDays = tripMaxDays?.toInt() ?: AppConfig().tripMaxDays,
     )
 
     private companion object {

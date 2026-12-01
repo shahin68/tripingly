@@ -25,6 +25,10 @@
         <item quantity="one">Eine Reise darf höchstens %1$d Tag lang sein. Wähle einen kürzeren Zeitraum.</item>
         <item quantity="other">Eine Reise darf höchstens %1$d Tage lang sein. Wähle einen kürzeren Zeitraum.</item>
     </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Reisen können bis zu %1$d Tag lang sein.</item>
+        <item quantity="other">Reisen können bis zu %1$d Tage lang sein.</item>
+    </plurals>
     <plurals name="trip_day_count">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>

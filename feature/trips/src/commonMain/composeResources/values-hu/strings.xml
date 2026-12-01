@@ -25,6 +25,10 @@
         <item quantity="one">Egy utazás legfeljebb %1$d napos lehet. Válassz rövidebb időszakot.</item>
         <item quantity="other">Egy utazás legfeljebb %1$d napos lehet. Válassz rövidebb időszakot.</item>
     </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Egy utazás legfeljebb %1$d napos lehet.</item>
+        <item quantity="other">Egy utazás legfeljebb %1$d napos lehet.</item>
+    </plurals>
     <plurals name="trip_day_count">
         <item quantity="one">%1$d nap</item>
         <item quantity="other">%1$d nap</item>

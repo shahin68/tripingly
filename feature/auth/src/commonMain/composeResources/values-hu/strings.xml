@@ -32,6 +32,8 @@
     <string name="onboarding_username_taken">Ez a felhasználónév foglalt.</string>
     <string name="onboarding_username_invalid">3–30 karakter: kisbetűk, számok, pontok és aláhúzásjelek.</string>
     <string name="onboarding_birth_date">Születési dátum</string>
+    <string name="onboarding_birth_date_type">Dátum beírása</string>
+    <string name="onboarding_birth_date_calendar">Választás a naptárból</string>
     <string name="onboarding_birth_date_private">A születési dátumodat senki sem látja.</string>
     <string name="onboarding_under_age">A Tripinly 16 éves kortól használható.</string>
     <string name="onboarding_consent_terms">Elfogadom a Felhasználási feltételeket</string>

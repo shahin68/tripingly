@@ -51,6 +51,8 @@ data class AppConfig(
     val reportNoteMaxChars: Int = 1000,
     /** A new spot's days on the map, also after a Retry; the Retry dialog names them. */
     val spotTrialDays: Int = 14,
+    /** Most days in one trip: the trip date picker greys out the days past it once a start is picked. */
+    val tripMaxDays: Int = 20,
 )
 
 /** An entry of a list the server sends: its [key] (sent back in requests), [label] and [icon], an ID in the app's icon table. */

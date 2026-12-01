@@ -32,6 +32,8 @@
     <string name="onboarding_username_taken">This username is taken.</string>
     <string name="onboarding_username_invalid">3–30 characters: lowercase letters, numbers, dots and underscores.</string>
     <string name="onboarding_birth_date">Birth date</string>
+    <string name="onboarding_birth_date_type">Type the date</string>
+    <string name="onboarding_birth_date_calendar">Pick from the calendar</string>
     <string name="onboarding_birth_date_private">Your birth date is never shown to anyone.</string>
     <string name="onboarding_under_age">Tripinly is available from age 16.</string>
     <string name="onboarding_consent_terms">I accept the Terms of Service</string>

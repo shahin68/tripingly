@@ -32,6 +32,8 @@
     <string name="onboarding_username_taken">Dieser Benutzername ist vergeben.</string>
     <string name="onboarding_username_invalid">3–30 Zeichen: Kleinbuchstaben, Ziffern, Punkte und Unterstriche.</string>
     <string name="onboarding_birth_date">Geburtsdatum</string>
+    <string name="onboarding_birth_date_type">Datum eintippen</string>
+    <string name="onboarding_birth_date_calendar">Im Kalender wählen</string>
     <string name="onboarding_birth_date_private">Dein Geburtsdatum wird niemandem angezeigt.</string>
     <string name="onboarding_under_age">Tripinly ist ab 16 Jahren verfügbar.</string>
     <string name="onboarding_consent_terms">Ich akzeptiere die Nutzungsbedingungen</string>
