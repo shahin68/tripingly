@@ -44,6 +44,7 @@ import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
+import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
 import com.falcon.tripingly.core.designsystem.component.icon
@@ -79,9 +80,14 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spots_empt
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty_mine
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_note
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_note_close
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_hot
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_new
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_off
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_private
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -121,10 +127,53 @@ internal fun LazyListScope.spotItems(
         spots.isEmpty() -> item(key = "spots-empty") {
             EmptyText(stringResource(if (isMine) Res.string.social_spots_empty_mine else Res.string.social_spots_empty), Modifier.animateItem())
         }
-        else -> items(spots, key = { it.place.id }) { spot ->
-            SpotRow(spot, isRetrying = spot.place.id in state?.retrying.orEmpty(), onClick = { onOpen(spot) }, onRetry = { onRetry(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
+        else -> {
+            // On mine a plain title where a section starts; the server sends them sorted, so each comes once, across pages.
+            val titles = if (isMine) sectionTitles(spots) else null
+            spots.forEachIndexed { index, spot ->
+                titles?.get(index)?.let { section ->
+                    item(key = "spots-title-${section.name}", contentType = "spots-title") {
+                        SectionLabel(
+                            stringResource(section.title),
+                            Modifier.animateItem().padding(start = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.medium),
+                        )
+                    }
+                }
+                item(key = spot.place.id, contentType = "spot") {
+                    SpotRow(spot, isRetrying = spot.place.id in state?.retrying.orEmpty(), onClick = { onOpen(spot) }, onRetry = { onRetry(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
+                }
+            }
         }
     }
+}
+
+/**
+ * The plain titles on my Spots, in the order the server sends them (hot, new on the map, off the map, private; most
+ * flames first in each), 20 a page. No counts: the app only knows the pages it has (Shahin, 2026-12-01).
+ */
+internal enum class SpotSection(val title: StringResource) {
+    HOT(Res.string.social_spots_section_hot),
+    NEW(Res.string.social_spots_section_new),
+    OFF(Res.string.social_spots_section_off),
+    PRIVATE(Res.string.social_spots_section_private),
+}
+
+/** A spot's section: a hidden one is sorted with those off the map, as it's off the map too. Null without [MySpot]. */
+internal fun ProfileSpot.section(): SpotSection? = when (mySpot?.state) {
+    SpotState.HOT -> SpotSection.HOT
+    SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST -> SpotSection.NEW
+    SpotState.OFF, SpotState.HIDDEN -> SpotSection.OFF
+    SpotState.PRIVATE -> SpotSection.PRIVATE
+    null -> null
+}
+
+/**
+ * The title above each spot: its section where that section first comes, else none. A spot whose state changed in
+ * place (Retry) stays under the title it was under until the list loads again, and no section gets a second title.
+ */
+internal fun sectionTitles(spots: List<ProfileSpot>): List<SpotSection?> {
+    val shown = mutableSetOf<SpotSection>()
+    return spots.map { spot -> spot.section()?.takeIf { shown.add(it) } }
 }
 
 /**
@@ -303,9 +352,10 @@ internal val placeholderSpots = listOf("Sunset bench", "Tiny café", "Graffiti w
     )
 }
 
+/** In the server's order, so the titles show as on a phone. */
 internal val previewSpots = listOf(
-    previewSpot("s1", "Benchie", "bench", SpotState.NEW, hot = 3, daysLeft = 9, madeDaysAgo = 5),
     previewSpot("s2", "Tulip corner", "garden", SpotState.HOT, hot = 27, madeDaysAgo = 31),
+    previewSpot("s1", "Benchie", "bench", SpotState.NEW, hot = 3, daysLeft = 9, madeDaysAgo = 5),
     previewSpot("s3", "Rooftop view", "viewpoint", SpotState.OFF, hot = 2, madeDaysAgo = 21, canRetry = true),
     previewSpot("s4", "Graffiti wall", "artwork", SpotState.HIDDEN, hot = 4, madeDaysAgo = 14),
     previewSpot("s5", "Quiet stairs", "viewpoint", SpotState.PRIVATE, hot = 12, madeDaysAgo = 40),
@@ -337,7 +387,7 @@ private fun SpotRowsPreview(darkTheme: Boolean) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             previewSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
             SpotRow(previewSpots[2], isRetrying = true, onClick = {}, onRetry = {}, onAppeal = {})
-            SpotRow(previewSpots[1].copy(mySpot = null, moreTrips = false), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
+            SpotRow(previewSpots[0].copy(mySpot = null, moreTrips = false), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
         }
     }
 }

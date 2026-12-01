@@ -102,6 +102,10 @@
     <string name="social_spot_hot">Hot spot</string>
     <string name="social_spot_off">Off the map</string>
     <string name="social_spot_private">Private</string>
+    <string name="social_spots_section_hot">Hot spots</string>
+    <string name="social_spots_section_new">New on the map</string>
+    <string name="social_spots_section_off">Off the map</string>
+    <string name="social_spots_section_private">Private</string>
     <string name="social_spot_hidden">Hidden after reports</string>
     <string name="social_spot_see_why">See why</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>

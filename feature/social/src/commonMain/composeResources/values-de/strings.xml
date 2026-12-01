@@ -102,6 +102,10 @@
     <string name="social_spot_hot">Hotspot</string>
     <string name="social_spot_off">Nicht mehr auf der Karte</string>
     <string name="social_spot_private">Privat</string>
+    <string name="social_spots_section_hot">Hotspots</string>
+    <string name="social_spots_section_new">Neu auf der Karte</string>
+    <string name="social_spots_section_off">Nicht mehr auf der Karte</string>
+    <string name="social_spots_section_private">Privat</string>
     <string name="social_spot_hidden">Nach Meldungen ausgeblendet</string>
     <string name="social_spot_see_why">Warum?</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>

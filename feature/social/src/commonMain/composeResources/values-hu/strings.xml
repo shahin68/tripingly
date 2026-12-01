@@ -102,6 +102,10 @@
     <string name="social_spot_hot">Hotspot</string>
     <string name="social_spot_off">Lekerült a térképről</string>
     <string name="social_spot_private">Privát</string>
+    <string name="social_spots_section_hot">Hotspotok</string>
+    <string name="social_spots_section_new">Új a térképen</string>
+    <string name="social_spots_section_off">Lekerült a térképről</string>
+    <string name="social_spots_section_private">Privát</string>
     <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
     <string name="social_spot_see_why">Miért?</string>
     <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
