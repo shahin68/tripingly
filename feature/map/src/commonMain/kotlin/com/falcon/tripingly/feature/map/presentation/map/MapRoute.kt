@@ -164,7 +164,7 @@ internal fun MapSheets(
                 isOnMap = shown.stop.spotOnMap,
             )
             is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
-            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, people = shown.people, onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)

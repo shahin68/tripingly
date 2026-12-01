@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SessionRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
+import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
@@ -35,23 +36,33 @@ import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
  * One stop's comments in the sheet: main comments, most liked first, then newest first, each with its replies
  * folded under it (oldest first). Everyone who sees the trip reads, writes, replies and likes; the author and
- * the trip's owner delete; others report. Typing `@` suggests the trip's [people] to mention. Comments added or
+ * the trip's owner delete; others report. Typing `@` suggests who can be mentioned: the trip's people, then on a
+ * public trip my friends (Shahin, 2026-12-01), as the server keeps them. Comments added or
  * deleted by others, and new like counts, show up live while the sheet is open, and the server sends no pushes
  * about this stop's comments meanwhile.
  */
 class StopCommentsViewModel(
     private val markerId: String,
-    /** The trip's owner and members but me: who can be @mentioned. */
-    private val people: List<UserSummary>,
+    /** The trip's owner and members but me, and whether my friends can be mentioned too (a public trip). */
+    mentionable: Mentionable,
     private val socialRepository: SocialRepository,
+    private val userRepository: UserRepository,
     sessionRepository: SessionRepository,
 ) : ViewModel() {
+
+    /** Who can be @mentioned; the trip map says when its people or visibility change ([Action.OnMentionable]). */
+    private val mentionable = MutableStateFlow(mentionable)
+
+    /** My friends, loaded the first time `@` is typed on a public trip. */
+    private val friends = MutableStateFlow<List<UserSummary>?>(null)
+    private var friendsLoad: Job? = null
 
     private val myUserId = (sessionRepository.session.value as? SessionState.SignedIn)?.account?.id
 
@@ -75,6 +86,7 @@ class StopCommentsViewModel(
             is Action.OnShown -> watchLiveChanges(isShown = true)
             is Action.OnHidden -> watchLiveChanges(isShown = false)
             is Action.OnSend -> send()
+            is Action.OnMentionable -> mentionable.value = action.mentionable
             is Action.OnSentShown -> _uiState.update { if (it.sentComment?.id == action.commentId) it.copy(sentComment = null) else it }
             is Action.OnLoadMore -> _uiState.value.nextCursor?.takeUnless { _uiState.value.isLoading }?.let { load(it) }
             is Action.OnToggleReplies -> toggleReplies(action.main)
@@ -149,18 +161,32 @@ class StopCommentsViewModel(
         if (comment.author.id != myUserId && !draft.text.startsWith(handle)) draft.setTextAndPlaceCursorAtEnd(handle + draft.text)
     }
 
-    /** The `@` being typed right before the cursor suggests the trip's people whose name starts like it. */
+    /**
+     * The `@` being typed right before the cursor suggests the people whose handle or a name starts like it: the trip's
+     * people first, then my friends on a public trip.
+     */
     private fun suggestMentions() {
         viewModelScope.launch {
-            snapshotFlow { mentionQuery(draft.text, draft.selection.start) }.collect { query ->
-                val suggestions = query?.let { typed ->
-                    people.filter { person ->
-                        person.username.startsWith(typed.text, ignoreCase = true) ||
-                            person.displayName.split(' ').any { it.startsWith(typed.text, ignoreCase = true) }
+            combine(snapshotFlow { mentionQuery(draft.text, draft.selection.start) }, mentionable, friends) { query, mentionable, friends ->
+                if (query != null && mentionable.withFriends && friends == null) loadFriends()
+                query?.let { typed ->
+                    val friendsToo = if (mentionable.withFriends) friends.orEmpty() else emptyList()
+                    (mentionable.people + friendsToo).distinctBy { it.id }.filter { person ->
+                        person.id != myUserId && (
+                            person.username.startsWith(typed.text, ignoreCase = true) ||
+                                person.displayName.split(' ').any { it.startsWith(typed.text, ignoreCase = true) }
+                            )
                     }.take(MAX_SUGGESTIONS)
                 }.orEmpty()
-                _uiState.update { it.copy(suggestions = suggestions.toImmutableList()) }
-            }
+            }.collect { suggestions -> _uiState.update { it.copy(suggestions = suggestions.toImmutableList()) } }
+        }
+    }
+
+    /** Once; a failed load is tried again at the next `@`. */
+    private fun loadFriends() {
+        if (friendsLoad?.isActive == true) return
+        friendsLoad = viewModelScope.launch {
+            (userRepository.friends() as? AppResult.Success)?.let { friends.value = it.data }
         }
     }
 
@@ -346,7 +372,7 @@ class StopCommentsViewModel(
         val sentComment: Comment? = null,
         /** The draft answers this comment: it goes under its main comment. */
         val replyingTo: Comment? = null,
-        /** The trip's people matching the `@` being typed. */
+        /** The people matching the `@` being typed: the trip's, then my friends on a public trip. */
         val suggestions: ImmutableList<UserSummary> = persistentListOf(),
         /** Waiting for the user to confirm. */
         val commentToDelete: Comment? = null,
@@ -361,6 +387,8 @@ class StopCommentsViewModel(
         data object OnShown : Action
         data object OnHidden : Action
         data object OnSend : Action
+        /** The trip's people or visibility changed while the sheet was open. */
+        data class OnMentionable(val mentionable: Mentionable) : Action
         /** The list has glided to the comment I sent (or the user scrolled away first). */
         data class OnSentShown(val commentId: String) : Action
         data object OnLoadMore : Action
@@ -387,6 +415,10 @@ class StopCommentsViewModel(
         const val MAX_SUGGESTIONS = 5
     }
 }
+
+/** Who can be @mentioned on a stop: the trip's [people] (owner and members but me), and my friends when [withFriends]. */
+@Immutable
+data class Mentionable(val people: List<UserSummary>, val withFriends: Boolean)
 
 /** The `@handle` being typed at [cursor] in [text]: where it starts (the `@`), ends, and what follows the `@`. */
 internal data class MentionQuery(val start: Int, val end: Int, val text: String)

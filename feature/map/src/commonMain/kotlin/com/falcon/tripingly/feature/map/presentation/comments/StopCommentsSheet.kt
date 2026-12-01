@@ -142,13 +142,15 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun StopCommentsRoute(
     marker: MapMarker,
-    /** The trip's people but me, who can be @mentioned. */
-    people: ImmutableList<UserSummary>,
+    /** Who can be @mentioned: the trip's people but me, and my friends on a public trip. */
+    mentionable: Mentionable,
     onOpenProfile: (String) -> Unit,
     onDismiss: () -> Unit,
-    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, people) },
+    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, mentionable) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The view model outlives the sheet: members who joined, or the trip turned public, since it was made count too.
+    LaunchedEffect(viewModel, mentionable) { viewModel.onAction(Action.OnMentionable(mentionable)) }
     DisposableEffect(viewModel) {
         viewModel.onAction(StopCommentsViewModel.Action.OnShown)
         onDispose { viewModel.onAction(StopCommentsViewModel.Action.OnHidden) }

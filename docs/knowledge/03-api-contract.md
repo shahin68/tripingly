@@ -130,8 +130,8 @@ REST over HTTPS, JSON, base path `/v1`.
 ### Comments and likes
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/markers/{id}/comments` | Paginated main comments (no replies): most liked first, then newest; the stop's comments sheet loads pages of 50. Each has `parentId` (null), `replyCount` and `mentions` (`{ userId, username }` of the trip people its body @mentions) |
-| POST | `/markers/{id}/comments` | `{ body, parentId? }` (≤ 1000), with an `Idempotency-Key`. `parentId` makes it a reply; a reply to a reply goes under the same main comment. `@username` of the trip's owner or members (not me, not blocked) become `mentions`; anything else stays text. The sheet adds the answer and the cached stop counts it |
+| GET | `/markers/{id}/comments` | Paginated main comments (no replies): most liked first, then newest; the stop's comments sheet loads pages of 50. Each has `parentId` (null), `replyCount` and `mentions` (`{ userId, username }` of the trip people, or on a public trip the writer's friends, its body @mentions) |
+| POST | `/markers/{id}/comments` | `{ body, parentId? }` (≤ 1000), with an `Idempotency-Key`. `parentId` makes it a reply; a reply to a reply goes under the same main comment. `@username` of the trip's owner or members, and on a public trip of my friends (2026-12-01, backend#122), not me, not blocked, become `mentions`; anything else stays text. The sheet adds the answer and the cached stop counts it |
 | GET | `/comments/{id}/replies` | Paginated replies of a main comment, oldest first (2026-11-07) |
 | DELETE | `/comments/{id}` | Author or trip owner; a main comment takes its replies with it (each gets `comment.deleted`, the stop's count drops by all of them) |
 | PUT | `/likes/{targetType}/{targetId}` | `trip`, `photo`, `comment`, `place_image` (a Commons image in a place's gallery, backend#47) (`marker` and `place` answer `400`); answers `{ liked, likeCount }`. The app shows a like at once and puts it back on a refusal, in the screen's state |

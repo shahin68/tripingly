@@ -14,6 +14,7 @@ import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +54,8 @@ class StopCommentsViewModelTest {
     private val account = FakeAccountBackend(today = { LocalDate(2026, 11, 7) })
 
     /** A view model whose sheet is on screen, as the sheet starts it. */
-    private fun viewModel() = StopCommentsViewModel(MARKER_ID, people, social, account).also { it.onAction(Action.OnShown) }
+    private fun viewModel(withFriends: Boolean = false) =
+        StopCommentsViewModel(MARKER_ID, Mentionable(people, withFriends), social, FakeUserRepository(), account).also { it.onAction(Action.OnShown) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -231,6 +233,32 @@ class StopCommentsViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals("Ask @jonas.k ", viewModel.draft.text.toString())
         assertTrue(viewModel.uiState.value.suggestions.isEmpty())
+    }
+
+    @Test
+    fun `on a public trip my friends are suggested after the trip's people, on a private one never`() = runTest(testDispatcher) {
+        val viewModel = viewModel(withFriends = true)
+        testScheduler.advanceUntilIdle()
+        fun typed(text: String): List<String> {
+            viewModel.draft.setTextAndPlaceCursorAtEnd(text)
+            Snapshot.sendApplyNotifications()
+            testScheduler.advanceUntilIdle()
+            return viewModel.uiState.value.suggestions.map { it.username }
+        }
+
+        // Lena is a friend, not on the trip; the trip's Anna comes before the friend Anna.
+        assertEquals(listOf("lena"), typed("Hi @le"))
+        assertEquals(listOf("anna", "anna"), typed("Hi @an"))
+        assertEquals("u2", viewModel.uiState.value.suggestions.first().id)
+
+        // The trip turned private while the sheet was open: its people only.
+        viewModel.onAction(Action.OnMentionable(Mentionable(people, withFriends = false)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), typed("Hi @le"))
+        // Someone joined: they can be mentioned at once.
+        viewModel.onAction(Action.OnMentionable(Mentionable(people + UserSummary("u9", "leo", "Leo"), withFriends = false)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("leo"), typed("Hi @le"))
     }
 
     @Test

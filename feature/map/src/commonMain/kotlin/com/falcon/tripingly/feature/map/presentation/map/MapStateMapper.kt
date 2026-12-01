@@ -24,6 +24,7 @@ import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.model.trip.TripMarker
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
@@ -63,7 +64,6 @@ import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -448,7 +448,7 @@ internal class MapStateMapper(
     private fun sheet(): MapSheet? = when (val sheet = model.sheet) {
         is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails) }
         is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails)
-        is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, tripPeople(), sheet.fromOpenDetails) }
+        is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, mentionable(), sheet.fromOpenDetails) }
         Sheet.Members -> MapSheet.Members
         Sheet.TransitSteps -> transitSteps()
         // The days go back to the trips, the trips to the details they were opened from.
@@ -514,8 +514,11 @@ internal class MapStateMapper(
         if (id == MY_LOCATION_ID) TransitPlaceIcon(isMyLocation = true) else TransitPlaceIcon(coverImageId, coverThumbUrl, category)
 
     /** The trip's owner and members but me: the people my comment can @mention. */
-    private fun tripPeople(): ImmutableList<UserSummary> =
-        (listOfNotNull(details?.trip?.owner) + details?.members.orEmpty().map { it.user }).distinctBy { it.id }.filter { it.id != myUserId }.toImmutableList()
+    /** Who a comment can @mention: the trip's people but me, and my friends on a public trip (never on a private one). */
+    private fun mentionable() = Mentionable(
+        people = (listOfNotNull(details?.trip?.owner) + details?.members.orEmpty().map { it.user }).distinctBy { it.id }.filter { it.id != myUserId },
+        withFriends = details?.trip?.visibility == TripVisibility.PUBLIC,
+    )
 
     /** A card image opens in the place's photo viewer, so its heart is the same like as in the Photos sheet. */
     private fun placeImage(): MapSheet? {
