@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -38,9 +39,8 @@ fun PickerSheet(title: String, rows: List<PickerRow>?, onPick: (PickerRow) -> Un
     Box(modifier) {
         Column(Modifier.padding(bottom = MaterialTheme.spacing.large)) {
             SheetHeader(title = title, onClose = onClose)
-            // The sheet glides to the rows' height when they replace the skeleton, instead of jumping (Shahin, 2026-11-23):
-            // the sheet's own glide, once; a second one in here made it grow in steps (Shahin, 2026-12-01).
-            Box {
+            // The sheet glides to the rows' height when they replace the skeleton, instead of jumping (Shahin, 2026-11-23).
+            Box(Modifier.animateContentSize()) {
                 if (rows == null) {
                     // Placeholder rows only: drawn as the rows' shimmering bars, never as text.
                     Skeleton(Modifier.padding(vertical = MaterialTheme.spacing.small)) {

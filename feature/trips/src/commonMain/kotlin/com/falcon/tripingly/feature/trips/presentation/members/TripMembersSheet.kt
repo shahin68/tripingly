@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.trips.presentation.members
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.common.util.ShareManager
@@ -190,12 +194,11 @@ private fun MembersPage(state: State, onAction: (Action) -> Unit, onClose: () ->
             },
         )
         // The list is as high as its cards (the whole sheet only when they need it); a row coming or going glides the
-        // sheet's height (the sheet's own glide, once: a second one on the list made it grow in steps, Shahin 2026-12-01)
-        // while the rows glide with animateItem. The invite pill sits under the list,
+        // list's height (animateContentSize) while the rows glide with animateItem. The invite pill sits under the list,
         // always at the sheet's bottom: nothing is measured, so the sheet's height never feeds back on itself while it
         // opens (Shahin, 2026-11-21: jumps, the pill not anchored, the sheet opening from a snapped spot).
         LazyColumn(
-            Modifier.fillMaxWidth().weight(1f, fill = false),
+            Modifier.fillMaxWidth().weight(1f, fill = false).animateContentSize(HeightGlide),
             // An editor has no pill: the last card keeps the pill's gap to the sheet's bottom.
             contentPadding = PaddingValues(bottom = if (state.canManage) 0.dp else MaterialTheme.spacing.medium),
         ) {
@@ -353,6 +356,7 @@ private fun AddPeoplePage(state: State, search: SearchState, onAction: (Action) 
     }
 }
 
+private val HeightGlide = tween<IntSize>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
 private const val SKELETON_MAX_ROWS = 6
 private const val PLACEHOLDER_DETAIL = "@traveller · a week ago"
 private const val SKELETON_FACES = 4
