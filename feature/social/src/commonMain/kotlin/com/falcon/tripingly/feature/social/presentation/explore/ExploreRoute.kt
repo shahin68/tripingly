@@ -4,11 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -81,7 +81,7 @@ internal fun ExploreScreen(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
     barsPadding: PaddingValues = PaddingValues(),
-    gridState: LazyGridState = rememberLazyGridState(),
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     val contentPadding = screenContentPadding(barsPadding)
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
@@ -114,19 +114,20 @@ fun rememberExploreFab(viewModel: ExploreViewModel = koinViewModel()): TabFabAct
 }
 
 @Composable
-private fun ExploreGrid(state: State, gridState: LazyGridState, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
+private fun ExploreGrid(state: State, gridState: LazyStaggeredGridState, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     if (state.trips.isEmpty()) {
         EmptyExplore(contentPadding)
         return
     }
-    LazyVerticalGrid(
+    // Staggered: each card is as tall as its label, so nothing is cut and no card stretches (Shahin, 2026-12-02).
+    LazyVerticalStaggeredGrid(
         state = gridState,
-        columns = GridCells.Adaptive(GridCellMinWidth),
+        columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
         modifier = Modifier.fillMaxSize().glassSource(),
         contentPadding = contentPadding,
+        verticalItemSpacing = GridGap,
         horizontalArrangement = Arrangement.spacedBy(GridGap),
-        verticalArrangement = Arrangement.spacedBy(GridGap),
     ) {
         items(state.trips, key = { it.trip.id }) { trip ->
             ExploreTripCard(
@@ -167,12 +168,12 @@ private fun EmptyExplore(contentPadding: PaddingValues) {
 @Composable
 private fun ExploreSkeleton(contentPadding: PaddingValues) {
     Skeleton {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(GridCellMinWidth),
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            verticalItemSpacing = GridGap,
             horizontalArrangement = Arrangement.spacedBy(GridGap),
-            verticalArrangement = Arrangement.spacedBy(GridGap),
             userScrollEnabled = false,
         ) {
             items(placeholderTrips + placeholderTrips) { ExploreTripCard(it, {}, {}, {}, {}, {}, {}) }

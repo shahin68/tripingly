@@ -83,8 +83,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A public trip on a profile: its cover, name, dates and counts, and its likes. ⋮ or a long press saves it to My
- * Trips (read-only) or reports it; trips of my own have no ⋮ and only show their like count, quieter than a heart to
- * tap. The same card for both, as tall either way.
+ * Trips (read-only) or reports it; trips I'm on have no ⋮, and my own only show their like count, quieter than a
+ * heart to tap. The same card for both, as tall either way.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -98,14 +98,16 @@ internal fun PublicTripCard(
     modifier: Modifier = Modifier,
     isOnMyProfile: Boolean = false,
 ) {
-    val isMine = trip.trip.role != TripRole.VIEWER
+    // The menu stays off for every trip I'm on; only my own trip's likes can't be given, a trip I'm in is likeable
+    // (Shahin, 2026-12-02).
+    val isMember = trip.trip.role != TripRole.VIEWER
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             // Keeps the ripple inside the card's rounded corners.
             .clip(MaterialTheme.shapes.large)
-            .combinedClickable(onClick = onOpen, onLongClick = { if (!isMine) menuOpen = true }),
+            .combinedClickable(onClick = onOpen, onLongClick = { if (!isMember) menuOpen = true }),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
@@ -149,7 +151,7 @@ internal fun PublicTripCard(
                 DetailLine(AnnotatedString(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt))))
             }
             Column(Modifier.height(CoverSize), horizontalAlignment = Alignment.End) {
-                if (!isMine) {
+                if (!isMember) {
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
@@ -163,7 +165,7 @@ internal fun PublicTripCard(
                 }
                 Spacer(Modifier.weight(1f))
                 // The count before the heart, and every heart centred under where ⋮ is, mine or not.
-                if (isMine) {
+                if (trip.trip.role == TripRole.OWNER) {
                     // My own trip: its likes are something to read, not to give; small on my own profile.
                     val size = if (isOnMyProfile) CountLabelSize.Small else CountLabelSize.Large
                     LikeCount(

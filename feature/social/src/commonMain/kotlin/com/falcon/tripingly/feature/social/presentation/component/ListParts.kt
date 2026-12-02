@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,18 @@ internal fun LoadMoreAtEnd(gridState: LazyGridState, onLoadMore: () -> Unit) {
         snapshotFlow {
             val info = gridState.layoutInfo
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            info.totalItemsCount > 0 && last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
+        }.distinctUntilChanged().filter { it }.collect { onLoadMore() }
+    }
+}
+
+/** [LoadMoreAtEnd] for a staggered grid, whose last visible card isn't always the last one laid out. */
+@Composable
+internal fun LoadMoreAtEnd(gridState: LazyStaggeredGridState, onLoadMore: () -> Unit) {
+    LaunchedEffect(gridState) {
+        snapshotFlow {
+            val info = gridState.layoutInfo
+            val last = info.visibleItemsInfo.maxOfOrNull { it.index } ?: -1
             info.totalItemsCount > 0 && last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
         }.distinctUntilChanged().filter { it }.collect { onLoadMore() }
     }

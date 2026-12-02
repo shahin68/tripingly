@@ -1,6 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
-import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,7 +45,7 @@ class ExploreViewModel(
 ) : ViewModel() {
 
     /** The grid's scroll, shared with the shell's Near me button, which folds to its icon once the grid is scrolled. */
-    val grid = LazyGridState()
+    val grid = LazyStaggeredGridState()
 
     private val _uiState = MutableStateFlow(State().withPeriods(appConfigRepository.config.value.explorePeriods))
     val uiState: StateFlow<State> = _uiState.asStateFlow()
