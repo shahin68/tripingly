@@ -276,7 +276,7 @@ class ExploreViewModelTest : SocialTestBase() {
                 if (refused) com.falcon.tripingly.core.common.result.AppResult.Error(com.falcon.tripingly.core.common.error.DataError.Network.NoInternet) else social.explore(filter, cursor)
         }
         explore = listOf(publicTrip())
-        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig)
+        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig).also { it.onAction(Action.Shown(true)) }
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.loadError != null, "nothing to show: the error screen")
         assertEquals(null, viewModel.uiState.value.message, "no banner on top of it")
@@ -294,7 +294,7 @@ class ExploreViewModelTest : SocialTestBase() {
             override suspend fun explore(filter: ExploreFilter, cursor: String?) =
                 com.falcon.tripingly.core.common.result.AppResult.Error(com.falcon.tripingly.core.common.error.DataError.Network.NoInternet)
         }
-        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig)
+        val viewModel = ExploreViewModel(failing, users, backend, nearMe, appConfig).also { it.onAction(Action.Shown(true)) }
         advanceUntilIdle()
 
         viewModel.onAction(Action.Refresh)
