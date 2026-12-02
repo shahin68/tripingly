@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -31,6 +32,7 @@ import com.falcon.tripingly.core.designsystem.component.TabFabAction
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -125,13 +127,14 @@ private fun ExploreGrid(state: State, gridState: LazyStaggeredGridState, onActio
         return
     }
     // Staggered: each card is as tall as its name (up to three lines), so no card stretches (Shahin, 2026-12-02).
+    val gridGap = MaterialTheme.spacing.small
     LazyVerticalStaggeredGrid(
         state = gridState,
         columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
         modifier = Modifier.fillMaxSize().glassSource(),
         contentPadding = contentPadding,
-        verticalItemSpacing = GridGap,
-        horizontalArrangement = Arrangement.spacedBy(GridGap),
+        verticalItemSpacing = gridGap,
+        horizontalArrangement = Arrangement.spacedBy(gridGap),
     ) {
         items(state.trips, key = { it.trip.id }) { trip ->
             ExploreTripCard(
@@ -171,13 +174,14 @@ private fun EmptyExplore(contentPadding: PaddingValues) {
 /** The grid's own cards, drawn from placeholders as a [Skeleton], while the first page loads. */
 @Composable
 private fun ExploreSkeleton(contentPadding: PaddingValues) {
+    val gridGap = MaterialTheme.spacing.small
     Skeleton {
         LazyVerticalStaggeredGrid(
             columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
-            verticalItemSpacing = GridGap,
-            horizontalArrangement = Arrangement.spacedBy(GridGap),
+            verticalItemSpacing = gridGap,
+            horizontalArrangement = Arrangement.spacedBy(gridGap),
             userScrollEnabled = false,
         ) {
             items(placeholderTrips + placeholderTrips) { ExploreTripCard(it, {}, {}, {}, {}, {}, {}) }
@@ -186,7 +190,6 @@ private fun ExploreSkeleton(contentPadding: PaddingValues) {
 }
 
 private val GridCellMinWidth = 150.dp
-private val GridGap = 12.dp
 
 @Preview
 @Composable
