@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -69,10 +70,13 @@ fun SearchRoute(
     onOpenSpot: (placeId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
     onOpenSearch: () -> Unit,
+    /** The tab shell's pager has settled on this tab: only then does the grid load (Shahin, 2026-12-02). */
+    isShown: Boolean,
     barsPadding: PaddingValues = PaddingValues(),
     viewModel: SearchViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(isShown) { viewModel.onAction(Action.Shown(isShown)) }
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             Event.OpenSearch -> onOpenSearch()

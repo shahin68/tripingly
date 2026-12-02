@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.tips.FakeTipRepository
 import com.falcon.tripingly.core.data.tips.Tip
 import com.falcon.tripingly.core.data.users.FakeUserRepository
@@ -43,11 +44,51 @@ class SearchViewModelTest : SocialTestBase() {
             if (followRefused) AppResult.Error(DataError.Network.NoInternet) else fake.setFollowing(userId, following)
     }
 
+    /** The fake's places, noting where each first page of popular spots was asked around (null: everywhere). */
+    private class CountingPlaces(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
+        val asked = mutableListOf<GeoPoint?>()
+
+        override suspend fun popularSpots(near: GeoPoint?, cursor: String?) =
+            fake.popularSpots(near, cursor).also { if (cursor == null) asked += near }
+    }
+
     private val people = RefusingUsers()
     private val tips = FakeTipRepository()
 
-    private fun viewModel(config: AppConfig = AppConfig()) =
-        SearchViewModel(social, FakePlaceRepository(), people, nearMe, FakeAppConfigRepository(config), tips)
+    /** Search with the pager settled on it. */
+    private fun viewModel(config: AppConfig = AppConfig(), places: PlaceRepository = FakePlaceRepository()) =
+        hiddenViewModel(config, places).also { it.onAction(Action.Shown(true)) }
+
+    private fun hiddenViewModel(config: AppConfig = AppConfig(), places: PlaceRepository = FakePlaceRepository()) =
+        SearchViewModel(social, places, people, nearMe, FakeAppConfigRepository(config), tips)
+
+    @Test
+    fun `a hidden tab calls nothing and once shown reloads only for a Near me change`() = runTest {
+        val places = CountingPlaces()
+        val viewModel = hiddenViewModel(places = places)
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertEquals(emptyList(), places.asked, "nothing while the pager is on another tab")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        val here = places.asked.single()
+        assertNotNull(here, "the first time here, around me")
+
+        viewModel.onAction(Action.Shown(false))
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(1, places.asked.size, "back with Near me as it was: no call")
+
+        viewModel.onAction(Action.Shown(false))
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertEquals(1, places.asked.size, "Near me turned off on another tab: still no call")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(listOf(here, null), places.asked, "the change, once here")
+    }
 
     /** The Search tab with Near me on. */
     private fun TestScope.located(): SearchViewModel {

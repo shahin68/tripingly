@@ -24,7 +24,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -63,6 +65,14 @@ class NearMe(
 
     /** Where the tabs' lists look: the point while on, null while off; it doesn't change while the location is being found. */
     val point: Flow<GeoPoint?> = _state.filterNot { it == State.Locating }.map { (it as? State.On)?.point }.distinctUntilChanged()
+
+    /**
+     * [point] for a tab's list, only while [isShown] (the pager has settled on the tab), and only when it changed since the
+     * tab last took it: the first time the tab shows, then once per Near me change, which a hidden tab gets when it shows
+     * again (Shahin, 2026-12-02: a tab calls the server only when it's on screen, and only for a Near me change).
+     */
+    fun pointWhile(isShown: Flow<Boolean>): Flow<GeoPoint?> =
+        combine(isShown, point, ::Pair).filter { (shown, _) -> shown }.map { (_, point) -> point }.distinctUntilChanged()
 
     /** Why Near me couldn't turn on, or why it went off: the banner shows it once. */
     private val _message = MutableStateFlow<UiText?>(null)

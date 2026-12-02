@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,11 +51,14 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ExploreRoute(
     onOpenTrip: (tripId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
+    /** The tab shell's pager has settled on this tab: only then does the list load (Shahin, 2026-12-02). */
+    isShown: Boolean,
     /** The tab shell's floating top and bottom bars, which the grid scrolls behind. */
     barsPadding: PaddingValues = PaddingValues(),
     viewModel: ExploreViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(isShown) { viewModel.onAction(Action.Shown(isShown)) }
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is Event.OpenTrip -> onOpenTrip(event.tripId)

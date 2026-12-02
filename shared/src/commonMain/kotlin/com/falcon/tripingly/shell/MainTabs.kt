@@ -149,14 +149,17 @@ internal fun MainTabs(
     ) { barsPadding ->
         HorizontalPager(state = pagerState, key = { tabs[it].name }) { page ->
             val tab = tabs[page]
+            // Explore and Search load once the pager has settled on them, never while a swipe passes (Shahin, 2026-12-02).
+            val isSettled = pagerState.settledPage == page
             tabStates.SaveableStateProvider(tab.name) {
                 when (tab) {
                     MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, barsPadding = barsPadding)
-                    MainTab.Explore -> ExploreRoute(onOpenTrip = onOpenTrip, onOpenProfile = onOpenProfile, barsPadding = barsPadding)
+                    MainTab.Explore -> ExploreRoute(onOpenTrip = onOpenTrip, onOpenProfile = onOpenProfile, isShown = isSettled, barsPadding = barsPadding)
                     MainTab.Search -> SearchRoute(
                         onOpenSpot = onOpenSpot,
                         onOpenProfile = onOpenProfile,
                         onOpenSearch = { openSearch(MainTab.Search) },
+                        isShown = isSettled,
                         barsPadding = barsPadding,
                     )
                     MainTab.Profile -> ProfileRoute(

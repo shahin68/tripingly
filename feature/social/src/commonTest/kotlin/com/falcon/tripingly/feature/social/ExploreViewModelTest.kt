@@ -28,7 +28,36 @@ class ExploreViewModelTest : SocialTestBase() {
     )
     private val appConfig = FakeAppConfigRepository(AppConfig(explorePeriods = periods))
 
-    private fun viewModel() = ExploreViewModel(social, users, backend, nearMe, appConfig)
+    /** Explore with the pager settled on it. */
+    private fun viewModel() = hiddenViewModel().also { it.onAction(Action.Shown(true)) }
+
+    private fun hiddenViewModel() = ExploreViewModel(social, users, backend, nearMe, appConfig)
+
+    @Test
+    fun aHiddenTab_callsNothing_andOnceShownReloadsOnlyForANearMeChange() = runTest {
+        val viewModel = hiddenViewModel()
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertEquals(emptyList(), filters, "nothing while the pager is on another tab")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(listOf(ExploreFilter("month", near = paris)), filters, "the first time here, around me")
+
+        viewModel.onAction(Action.Shown(false))
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(1, filters.size, "back with Near me as it was: no call")
+
+        viewModel.onAction(Action.Shown(false))
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertEquals(1, filters.size, "Near me turned off on another tab: still no call")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(listOf(ExploreFilter("month", near = paris), ExploreFilter("month")), filters, "the change, once here")
+    }
 
     @Test
     fun likingATrip_showsAtOnce_andKeepsIt() = runTest {

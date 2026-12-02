@@ -63,10 +63,16 @@ class ExploreViewModel(
     )
     private val feed = ExploreFeed(viewModelScope, _uiState, socialRepository, ::showMessage)
 
+    /** The pager has settled on this tab ([Action.Shown]). */
+    private val isShown = MutableStateFlow(false)
+
     init {
-        // The first answer is the first load: around me if Near me is already on, else from everywhere. The grid stays where
-        // it is; its keyed items glide to the new list (Shahin, 2026-12-01).
-        viewModelScope.launch { nearMe.point.collect(feed::near) }
+        // Loads only on this tab, once the pager has settled on it, and again only when Near me changed since (Shahin,
+        // 2026-12-02): the first time here loads around me if Near me is on, else from everywhere; a Near me change made on
+        // the Search tab waits until I come here. The grid stays where it is; its keyed items glide to the new list.
+        viewModelScope.launch {
+            nearMe.pointWhile(isShown).collect(feed::near)
+        }
         // The periods come from the server, labelled in the app's language (Shahin, 2026-11-23): a new language relabels them.
         viewModelScope.launch {
             appConfigRepository.config.map { it.explorePeriods }.distinctUntilChanged().drop(1).collect { periods ->
@@ -85,6 +91,7 @@ class ExploreViewModel(
 
     fun onAction(action: Action) {
         when (action) {
+            is Action.Shown -> isShown.value = action.isShown
             is Action.PeriodSelected -> feed.selectPeriod(action.period)
             Action.Refresh -> feed.refresh()
             Action.LoadMore -> feed.loadMore()
@@ -148,6 +155,8 @@ class ExploreViewModel(
     }
 
     sealed interface Action {
+        /** The pager settled on this tab, or left it. */
+        data class Shown(val isShown: Boolean) : Action
         data class PeriodSelected(val period: String) : Action
         data object Refresh : Action
         data object LoadMore : Action

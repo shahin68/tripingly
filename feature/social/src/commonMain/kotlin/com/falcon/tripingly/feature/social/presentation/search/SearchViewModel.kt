@@ -63,11 +63,16 @@ class SearchViewModel(
 
     private val search = TypedSearch(viewModelScope, _uiState, userRepository, placeRepository, { places.point }, people, ::showMessage)
 
+    /** The pager has settled on this tab ([Action.Shown]). */
+    private val isShown = MutableStateFlow(false)
+
     init {
-        // The first answer is the first load: around me if Near me is already on, else from everywhere. A search on the screen
-        // asks again. The grid stays where it is; its keyed items glide to the new list (Shahin, 2026-12-01).
+        // Loads only on this tab, once the pager has settled on it, and again only when Near me changed since (Shahin,
+        // 2026-12-02): the first time here loads around me if Near me is on, else from everywhere; a Near me change made on
+        // the Explore tab waits until I come here. A search on the screen asks again. The grid stays where it is; its keyed
+        // items glide to the new list.
         viewModelScope.launch {
-            nearMe.point.collect { point ->
+            nearMe.pointWhile(isShown).collect { point ->
                 places.near(point)
                 search.reload()
             }
@@ -79,6 +84,7 @@ class SearchViewModel(
 
     fun onAction(action: Action) {
         when (action) {
+            is Action.Shown -> isShown.value = action.isShown
             Action.Refresh -> if (_uiState.value.search.isSearching) search.refresh() else places.refresh()
             Action.LoadMore -> if (_uiState.value.search.isSearching) search.loadMore() else places.loadMore()
             is Action.QueryChanged -> search.onQuery(action.query)
@@ -160,6 +166,8 @@ class SearchViewModel(
     )
 
     sealed interface Action {
+        /** The pager settled on this tab, or left it. */
+        data class Shown(val isShown: Boolean) : Action
         data object Refresh : Action
         data object LoadMore : Action
         data class QueryChanged(val query: String) : Action
