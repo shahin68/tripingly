@@ -104,7 +104,7 @@ fun PhotoBanner(
     ) {
         if (image != null) {
             image()
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))))
+            Box(Modifier.fillMaxSize().background(PhotoScrim))
         } else {
             // The pin's mark, mirroring the top end button: the same size and inset.
             Box(Modifier.padding(BannerButtonInset)) { mark() }
@@ -292,3 +292,6 @@ private fun PhotoBannerPreview() {
 private fun PhotoBannerDarkPreview() {
     TripinglyTheme(darkTheme = true) { PhotoBannerPreviewContent() }
 }
+
+/** The shade over a photo with white text on it: clear down to 35 % of the height, then to 60 % black at the bottom. */
+val PhotoScrim = Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))
