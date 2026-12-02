@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,10 +22,10 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -71,9 +70,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A public trip in Explore's staggered grid, a poster (Shahin, 2026-12-02): its cover fills the card, and at the bottom,
  * over a dark fade, the name, "Your trip" / "You're in it", when it is ("In a week", "This winter"), then the owner's
- * face (opens their profile), the heart and ⋮. Nothing is cut: every line wraps in full and the card grows with them,
- * at least [CardMinHeight] tall with [PhotoMinHeight] of clear photo above the words. ⋮ or a long press opens the trip's
- * menu (save, ask to join, report); trips I own or am in have none.
+ * face (opens their profile) and the count and heart. Nothing is cut: every line wraps in full and the card grows
+ * with them below [PhotoHeight] of photo. ⋮ (top end) or a long press opens the trip's menu (save, ask to join,
+ * report); trips I own or am in have none.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -93,7 +92,6 @@ internal fun ExploreTripCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = CardMinHeight)
             // A photo card: while loading, the whole card is one shimmering block.
             .skeleton(MaterialTheme.shapes.large)
             .clip(MaterialTheme.shapes.large)
@@ -106,17 +104,12 @@ internal fun ExploreTripCard(
         if (coverId != null && coverUrl != null) {
             PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.matchParentSize())
         } else {
-            Icon(
-                Icons.Outlined.Map,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = PlaceholderTop).size(PlaceholderIcon),
-            )
+            Box(Modifier.fillMaxWidth().height(PhotoHeight), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))
+            }
         }
         // On a photo the words are white over the fade; the heart takes white too (it draws in the theme's onSurface),
         // so it needs no pill. Without a cover: no fade, the theme's own colours.
-        // The menu keeps the app's colours: it opens on its own surface, not on the photo.
-        val appColors = MaterialTheme.colorScheme
         val colors = if (onPhoto) {
             MaterialTheme.colorScheme.copy(onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = MUTED_ALPHA))
         } else {
@@ -124,34 +117,28 @@ internal fun ExploreTripCard(
         }
         MaterialTheme(colorScheme = colors) {
             CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
-                CardFooter(
-                    trip = trip,
-                    onPhoto = onPhoto,
-                    onOpenOwner = onOpenOwner,
-                    onLike = onLike,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(top = PhotoMinHeight),
-                    menu = if (isMember) {
-                        null
-                    } else {
-                        {
-                            Box {
-                                IconButton(onClick = { menuOpen = true }) {
-                                    Icon(
-                                        Icons.Default.MoreVert,
-                                        contentDescription = stringResource(Res.string.social_more),
-                                        tint = if (onPhoto) colors.onSurface else colors.onSurfaceVariant,
-                                    )
-                                }
-                                MaterialTheme(colorScheme = appColors) {
-                                    AppDropdownMenu(
-                                        expanded = menuOpen,
-                                        onDismissRequest = { menuOpen = false },
-                                        actions = publicTripActions(trip, onToggleSave, onAskToJoin, onReport),
-                                    )
-                                }
-                            }
-                        }
-                    },
+                // The card is as tall as its words need below [PhotoHeight] of photo, so cards differ in height.
+                CardFooter(trip, onPhoto, onOpenOwner, onLike, Modifier.padding(top = PhotoHeight))
+            }
+        }
+        if (!isMember) {
+            // Top end, as far from the top and the end as the face and heart are from the bottom and the sides.
+            Box(Modifier.align(Alignment.TopEnd).padding(ContentInset)) {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    modifier = Modifier.size(LikeButtonHeight),
+                    // On a dark see-through circle over a photo, so it reads on any; plain on a card without one.
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = if (onPhoto) Color.Black.copy(alpha = MENU_ALPHA) else Color.Transparent,
+                        contentColor = if (onPhoto) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    ),
+                ) {
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.size(MenuIconSize))
+                }
+                AppDropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    actions = publicTripActions(trip, onToggleSave, onAskToJoin, onReport),
                 )
             }
         }
@@ -159,52 +146,38 @@ internal fun ExploreTripCard(
 }
 
 /**
- * The words over the fade: the name, "Your trip" / "You're in it" on a line of its own, when, then the owner's face at
- * the start and the heart and [menu] (⋮) at the end. The face and heart look 32 dp and take 48 dp of touch.
+ * The words over the fade: the name, "Your trip" / "You're in it" on a line of its own and when, then the owner's face
+ * at the start and the count and heart at the end, all [ContentInset] from the card's edges.
  */
 @Composable
-private fun CardFooter(
-    trip: PublicTrip,
-    onPhoto: Boolean,
-    onOpenOwner: () -> Unit,
-    onLike: () -> Unit,
-    modifier: Modifier = Modifier,
-    menu: (@Composable () -> Unit)?,
-) {
+private fun CardFooter(trip: PublicTrip, onPhoto: Boolean, onOpenOwner: () -> Unit, onLike: () -> Unit, modifier: Modifier = Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val inset = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall
     // The first [FadeRamp] darken to 60 %, then to 70 % at the bottom: the name stays over 4.5:1 even on a white photo.
-    Column(modifier.fillMaxWidth().then(if (onPhoto) Modifier.drawBehind { drawRect(fade(FadeRamp.toPx() / size.height)) } else Modifier)) {
-        Column(
-            modifier = Modifier.padding(start = inset, end = inset, top = MaterialTheme.spacing.large),
-            verticalArrangement = Arrangement.spacedBy(LineGap),
-        ) {
-            Text(trip.trip.name, style = MaterialTheme.typography.titleSmall)
-            trip.trip.role.ownershipLabel()?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = muted) }
-            tripWhen(trip.trip.startDate, trip.trip.endDate, remember { DateUtils.today() })?.let {
-                Text(it.label(), style = MaterialTheme.typography.labelSmall, color = muted)
-            }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(if (onPhoto) Modifier.drawBehind { drawRect(fade(FadeRamp.toPx() / size.height)) } else Modifier)
+            .padding(start = ContentInset, end = ContentInset, top = FadeRamp, bottom = ContentInset),
+    ) {
+        Text(trip.trip.name, style = MaterialTheme.typography.titleMedium)
+        trip.trip.role.ownershipLabel()?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.padding(top = LineGap)) }
+        tripWhen(trip.trip.startDate, trip.trip.endDate, remember { DateUtils.today() })?.let {
+            Text(it.label(), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.padding(top = LineGap))
         }
-        // The 48 dp touch areas are 8 dp wider than what's drawn on each side, so the start and bottom insets are
-        // 8 dp less; ⋮'s own button keeps its icon 12 dp from the end, like the words.
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = inset - TouchSlack, end = if (menu == null) inset else 0.dp, bottom = inset - TouchSlack),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OwnerFace(trip.trip.owner, onOpenOwner, Modifier.minimumInteractiveComponentSize())
+        Row(Modifier.fillMaxWidth().padding(top = ContentInset), verticalAlignment = Alignment.CenterVertically) {
+            OwnerFace(trip.trip.owner, onOpenOwner)
             Spacer(Modifier.weight(1f))
             if (trip.trip.role == TripRole.OWNER) {
                 // My own trip: its likes are something to read, not to give.
-                LikeCount(count = trip.likeCount, modifier = Modifier.height(LikeButtonHeight))
+                LikeCount(count = trip.likeCount, countFirst = true, modifier = Modifier.height(LikeButtonHeight))
             } else {
-                LikeButton(liked = trip.likedByMe, count = trip.likeCount, onToggle = onLike, modifier = Modifier.minimumInteractiveComponentSize())
+                LikeButton(liked = trip.likedByMe, count = trip.likeCount, onToggle = onLike, countFirst = true)
             }
-            menu?.invoke()
         }
     }
 }
 
-/** The owner's avatar, as tall as the like button; it opens their profile. [modifier] sizes its touch area. */
+/** The owner's avatar, as tall as the like button; it opens their profile. */
 @Composable
 private fun OwnerFace(owner: UserSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val profile = if (owner.isMe()) stringResource(Res.string.social_your_profile) else stringResource(Res.string.social_owner_profile, owner.username)
@@ -226,17 +199,17 @@ private fun fade(ramp: Float) = Brush.verticalGradient(
     1f to Color.Black.copy(alpha = FADE_BOTTOM_ALPHA),
 )
 
-/** As tall as most cards end up; a card grows past it only when its words need more room. */
-private val CardMinHeight = 240.dp
-/** At least this much of the photo shows clear above the fade. */
-private val PhotoMinHeight = 72.dp
+/** The photo above the words; the card grows below it with what it says. */
+private val PhotoHeight = 132.dp
+/** The same gap on every side: the words, the face, the heart and ⋮ from the card's edges. */
+private val ContentInset = 8.dp
 private val FadeRamp = 24.dp
 private val LineGap = 2.dp
-private val TouchSlack = 8.dp
 private val PlaceholderIcon = 40.dp
-private val PlaceholderTop = 32.dp
+private val MenuIconSize = 20.dp
 private const val FADE_TOP_ALPHA = 0.6f
 private const val FADE_BOTTOM_ALPHA = 0.7f
+private const val MENU_ALPHA = 0.28f
 private const val MUTED_ALPHA = 0.8f
 
 @Composable
