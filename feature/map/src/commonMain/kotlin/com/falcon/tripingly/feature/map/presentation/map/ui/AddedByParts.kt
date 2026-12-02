@@ -47,14 +47,23 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CardCredits(osm: Boolean, credit: ImageCredit?, spotBy: AddedBy?, addedBy: AddedBy?, modifier: Modifier = Modifier) {
-    val hasCredit = osm || credit != null
     // Nothing to credit: no row, so no padding either (an empty row's gap doubled the card's spacing), and the row with its
     // padding glides in and out (Shahin, 2026-11-30).
-    GlidingIf(hasCredit || spotBy != null || addedBy != null) {
-        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), itemVerticalAlignment = Alignment.CenterVertically) {
-            if (hasCredit) CreditLine(osm = osm, credit = credit, cropped = true, maxLines = 2)
-            AddedByInline(spotBy, withDot = hasCredit) { it.spotText() }
-            AddedByInline(addedBy, withDot = hasCredit || spotBy != null) { it.text() }
+    GlidingIf(osm || credit != null || spotBy != null || addedBy != null) {
+        // A swiped photo's credit fades into the next one while the line's height glides, and the rows under it glide
+        // along (Shahin, 2026-12-02: they used to, before this line held the faces too).
+        AnimatedContent(
+            targetState = osm to credit,
+            transitionSpec = { fadeIn(BylineFade) togetherWith fadeOut(BylineFade) using SizeTransform { _, _ -> BylineSize } },
+            modifier = modifier,
+            label = "card credits",
+        ) { (shownOsm, shownCredit) ->
+            val hasCredit = shownOsm || shownCredit != null
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (hasCredit) CreditLine(osm = shownOsm, credit = shownCredit, cropped = true, maxLines = 2)
+                AddedByInline(spotBy, withDot = hasCredit) { it.spotText() }
+                AddedByInline(addedBy, withDot = hasCredit || spotBy != null) { it.text() }
+            }
         }
     }
 }

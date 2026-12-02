@@ -1,6 +1,5 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +55,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /**
- * The big card: the [banner], the [credit] line gliding in under it when it comes late, and the [buttons] row. Rows are
+ * The big card: the [banner], the [credit] rows under it (each gliding in, out and from one text to the next), and the [buttons] row. Rows are
  * counted from the pin for [PinCardScope.bloomRow]: the buttons are nearest, else the credit.
  */
 @Composable
@@ -70,8 +69,10 @@ internal fun PinCardScope.BigPinCard(
     Column(modifier.padding(MaterialTheme.spacing.small)) {
         // Measured last: where the card has less room above its pin, the photo gets shorter, never the rows.
         Box(Modifier.weight(1f, fill = false).bloomRow(fromPin = if (buttons != null) 2 else 1)) { banner() }
-        // A place's credit arrives with its details: the buttons glide down to make room.
-        Box(Modifier.animateContentSize().bloomRow(fromPin = if (buttons != null) 1 else 0)) { credit() }
+        // Its rows glide themselves as they come, go or change (a place's credit arriving with its details, the image's
+        // credit as the photos are swiped), so the rows under them glide along; a glide around them all would have the
+        // rows inside jump to their new places while only its edge glided (Shahin, 2026-12-02).
+        Box(Modifier.bloomRow(fromPin = if (buttons != null) 1 else 0)) { credit() }
         if (buttons != null) Box(Modifier.padding(top = MaterialTheme.spacing.small).bloomRow(fromPin = 0)) { buttons() }
     }
 }
