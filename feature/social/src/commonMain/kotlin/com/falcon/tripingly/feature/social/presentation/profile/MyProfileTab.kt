@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -73,7 +71,7 @@ import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
 import com.falcon.tripingly.feature.social.presentation.component.PersonRow
 import com.falcon.tripingly.feature.social.presentation.component.PublicTripCard
-import com.falcon.tripingly.feature.social.presentation.component.placeholderPeople
+import com.falcon.tripingly.feature.social.presentation.component.skeletonPeople
 import com.falcon.tripingly.feature.social.presentation.component.placeholderProfile
 import com.falcon.tripingly.feature.social.presentation.component.placeholderTrips
 import com.falcon.tripingly.feature.social.presentation.component.previewPeople
@@ -160,37 +158,46 @@ internal fun MyProfileTab(
         val people = key(list) { koinViewModel<PeopleViewModel>(key = "people:$list") { parametersOf(list) } }
         // Keyed too: a new list's state from its first frame, never the last list's for a frame.
         val peopleState by key(list) { people.uiState.collectAsStateWithLifecycle() }
+        // The tapped tile's count: the sheet opens at the list's height, its skeleton as many rows as the tile says.
+        val expected = state.profile?.let { profile ->
+            when (list) {
+                PeopleList.Followers -> profile.followerCount
+                PeopleList.Following -> profile.followingCount
+                PeopleList.Friends -> profile.friendCount
+            }
+        }
         AppBottomSheet(value = list.takeIf { isSheetOpen }, onDismiss = { isSheetOpen = false }, followsKeyboard = false) { shown, close ->
-            PeopleSheet(shown, peopleState, people::onAction, onOpenProfile, onClose = close)
+            PeopleSheet(shown, peopleState, expected, people::onAction, onOpenProfile, onClose = close)
         }
     }
 }
 
 /**
- * My Followers, Following or Friends in a sheet: the person rows of my profile, in a sheet of one fixed height (Shahin,
- * 2026-12-02: it peeked and then slid on as the list came in). Skeleton, people, nobody or an error never move it; a long
- * list scrolls inside. In landscape it takes the whole height. Following and Friends have ⋮ (or a long
+ * My Followers, Following or Friends in a sheet as tall as its list (Shahin, 2026-12-02: never a fixed height). While
+ * loading it shows [expected] skeleton rows, the count on the tapped tile, so it opens at the list's height and doesn't
+ * slide on when the people come in; a count of 0 shows "nobody yet" at once. A long list scrolls inside, up to the
+ * window's height. Following and Friends have ⋮ (or a long
  * press) Unfollow, and the row leaves the list. Followers may be people I don't follow, so theirs have none; reporting
  * and blocking stay on their profile.
  */
 @Composable
-private fun PeopleSheet(list: PeopleList, people: PeopleViewModel.State, onAction: (PeopleViewModel.Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
+private fun PeopleSheet(list: PeopleList, people: PeopleViewModel.State, expected: Int?, onAction: (PeopleViewModel.Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
     ShowMessage(message = people.message?.asString(), onShown = { onAction(PeopleViewModel.Action.OnDismissMessage) })
-    val isLandscape = LocalWindowInfo.current.containerSize.let { it.width > it.height }
     Box {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(if (isLandscape) 1f else PeopleSheetHeight)) {
+        Column(Modifier.fillMaxWidth()) {
             SheetHeader(title = stringResource(list.title), onClose = onClose)
             val listState = rememberLazyListState()
             LoadMoreAtEnd(listState) { onAction(PeopleViewModel.Action.OnLoadMore) }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(1f).verticalFadingEdge(listState),
+                modifier = Modifier.verticalFadingEdge(listState),
                 contentPadding = PaddingValues(start = MaterialTheme.spacing.large, end = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.large),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 peopleItems(
                     people = people.people,
                     isLoading = !people.hasLoaded,
+                    expected = expected,
                     loadError = people.loadError,
                     empty = list.empty,
                     onRetry = { onAction(PeopleViewModel.Action.OnRetry) },
@@ -364,10 +371,14 @@ private fun LazyListScope.tripItems(state: State, onAction: (Action) -> Unit) {
     }
 }
 
-/** People as cards, each with its [actions] ⋮; their skeleton while the first page loads, why it failed with a retry, and [empty] when there's nobody. */
+/**
+ * People as cards, each with its [actions] ⋮; while the first page loads, [expected] skeleton rows (at most a screenful,
+ * three when unknown) or [empty] at once when it's 0; why it failed with a retry, and [empty] when there's nobody.
+ */
 private fun LazyListScope.peopleItems(
     people: List<UserSummary>,
     isLoading: Boolean,
+    expected: Int?,
     loadError: UiText?,
     empty: StringResource,
     onRetry: () -> Unit,
@@ -381,7 +392,9 @@ private fun LazyListScope.peopleItems(
                 SecondaryButton(stringResource(Res.string.social_retry), onRetry, size = ButtonSize.Medium)
             }
         }
-        people.isEmpty() && isLoading -> items(placeholderPeople, key = { "skeleton-${it.id}" }) { Skeleton { PersonRow(user = it, onClick = {}) } }
+        people.isEmpty() && isLoading && expected != 0 -> items(skeletonPeople(expected?.coerceAtMost(SkeletonRowsMax) ?: SkeletonRowsUnknown), key = { "skeleton-${it.id}" }) {
+            Skeleton { PersonRow(user = it, onClick = {}) }
+        }
         people.isEmpty() -> item(key = "people-empty") { EmptyText(stringResource(empty), Modifier.animateItem()) }
         else -> items(people, key = { it.id }) { user ->
             PersonRow(user = user, onClick = { onOpenProfile(user.username) }, modifier = Modifier.animateItem(), actions = actions(user))
@@ -432,7 +445,7 @@ private fun MyProfileSpotsLandscapePreview() = MyProfilePreview(ProfileSegment.S
 @Composable
 private fun PeopleSheetPreview(list: PeopleList, people: PeopleViewModel.State, darkTheme: Boolean) {
     TripinglyTheme(darkTheme = darkTheme) {
-        Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { PeopleSheet(list, people, onAction = {}, onOpenProfile = {}, onClose = {}) }
+        Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { PeopleSheet(list, people, expected = null, onAction = {}, onOpenProfile = {}, onClose = {}) }
     }
 }
 
@@ -448,5 +461,6 @@ private fun FriendsEmptySheetDarkPreview() = PeopleSheetPreview(PeopleList.Frien
 private val BellSize = 40.dp
 private val TouchSize = 48.dp
 
-/** The people sheet's height in portrait: most of the screen, the same for every list and while it loads. */
-private const val PeopleSheetHeight = 0.6f
+/** Skeleton rows in the people sheet: at most a phone screenful, and three when the tile's count isn't known. */
+private const val SkeletonRowsMax = 8
+private const val SkeletonRowsUnknown = 3
