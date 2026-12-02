@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +70,7 @@ import com.falcon.tripingly.feature.social.presentation.component.publicTripActi
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A public trip in Explore's staggered grid (Shahin's pick K, 2026-12-02): its cover fills the card, and a solid label
+ * A public trip in Explore's staggered grid (Shahin's pick K, 2026-12-02): its cover fills the card, and a see-through label
  * inset at the bottom holds the name, "Your trip" / "You're in it", when it is ("In a week", "This winter") and the
  * heart, with the owner's face on the label's top edge (opens their profile). Nothing is cut: the label wraps every
  * line in full and the card grows with it, at least [PhotoMinHeight] of the photo above it. ⋮ (top end) or a long press
@@ -133,12 +135,12 @@ internal fun ExploreTripCard(
 }
 
 /**
- * The solid label in the bars' surface colour: the name, then "Your trip" / "You're in it" on a line of its own, then
+ * The see-through label in the bars' surface colour (no blur, Shahin 2026-12-02): the name, then "Your trip" / "You're in it" on a line of its own, then
  * when with the heart at its end; every line wraps in full. The owner's face sits on its top edge.
  */
 @Composable
 private fun TripLabel(trip: PublicTrip, onOpenOwner: () -> Unit, onLike: () -> Unit, modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.surfaceContainerLow
+    val color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = LABEL_ALPHA)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Box(modifier.padding(start = CardInset, end = CardInset, bottom = CardInset)) {
         Column(
@@ -169,7 +171,7 @@ private fun TripLabel(trip: PublicTrip, onOpenOwner: () -> Unit, onLike: () -> U
     }
 }
 
-/** The owner's avatar with a ring in the label's own colour, on the label's top edge; it opens their profile. */
+/** The owner's avatar with a ring in the label's own colour, centred on the label's top edge; it opens their profile. */
 @Composable
 private fun OwnerFace(owner: UserSummary, ring: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val profile = if (owner.isMe()) stringResource(Res.string.social_your_profile) else stringResource(Res.string.social_owner_profile, owner.username)
@@ -177,7 +179,9 @@ private fun OwnerFace(owner: UserSummary, ring: Color, onClick: () -> Unit, modi
         owner,
         size = LikeButtonHeight,
         modifier = modifier
-            .background(ring, CircleShape)
+            // The ring is drawn only above the label's edge, where the face sticks out: below it the label itself is the
+            // ring, so the see-through colour never doubles up and the whole ring matches the label exactly.
+            .drawBehind { clipRect(bottom = size.height / 2) { drawCircle(ring) } }
             .padding(FaceRing)
             .clip(CircleShape)
             .clickable(onClickLabel = profile, role = Role.Button, onClick = onClick)
@@ -201,6 +205,8 @@ private val PlaceholderIcon = 40.dp
 private val MenuButtonSize = 32.dp
 private val MenuIconSize = 20.dp
 private const val MENU_ALPHA = 0.28f
+/** See-through, yet readable on any photo: on a black or a white one the name stays over 9:1, the grey lines over 4.5:1. */
+private const val LABEL_ALPHA = 0.86f
 
 @Composable
 private fun ExploreTripCardPreviewContent() {
