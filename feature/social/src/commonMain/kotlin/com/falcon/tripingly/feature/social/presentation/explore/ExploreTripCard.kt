@@ -4,6 +4,11 @@ import com.falcon.tripingly.core.designsystem.component.isMe
 import com.falcon.tripingly.feature.social.generated.resources.social_owner_profile
 import com.falcon.tripingly.feature.social.generated.resources.social_your_profile
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Surface
+import androidx.compose.ui.text.style.TextOverflow
+import com.falcon.tripingly.core.designsystem.component.AvatarSize
+import com.falcon.tripingly.core.model.trip.Trip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -11,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,12 +26,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,7 +49,6 @@ import com.falcon.tripingly.core.designsystem.component.LikeCount
 import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
-import com.falcon.tripingly.core.designsystem.component.PhotoScrim
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -67,11 +66,11 @@ import com.falcon.tripingly.feature.social.presentation.component.publicTripActi
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A public trip in Explore's staggered grid, a poster (Shahin, 2026-12-02): its cover fills the card, and at the bottom,
- * over the shade every photo with words has ([PhotoScrim]), the name, "Your trip" / "You're in it", when it is ("In a week", "This winter"), then the owner's
- * face (opens their profile) and the count and heart. Nothing is cut: every line wraps in full and the card grows
- * with them below [PhotoHeight] of photo. ⋮ (top end) or a long press opens the trip's menu (save, ask to join,
- * report); trips I own or am in have none.
+ * A public trip in Explore's staggered grid (Shahin's final pick, 2026-12-02: canvas "Final · P1"): a card in My Trips'
+ * surface colour with the cover inset as a rounded box, then the name (at most three lines, then "…") with ⋮ beside it,
+ * the small line (dates · "Your trip" / "You're in it" or when), and a footer: the owner's face and username (one tap
+ * target, opens their profile) at the start, the count and heart at the end. ⋮ or a long press opens the trip's menu
+ * (save, ask to join, report); trips I own or am in have none. Cards differ in height with their names.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -88,115 +87,132 @@ internal fun ExploreTripCard(
     // The menu stays off for every trip I'm on; only my own trip's likes can't be given (a trip I'm in is likeable).
     val isMember = trip.trip.role != TripRole.VIEWER
     var menuOpen by rememberSaveable { mutableStateOf(false) }
-    Box(
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
         modifier = modifier
             .fillMaxWidth()
-            // A photo card: while loading, the whole card is one shimmering block.
+            // While loading, the whole card is one shimmering block.
             .skeleton(MaterialTheme.shapes.large)
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
             .combinedClickable(onClick = onOpen, onLongClick = { if (!isMember) menuOpen = true }),
     ) {
-        val coverId = trip.trip.coverPhotoId
-        val coverUrl = trip.trip.coverThumbUrl
-        val onPhoto = coverId != null && coverUrl != null
-        if (coverId != null && coverUrl != null) {
-            PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.matchParentSize())
-            // The shade of every photo with words on it (Search tiles, stop cards), over the whole card.
-            Box(Modifier.matchParentSize().background(PhotoScrim))
-        } else {
-            Box(Modifier.fillMaxWidth().height(PhotoHeight), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))
+        Column(Modifier.padding(ContentInset)) {
+            // The photo's corners follow the card's at [ContentInset] in: large (20 dp) minus 8 dp is small (12 dp).
+            Cover(trip.trip, Modifier.fillMaxWidth().height(PhotoHeight).clip(MaterialTheme.shapes.small))
+            Row(Modifier.padding(top = ContentInset), verticalAlignment = Alignment.Top) {
+                // The only text on the card that is ever cut (Shahin, 2026-12-02): three lines, then "…".
+                Text(
+                    trip.trip.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = NAME_MAX_LINES,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = TextInset, top = TextInset),
+                )
+                if (!isMember) TripMenu(trip, menuOpen, { menuOpen = it }, onToggleSave, onAskToJoin, onReport)
             }
-        }
-        // On a photo the words are white over the shade; the heart takes white too (it draws in the theme's onSurface),
-        // so it needs no pill. Without a cover: no shade, the theme's own colours.
-        val colors = if (onPhoto) {
-            MaterialTheme.colorScheme.copy(onSurface = Color.White, onSurfaceVariant = Color.White.copy(alpha = MUTED_ALPHA))
-        } else {
-            MaterialTheme.colorScheme
-        }
-        MaterialTheme(colorScheme = colors) {
-            CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
-                // The card is as tall as its words need below [PhotoHeight] of photo, so cards differ in height.
-                CardFooter(trip, onOpenOwner, onLike, Modifier.padding(top = PhotoHeight))
-            }
-        }
-        if (!isMember) {
-            // Top end, as far from the top and the end as the face and heart are from the bottom and the sides.
-            Box(Modifier.align(Alignment.TopEnd).padding(ContentInset)) {
-                IconButton(
-                    onClick = { menuOpen = true },
-                    modifier = Modifier.size(LikeButtonHeight),
-                    // On a dark see-through circle over a photo, so it reads on any; plain on a card without one.
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = if (onPhoto) Color.Black.copy(alpha = MENU_ALPHA) else Color.Transparent,
-                        contentColor = if (onPhoto) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.size(MenuIconSize))
-                }
-                AppDropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    actions = publicTripActions(trip, onToggleSave, onAskToJoin, onReport),
+            metaLine(trip.trip)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = TextInset, top = LineGap),
                 )
             }
-        }
-    }
-}
-
-/**
- * The words over the shade: the name, "Your trip" / "You're in it" on a line of its own and when, then the owner's face
- * at the start and the count and heart at the end, all [ContentInset] from the card's edges.
- */
-@Composable
-private fun CardFooter(trip: PublicTrip, onOpenOwner: () -> Unit, onLike: () -> Unit, modifier: Modifier = Modifier) {
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(modifier.fillMaxWidth().padding(ContentInset)) {
-        Text(trip.trip.name, style = MaterialTheme.typography.titleMedium)
-        trip.trip.role.ownershipLabel()?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.padding(top = LineGap)) }
-        tripWhen(trip.trip.startDate, trip.trip.endDate, remember { DateUtils.today() })?.let {
-            Text(it.label(), style = MaterialTheme.typography.labelSmall, color = muted, modifier = Modifier.padding(top = LineGap))
-        }
-        Row(Modifier.fillMaxWidth().padding(top = ContentInset), verticalAlignment = Alignment.CenterVertically) {
-            OwnerFace(trip.trip.owner, onOpenOwner)
-            Spacer(Modifier.weight(1f))
-            if (trip.trip.role == TripRole.OWNER) {
-                // My own trip: its likes are something to read, not to give.
-                LikeCount(count = trip.likeCount, countFirst = true, modifier = Modifier.height(LikeButtonHeight))
-            } else {
-                LikeButton(liked = trip.likedByMe, count = trip.likeCount, onToggle = onLike, countFirst = true)
+            Row(Modifier.fillMaxWidth().padding(top = ContentInset), verticalAlignment = Alignment.CenterVertically) {
+                OwnerByline(trip.trip.owner, onOpenOwner, Modifier.weight(1f))
+                if (trip.trip.role == TripRole.OWNER) {
+                    // My own trip: its likes are something to read, not to give.
+                    LikeCount(count = trip.likeCount, countFirst = true, modifier = Modifier.height(LikeButtonHeight))
+                } else {
+                    LikeButton(liked = trip.likedByMe, count = trip.likeCount, onToggle = onLike, countFirst = true)
+                }
             }
         }
     }
 }
 
-/** The owner's avatar, as tall as the like button; it opens their profile. */
+/** The cover, or the map icon on the surface variant for a trip without one. */
 @Composable
-private fun OwnerFace(owner: UserSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val profile = if (owner.isMe()) stringResource(Res.string.social_your_profile) else stringResource(Res.string.social_owner_profile, owner.username)
-    Box(modifier, contentAlignment = Alignment.Center) {
-        AvatarCircle(
-            owner,
-            size = LikeButtonHeight,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClickLabel = profile, role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = profile },
+private fun Cover(trip: Trip, modifier: Modifier) {
+    val coverId = trip.coverPhotoId
+    val coverUrl = trip.coverThumbUrl
+    if (coverId != null && coverUrl != null) {
+        PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = modifier)
+    } else {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))
+        }
+    }
+}
+
+/** ⋮ beside the name, as tall as the like button, opening the trip's menu. */
+@Composable
+private fun TripMenu(
+    trip: PublicTrip,
+    expanded: Boolean,
+    onExpanded: (Boolean) -> Unit,
+    onToggleSave: () -> Unit,
+    onAskToJoin: () -> Unit,
+    onReport: () -> Unit,
+) {
+    Box {
+        IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(LikeButtonHeight)) {
+            Icon(
+                Icons.Default.MoreVert,
+                contentDescription = stringResource(Res.string.social_more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(MenuIconSize),
+            )
+        }
+        AppDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpanded(false) },
+            actions = publicTripActions(trip, onToggleSave, onAskToJoin, onReport),
         )
     }
 }
 
-/** The photo above the words; the card grows below it with what it says. */
-private val PhotoHeight = 132.dp
-/** The same gap on every side: the words, the face, the heart and ⋮ from the card's edges. */
+/** The dates, then "Your trip" / "You're in it" or when it is ("Now", "In a week"); null for a dateless trip of someone else's. */
+@Composable
+private fun metaLine(trip: Trip): String? = listOfNotNull(
+    DateUtils.formatShortRange(trip.startDate, trip.endDate),
+    trip.role.ownershipLabel() ?: tripWhen(trip.startDate, trip.endDate, remember { DateUtils.today() })?.label(),
+).joinToString(SEPARATOR).ifEmpty { null }
+
+/** The owner's face and username: one tap target, as tall as the like button, opening their profile. */
+@Composable
+private fun OwnerByline(owner: UserSummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val profile = if (owner.isMe()) stringResource(Res.string.social_your_profile) else stringResource(Res.string.social_owner_profile, owner.username)
+    Box(modifier) {
+        Row(
+            Modifier
+                .heightIn(min = LikeButtonHeight)
+                .clip(CircleShape)
+                .clickable(onClickLabel = profile, role = Role.Button, onClick = onClick)
+                .semantics(mergeDescendants = true) { contentDescription = profile }
+                .padding(horizontal = TextInset),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            AvatarCircle(owner, size = AvatarSize.Small)
+            // Wraps in full: only the trip's name is ever cut.
+            Text(owner.username, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** The cover above the words; the card grows below it with the name. */
+private val PhotoHeight = 150.dp
+/** The same gap on every side: the cover, the ⋮ and the footer from the card's edges. */
 private val ContentInset = 8.dp
+/** The words sit this much further in than the cover, so the name, the small line and the face line up. */
+private val TextInset = 4.dp
 private val LineGap = 2.dp
 private val PlaceholderIcon = 40.dp
 private val MenuIconSize = 20.dp
-private const val MENU_ALPHA = 0.28f
-private const val MUTED_ALPHA = 0.8f
+private const val NAME_MAX_LINES = 3
+private const val SEPARATOR = " · "
 
 @Composable
 private fun ExploreTripCardPreviewContent() {
@@ -205,10 +221,10 @@ private fun ExploreTripCardPreviewContent() {
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
         verticalAlignment = Alignment.Top,
     ) {
-        // Someone's, one I'm in (likeable, no ⋮) and my own (count only): each as tall as its label.
+        // Someone's, one I'm in (likeable, no ⋮) and my own with the longest name (count only, the name cut after three lines).
         ExploreTripCard(previewTrip, {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
         ExploreTripCard(previewTrip.copy(likeCount = 0, likedByMe = false, trip = previewTrip.trip.copy(role = TripRole.EDITOR)), {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
-        ExploreTripCard(previewTrip.copy(trip = previewTrip.trip.copy(role = TripRole.OWNER, name = "My trip that has a big title and does not fit")), {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
+        ExploreTripCard(previewTrip.copy(trip = previewTrip.trip.copy(role = TripRole.OWNER, name = "Three weeks along the Danube from Passau to Budapest with friends, bikes, wine stops and old bridges")), {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
     }
 }
 

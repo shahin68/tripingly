@@ -124,7 +124,7 @@ private fun ExploreGrid(state: State, gridState: LazyStaggeredGridState, onActio
         EmptyExplore(contentPadding)
         return
     }
-    // Staggered: each card is as tall as its label, so nothing is cut and no card stretches (Shahin, 2026-12-02).
+    // Staggered: each card is as tall as its name (up to three lines), so no card stretches (Shahin, 2026-12-02).
     LazyVerticalStaggeredGrid(
         state = gridState,
         columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
