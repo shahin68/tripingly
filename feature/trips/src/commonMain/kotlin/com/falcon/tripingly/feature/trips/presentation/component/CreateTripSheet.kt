@@ -32,13 +32,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.common.util.DateUtils
+import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.AppTextField
+import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.dropdownMenuMaxHeight
 import com.falcon.tripingly.core.designsystem.component.FieldButton
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
@@ -47,7 +61,6 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
-import com.falcon.tripingly.core.designsystem.component.SuggestionItem
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -194,13 +207,27 @@ internal fun CreateTripSheetContent(
     }
 }
 
+/**
+ * Where the trip goes. Its results open in the app's dropdown menu under (or over) the field instead of inside the
+ * sheet, so the sheet keeps its shape; the field keeps the focus and the keyboard while it's open (Shahin,
+ * 2026-12-03). A tap outside closes it until the next letter; picking a place closes it.
+ */
 @Composable
 private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: (Action) -> Unit) {
-    Column {
+    var isFocused by remember { mutableStateOf(false) }
+    var isDismissed by remember { mutableStateOf(false) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val keyboardHeight = WindowInsets.ime.getBottom(density)
+    Box {
         AppTextField(
             state = form.destinationQuery,
             placeholder = stringResource(Res.string.create_trip_destination_placeholder),
-            onTextChange = { onAction(Action.CreateTrip.DestinationQueryChanged(it)) },
+            onTextChange = {
+                isDismissed = false
+                onAction(Action.CreateTrip.DestinationQueryChanged(it))
+            },
             leadingIcon = Icons.Default.Search,
             trailing = if (form.isSearchingDestination) {
                 { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
@@ -209,19 +236,27 @@ private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: 
             },
             enabled = !isSaving,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { isFocused = it.hasFocus }
+                .onGloballyPositioned { bounds = it.boundsInWindow() },
         )
-        if (form.destination == null && form.destinationResults.isNotEmpty()) {
-            form.destinationResults.take(MAX_DESTINATION_RESULTS).forEach { result ->
-                SuggestionItem(
-                    title = result.name,
-                    subtitle = result.address,
-                    onClick = { onAction(Action.CreateTrip.DestinationSelected(result)) },
-                    icon = result.icon(),
-                )
-            }
-            OsmAttribution()
-        }
+        AppDropdownMenu(
+            expanded = isFocused && !isDismissed && form.destination == null && form.destinationResults.isNotEmpty(),
+            onDismissRequest = { isDismissed = true },
+            actions = form.destinationResults.take(MAX_DESTINATION_RESULTS).map { result ->
+                DropdownAction(label = result.name, subtitle = result.address, icon = result.icon()) {
+                    onAction(Action.CreateTrip.DestinationSelected(result))
+                }
+            },
+            keepsFocus = true,
+            footer = { OsmAttribution() },
+            modifier = with(density) {
+                Modifier
+                    .width(bounds.width.toDp())
+                    .heightIn(max = dropdownMenuMaxHeight(bounds.top, bounds.bottom, windowHeight, keyboardHeight))
+            },
+        )
     }
 }
 
