@@ -64,9 +64,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_where_worldwide
 import com.falcon.tripingly.feature.social.presentation.component.previewPickedPlace
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.FilterChip
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Where
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,7 +83,7 @@ internal val FilterChipHeight = 40.dp
  * so the chips' glass shadow isn't cut by the row's scroll.
  */
 @Composable
-internal fun ExploreFilters(state: State, onAction: (Action) -> Unit, sides: PaddingValues, modifier: Modifier = Modifier) {
+internal fun ExploreFilters(filters: FiltersState, onAction: (Action) -> Unit, sides: PaddingValues, modifier: Modifier = Modifier) {
     val scroll = rememberScrollState()
     val shadowRoom = MaterialTheme.spacing.small
     Row(
@@ -99,21 +96,21 @@ internal fun ExploreFilters(state: State, onAction: (Action) -> Unit, sides: Pad
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WhereChip(state, onAction)
-        KindChip(state, onAction)
+        WhereChip(filters, onAction)
+        KindChip(filters, onAction)
         AnimatedVisibility(
-            visible = state.isTimeShown,
+            visible = filters.isTimeShown,
             enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
             exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut(),
         ) {
-            TimeChip(state, onAction)
+            TimeChip(filters, onAction)
         }
     }
 }
 
 @Composable
-private fun WhereChip(state: State, onAction: (Action) -> Unit) {
-    val (label, icon) = when (val where = state.where) {
+private fun WhereChip(filters: FiltersState, onAction: (Action) -> Unit) {
+    val (label, icon) = when (val where = filters.where) {
         Where.Worldwide -> stringResource(Res.string.social_where_worldwide) to Icons.Outlined.Public
         Where.NearMe -> stringResource(Res.string.social_near_me) to Icons.Outlined.NearMe
         is Where.Place -> where.place.name to Icons.Outlined.Place
@@ -121,21 +118,21 @@ private fun WhereChip(state: State, onAction: (Action) -> Unit) {
     FilterChipButton(
         label = label,
         icon = icon,
-        isLoading = state.loadingChip == FilterChip.Where,
-        isSet = state.where != Where.Worldwide,
+        isLoading = filters.loadingChip == ExploreChip.Where,
+        isSet = filters.where != Where.Worldwide,
         onClick = { onAction(Action.OpenWhere) },
     )
 }
 
 @Composable
-private fun KindChip(state: State, onAction: (Action) -> Unit) {
+private fun KindChip(filters: FiltersState, onAction: (Action) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChipButton(
-            label = stringResource(state.kind.label),
-            icon = state.kind.icon,
-            isLoading = state.loadingChip == FilterChip.Kind,
-            isSet = state.kind != ExploreKind.All,
+            label = stringResource(filters.kind.label),
+            icon = filters.kind.icon,
+            isLoading = filters.loadingChip == ExploreChip.Kind,
+            isSet = filters.kind != ExploreKind.All,
             onClick = { expanded = true },
         )
         AppDropdownMenu(
@@ -146,7 +143,7 @@ private fun KindChip(state: State, onAction: (Action) -> Unit) {
                     label = stringResource(kind.label),
                     subtitle = stringResource(kind.hint),
                     icon = kind.icon,
-                    selected = kind == state.kind,
+                    selected = kind == filters.kind,
                 ) { onAction(Action.KindPicked(kind)) }
             },
         )
@@ -154,21 +151,21 @@ private fun KindChip(state: State, onAction: (Action) -> Unit) {
 }
 
 @Composable
-private fun TimeChip(state: State, onAction: (Action) -> Unit) {
-    val picked = state.pickedPeriod ?: return
+private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit) {
+    val picked = filters.pickedPeriod ?: return
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChipButton(
             label = picked.label,
             icon = appIcon(picked.icon),
-            isLoading = state.loadingChip == FilterChip.Time,
+            isLoading = filters.loadingChip == ExploreChip.Time,
             isSet = !picked.isDefault,
             onClick = { expanded = true },
         )
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            actions = state.periods.map { period ->
+            actions = filters.periods.map { period ->
                 DropdownAction(period.label, icon = appIcon(period.icon), selected = period.key == picked.key) { onAction(Action.PeriodPicked(period.key)) }
             },
         )
@@ -247,7 +244,7 @@ private val PreviewPeriods = persistentListOf(
 /** At start; Trips in a picked place, its kind loading; Near me under Spots. */
 @Composable
 private fun ExploreFiltersPreviewContent() {
-    val start = State(periods = PreviewPeriods, period = "all")
+    val start = FiltersState(periods = PreviewPeriods, period = "all")
     Column(
         Modifier.background(MaterialTheme.colorScheme.background).padding(vertical = MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
@@ -255,7 +252,7 @@ private fun ExploreFiltersPreviewContent() {
         val sides = PaddingValues(horizontal = MaterialTheme.spacing.medium)
         ExploreFilters(start, onAction = {}, sides = sides)
         ExploreFilters(
-            start.copy(where = Where.Place(previewPickedPlace), kind = ExploreKind.Trips, period = "year", loadingChip = FilterChip.Kind),
+            start.copy(where = Where.Place(previewPickedPlace), kind = ExploreKind.Trips, period = "year", loadingChip = ExploreChip.Kind),
             onAction = {},
             sides = sides,
         )

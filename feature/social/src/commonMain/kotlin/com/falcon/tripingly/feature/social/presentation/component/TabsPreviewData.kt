@@ -13,6 +13,13 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_load_explore
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreChip
+import com.falcon.tripingly.feature.social.presentation.explore.FeedState
+import com.falcon.tripingly.feature.social.presentation.explore.FiltersState
+import com.falcon.tripingly.feature.social.presentation.explore.LocationNeed
+import com.falcon.tripingly.feature.social.presentation.explore.PeopleState
+import com.falcon.tripingly.feature.social.presentation.explore.SearchState
+import com.falcon.tripingly.feature.social.presentation.explore.Where
 import kotlinx.collections.immutable.persistentListOf
 import com.falcon.tripingly.core.model.social.Person
 import kotlinx.collections.immutable.toImmutableList
@@ -61,7 +68,7 @@ internal val previewNearbyPlaces = persistentListOf(
 )
 
 /** People a search found: a friend, someone I follow, someone who follows me and one of neither, of 42 in all. */
-internal val previewFoundPeople = ExploreViewModel.PeopleState(
+internal val previewFoundPeople = PeopleState(
     people = previewPeople.mapIndexed { index, user -> Person(user, isFollowing = index < 2, followsMe = index == 0 || index == 2) }.toImmutableList(),
     total = 42,
     hasLoaded = true,
@@ -92,23 +99,18 @@ internal val previewPickedPlace = PlaceSearchResult(
  * Trips in a picked place (the Time chip), Near me without the location, and searching (the top people on top).
  */
 internal class ExplorePreviewStates : PreviewParameterProvider<ExploreViewModel.State> {
+    private val loaded = FeedState(items = previewExploreItems, hasLoaded = true)
+
     override val values = sequenceOf(
-        ExploreViewModel.State(items = previewExploreItems, hasLoaded = true, isPeopleTipShown = true),
+        ExploreViewModel.State(feed = loaded, isPeopleTipShown = true),
         ExploreViewModel.State(),
-        ExploreViewModel.State(hasLoaded = true),
-        ExploreViewModel.State(hasLoaded = true, loadError = UiText.Resource(Res.string.social_error_load_explore)),
+        ExploreViewModel.State(feed = FeedState(hasLoaded = true)),
+        ExploreViewModel.State(feed = FeedState(hasLoaded = true, loadError = UiText.Resource(Res.string.social_error_load_explore))),
         ExploreViewModel.State(
-            items = previewExploreItems.filterIsInstance<ExploreItem.TripItem>().toImmutableList(),
-            where = ExploreViewModel.Where.Place(previewPickedPlace),
-            kind = ExploreKind.Trips,
-            hasLoaded = true,
-            loadingChip = ExploreViewModel.FilterChip.Kind,
+            feed = FeedState(items = previewExploreItems.filterIsInstance<ExploreItem.TripItem>().toImmutableList(), hasLoaded = true),
+            filters = FiltersState(where = Where.Place(previewPickedPlace), kind = ExploreKind.Trips, loadingChip = ExploreChip.Kind),
         ),
-        ExploreViewModel.State(where = ExploreViewModel.Where.NearMe, locationNeed = ExploreViewModel.LocationNeed.Allow, hasLoaded = true),
-        ExploreViewModel.State(
-            items = previewExploreItems,
-            hasLoaded = true,
-            search = ExploreViewModel.SearchState(query = "ma", people = previewFoundPeople),
-        ),
+        ExploreViewModel.State(feed = FeedState(hasLoaded = true), filters = FiltersState(where = Where.NearMe), locationNeed = LocationNeed.Allow),
+        ExploreViewModel.State(feed = loaded, search = SearchState(query = "ma", people = previewFoundPeople)),
     )
 }

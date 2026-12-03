@@ -24,9 +24,9 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.FilterChip
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.LocationNeed
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Where
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreChip
+import com.falcon.tripingly.feature.social.presentation.explore.LocationNeed
+import com.falcon.tripingly.feature.social.presentation.explore.Where
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -42,12 +42,13 @@ import kotlinx.coroutines.test.runTest
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreViewModelTest : SocialTestBase() {
 
-    /** The fake's people; follows are refused while [followRefused] is set. */
+    /** The fake's people; searches are refused while [findRefused] is set, follows while [followRefused] is. */
     private class RefusingUsers(private val fake: FakeUserRepository = FakeUserRepository()) : UserRepository by fake {
+        var findRefused = false
         var followRefused = false
 
         override suspend fun findPeople(query: String?, near: GeoPoint?, cursor: String?): AppResult<PeoplePage, DataError.Network> =
-            fake.findPeople(query, near, cursor)
+            if (findRefused) AppResult.Error(DataError.Network.NoInternet) else fake.findPeople(query, near, cursor)
 
         override suspend fun setFollowing(userId: String, following: Boolean): AppResult<Unit, DataError.Network> =
             if (followRefused) AppResult.Error(DataError.Network.NoInternet) else fake.setFollowing(userId, following)
@@ -78,7 +79,7 @@ class ExploreViewModelTest : SocialTestBase() {
     private fun hiddenViewModel(social: SocialRepository = this.social) =
         ExploreViewModel(social, people, backend, location, appConfig, tips)
 
-    private fun ExploreViewModel.trips(): List<PublicTrip> = uiState.value.items.filterIsInstance<ExploreItem.TripItem>().map { it.trip }
+    private fun ExploreViewModel.trips(): List<PublicTrip> = uiState.value.feed.items.filterIsInstance<ExploreItem.TripItem>().map { it.trip }
 
     private fun spot(id: String) = NearbyPlace(
         id = id,
@@ -116,13 +117,13 @@ class ExploreViewModelTest : SocialTestBase() {
         explore = listOf(ExploreItem.SpotItem(spot("s1")))
 
         viewModel.onAction(Action.KindPicked(ExploreKind.Spots))
-        assertEquals(ExploreKind.Spots, viewModel.uiState.value.kind, "the chip at once")
-        assertEquals(FilterChip.Kind, viewModel.uiState.value.loadingChip)
+        assertEquals(ExploreKind.Spots, viewModel.uiState.value.filters.kind, "the chip at once")
+        assertEquals(ExploreChip.Kind, viewModel.uiState.value.filters.loadingChip)
         assertEquals(1, viewModel.trips().size, "the list stays until the answer")
         advanceUntilIdle()
 
-        assertNull(viewModel.uiState.value.loadingChip)
-        assertEquals(listOf("s:s1"), viewModel.uiState.value.items.map { it.key })
+        assertNull(viewModel.uiState.value.filters.loadingChip)
+        assertEquals(listOf("s:s1"), viewModel.uiState.value.feed.items.map { it.key })
         viewModel.onAction(Action.KindPicked(ExploreKind.Spots))
         advanceUntilIdle()
         assertEquals(listOf(atStart, atStart.copy(kind = ExploreKind.Spots)), filters)
@@ -132,16 +133,16 @@ class ExploreViewModelTest : SocialTestBase() {
     fun timeShowsOnlyUnderTrips_andAPickedPeriodReloads() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
-        assertFalse(viewModel.uiState.value.isTimeShown)
+        assertFalse(viewModel.uiState.value.filters.isTimeShown)
 
         viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
-        assertTrue(viewModel.uiState.value.isTimeShown)
+        assertTrue(viewModel.uiState.value.filters.isTimeShown)
         viewModel.onAction(Action.PeriodPicked("upcoming"))
-        assertEquals(FilterChip.Time, viewModel.uiState.value.loadingChip)
+        assertEquals(ExploreChip.Time, viewModel.uiState.value.filters.loadingChip)
         advanceUntilIdle()
 
         assertEquals(ExploreFilter(kind = ExploreKind.Trips, period = "upcoming"), filters.last())
-        assertEquals("Upcoming", viewModel.uiState.value.pickedPeriod?.label)
+        assertEquals("Upcoming", viewModel.uiState.value.filters.pickedPeriod?.label)
     }
 
     @Test
@@ -168,12 +169,12 @@ class ExploreViewModelTest : SocialTestBase() {
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         advanceUntilIdle()
         assertEquals(listOf(atStart), filters, "nothing before the screen checked the location")
-        assertEquals(FilterChip.Where, viewModel.uiState.value.loadingChip)
+        assertEquals(ExploreChip.Where, viewModel.uiState.value.filters.loadingChip)
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
         assertEquals(atStart.copy(near = paris), filters.last())
-        assertNull(viewModel.uiState.value.loadingChip)
+        assertNull(viewModel.uiState.value.filters.loadingChip)
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
@@ -188,9 +189,9 @@ class ExploreViewModelTest : SocialTestBase() {
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(LocationNeed.Allow))
         advanceUntilIdle()
-        assertEquals(Where.NearMe, viewModel.uiState.value.where)
+        assertEquals(Where.NearMe, viewModel.uiState.value.filters.where)
         assertEquals(LocationNeed.Allow, viewModel.uiState.value.locationNeed)
-        assertNull(viewModel.uiState.value.loadingChip)
+        assertNull(viewModel.uiState.value.filters.loadingChip)
 
         viewModel.onAction(Action.Refresh)
         advanceUntilIdle()
@@ -200,6 +201,41 @@ class ExploreViewModelTest : SocialTestBase() {
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.locationNeed)
         assertEquals(atStart.copy(near = paris), filters.last())
+    }
+
+    @Test
+    fun aKindTap_onTheAllowLocationScreen_waitsWithoutALoader_andGoesWithTheLocationOnceAllowed() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onAction(Action.WherePicked(Where.NearMe))
+        viewModel.onAction(Action.LocationChecked(LocationNeed.TurnOn))
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.Spots))
+        advanceUntilIdle()
+        assertEquals(ExploreKind.Spots, viewModel.uiState.value.filters.kind)
+        assertNull(viewModel.uiState.value.filters.loadingChip, "nothing loads until the location is back")
+        assertEquals(listOf(atStart), filters)
+
+        viewModel.onAction(Action.LocationChecked(null))
+        advanceUntilIdle()
+        assertEquals(atStart.copy(kind = ExploreKind.Spots, near = paris), filters.last())
+    }
+
+    @Test
+    fun aLocationLostAfterAFix_isNeverSentAgain() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onAction(Action.WherePicked(Where.NearMe))
+        viewModel.onAction(Action.LocationChecked(null))
+        advanceUntilIdle()
+        assertEquals(2, filters.size)
+
+        viewModel.onAction(Action.LocationChecked(LocationNeed.OpenSettings))
+        viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
+        advanceUntilIdle()
+
+        assertEquals(2, filters.size, "no list around where I was once the location is gone")
     }
 
     @Test
@@ -213,7 +249,7 @@ class ExploreViewModelTest : SocialTestBase() {
         advanceUntilIdle()
 
         assertEquals(listOf(atStart), filters)
-        assertNull(viewModel.uiState.value.loadingChip)
+        assertNull(viewModel.uiState.value.filters.loadingChip)
         assertNotNull(viewModel.uiState.value.message)
     }
 
@@ -273,6 +309,34 @@ class ExploreViewModelTest : SocialTestBase() {
         assertEquals(listOf("anna"), viewModel.uiState.value.search.people.people.map { it.user.username })
 
         viewModel.onAction(Action.QueryChanged(""))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.search.people.people.isEmpty())
+    }
+
+    @Test
+    fun someoneIBlock_leavesTheFoundPeopleAndTheirCount_atOnce() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(Action.QueryChanged("an"))
+        advanceUntilIdle()
+        val anna = viewModel.uiState.value.search.people.people.single()
+
+        people.setBlocked(anna.user.id, blocked = true)
+        advanceUntilIdle()
+
+        val shown = viewModel.uiState.value.search.people
+        assertTrue(shown.people.isEmpty())
+        assertEquals(0, shown.total)
+    }
+
+    @Test
+    fun aFailedPeopleSearch_showsNoPeopleOfTheLastPhrase() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(Action.QueryChanged("an"))
+        advanceUntilIdle()
+        assertEquals(listOf("anna"), viewModel.uiState.value.search.people.people.map { it.user.username })
+
+        people.findRefused = true
+        viewModel.onAction(Action.QueryChanged("ju"))
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.search.people.people.isEmpty())
     }
@@ -350,7 +414,7 @@ class ExploreViewModelTest : SocialTestBase() {
         social.setHot("s1", hot = true)
         advanceUntilIdle()
 
-        val shown = (viewModel.uiState.value.items.single() as ExploreItem.SpotItem).spot
+        val shown = (viewModel.uiState.value.feed.items.single() as ExploreItem.SpotItem).spot
         assertTrue(shown.hotByMe)
         assertEquals(99, shown.hotCount)
         assertEquals(1, filters.size)
@@ -368,7 +432,7 @@ class ExploreViewModelTest : SocialTestBase() {
         viewModel.onAction(Action.LoadMore)
         advanceUntilIdle()
 
-        assertEquals(listOf(vienna.key, "s:s1", "t:t-anna", "s:s2"), viewModel.uiState.value.items.map { it.key })
+        assertEquals(listOf(vienna.key, "s:s1", "t:t-anna", "s:s2"), viewModel.uiState.value.feed.items.map { it.key })
     }
 
     @Test
@@ -414,7 +478,7 @@ class ExploreViewModelTest : SocialTestBase() {
         advanceUntilIdle()
 
         assertEquals(listOf("Vienna"), viewModel.trips().map { it.trip.name })
-        assertEquals(2, viewModel.uiState.value.items.size, "the spot stays")
+        assertEquals(2, viewModel.uiState.value.feed.items.size, "the spot stays")
     }
 
     @Test
@@ -427,15 +491,15 @@ class ExploreViewModelTest : SocialTestBase() {
         explore = listOf(ExploreItem.TripItem(publicTrip()))
         val viewModel = viewModel(failing)
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.loadError, "nothing to show: the error screen")
+        assertNotNull(viewModel.uiState.value.feed.loadError, "nothing to show: the error screen")
         assertNull(viewModel.uiState.value.message, "no banner on top of it")
 
         refused = false
         viewModel.onAction(Action.Refresh)
-        assertTrue(viewModel.uiState.value.isRefreshing)
+        assertTrue(viewModel.uiState.value.feed.isRefreshing)
         advanceUntilIdle()
-        assertNull(viewModel.uiState.value.loadError)
-        assertFalse(viewModel.uiState.value.isRefreshing)
+        assertNull(viewModel.uiState.value.feed.loadError)
+        assertFalse(viewModel.uiState.value.feed.isRefreshing)
         assertEquals(1, viewModel.trips().size)
     }
 
@@ -455,8 +519,8 @@ class ExploreViewModelTest : SocialTestBase() {
         advanceUntilIdle()
 
         assertEquals(1, viewModel.trips().size)
-        assertNull(viewModel.uiState.value.loadError)
-        assertNull(viewModel.uiState.value.loadingChip)
+        assertNull(viewModel.uiState.value.feed.loadError)
+        assertNull(viewModel.uiState.value.filters.loadingChip)
         assertNotNull(viewModel.uiState.value.message)
     }
 
@@ -464,7 +528,7 @@ class ExploreViewModelTest : SocialTestBase() {
     fun periodsComeFromTheServer_andANewLanguageRelabelsThem_keepingThePickedOne() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
-        assertEquals("All time", viewModel.uiState.value.pickedPeriod?.label)
+        assertEquals("All time", viewModel.uiState.value.filters.pickedPeriod?.label)
         viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
         viewModel.onAction(Action.PeriodPicked("year"))
         advanceUntilIdle()
@@ -473,7 +537,7 @@ class ExploreViewModelTest : SocialTestBase() {
         appConfig.config.value = AppConfig(explorePeriods = periods.map { it.copy(label = it.label.uppercase()) })
         advanceUntilIdle()
 
-        assertEquals("THIS YEAR", viewModel.uiState.value.pickedPeriod?.label)
+        assertEquals("THIS YEAR", viewModel.uiState.value.filters.pickedPeriod?.label)
         assertEquals(calls, filters.size, "the same period: no reload")
     }
 

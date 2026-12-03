@@ -213,7 +213,8 @@ val dataModule = module {
         LocalDataCleaner { sync.clear() }
     }
 
-    // How each trip's map was left belongs to whoever was signed in.
+    // How each trip's map was left belongs to whoever was signed in. Its clear() wipes the whole UI-state store, which
+    // also holds the dismissed tips and Explore's recent places (RecentPlaceRepository): they go with it.
     single(named("tripMapViews")) {
         val views = get<TripMapViewRepository>()
         LocalDataCleaner { views.clear() }

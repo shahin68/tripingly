@@ -1,6 +1,11 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +42,9 @@ import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.PersonRow
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
+import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.Tag
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -45,6 +52,7 @@ import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Person
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_follows_you
+import com.falcon.tripingly.feature.social.generated.resources.social_people
 import com.falcon.tripingly.feature.social.generated.resources.social_friend_tag
 import com.falcon.tripingly.feature.social.generated.resources.social_people_see_all
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_body
@@ -52,9 +60,9 @@ import com.falcon.tripingly.feature.social.generated.resources.social_people_tip
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_search
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_title
 import com.falcon.tripingly.feature.social.presentation.component.FollowButton
+import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
 import com.falcon.tripingly.feature.social.presentation.component.previewFoundPeople
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.PeopleState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
@@ -182,6 +190,29 @@ private fun SeeAllPeople(total: Int, inset: Dp, modifier: Modifier = Modifier) {
             modifier = Modifier.weight(1f),
         )
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/**
+ * Everyone the search found, a page at a time, in the same rows as the top people. A tap opens their profile; the sheet
+ * slides away under it and comes back on the way back ([listState] keeps where it was).
+ */
+@Composable
+internal fun PeopleSheet(people: PeopleState, listState: LazyListState, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SheetHeader(title = stringResource(Res.string.social_people), onClose = onClose)
+        LoadMoreAtEnd(listState) { onAction(Action.LoadMorePeople) }
+        LazyColumn(state = listState, modifier = Modifier.verticalFadingEdge(listState), contentPadding = PaddingValues(bottom = MaterialTheme.spacing.large)) {
+            items(people.people, key = { it.user.id }) { person ->
+                FoundPersonRow(
+                    person,
+                    isFollowPending = person.user.id in people.pendingFollows,
+                    onAction = onAction,
+                    inset = MaterialTheme.spacing.large,
+                    modifier = Modifier.animateItem().clickable { onOpenProfile(person.user.username) },
+                )
+            }
+        }
     }
 }
 

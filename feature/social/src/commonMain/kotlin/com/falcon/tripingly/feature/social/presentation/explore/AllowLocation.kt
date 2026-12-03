@@ -15,8 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,7 +44,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_location_o
 import com.falcon.tripingly.feature.social.generated.resources.social_location_open_settings
 import com.falcon.tripingly.feature.social.generated.resources.social_location_pick_place
 import com.falcon.tripingly.feature.social.generated.resources.social_location_turn_on
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.LocationNeed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 

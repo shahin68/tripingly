@@ -1,26 +1,14 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.MaterialTheme
@@ -33,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
 import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
@@ -45,13 +31,10 @@ import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
-import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
-import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.ExploreItem
@@ -60,19 +43,13 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_explore_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_explore_empty_hint
-import com.falcon.tripingly.feature.social.generated.resources.social_people
 import com.falcon.tripingly.feature.social.generated.resources.social_search_hint
 import com.falcon.tripingly.feature.social.generated.resources.social_search_none
 import com.falcon.tripingly.feature.social.presentation.component.ExplorePreviewStates
 import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
-import com.falcon.tripingly.feature.social.presentation.component.placeholderNearbyPlaces
-import com.falcon.tripingly.feature.social.presentation.component.placeholderTrips
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.LocationNeed
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.PeopleState
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Where
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -104,7 +81,7 @@ fun ExploreRoute(
             Event.OpenSearch -> onOpenSearch()
         }
     }
-    val location = rememberNearMeCheck(isNearMe = state.where == Where.NearMe) { need -> viewModel.onAction(Action.LocationChecked(need)) }
+    val location = rememberNearMeCheck(isNearMe = state.filters.where == Where.NearMe) { need -> viewModel.onAction(Action.LocationChecked(need)) }
 
     ExploreScreen(
         state = state,
@@ -196,10 +173,10 @@ internal fun ExploreScreen(
             AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = contentPadding)
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
-            AppPullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding) {
+            AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding) {
                 LoadStateContent(
-                    isLoading = !state.hasLoaded,
-                    errorMessage = state.loadError?.asString(),
+                    isLoading = !state.feed.hasLoaded,
+                    errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
                     contentPadding = contentPadding,
                     loading = { ExploreSkeleton(contentPadding) },
@@ -209,7 +186,7 @@ internal fun ExploreScreen(
             }
         }
         ExploreFilters(
-            state = state,
+            filters = state.filters,
             onAction = onAction,
             sides = PaddingValues(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction)),
             modifier = Modifier.padding(top = chipsTop),
@@ -224,14 +201,13 @@ internal fun ExploreScreen(
 @Composable
 private fun ExploreList(state: State, gridState: LazyStaggeredGridState, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit, contentPadding: PaddingValues) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
-    val blocks = remember(state.items) { arrange(state.items) }
     val search = state.search
     val people = search.people.takeIf { search.isSearching && it.hasLoaded }
     val tipBloom = rememberBloomState(!search.isSearching && state.isPeopleTipShown)
     ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
-        if (state.items.isEmpty() && !search.isLoading) {
+        if (state.feed.items.isEmpty() && !search.isLoading) {
             when {
                 !search.isSearching -> fullLine("empty") {
                     EmptyState(
@@ -246,94 +222,11 @@ private fun ExploreList(state: State, gridState: LazyStaggeredGridState, onActio
                 }
             }
         }
-        items(blocks, key = { it.key }) { block -> FeedBlockRow(block, sizes, onAction, Modifier.animateItem()) }
-        if (state.isOsmCreditShown && state.items.any { it is ExploreItem.SpotItem }) {
+        items(state.feed.blocks, key = { it.key }) { block -> FeedBlockRow(block, sizes, onAction, Modifier.animateItem()) }
+        if (state.isOsmCreditShown && state.feed.items.any { it is ExploreItem.SpotItem }) {
             fullLine("osm") { OsmAttribution(Modifier.animateItem().padding(vertical = MaterialTheme.spacing.small)) }
         }
     }
-}
-
-/**
- * The list's grid: one lane on a phone, a lane more for each [LaneWidth] a wide screen (landscape) has room for, each row
- * going to the shorter lane (Shahin, 2026-12-03).
- */
-@Composable
-private fun ExploreGrid(
-    contentPadding: PaddingValues,
-    gridState: LazyStaggeredGridState,
-    modifier: Modifier = Modifier,
-    userScrollEnabled: Boolean = true,
-    content: LazyStaggeredGridScope.(lanes: Int, sizes: BlockSizes) -> Unit,
-) {
-    val gap = MaterialTheme.spacing.small
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val direction = LocalLayoutDirection.current
-        val width = maxWidth - contentPadding.calculateStartPadding(direction) - contentPadding.calculateEndPadding(direction)
-        val lanes = (width / LaneWidth).toInt().coerceAtLeast(1)
-        val sizes = blockSizes(laneWidth = (width - gap * (lanes - 1)) / lanes)
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(lanes),
-            state = gridState,
-            modifier = modifier.fillMaxSize(),
-            contentPadding = contentPadding,
-            verticalItemSpacing = gap,
-            horizontalArrangement = Arrangement.spacedBy(gap),
-            userScrollEnabled = userScrollEnabled,
-        ) {
-            content(lanes, sizes)
-        }
-    }
-}
-
-/**
- * One lane's least width. Every phone is one lane upright (at most about 400 dp, less its padding) and two on its side,
- * also an iPhone, whose landscape safe areas leave about 720 dp.
- */
-private val LaneWidth: Dp = 300.dp
-
-/** An item across every lane. */
-private fun LazyStaggeredGridScope.fullLine(key: String, content: @Composable LazyStaggeredGridItemScope.() -> Unit) =
-    item(key = key, span = StaggeredGridItemSpan.FullLine, content = content)
-
-/**
- * Everyone the search found, a page at a time, in the same rows as the top people. A tap opens their profile; the sheet
- * slides away under it and comes back on the way back ([listState] keeps where it was).
- */
-@Composable
-private fun PeopleSheet(people: PeopleState, listState: LazyListState, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
-        SheetHeader(title = stringResource(Res.string.social_people), onClose = onClose)
-        LoadMoreAtEnd(listState) { onAction(Action.LoadMorePeople) }
-        LazyColumn(state = listState, modifier = Modifier.verticalFadingEdge(listState), contentPadding = PaddingValues(bottom = MaterialTheme.spacing.large)) {
-            items(people.people, key = { it.user.id }) { person ->
-                FoundPersonRow(
-                    person,
-                    isFollowPending = person.user.id in people.pendingFollows,
-                    onAction = onAction,
-                    inset = MaterialTheme.spacing.large,
-                    modifier = Modifier.animateItem().clickable { onOpenProfile(person.user.username) },
-                )
-            }
-        }
-    }
-}
-
-/** The list's own rows, drawn from placeholders as a [Skeleton], while the first page loads. */
-@Composable
-private fun ExploreSkeleton(contentPadding: PaddingValues) {
-    val blocks = remember { arrange(SkeletonItems) }
-    Skeleton(Modifier.fillMaxSize()) {
-        ExploreGrid(contentPadding, rememberLazyStaggeredGridState(), userScrollEnabled = false) { _, sizes ->
-            items(blocks) { block -> FeedBlockRow(block, sizes, onAction = {}) }
-        }
-    }
-}
-
-/** Two trips, a trip beside two spots, a row of spots and a trip and a spot: each kind of row once. */
-private val SkeletonItems: List<ExploreItem> = run {
-    val trips = placeholderTrips.map(ExploreItem::TripItem)
-    val spots = placeholderNearbyPlaces.map(ExploreItem::SpotItem)
-    listOf(trips[0], trips[1], trips[2], spots[0], spots[1], spots[2], spots[3], trips[0], spots[4], trips[1], trips[2], spots[5], spots[6])
 }
 
 @Preview

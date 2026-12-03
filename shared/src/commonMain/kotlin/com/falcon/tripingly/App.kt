@@ -118,7 +118,13 @@ fun App(onStarted: () -> Unit = {}) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 // A build the server no longer serves asks for an update instead of showing screens that can't load.
                 val updateRequired by sessionEvents.updateRequired.collectAsState()
-                if (updateRequired) UpdateRequired(apiConfig.storeUrl) else AuthGate(onStarted = onStarted) { MainNavigation() }
+                if (updateRequired) {
+                    // Refused at start, before any screen: this is the first one, so the splash goes.
+                    LaunchedEffect(Unit) { onStarted() }
+                    UpdateRequired(apiConfig.storeUrl)
+                } else {
+                    AuthGate(onStarted = onStarted) { MainNavigation() }
+                }
                 MessageBannerHost(
                     Modifier
                         .align(Alignment.TopCenter)

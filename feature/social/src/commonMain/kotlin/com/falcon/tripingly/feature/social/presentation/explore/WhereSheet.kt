@@ -37,7 +37,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_where_worl
 import com.falcon.tripingly.feature.social.generated.resources.social_where_worldwide_hint
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import com.falcon.tripingly.feature.social.presentation.component.previewPickedPlace
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Where
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 

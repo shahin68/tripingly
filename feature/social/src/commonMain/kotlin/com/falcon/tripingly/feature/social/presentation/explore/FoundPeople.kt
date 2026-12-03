@@ -9,7 +9,6 @@ import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_follow
 import com.falcon.tripingly.feature.social.generated.resources.social_error_search
-import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.PeopleState
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
