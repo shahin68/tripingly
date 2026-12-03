@@ -2030,165 +2030,6 @@
         ]
       }
     },
-    "/v1/places/spots": {
-      "get": {
-        "description": "Only our places (no Photon addresses or cities), from anywhere: the best name match first, then the nearest (with lat/lng), then hot spots, new spots and OSM places. For the Search tab. lat/lng only rank results and give distances; they are not stored.",
-        "operationId": "Places_spots",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "description": "Part of a spot name, in any language OSM has. Debounce on the client (300 ms)",
-            "schema": {
-              "minLength": 2,
-              "maxLength": 100,
-              "example": "stephansdom",
-              "type": "string"
-            }
-          },
-          {
-            "name": "lat",
-            "required": false,
-            "in": "query",
-            "description": "With lng: nearer spots rank higher and come with distanceMeters. Not stored.",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpotPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Search our spots by name",
-        "tags": [
-          "places"
-        ]
-      }
-    },
-    "/v1/places/nearby": {
-      "get": {
-        "description": "Ranked by popularity and distance; topped up with OSM sights when fewer than 10 are in range. The location is used for this query only.",
-        "operationId": "Places_nearby",
-        "parameters": [
-          {
-            "name": "lat",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          },
-          {
-            "name": "radiusKm",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 0.1,
-              "maximum": 50,
-              "default": 5,
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NearbyPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Popular places around a point",
-        "tags": [
-          "places"
-        ],
-        "deprecated": true
-      }
-    },
     "/v1/places/around": {
       "get": {
         "description": "Every place within radiusMeters of the point: hot spots first, Tripinly spots before OSM places, then nearest; categoryCounts says how many of each kind the circle holds (for filter chips). 403 PREMIUM_REQUIRED without Tripinly Pro. The point is used for this query only.",
@@ -4349,101 +4190,6 @@
         ]
       }
     },
-    "/v1/explore/trips": {
-      "get": {
-        "description": "Ranked by likes only (saves never count), newest on ties; period week/month/year keeps the trips created in the last 7/30/365 days, lat+lng keeps trips with a stop nearby. Includes trips the caller owns or edits (role owner or editor) unless includeMine=false: offer no Save on those. Only trips with at least one marker. Pass nextCursor (with the same filters) to continue the same ranking.",
-        "operationId": "Explore_trips",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "includeMine",
-            "required": false,
-            "in": "query",
-            "description": "false leaves out trips the caller owns or edits",
-            "schema": {
-              "default": true,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "period",
-            "required": false,
-            "in": "query",
-            "description": "Every trip (all) or only trips created in the last 7, 30 or 365 days (week, month, year); always ranked by likes, newest first on ties. The apps take the list with its labels from app-config `explorePeriods`",
-            "schema": {
-              "default": "all",
-              "type": "string",
-              "enum": [
-                "week",
-                "month",
-                "year",
-                "all"
-              ]
-            }
-          },
-          {
-            "name": "lat",
-            "required": false,
-            "in": "query",
-            "description": "Nearby filter, with lng",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": false,
-            "in": "query",
-            "description": "Nearby filter, with lat",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TripSummaryPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Public trips, mine included, ranked by likes",
-        "tags": [
-          "discovery"
-        ]
-      }
-    },
     "/v1/routes": {
       "get": {
         "description": "Tripinly Pro (403 PREMIUM_REQUIRED otherwise). 503 ROUTING_UNAVAILABLE when openrouteservice fails; straight lines with degraded=true when it is not available (quota used up). mode=transit: public transport leaving at departAt (default now) or arriving by arriveBy, with steps per leg; 422 TRANSIT_NO_COVERAGE outside app-config `transitAreas`, 422 TRANSIT_NO_CONNECTION when nothing runs and it is too far to walk, 503 ROUTING_UNAVAILABLE when the transit service fails or its daily quota is used up.",
@@ -5610,6 +5356,129 @@
           "moderation"
         ]
       }
+    },
+    "/v1/explore": {
+      "get": {
+        "description": "One list for the Explore tab (Shahin 2026-12-03). kind all mixes trips and spots (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by scaled likes and flames; with a search phrase the best name match wins), trips or spots alone. Trips: public, dated, with a stop, the caller's own included (role owner or editor: offer no Save), never while running (a day before the start to a day after the end). Where: lat+lng (Near me, within APP_EXPLORE_NEARBY_RADIUS_KM) or bbox (a picked place), never both (400 fields.bbox = [\"notWithLocation\"]). The ranking is frozen at the first page: pass nextCursor with the same filters. 503 SERVICE_UNAVAILABLE only when every kind asked for fails.",
+        "operationId": "Explore_feed",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "all: trips and spots mixed (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by score), trips, or spots",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "trips",
+                "spots"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Trips only, used while kind=trips (ignored otherwise). all: finished and upcoming trips, most liked first. year/month/week: trips that ended in the last 365/30/7 days, most liked first. upcoming: not started yet, soonest first, then most liked. A trip from a day before its start to a day after its end is running and never shows. The apps take the list with labels and icons from app-config `explorePeriods`",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "year",
+                "month",
+                "week",
+                "upcoming"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lng: trips with a stop and spots within APP_EXPLORE_NEARBY_RADIUS_KM (default 50); spots come with distanceMeters. Not stored. Not with bbox",
+            "schema": {
+              "example": 48.2082,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lat",
+            "schema": {
+              "example": 16.3738,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bbox",
+            "required": false,
+            "in": "query",
+            "description": "A picked place, minLng,minLat,maxLng,maxLat (the `bounds` of a city, region or country from GET /places/search): trips with a stop and spots inside it. Not with lat/lng",
+            "schema": {
+              "example": "16.18,48.12,16.58,48.32",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search phrase, inside the filters as set: trip titles and spot names, the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "example": "sperl",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page, sent with the same filters (another filter gives 400 fields.cursor = [\"invalidCursor\"])",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorePageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Explore: public trips and spots in one list",
+        "tags": [
+          "discovery"
+        ]
+      }
     }
   },
   "info": {
@@ -5847,7 +5716,7 @@
           "key": {
             "type": "string",
             "example": "month",
-            "description": "Sent back as `period` to GET /explore/trips"
+            "description": "Sent back as `period` to GET /explore with kind=trips"
           },
           "label": {
             "type": "string",
@@ -7698,6 +7567,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PlaceBrandDto"
+              }
+            ]
+          },
+          "bounds": {
+            "nullable": true,
+            "description": "A city's, region's or country's box from Photon, sent as Explore's `bbox` when the place is picked (Shahin 2026-12-03); null for our places and for points",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCityDto"
               }
             ]
           }
@@ -10910,6 +10789,64 @@
             "description": "Kept in the audit log."
           }
         }
+      },
+      "ExplorePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Best first. When one kind is down, the page holds the other and that kind joins again on a later page; only when every kind asked for fails is the answer an error",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Continues this list with the ranking frozen at the first page, so nothing shows twice or is skipped (apps still drop ids they already show)"
+          },
+          "attribution": {
+            "type": "string",
+            "example": "© OpenStreetMap contributors"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "attribution"
+        ]
+      },
+      "ExploreItemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added (a plain string in the app's copy, so an unknown type still decodes)"
+          },
+          "trip": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripSummaryDto"
+              }
+            ]
+          },
+          "spot": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpotDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "trip",
+          "spot"
+        ]
       }
     }
   }

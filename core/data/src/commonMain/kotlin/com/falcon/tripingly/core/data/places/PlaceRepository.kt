@@ -2,7 +2,6 @@ package com.falcon.tripingly.core.data.places
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
@@ -11,7 +10,6 @@ import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.PlaceSquare
 import com.falcon.tripingly.core.model.place.PlacesAround
 import com.falcon.tripingly.core.model.place.PlacesInView
-import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import kotlinx.coroutines.flow.Flow
 
@@ -55,20 +53,6 @@ interface PlaceRepository {
      * brings it back; [changedSquares] tells the maps showing it.
      */
     suspend fun forget(placeId: String)
-
-    /**
-     * The Search tab's grid (`GET /places/spots` without a query): with [near] (Near me on) the places around it in the map's
-     * order, with their distance, topped up with OpenStreetMap sights where Tripinly has few; without it popular spots from
-     * everywhere, with their city. The point is used for the request only.
-     */
-    suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network>
-
-    /**
-     * The Search tab's spot search: our spots named like [query] (two characters at least; shorter returns nothing without
-     * asking), from anywhere, hot spots first. With [near] nearer ones rank higher and carry their distance; without
-     * it they carry their city. The point is used for the request only.
-     */
-    suspend fun spots(query: String, near: GeoPoint?, cursor: String? = null): AppResult<Page<NearbyPlace>, DataError.Network>
 
     /**
      * Tripinly Pro: every place within [radiusMeters] of [point] (a stop), hot first, Tripinly spots before OpenStreetMap,

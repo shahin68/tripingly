@@ -108,7 +108,7 @@ internal fun LazyListScope.spotItems(
     onDismissNote: () -> Unit = {},
 ) {
     val spots = state?.spots.orEmpty()
-    // It blooms out of its top end and, dismissed, goes back into its ✕, as the Search tab's tip does.
+    // It blooms out of its top end and, dismissed, goes back into its ✕, as Explore's tip does.
     if (noteBloom?.isShown == true) {
         item(key = "spots-note") {
             Bloom(noteBloom, NoteRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SpotsNoteCard(onDismissNote) }

@@ -20,6 +20,9 @@ data class ApiConfig(
     /** `android` or `ios`, the first part of [client]. */
     val platform: String get() = client.substringBefore('/')
 
+    /** The app's store page, for an update; null on iOS until the app has an App Store page (release checklist). */
+    val storeUrl: String? get() = if (platform == "android") PLAY_STORE_URL else null
+
     init {
         require(baseUrl.isNotBlank()) {
             "No API base URL for the $environment environment (see core/network/build.gradle.kts)"
@@ -27,6 +30,8 @@ data class ApiConfig(
     }
 
     companion object {
+        private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.falcon.tripingly"
+
         fun fromBuildConfig(platform: String): ApiConfig = ApiConfig(
             baseUrl = NetworkBuildConfig.BASE_URL.trimEnd('/'),
             environment = NetworkBuildConfig.ENVIRONMENT,

@@ -4,7 +4,6 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.data.config.AppConfigRepository
-import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.OsmRef
 import com.falcon.tripingly.core.model.place.OsmType
@@ -13,18 +12,14 @@ import com.falcon.tripingly.core.model.place.PlaceAround
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.PlaceDetails
-import com.falcon.tripingly.core.model.place.PlaceImageSource
 import com.falcon.tripingly.core.model.place.PlaceSearch
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.PlaceSquare
 import com.falcon.tripingly.core.model.place.PlacesAround
 import com.falcon.tripingly.core.model.place.PlacesInView
 import com.falcon.tripingly.core.model.place.SearchResultType
-import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.model.PlaceClusterDto
-import com.falcon.tripingly.core.network.model.SpotDto
-import com.falcon.tripingly.core.network.model.SpotPageDto
 import com.falcon.tripingly.core.network.model.SearchResultDto
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.places.PlacesApi
@@ -93,6 +88,7 @@ internal class DefaultPlaceRepository(
                             )
                         },
                         osm = item.osmId?.let { osmId -> item.osmType?.let { OsmRef(it.toOsmType(), osmId) } },
+                        bounds = item.bounds?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
                     )
                 },
             )
@@ -240,39 +236,6 @@ internal class DefaultPlaceRepository(
         }
     }
 
-    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
-        api.spots(query = null, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
-
-    override suspend fun spots(query: String, near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> {
-        val trimmed = query.trim()
-        if (trimmed.length < MIN_SPOT_QUERY) return AppResult.Success(Page(emptyList(), nextCursor = null))
-        return api.spots(trimmed, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
-    }
-
-    private fun SpotPageDto.toSpots() = Page(
-        items.map { item ->
-            NearbyPlace(
-                id = item.id,
-                name = item.name,
-                category = PlaceCategory(item.category),
-                location = GeoPoint(item.location.lat, item.location.lng),
-                isTripinly = item.isTripinly,
-                hotCount = item.hotCount.toInt(),
-                hotByMe = item.hotByMe,
-                coverImageId = item.coverImageId,
-                coverSource = when (item.coverSource) {
-                    SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
-                    SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
-                    null -> null
-                },
-                coverThumbUrl = item.coverThumbUrl,
-                distanceMeters = item.distanceMeters?.toInt(),
-                city = item.city,
-            )
-        },
-        nextCursor,
-    )
-
     override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> =
         api.around(point.lat, point.lng, radiusMeters, categories.query(), excludePlaceId).map { response ->
             PlacesAround(
@@ -309,9 +272,6 @@ internal class DefaultPlaceRepository(
         // The server's limit for `q`.
         const val MAX_QUERY_LENGTH = 100
         const val DESTINATION_SCOPE = "destination"
-        const val NEARBY_PAGE_SIZE = 20
-        // The server's shortest spot search.
-        const val MIN_SPOT_QUERY = 2
         // The server's limit of squares per request.
         const val MAX_SQUARES_PER_REQUEST = 16
         // A square is about four map tiles a side; 200 (the server's most) draws them about as densely as

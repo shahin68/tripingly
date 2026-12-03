@@ -34,6 +34,8 @@ import com.falcon.tripingly.core.data.routing.DefaultRouteRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.DefaultSocialRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
+import com.falcon.tripingly.core.data.places.DataStoreRecentPlaceRepository
+import com.falcon.tripingly.core.data.places.RecentPlaceRepository
 import com.falcon.tripingly.core.data.tips.DataStoreTipRepository
 import com.falcon.tripingly.core.data.tips.TipRepository
 import com.falcon.tripingly.core.data.trips.DataStoreTripMapViewRepository
@@ -69,6 +71,7 @@ val dataModule = module {
     }
     single<TripMapViewRepository> { DataStoreTripMapViewRepository(get()) }
     single<TipRepository> { DataStoreTipRepository(get()) }
+    single<RecentPlaceRepository> { DataStoreRecentPlaceRepository(get()) }
     single<MarkerRepository> {
         DefaultMarkerRepository(
             api = get(),

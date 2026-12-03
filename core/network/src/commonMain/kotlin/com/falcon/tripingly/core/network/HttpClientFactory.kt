@@ -30,7 +30,8 @@ private const val TIMEOUT_MILLIS = 15_000L
  * The app's one HTTP client for the Tripinly API. Paths are relative to
  * [ApiConfig.baseUrl] (`client.get("trips")`). Adds the bearer token (except on
  * the auth routes), `Accept-Language` and `X-Client`, refreshes expired tokens once,
- * tells [sessionEvents] when a Pro feature is refused for lack of Pro (the app shows the paywall), and, when
+ * tells [sessionEvents] when a Pro feature is refused for lack of Pro (the app shows the paywall) and when the server
+ * says this build is too old (the app asks for an update), and, when
  * [logHttp] is on (debug builds), logs every call in full.
  */
 fun createHttpClient(
@@ -75,6 +76,13 @@ fun createHttpClient(
                 }
             },
         )
+        install(
+            createClientPlugin("UpdateRequired") {
+                onResponse { response ->
+                    if (response.status == HttpStatusCode.Gone && response.apiErrorCode() == APP_UPDATE_REQUIRED) sessionEvents.updateRequired()
+                }
+            },
+        )
         if (logHttp) {
             // Everything, tokens included: debug builds only.
             install(Logging) {
@@ -102,3 +110,6 @@ internal const val CLIENT_HEADER = "X-Client"
 
 /** The API's error code for a Tripinly Pro feature asked for without Pro. */
 private const val PREMIUM_REQUIRED = "PREMIUM_REQUIRED"
+
+/** The API's error code for a route this build uses that the server no longer serves (Shahin, 2026-12-03). */
+private const val APP_UPDATE_REQUIRED = "APP_UPDATE_REQUIRED"

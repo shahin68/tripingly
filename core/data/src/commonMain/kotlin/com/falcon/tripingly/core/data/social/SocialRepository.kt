@@ -6,18 +6,20 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
-import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
 import kotlinx.coroutines.flow.Flow
 
 /** Explore, comments, likes and reports. Everything waits for the server; nothing here is cached. */
 interface SocialRepository {
-    /** Public trips from others, most popular first; pass the last page's cursor for more. */
-    /** Most liked first, by [filter]; [cursor] continues the list with the same filter. */
-    suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network>
+    /**
+     * Explore's one list (Shahin, 2026-12-03): public trips and spots by [filter], in the server's order, which stays frozen
+     * from the first page on; [cursor] continues it with the same filter.
+     */
+    suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network>
 
     /** A stop's main comments, most liked first, then newest first; each says how many replies it has. */
     suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network>

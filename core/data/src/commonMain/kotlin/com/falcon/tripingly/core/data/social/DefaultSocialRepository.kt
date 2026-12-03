@@ -10,10 +10,11 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
+import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
-import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.network.model.CreateCommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
@@ -42,9 +43,17 @@ internal class DefaultSocialRepository(
     private val currentUserId: () -> String?,
 ) : SocialRepository {
 
-    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> =
-        api.explore(cursor, EXPLORE_PAGE_SIZE, filter.period, filter.near?.lat, filter.near?.lng)
-            .map { page -> Page(page.items.map { it.toPublicTrip() }, page.nextCursor) }
+    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> =
+        api.explore(
+            kind = filter.kind.key,
+            period = filter.period.takeIf { filter.kind == ExploreKind.Trips },
+            lat = filter.near?.lat,
+            lng = filter.near?.lng,
+            // minLng,minLat,maxLng,maxLat
+            bbox = filter.bounds?.run { "$west,$south,$east,$north" },
+            query = filter.query,
+            cursor = cursor,
+        ).map { page -> Page(page.items.mapNotNull { it.toExploreItem() }, page.nextCursor) }
 
     override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         api.comments(markerId, cursor, COMMENTS_PAGE_SIZE).map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }
@@ -164,7 +173,6 @@ internal class DefaultSocialRepository(
     private fun RealtimeEvent.InTrip.byMe() = actorId != null && actorId == currentUserId()
 
     private companion object {
-        const val EXPLORE_PAGE_SIZE = 20
         const val LIKE_BUFFER = 16
         // The API's largest page.
         const val COMMENTS_PAGE_SIZE = 50

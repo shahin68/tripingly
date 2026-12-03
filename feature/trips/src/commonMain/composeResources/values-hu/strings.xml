@@ -62,7 +62,7 @@
     <string name="create_trip_destination_placeholder">Hová? (Nem kötelező)</string>
     <string name="create_trip_dates_add">Dátumok megadása*</string>
     <string name="create_trip_visibility_public">Nyilvános</string>
-    <string name="create_trip_visibility_public_hint">A Tripinlyn bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted.</string>
+    <string name="create_trip_visibility_public_hint">A Tripinlyn bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted. A folyamatban lévő utak nem jelennek meg a Felfedezésben, de a profilodon továbbra is megtalálhatók.</string>
     <string name="create_trip_visibility_private_hint">Csak te és azok láthatják ezt az utat, akiket hozzáadsz. Máshol nem jelenik meg.</string>
     <string name="make_public_title">Nyilvánossá teszed az utat?</string>
     <string name="create_trip_visibility_private">Privát</string>

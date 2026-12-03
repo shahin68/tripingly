@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,18 +24,6 @@ internal fun LoadMoreAtEnd(listState: LazyListState, onLoadMore: () -> Unit) {
     LaunchedEffect(listState) {
         snapshotFlow {
             val info = listState.layoutInfo
-            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
-            info.totalItemsCount > 0 && last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
-        }.distinctUntilChanged().filter { it }.collect { onLoadMore() }
-    }
-}
-
-/** [LoadMoreAtEnd] for a grid. */
-@Composable
-internal fun LoadMoreAtEnd(gridState: LazyGridState, onLoadMore: () -> Unit) {
-    LaunchedEffect(gridState) {
-        snapshotFlow {
-            val info = gridState.layoutInfo
             val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
             info.totalItemsCount > 0 && last >= info.totalItemsCount - LOAD_MORE_THRESHOLD
         }.distinctUntilChanged().filter { it }.collect { onLoadMore() }

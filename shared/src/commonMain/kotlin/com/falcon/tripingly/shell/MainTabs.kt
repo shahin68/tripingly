@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -36,19 +35,14 @@ import com.falcon.tripingly.core.designsystem.component.TabFab
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.deeplink.DeepLinks
-import com.falcon.tripingly.feature.social.presentation.explore.ExplorePeriodAction
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreRoute
-import com.falcon.tripingly.feature.social.presentation.explore.rememberExploreFab
-import com.falcon.tripingly.feature.social.presentation.search.SearchRoute
-import com.falcon.tripingly.feature.social.presentation.search.SearchTabField
-import com.falcon.tripingly.feature.social.presentation.search.rememberSearchFab
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreSearchField
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeRoute
 import com.falcon.tripingly.feature.trips.presentation.screen.TripsSearchField
 import com.falcon.tripingly.feature.trips.presentation.screen.rememberAddTripFab
 import com.falcon.tripingly.shared.generated.resources.Res
 import com.falcon.tripingly.shared.generated.resources.tab_explore
-import com.falcon.tripingly.shared.generated.resources.tab_search
 import com.falcon.tripingly.shared.generated.resources.tab_profile
 import com.falcon.tripingly.shared.generated.resources.tab_trips
 import com.falcon.tripingly.shared.generated.resources.tab_trips_title
@@ -56,21 +50,20 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** The four tabs, in the bottom bar's order, with the title each shows in the top bar. */
+/** The three tabs, in the bottom bar's order, with the title each shows in the top bar. */
 internal enum class MainTab(val label: StringResource, val icon: ImageVector, val title: StringResource = label, val hasSearch: Boolean = false) {
     Trips(Res.string.tab_trips, Icons.Outlined.Luggage, Res.string.tab_trips_title, hasSearch = true),
-    Explore(Res.string.tab_explore, Icons.Outlined.Explore),
-    Search(Res.string.tab_search, Icons.Outlined.Search, hasSearch = true),
+    Explore(Res.string.tab_explore, Icons.Outlined.Explore, hasSearch = true),
     Profile(Res.string.tab_profile, Icons.Outlined.Person),
 }
 
 /**
  * The tab shell: one floating top bar and one floating bottom bar over the tabs, which the user swipes between
  * like pages or picks in the bottom bar (tap, or drag its selection; a tap on a far tab jumps there without passing the tabs in between). The top bar animates to the page shown: its
- * title, the page's own action (Explore's period) and the search button in the Settings pill (Trips, Search).
- * The button (and the Search tab's people tip) opens the tab's search field with the keyboard; the field's ✕ closes both. A tab keeps its search open
- * while another is shown, like its scroll position. One floating button ([TabFab]) is New trip on Trips and Near me on
- * Explore and Search, its text and icon rolling from one to the other; it shrinks away on Profile. Every tab keeps its scroll position and view models while another is shown
+ * title and the search button in the Settings pill (Trips, Explore). The button (and Explore's people tip) opens the tab's
+ * search field with the keyboard; the field's ✕ closes both. A tab keeps its search open while another is shown, like its
+ * scroll position. The floating button ([TabFab]) is New trip on Trips and shrinks away elsewhere (Explore's filters are
+ * its own chips since One Explore, Shahin 2026-12-03). Every tab keeps its scroll position and view models while another is shown
  * (they live as long as this screen); content scrolls behind both bars. Profile has a red dot while something new
  * waits in the notification center.
  */
@@ -105,7 +98,7 @@ internal fun MainTabs(
         searchFocus.requestFocus()
         focusSearch = false
     }
-    // The search button, and the Search tab's people tip.
+    // The search button, and Explore's people tip.
     val openSearch = { tab: MainTab ->
         searching += tab
         focusSearch = true
@@ -117,7 +110,6 @@ internal fun MainTabs(
             AnimatedTopBar(
                 page = shown,
                 title = { stringResource(it.title) },
-                pageActions = { if (it == MainTab.Explore) ExplorePeriodAction() },
                 actions = {
                     val canSearch = shown.hasSearch && shown !in searching
                     SearchSettingsPill(onSearch = if (canSearch) ({ openSearch(shown) }) else null, onSettings = onOpenSettings)
@@ -126,7 +118,7 @@ internal fun MainTabs(
                     val onClose = { searching -= tab }
                     when (tab) {
                         MainTab.Trips -> { { TripsSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
-                        MainTab.Search -> { { SearchTabField(onClose, Modifier.focusRequester(searchFocus)) } }
+                        MainTab.Explore -> { { ExploreSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
                         else -> null
                     }
                 },
@@ -140,25 +132,23 @@ internal fun MainTabs(
         floatingActionButton = {
             val action = when (shown) {
                 MainTab.Trips -> rememberAddTripFab()
-                MainTab.Explore -> rememberExploreFab()
-                MainTab.Search -> rememberSearchFab()
-                MainTab.Profile -> null
+                MainTab.Explore, MainTab.Profile -> null
             }
             TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
         },
     ) { barsPadding ->
         HorizontalPager(state = pagerState, key = { tabs[it].name }) { page ->
             val tab = tabs[page]
-            // Explore and Search load once the pager has settled on them, never while a swipe passes (Shahin, 2026-12-02).
+            // Explore loads once the pager has settled on it, never while a swipe passes (Shahin, 2026-12-02).
             val isSettled = pagerState.settledPage == page
             tabStates.SaveableStateProvider(tab.name) {
                 when (tab) {
                     MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, barsPadding = barsPadding)
-                    MainTab.Explore -> ExploreRoute(onOpenTrip = onOpenTrip, onOpenProfile = onOpenProfile, isShown = isSettled, barsPadding = barsPadding)
-                    MainTab.Search -> SearchRoute(
-                        onOpenSpot = onOpenSpot,
+                    MainTab.Explore -> ExploreRoute(
+                        onOpenTrip = onOpenTrip,
                         onOpenProfile = onOpenProfile,
-                        onOpenSearch = { openSearch(MainTab.Search) },
+                        onOpenSpot = onOpenSpot,
+                        onOpenSearch = { openSearch(MainTab.Explore) },
                         isShown = isSettled,
                         barsPadding = barsPadding,
                     )

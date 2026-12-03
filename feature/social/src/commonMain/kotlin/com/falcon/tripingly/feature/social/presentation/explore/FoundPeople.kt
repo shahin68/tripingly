@@ -1,4 +1,4 @@
-package com.falcon.tripingly.feature.social.presentation.search
+package com.falcon.tripingly.feature.social.presentation.explore
 
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.users.UserRepository
@@ -8,8 +8,9 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_follow
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.PeopleState
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.State
+import com.falcon.tripingly.feature.social.generated.resources.social_error_search
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.PeopleState
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,15 +19,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The Search tab's people, only those a search finds (Shahin, 2026-11-24: no people around by default): friends, then follows,
- * then the rest (the server's order), as their top three rows above the spots and all of them in a sheet, a page at a time. Follow and
- * Following switch at once and stay; only a refusal puts them back.
+ * Explore's people, only those a search finds (Shahin, 2026-11-24: no people around by default), never narrowed by the
+ * filters: friends, then follows, then the rest (the server's order), as their top three rows above the list and all of them
+ * in a sheet, a page at a time.
  */
 internal class FoundPeople(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<State>,
     private val userRepository: UserRepository,
-    /** Where the Search tab looked, for the next pages; in memory only. */
+    /** Where I am while Near me is picked, so people near me rank higher; in memory only. */
     private val point: () -> GeoPoint?,
     private val showMessage: (UiText) -> Unit,
 ) {
@@ -51,8 +52,21 @@ internal class FoundPeople(
         }
     }
 
-    /** A search's people, its first page (from [TypedSearch]). */
-    fun showFound(people: PeopleState, nextCursor: String?) {
+    /** A search's first page of people; a failure shows no one, so the last query's people never show under this one. */
+    suspend fun find(query: String) {
+        when (val result = userRepository.findPeople(query, point())) {
+            is AppResult.Success -> showFound(PeopleState(result.data.people.toImmutableList(), result.data.total, hasLoaded = true), result.data.nextCursor)
+            is AppResult.Error -> {
+                showFound(PeopleState(hasLoaded = true), nextCursor = null)
+                showMessage(result.error.toUiText(Res.string.social_error_search))
+            }
+        }
+    }
+
+    /** The search was cleared: no one shows. */
+    fun clear() = showFound(PeopleState(), nextCursor = null)
+
+    private fun showFound(people: PeopleState, nextCursor: String?) {
         loadingMore?.cancel()
         cursor = nextCursor
         // Follows still on their way keep their spinners in the new results.
@@ -69,11 +83,11 @@ internal class FoundPeople(
             // A new query meanwhile has its own first page.
             if (result !is AppResult.Success || state.value.search.query != search.query) return@launch
             cursor = result.data.nextCursor
-            state.update { nearby ->
-                val people = nearby.search.people
+            state.update { explore ->
+                val people = explore.search.people
                 val known = people.people.map { it.user.id }.toSet()
                 val more = people.copy(people = (people.people + result.data.people.filterNot { it.user.id in known }).toImmutableList())
-                nearby.copy(search = nearby.search.copy(people = more))
+                explore.copy(search = explore.search.copy(people = more))
             }
         }
     }
@@ -97,20 +111,20 @@ internal class FoundPeople(
         }
     }
 
-    private fun setPending(userId: String, isPending: Boolean) = state.update { nearby ->
-        val found = nearby.search.people
+    private fun setPending(userId: String, isPending: Boolean) = state.update { explore ->
+        val found = explore.search.people
         val pending = if (isPending) found.pendingFollows.adding(userId) else found.pendingFollows.removing(userId)
-        nearby.copy(search = nearby.search.copy(people = found.copy(pendingFollows = pending)))
+        explore.copy(search = explore.search.copy(people = found.copy(pendingFollows = pending)))
     }
 
     private fun updatePerson(userId: String, change: (Person) -> Person) =
         updatePeople { list -> list.map { if (it.user.id == userId) change(it) else it } }
 
-    private fun updatePeople(change: (List<Person>) -> List<Person>) = state.update { nearby ->
-        val found = nearby.search.people
+    private fun updatePeople(change: (List<Person>) -> List<Person>) = state.update { explore ->
+        val found = explore.search.people
         val people = change(found.people)
         // A blocked person also leaves the count in See all.
         val changed = found.copy(people = people.toImmutableList(), total = (found.total - (found.people.size - people.size)).coerceAtLeast(people.size))
-        nearby.copy(search = nearby.search.copy(people = changed))
+        explore.copy(search = explore.search.copy(people = changed))
     }
 }

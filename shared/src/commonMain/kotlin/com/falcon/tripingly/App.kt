@@ -52,6 +52,9 @@ import com.falcon.tripingly.core.designsystem.component.LocalMessageBanner
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.network.ApiConfig
+import com.falcon.tripingly.core.network.auth.SessionEvents
+import com.falcon.tripingly.shell.UpdateRequired
 import com.falcon.tripingly.core.navigation.Home
 import com.falcon.tripingly.core.navigation.NavConfig
 import com.falcon.tripingly.core.navigation.Notifications
@@ -93,6 +96,8 @@ fun App(onStarted: () -> Unit = {}) {
     val appConfig = koinInject<AppConfigRepository>()
     LaunchedEffect(appConfig) { appConfig.refreshIfLanguageChanged() }
     val config by appConfig.config.collectAsState()
+    val sessionEvents = koinInject<SessionEvents>()
+    val apiConfig = koinInject<ApiConfig>()
     TripinglyTheme {
         // Links (legal documents and others) open in an in-app browser, not the external one.
         // Text and icons without a colour of their own take the background's "on" colour everywhere, also where no
@@ -111,7 +116,9 @@ fun App(onStarted: () -> Unit = {}) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
             // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                AuthGate(onStarted = onStarted) { MainNavigation() }
+                // A build the server no longer serves asks for an update instead of showing screens that can't load.
+                val updateRequired by sessionEvents.updateRequired.collectAsState()
+                if (updateRequired) UpdateRequired(apiConfig.storeUrl) else AuthGate(onStarted = onStarted) { MainNavigation() }
                 MessageBannerHost(
                     Modifier
                         .align(Alignment.TopCenter)

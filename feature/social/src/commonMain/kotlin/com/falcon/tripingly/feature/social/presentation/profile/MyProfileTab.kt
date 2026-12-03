@@ -97,7 +97,7 @@ internal enum class ProfileSegment(val label: StringResource) {
  * The Profile tab: my header with my Followers, Following and Friends (each tile opens its list in a sheet), then my
  * trips or my spots. The bell in my header opens the notification center ([onOpenNotifications]), with a red dot while
  * [hasUnseenNotifications]; [showFollowers] opens my Followers (a tap on several new followers). A spot opens its own
- * map ([onOpenSpot]). Finding people is on the Search tab (Shahin, 2026-11-23).
+ * map ([onOpenSpot]). Finding people is Explore's search (Shahin, 2026-11-23; Search merged into Explore 2026-12-03).
  */
 @Composable
 internal fun MyProfileTab(
