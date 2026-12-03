@@ -332,7 +332,7 @@ internal fun MapScreen(
                                 enter = expandHorizontally(expandFrom = Alignment.End, clip = false) + scaleIn(transformOrigin = EndMiddle) + fadeIn(),
                                 exit = shrinkHorizontally(shrinkTowards = Alignment.End, clip = false) + scaleOut(transformOrigin = EndMiddle) + fadeOut(),
                             ) {
-                                ViewerJoinNote(Modifier.padding(end = MaterialTheme.spacing.small))
+                                ViewerJoinNote()
                             }
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = isJoinShown,
