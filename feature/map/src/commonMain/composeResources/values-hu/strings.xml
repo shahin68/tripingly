@@ -81,6 +81,7 @@
     <string name="map_unsave_trip">Eltávolítás az utazásaimból</string>
     <string name="map_join_trip">Csatlakozás kérése</string>
     <string name="map_join_sent">Kérés elküldve</string>
+    <string name="map_join_public_note">Ez az út nyilvános. A Tripinlyn bárki láthatja, és a fotóidat is, akkor is, amikor ott vagytok.</string>
     <string name="map_cancel_join">Kérés visszavonása</string>
     <string name="map_trip_saved">Elmentve az utazásaid közé.</string>
     <string name="map_trip_unsaved">Eltávolítva az utazásaid közül.</string>
@@ -356,4 +357,5 @@
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
     <string name="map_public_photos_these">Ezek és amiket később hozzáadsz</string>
     <string name="map_photos_on_map">Ezek mindenki számára látszanak a térképen.</string>
+    <string name="map_photos_public_trip">Az út fotóit bárki azonnal láthatja. A biztonságod érdekében azokról a helyekről, ahol éppen vagy, csak azután ossz meg fotót, hogy eljöttél.</string>
 </resources>

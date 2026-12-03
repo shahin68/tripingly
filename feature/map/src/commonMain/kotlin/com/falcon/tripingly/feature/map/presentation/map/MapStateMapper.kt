@@ -446,7 +446,9 @@ internal class MapStateMapper(
     private val Sheet.fromOpenDetails get() = fromDetails && model.selection != null
 
     private fun sheet(): MapSheet? = when (val sheet = model.sheet) {
-        is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails) }
+        is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let {
+            MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails, isTripPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
+        }
         is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails)
         is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, mentionable(), sheet.fromOpenDetails) }
         Sheet.Members -> MapSheet.Members

@@ -6,8 +6,10 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
+import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.InviteButton
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_join_public_note
 import com.falcon.tripingly.feature.map.generated.resources.map_join_sent
 import com.falcon.tripingly.feature.map.generated.resources.map_join_trip
 import com.falcon.tripingly.feature.map.presentation.map.JoinButton
@@ -15,9 +17,12 @@ import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -42,7 +47,25 @@ internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Uni
     )
 }
 
-/** Ask to join, sending, and sent. */
+/**
+ * At the start of Ask to join on someone else's trip (always a public one): what joining it means (Shahin, 2026-12-03).
+ * The map shows it only while the pill says Ask to join, so it goes once the request is sent and is back when it's
+ * withdrawn; it has no ✕. At least as tall as the pill, its text wraps in full.
+ */
+@Composable
+internal fun ViewerJoinNote(modifier: Modifier = Modifier) {
+    GlassSurface(modifier = modifier, shape = MaterialTheme.shapes.large, blur = false) {
+        Box(Modifier.heightIn(min = GlassButtonDefaults.HeaderSize), contentAlignment = Alignment.CenterStart) {
+            Text(
+                text = stringResource(Res.string.map_join_public_note),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+            )
+        }
+    }
+}
+
+/** Ask to join, sending, and sent; the note beside Ask to join. */
 @Composable
 private fun ViewerJoinPillPreviewContent() {
     Column(
@@ -53,6 +76,7 @@ private fun ViewerJoinPillPreviewContent() {
         ViewerJoinPill(JoinButton.Ask, onAction = {})
         ViewerJoinPill(JoinButton.Ask, onAction = {}, isSending = true)
         ViewerJoinPill(JoinButton.Sent, onAction = {})
+        ViewerJoinNote()
     }
 }
 

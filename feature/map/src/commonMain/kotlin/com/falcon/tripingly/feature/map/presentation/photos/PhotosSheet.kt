@@ -68,6 +68,7 @@ import org.koin.core.parameter.parametersOf
  * (a stop's owners and editors; anyone on a place). [canManage]: a stop's owners and editors, who pick the
  * cover ([coverPhotoId]) and delete any photo; everyone else deletes only their own. [onReport] reports the
  * photo open in the viewer. [isOnMap]: the stop's spot is on the map for everyone, and so are its photos; a note says so.
+ * [isTripPublic]: the stop's trip is public, so whoever adds photos is asked to share where they are only after leaving.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +81,7 @@ fun PhotosRoute(
     onReport: (Photo) -> Unit,
     onDismiss: () -> Unit,
     isOnMap: Boolean = false,
+    isTripPublic: Boolean = false,
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -97,6 +99,7 @@ fun PhotosRoute(
             onAction = viewModel::onAction,
             onClose = onDismiss,
             isOnMap = isOnMap,
+            isTripPublic = isTripPublic,
         )
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
@@ -151,6 +154,7 @@ fun PhotosScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     isOnMap: Boolean = false,
+    isTripPublic: Boolean = false,
 ) {
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
     // A click when one of my photos finishes uploading: it leaves the uploads without having failed.
@@ -188,8 +192,14 @@ fun PhotosScreen(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
-            // The stop's spot is on the map: its photos are too, the ones added later included (Shahin, 2026-11-29).
-            if (isOnMap) {
+            // A public trip's photos show to anyone at once: whoever can add some is asked to share where they are only
+            // after leaving (Shahin, 2026-12-03). It says more than the spot's note below, so it takes its place.
+            if (isTripPublic && canAdd) {
+                item(key = "public-trip", span = fullWidth) {
+                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_public_trip), Modifier.padding(bottom = MaterialTheme.spacing.small))
+                }
+            } else if (isOnMap) {
+                // The stop's spot is on the map: its photos are too, the ones added later included (Shahin, 2026-11-29).
                 // With the globe, in its own box (board 2 G and H of the custom spots canvas).
                 item(key = "on-map", span = fullWidth) {
                     NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_on_map), Modifier.padding(bottom = MaterialTheme.spacing.small))

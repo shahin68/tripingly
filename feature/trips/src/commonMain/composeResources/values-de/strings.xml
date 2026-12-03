@@ -62,8 +62,8 @@
     <string name="create_trip_destination_placeholder">Wohin geht es?</string>
     <string name="create_trip_dates_add">Daten hinzufügen</string>
     <string name="create_trip_visibility_public">Öffentlich</string>
-    <string name="create_trip_visibility_public_hint">Alle auf Tripinly können diese Reise sehen, auch wohin und wann du reist. Du kannst sie jederzeit privat machen.</string>
-    <string name="create_trip_visibility_private_hint">Nur du und die Leute, die du zur Reise hinzufügst, können sie sehen. Sie erscheint nirgendwo sonst.</string>
+    <string name="create_trip_visibility_public_hint">Alle auf Tripinly können sehen, wohin und wann du reist, auch während du dort bist. Du kannst diese Reise jederzeit privat machen.</string>
+    <string name="create_trip_visibility_private_hint">Nur du und die Leute, die du hinzufügst, können diese Reise sehen. Sie erscheint nirgendwo sonst.</string>
     <string name="make_public_title">Reise öffentlich machen?</string>
     <string name="create_trip_visibility_private">Privat</string>
     <string name="create_trip_error_members">Manche Freunde können nicht mehr hinzugefügt werden und wurden abgewählt. Versuch es noch einmal.</string>

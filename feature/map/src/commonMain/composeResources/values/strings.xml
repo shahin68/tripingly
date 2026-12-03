@@ -81,6 +81,7 @@
     <string name="map_unsave_trip">Remove from my trips</string>
     <string name="map_join_trip">Ask to join</string>
     <string name="map_join_sent">Request sent</string>
+    <string name="map_join_public_note">This trip is public. Anyone on Tripinly can see it and the photos you add, even while you’re there.</string>
     <string name="map_cancel_join">Withdraw join request</string>
     <string name="map_trip_saved">Saved to My Trips.</string>
     <string name="map_trip_unsaved">Removed from My Trips.</string>
@@ -357,4 +358,5 @@
     <string name="map_similar_keep_mine">Keep mine</string>
     <string name="map_public_photos_these">These and any you add later</string>
     <string name="map_photos_on_map">These show on the map for everyone.</string>
+    <string name="map_photos_public_trip">Anyone can see photos on this trip right away. For your safety, share photos of where you are after you’ve left.</string>
 </resources>
