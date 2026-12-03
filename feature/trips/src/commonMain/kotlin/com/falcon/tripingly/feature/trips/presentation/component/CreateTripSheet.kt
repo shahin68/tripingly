@@ -45,6 +45,7 @@ import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.SuggestionItem
 import com.falcon.tripingly.core.designsystem.component.icon
@@ -110,13 +111,16 @@ internal fun CreateTripSheetContent(
         )
     }
 
-    // The fields scroll (landscape, keyboard open) while the Create button stays at the bottom.
+    // The fields scroll (landscape, keyboard open) while the Create button stays at the bottom; their edges fade
+    // while there is more to scroll (Shahin, 2026-12-03).
+    val scroll = rememberScrollState()
     Column(modifier = modifier.fillMaxWidth().imePadding()) {
         SheetHeader(title = stringResource(Res.string.create_trip_title), onClose = onClose, closeEnabled = !isSaving)
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .verticalFadingEdge(scroll)
+                .verticalScroll(scroll)
                 .padding(horizontal = MaterialTheme.spacing.large),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
