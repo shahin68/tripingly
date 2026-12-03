@@ -150,7 +150,6 @@ fun PillIconChip(
     }
 }
 
-private const val DISABLED_ALPHA = 0.38f
 private val ChipHeight = 40.dp
 private val ChipMaxWidth = 280.dp
 private val RemoveIconSize = 18.dp

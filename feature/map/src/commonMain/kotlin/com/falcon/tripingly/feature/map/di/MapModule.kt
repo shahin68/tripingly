@@ -7,6 +7,7 @@ import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel
 import com.falcon.tripingly.feature.map.presentation.spot.SpotMapViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
+import com.falcon.tripingly.feature.map.presentation.spot.SpotTripsViewModel
 import org.koin.dsl.module
 
 val mapModule = module {
@@ -20,6 +21,7 @@ val mapModule = module {
             tripRepository = get(),
             markerRepository = get(),
             placeRepository = get(),
+            spotRepository = get(),
             routeRepository = get(),
             socialRepository = get(),
             appConfigRepository = get(),
@@ -37,6 +39,7 @@ val mapModule = module {
             placeId = params.get(),
             placeRepository = get(),
             socialRepository = get(),
+            spotRepository = get(),
             tripRepository = get(),
             markerRepository = get(),
             routeRepository = get(),
@@ -49,7 +52,8 @@ val mapModule = module {
         )
     }
     viewModel { params -> PhotosViewModel(owner = params.get(), photoRepository = get(), sessionRepository = get()) }
-    viewModel { params -> StopCommentsViewModel(markerId = params[0], people = params[1], socialRepository = get(), sessionRepository = get()) }
+    viewModel { params -> SpotTripsViewModel(placeId = params.get(), spotRepository = get(), socialRepository = get()) }
+    viewModel { params -> StopCommentsViewModel(markerId = params[0], mentionable = params[1], socialRepository = get(), userRepository = get(), sessionRepository = get()) }
 }
 
 /**

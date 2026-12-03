@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
@@ -16,11 +17,11 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.label
-import com.falcon.tripingly.core.designsystem.component.CreditLine
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
@@ -39,7 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A place tapped on the map, in a card that floats above its pin: its images (a tap opens one full screen), name, type
- * and flames (only counted here: a place is marked hot as a trip's stop), the credit, and the buttons: its photos
+ * and its flame ([onToggleHot]; my own spot's count only), the credit, and the buttons: its photos
  * (anyone can add one), Go here and Route from or to here ([routes]); on the right ⓘ for the details (hours, website)
  * and the green + ([add]: to the open day, or on a trip I only view to one of my trips).
  */
@@ -57,12 +58,15 @@ internal fun PinCardScope.PlaceCard(
     onAdd: () -> Unit,
     onOpenImage: (index: Int) -> Unit,
     onOpenPhotos: () -> Unit,
+    onToggleHot: () -> Unit,
     onOpenDetails: () -> Unit,
     routes: PinRoutesState,
     onGoHere: () -> Unit,
     onRoute: () -> Unit,
     /** Around (Pro) on any place, as on a stop (Shahin, 2026-11-17). */
     onAround: (() -> Unit)? = null,
+    /** "In N trips" under the credit: the place's public trips. */
+    onOpenTrips: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState { images.orEmpty().size }
@@ -73,15 +77,26 @@ internal fun PinCardScope.PlaceCard(
                 name = place.name,
                 subtitle = address ?: place.category.label(),
                 category = place.category,
-                hotCount = details?.hotCount ?: place.hotCount,
+                flame = details.takeIf { address == null }.flame(onToggleHot),
                 images = images,
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos.takeIf { address == null },
-                afterSubtitle = { AddedByInline(addedBy) { it.spotText() } },
             )
         },
-        credit = { PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState) },
+        credit = {
+            Column {
+                PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy)
+                // A new spot's line and "In N trips" (board 4, A).
+                SpotCardRows(
+                    line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true),
+                    tripCount = details?.tripCount ?: 0,
+                    tripCovers = details?.tripCovers.orEmpty(),
+                    inMyTrips = details?.inMyTrips == true,
+                    onOpenTrips = onOpenTrips,
+                )
+            }
+        },
         buttons = {
             PinCardButtons(
                 group = placeButtons(hasPhotos = address == null, onOpenPhotos, routes, onGoHere, onRoute, onAround),
@@ -104,6 +119,7 @@ internal fun PinCardScope.PlaceViewCard(
     card: PlaceCardState,
     onOpenImage: (index: Int) -> Unit,
     onOpenPhotos: () -> Unit,
+    onToggleHot: () -> Unit,
     modifier: Modifier = Modifier,
     showsHot: Boolean = true,
 ) {
@@ -115,29 +131,42 @@ internal fun PinCardScope.PlaceViewCard(
                 name = card.place.name,
                 subtitle = card.place.category.label(),
                 category = card.place.category,
-                hotCount = if (showsHot) card.details?.hotCount ?: card.place.hotCount else 0,
+                flame = card.details.takeIf { showsHot }.flame(onToggleHot),
                 images = card.images,
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos,
-                afterSubtitle = { AddedByInline(card.addedBy) { it.spotText() } },
             )
         },
-        credit = { PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState) },
+        credit = {
+            Column {
+                PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy)
+                // The spot map's own card: the new spot's line; "In N trips" is in its fact rows (board 9).
+                SpotCardRows(
+                    line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true),
+                    tripCount = 0,
+                    tripCovers = emptyList(),
+                    inMyTrips = false,
+                    onOpenTrips = null,
+                )
+            }
+        },
         buttons = null,
     )
 }
 
-/** Where the place and the image showing come from: OpenStreetMap or people, a Commons image's author, a photo's uploader. */
+/**
+ * Under the photo: where the place and the image showing come from (OpenStreetMap, a Commons image's author), then who
+ * made a custom spot ([spotBy]) with their face. A photo's uploader is on the photo (Shahin, 2026-11-29).
+ */
 @Composable
-private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: PagerState) {
-    CreditLine(
-        // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
+private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: PagerState, spotBy: AddedBy?) {
+    // Our places come from OpenStreetMap or from people; an address from search comes from OpenStreetMap too.
+    CardCredits(
         osm = osm,
         credit = images?.getOrNull(pagerState.currentPage)?.credit,
-        photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.username,
-        cropped = true,
-        maxLines = 2,
+        spotBy = spotBy,
+        addedBy = null,
         modifier = Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall),
     )
 }
@@ -183,6 +212,7 @@ private fun PlaceCardPreviewContent(card: PlaceCardPreview) {
                 onAdd = {},
                 onOpenImage = {},
                 onOpenPhotos = {},
+                onToggleHot = {},
                 onOpenDetails = {},
                 routes = shown.routes,
                 onGoHere = {},

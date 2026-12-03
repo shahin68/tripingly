@@ -11,11 +11,30 @@
     <string name="mark_hot">Megjelölés hotspotként</string>
     <string name="photo_viewer_close">Bezárás</string>
     <string name="photo_viewer_uploaded_by">Fotó: @%1$s</string>
+    <string name="photo_by_you">A te fotód</string>
+    <string name="you">Te</string>
 
     <!-- Report -->
-    <string name="report_title">Miért jelented ezt?</string>
+    <string name="report_title_named">%1$s jelentése</string>
+    <string name="report_title_user">Személy jelentése</string>
+    <string name="report_title_trip">Utazás jelentése</string>
+    <string name="report_title_marker">Megálló jelentése</string>
+    <string name="report_title_photo">Fotó jelentése</string>
+    <string name="report_title_comment">Hozzászólás jelentése</string>
+    <string name="report_title_place">Hely jelentése</string>
+    <string name="report_question_user">Mi a gond ezzel a személlyel?</string>
+    <string name="report_question_trip">Mi a gond ezzel az utazással?</string>
+    <string name="report_question_marker">Mi a gond ezzel a megállóval?</string>
+    <string name="report_question_photo">Mi a gond ezzel a fotóval?</string>
+    <string name="report_question_comment">Mi a gond ezzel a hozzászólással?</string>
+    <string name="report_question_place">Mi a gond ezzel a hellyel?</string>
+    <string name="report_send">Jelentés küldése</string>
     <string name="report_details">Részletek (nem kötelező)</string>
-    <string name="report_send">Jelentés</string>
+
+    <!-- Appeal -->
+    <string name="appeal_placeholder">Üzeneted</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Fellebbezés küldése</string>
 
     <!-- Shell and states -->
     <string name="common_settings">Beállítások</string>
@@ -34,4 +53,12 @@
     <string name="profile_photo_edit">Profilkép módosítása</string>
     <string name="profile_photo_choose">Fotó kiválasztása</string>
     <string name="profile_photo_remove">Fotó eltávolítása</string>
+    <string name="retry_spot_title">Adsz még egy esélyt ennek: %1$s?</string>
+    <string name="retry_spot_title_mine">Adsz még egy esélyt a helyednek?</string>
+    <plurals name="retry_spot_text">
+        <item quantity="one">Új helyként visszakerül a térképre %1$d napra. Ha elég lángot kap, hotspot lesz belőle. Egy helyet csak egyszer próbálhatsz újra.</item>
+        <item quantity="other">Új helyként visszakerül a térképre %1$d napra. Ha elég lángot kap, hotspot lesz belőle. Egy helyet csak egyszer próbálhatsz újra.</item>
+    </plurals>
+    <string name="retry_spot_confirm">Újra</string>
+    <string name="retry_spot_dismiss">Most nem</string>
 </resources>

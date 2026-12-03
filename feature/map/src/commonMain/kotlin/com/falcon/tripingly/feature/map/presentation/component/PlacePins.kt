@@ -67,7 +67,7 @@ internal fun PlacePin.isDotAt(isZoomedOut: Boolean) = isDot || (isZoomedOut && !
  * The place pins for the squares in view: places inside [area] that aren't stops of the open day ([hiddenPlaceIds]),
  * liked places first (the most liked first), then the best known, at most [AppConfig.mapMaxPins]. Pins keep their
  * size on screen, so each one costs the map; the server already puts a square's best places first. The first
- * [AppConfig.mapMaxPhotoPins] places that have a photo and are well known or liked enough show it ([showsPhoto]).
+ * [AppConfig.mapMaxPhotoPins] places that have a photo and are ours or well known show it ([showsPhoto]).
  *
  * Panning doesn't reshuffle them: a pin already [shown] that is still in [area] stays, with its photo or icon, even past
  * the cap (a pin on screen never vanishes), and the places new to the view take the free places, best first (Shahin,
@@ -136,10 +136,9 @@ fun List<PlacePin>.withPhotos(config: AppConfig): List<PlacePin> {
     }
 }
 
-/** A place with a photo shows it on its pin once it's well known or liked enough (server values). */
+/** A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or well known (Shahin, 2026-11-30). */
 private fun MapPlace.showsPhoto(config: AppConfig): Boolean =
-    coverImageId != null && coverThumbUrl != null &&
-        (prominence >= config.photoPinMinProminence || hotCount >= config.photoPinMinHotCount)
+    coverImageId != null && coverThumbUrl != null && (isTripinly || prominence >= config.photoPinMinProminence)
 
 /** The clusters of liked places inside [area]. */
 fun placeClusters(squares: Collection<PlacesInView>, area: GeoBounds): List<PlaceCluster> =
@@ -278,6 +277,33 @@ fun drawPlaceLogoPin(
     return bitmap
 }
 
+/**
+ * A custom spot new on the map: its [pin] with the small flame badge on its lower end edge, a white circle with the
+ * flame in the attention orange (`MapColors.SpotBadge`, both themes). The bitmap grows by
+ * half a badge on every side, so the pin's centre stays its anchor.
+ */
+fun drawNewSpotBadge(pin: ImageBitmap, flame: Painter, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
+    val badge = with(density) { NEW_SPOT_BADGE.toPx() }
+    val margin = (badge / 2).roundToInt()
+    val side = pin.width + margin * 2
+    val bitmap = ImageBitmap(side, side)
+    CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(side.toFloat(), side.toFloat())) {
+        drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()))
+        // On the pin's edge at 45° towards the lower end corner (left in right-to-left languages).
+        val reach = pin.width / 2f * DIAGONAL
+        val center = Offset(side / 2f + if (layoutDirection == LayoutDirection.Rtl) -reach else reach, side / 2f + reach)
+        drawCircle(MapColors.PinStroke, radius = badge / 2, center = center)
+        val icon = badge * NEW_SPOT_FLAME
+        translate(center.x - icon / 2, center.y - icon / 2) { with(flame) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(MapColors.SpotBadge)) } }
+    }
+    return bitmap
+}
+
+/** A new spot's flame badge, and how much of it the flame fills. */
+private val NEW_SPOT_BADGE = 18.dp
+private const val NEW_SPOT_FLAME = 0.75f
+private const val DIAGONAL = 0.7071f
+
 /** How round a brand pin's corners are, of its side: a rounded square like Google Maps' brand pins. */
 private const val LOGO_PIN_CORNER = 0.28f
 
@@ -348,6 +374,8 @@ internal data class PlacePinLook(
     val isSearchResult: Boolean = false,
     /** A brand store's logo, by its URL once loaded: drawn as a rounded square ([drawPlaceLogoPin]) instead of icon or photo. */
     val logoUrl: String? = null,
+    /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
+    val isNew: Boolean = false,
 )
 
 /**

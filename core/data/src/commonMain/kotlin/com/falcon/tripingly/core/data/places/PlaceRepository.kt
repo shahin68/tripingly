@@ -39,16 +39,29 @@ interface PlaceRepository {
     /** Squares whose places changed when they were reloaded in the background. */
     val changedSquares: Flow<PlaceSquare>
 
+    /**
+     * The kept [squares] load again in the background, now, and [changedSquares] says what changed: a stop that goes
+     * shows its place, which may be a spot that went public after its square loaded (Shahin, 2026-11-30).
+     */
+    suspend fun reload(squares: Collection<PlaceSquare>)
+
     /** The [squares] already loaded, without asking the server. */
     suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView>
 
     suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network>
 
     /**
-     * Popular places around [point] (the user's location), nearest pages first; topped up with OpenStreetMap
-     * sights where Tripinly has few. The point is used for the request only.
+     * A place that left the public map (my spot taken off it, or deleted) leaves the squares loaded so far, so no pin
+     * brings it back; [changedSquares] tells the maps showing it.
      */
-    suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network>
+    suspend fun forget(placeId: String)
+
+    /**
+     * The Search tab's grid (`GET /places/spots` without a query): with [near] (Near me on) the places around it in the map's
+     * order, with their distance, topped up with OpenStreetMap sights where Tripinly has few; without it popular spots from
+     * everywhere, with their city. The point is used for the request only.
+     */
+    suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network>
 
     /**
      * The Search tab's spot search: our spots named like [query] (two characters at least; shorter returns nothing without

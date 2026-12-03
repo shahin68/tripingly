@@ -1,6 +1,9 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,6 +54,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -100,7 +104,7 @@ fun PhotoBanner(
     ) {
         if (image != null) {
             image()
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))))
+            Box(Modifier.fillMaxSize().background(PhotoScrim))
         } else {
             // The pin's mark, mirroring the top end button: the same size and inset.
             Box(Modifier.padding(BannerButtonInset)) { mark() }
@@ -123,7 +127,16 @@ fun PhotoBanner(
                 Row(Modifier.heightIn(min = BannerPillHeight), verticalAlignment = Alignment.CenterVertically) {
                     // Who added it goes on as long as there's room, then whole onto the next line (Shahin, 2026-11-14).
                     FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterVertically))
+                        // A swiped photo's line ("2 / 4 · Photo by @handle") fades into the next one (Shahin, 2026-12-02).
+                        AnimatedContent(
+                            targetState = subtitle,
+                            transitionSpec = { fadeIn(SubtitleFade) togetherWith fadeOut(SubtitleFade) using SizeTransform(clip = false) { _, _ -> SubtitleSize } },
+                            contentAlignment = Alignment.CenterStart,
+                            modifier = Modifier.align(Alignment.CenterVertically),
+                            label = "banner subtitle",
+                        ) { shown ->
+                            Text(shown, style = MaterialTheme.typography.bodySmall)
+                        }
                         afterSubtitle()
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
@@ -132,6 +145,10 @@ fun PhotoBanner(
         }
     }
 }
+
+private val SubtitleEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val SubtitleFade = tween<Float>(durationMillis = 300, easing = SubtitleEasing)
+private val SubtitleSize = tween<IntSize>(durationMillis = 300, easing = SubtitleEasing)
 
 object PhotoBannerDefaults {
     /** The pin cards' banner. */
@@ -275,3 +292,6 @@ private fun PhotoBannerPreview() {
 private fun PhotoBannerDarkPreview() {
     TripinglyTheme(darkTheme = true) { PhotoBannerPreviewContent() }
 }
+
+/** The shade over a photo with white text on it: clear down to 35 % of the height, then to 60 % black at the bottom. */
+val PhotoScrim = Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.6f))

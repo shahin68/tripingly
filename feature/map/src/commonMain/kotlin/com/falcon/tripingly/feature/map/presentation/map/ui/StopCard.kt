@@ -1,11 +1,16 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.fadeIn
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,18 +24,20 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,22 +52,32 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.falcon.tripingly.core.designsystem.component.label
+import com.falcon.tripingly.core.designsystem.component.BannerButton
+import com.falcon.tripingly.core.designsystem.component.BannerCount
+import com.falcon.tripingly.core.designsystem.component.BannerCountButton
+import com.falcon.tripingly.core.designsystem.component.BannerHotButton
 import com.falcon.tripingly.core.designsystem.component.CreditLine
 import com.falcon.tripingly.core.designsystem.component.HotJoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
+import com.falcon.tripingly.core.designsystem.component.LoadingTitle
+import com.falcon.tripingly.core.designsystem.component.PhotoBanner
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.PinMark
+import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.core.designsystem.component.photoByText
 import com.falcon.tripingly.feature.map.generated.resources.map_place_image_position
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_collapse
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_expand
@@ -75,12 +92,6 @@ import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceDet
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceImages
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
 import org.jetbrains.compose.resources.stringResource
-import com.falcon.tripingly.core.designsystem.component.PhotoBanner
-import com.falcon.tripingly.core.designsystem.component.PinMark
-import com.falcon.tripingly.core.designsystem.component.BannerButton
-import com.falcon.tripingly.core.designsystem.component.BannerHotButton
-import com.falcon.tripingly.core.designsystem.component.BannerCountButton
-import com.falcon.tripingly.core.designsystem.component.LoadingTitle
 
 /**
  * A stop tapped on the map, floating above its pin: a slim pill (its image, name, "Stop 2 · Attraction", Delete or +,
@@ -102,6 +113,8 @@ internal fun PinCardScope.StopCard(
     onGoHere: () -> Unit,
     onRoute: () -> Unit,
     onAround: () -> Unit,
+    /** "In N trips" under the credit: its spot's public trips. */
+    onOpenTrips: () -> Unit,
     modifier: Modifier = Modifier,
     initiallyExpanded: Boolean = false,
 ) {
@@ -110,7 +123,18 @@ internal fun PinCardScope.StopCard(
     val onDeleteShown = onDelete.takeIf { stop.canDelete }
     val onAddShown = onAdd.takeIf { card.add != null }
     val addLabel = card.add?.label().orEmpty()
-    AnimatedContent(targetState = isExpanded, modifier = modifier.widthIn(max = MapCardMaxWidth)) { expanded ->
+    // Compose's own switch (fade and scale in after a short wait, the size springing), only quicker: growing a bit,
+    // shrinking a bit more (Shahin, 2026-12-01). Same curves as the default.
+    AnimatedContent(
+        targetState = isExpanded,
+        transitionSpec = {
+            val speed = if (targetState) ExpandSpeed.Grow else ExpandSpeed.Shrink
+            (fadeIn(tween(speed.fadeIn, delayMillis = speed.delay)) + scaleIn(tween(speed.fadeIn, delayMillis = speed.delay), initialScale = 0.92f)) togetherWith
+                fadeOut(tween(speed.fadeOut)) using SizeTransform { _, _ -> spring(stiffness = speed.stiffness, visibilityThreshold = IntSize.VisibilityThreshold) }
+        },
+        label = "stop card expand",
+        modifier = modifier.widthIn(max = MapCardMaxWidth),
+    ) { expanded ->
         if (expanded) {
             val images = card.images
             val pagerState = rememberPagerState { images.size }
@@ -122,9 +146,11 @@ internal fun PinCardScope.StopCard(
                 banner = {
                     PhotoBanner(
                         title = stop.title.asString(),
-                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage)),
+                        subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader),
                         isTitleLoading = stop.isNaming,
-                        afterSubtitle = { AddedByInline(card.addedBy) { it.text() } },
+                        afterSubtitle = {
+                            if (stop.spotHidden) HiddenMark(Modifier.align(Alignment.CenterVertically))
+                        },
                         image = if (images.isEmpty()) null else pagerImages(images, pagerState, description, onOpen = { onOpenPhotos() }),
                         onClick = onOpenPhotos,
                         mark = { PinMark(card.category, isStop = true) },
@@ -135,11 +161,32 @@ internal fun PinCardScope.StopCard(
                             val comments = stringResource(Res.string.map_stop_comment)
                             val hot: JoinedButtonSlot = { BannerHotButton(stop.hotByMe, stop.hotCount, onToggleHot, shape = it) }
                             val comment: JoinedButtonSlot = { BannerCountButton(Icons.AutoMirrored.Outlined.Comment, comments, stop.commentCount, onClick = onOpenComments, isNew = card.news.comments, shape = it) }
+                            // My own spot's flames, which I can't give: the count only, plain without a pill, since only
+                            // what can be tapped gets one (Shahin, 2026-11-30).
+                            if (stop.showsHot && !stop.canMarkHot) BannerCount(Icons.Outlined.LocalFireDepartment, stop.hotCount)
                             JoinedButtons(listOfNotNull(hot.takeIf { stop.canMarkHot }, comment))
                         },
                     )
                 },
-                credit = { StopCredit(card, page = pagerState.currentPage, modifier = Modifier.padding(top = MaterialTheme.spacing.small)) },
+                credit = {
+                    Column {
+                        CardCredits(
+                            osm = card.place?.isFromOsm == true,
+                            credit = images.getOrNull(pagerState.currentPage)?.credit,
+                            spotBy = card.spotBy,
+                            addedBy = card.addedBy,
+                            modifier = Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall),
+                        )
+                        // Its spot's line and "In N trips" (board 4, B: a stop keeps both).
+                        SpotCardRows(
+                            line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap),
+                            tripCount = card.place?.tripCount ?: 0,
+                            tripCovers = card.place?.tripCovers.orEmpty(),
+                            inMyTrips = card.place?.inMyTrips == true,
+                            onOpenTrips = onOpenTrips,
+                        )
+                    }
+                },
                 buttons = {
                     // A visitor's map has no routes or Around from a stop (Shahin, 2026-11-22); when a join is accepted
                     // they fade in and the row glides to fit.
@@ -170,12 +217,13 @@ internal fun stopButtons(
     val hot: JoinedButtonSlot = { shape ->
         val currentOnHotSeen by rememberUpdatedState(onHotSeen)
         LaunchedEffect(news.hot) { if (news.hot) currentOnHotSeen() }
-        HotJoinedButton(hot = stop.hotByMe, count = stop.hotCount, shape = shape, onToggle = onToggleHot)
+        // My own spot's flame stays in the group, greyed like a button that can't be tapped (Shahin, 2026-11-30).
+        HotJoinedButton(hot = stop.hotByMe, count = stop.hotCount, shape = shape, onToggle = onToggleHot, enabled = stop.canMarkHot)
     }
     val comment: JoinedButtonSlot = { shape ->
         JoinedButton(Icons.AutoMirrored.Outlined.Comment, comments, shape, onClick = onOpenComments, count = stop.commentCount, isNew = news.comments)
     }
-    return listOfNotNull(hot.takeIf { stop.canMarkHot }, comment, photoButton(news, onOpenPhotos))
+    return listOfNotNull(hot.takeIf { stop.showsHot }, comment, photoButton(news, onOpenPhotos))
 }
 
 /** The stop's photos, with a dot while some are new, and no count: it says little (Shahin, 2026-11-14). */
@@ -191,14 +239,15 @@ internal fun imagePosition(count: Int, page: Int): String? =
     if (count > 1) stringResource(Res.string.map_place_image_position, page + 1, count) else null
 
 /**
- * "**Stop 2** · Attraction", the type once the stop's place is loaded, then which image shows ([position]). The stop's
- * number has no other mark, so it is extra bold, in [numberColor] where the line itself is a quieter grey (on the photo
- * banner the line's own colour).
+ * "**Stop 2** · Attraction", the type once the stop's place is loaded, then which image shows ([position]) and who took
+ * it ([photoBy], "Photo by @handle" or "Photo by you", on the card's photo). The stop's number has no other mark, so it is extra bold, in
+ * [numberColor] where the line itself is a quieter grey (on the photo banner the line's own colour).
  */
 @Composable
-internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false): AnnotatedString {
+internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspecified, position: String? = null, withIcon: Boolean = false, photoBy: UserSummary? = null): AnnotatedString {
     val number = stringResource(Res.string.map_stop_number, card.stop.orderNumber)
     val type = card.category?.label()
+    val photo = photoBy?.photoByText()
     return buildAnnotatedString {
         withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = numberColor)) { append(number) }
         type?.let {
@@ -207,16 +256,20 @@ internal fun stopSubtitle(card: StopCardState, numberColor: Color = Color.Unspec
             append(it)
         }
         position?.let { append(" · $it") }
+        photo?.let { append(" · $it") }
     }
 }
 
-/** OpenStreetMap's credit for a stop at one of its places, then the shown image's ([page]): a Commons credit or "Photo by @handle". */
+/**
+ * OpenStreetMap's credit for a stop at one of its places, then the shown image's ([page]): a Commons credit, or
+ * "Photo by @handle" when [photoBy] is given (the details; the card has it on its photo).
+ */
 @Composable
-internal fun StopCredit(card: StopCardState, modifier: Modifier = Modifier, page: Int = 0) {
+internal fun StopCredit(card: StopCardState, photoBy: UserSummary?, modifier: Modifier = Modifier, page: Int = 0) {
     CreditLine(
         osm = card.place?.isFromOsm == true,
         credit = card.images.getOrNull(page)?.credit,
-        photoBy = card.images.getOrNull(page)?.uploader?.username,
+        photoBy = photoBy,
         cropped = true,
         maxLines = 2,
         modifier = modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
@@ -241,7 +294,10 @@ private fun StopPill(card: StopCardState, onDelete: (() -> Unit)?, onAdd: (() ->
     ) {
         StopImage(card, Modifier.size(PillImageSize).clip(CircleShape))
         Column(Modifier.weight(1f, fill = false).padding(end = MaterialTheme.spacing.extraSmall)) {
-            LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, maxLines = 2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+                LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), maxLines = 2)
+                if (stop.spotHidden) HiddenMark()
+            }
             Text(stopSubtitle(card, MaterialTheme.colorScheme.onSurface), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         // Delete is for whoever added the stop or owns the trip; a viewer's + puts it on one of their trips.
@@ -261,6 +317,15 @@ private fun StopImage(card: StopCardState, modifier: Modifier) {
     } else {
         PinMark(card.category, isStop = true, modifier = modifier)
     }
+}
+
+/**
+ * How quickly the stop card grows and shrinks: Compose's default for [AnimatedContent] is 220 ms in after 90 ms, 90 ms
+ * out and a spring of stiffness 400 ([Spring.StiffnessMediumLow]).
+ */
+private enum class ExpandSpeed(val fadeIn: Int, val delay: Int, val fadeOut: Int, val stiffness: Float) {
+    Grow(fadeIn = 180, delay = 70, fadeOut = 70, stiffness = 600f),
+    Shrink(fadeIn = 150, delay = 60, fadeOut = 60, stiffness = 900f),
 }
 
 private val PillInset = 6.dp
@@ -291,6 +356,8 @@ internal class StopCardPreviewStates : PreviewParameterProvider<StopCardPreview>
             expanded = true,
         ),
         StopCardPreview(StopCardState(previewStop, images = previewPlaceImages, place = previewPlaceDetails, canEdit = true, canReport = false), expanded = false),
+        // My spot hidden after reports: the small mark after its name.
+        StopCardPreview(StopCardState(previewStop.copy(spotHidden = true), images = emptyList(), place = null, canEdit = true, canReport = false), expanded = false),
         StopCardPreview(StopCardState(previewStop.copy(canDelete = false), images = emptyList(), place = null, canEdit = false, canReport = true, add = PinAdd.ToMyTrip), expanded = false),
     )
 }
@@ -313,6 +380,7 @@ private fun StopCardPreviewContent(preview: StopCardPreview) {
                 onGoHere = {},
                 onRoute = {},
                 onAround = {},
+                onOpenTrips = {},
                 initiallyExpanded = shown.expanded,
             )
         }
@@ -330,3 +398,17 @@ private fun StopCardPreview(@PreviewParameter(StopCardPreviewStates::class) prev
 private fun StopCardDarkPreview() {
     TripinglyTheme(darkTheme = true) { StopCardPreviewContent(StopCardPreviewStates().values.first()) }
 }
+
+/**
+ * My spot hidden after reports: a small mark after its name, which only I see: ⊘ in the error red on a white circle, like
+ * the pin badges (board 7 C of the custom spots canvas).
+ */
+@Composable
+private fun HiddenMark(modifier: Modifier = Modifier) {
+    Box(modifier.size(HiddenMarkSize).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(Icons.Outlined.Block, contentDescription = stringResource(Res.string.map_spot_hidden), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(HiddenIconSize))
+    }
+}
+
+private val HiddenMarkSize = 18.dp
+private val HiddenIconSize = 14.dp

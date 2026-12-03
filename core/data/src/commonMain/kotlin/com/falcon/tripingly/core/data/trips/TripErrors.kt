@@ -16,6 +16,15 @@ object TripErrorCodes {
     /** Deleting a stop or day would delete other people's photos, comments or likes; sent again with `confirm`. */
     const val STOP_HAS_OTHERS_CONTENT = "STOP_HAS_OTHERS_CONTENT"
 
+    /** A new spot with Public on: similar spots are nearby and the maker didn't say theirs is new; nothing was saved. */
+    const val SIMILAR_SPOTS_FOUND = "SIMILAR_SPOTS_FOUND"
+
+    /** A new spot with Public on, in the week after my first spot: the stop is saved, the spot stays private. */
+    const val SPOT_MAP_LIMIT = "SPOT_MAP_LIMIT"
+
+    /** A new spot with Public on, over the hidden share cap: the stop is saved, the spot stays private. */
+    const val SPOT_MAP_COOLDOWN = "SPOT_MAP_COOLDOWN"
+
     /** A marker with the app-chosen ID exists already. */
     const val ID_CONFLICT = "ID_CONFLICT"
 

@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.notifications.presentation
 
+import com.falcon.tripingly.core.data.places.SpotErrorCodes
+import com.falcon.tripingly.core.data.places.SpotRepository
+import com.falcon.tripingly.core.data.trips.hasCode
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,9 +16,15 @@ import com.falcon.tripingly.feature.notifications.generated.resources.Res
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_clear
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_load
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_remove
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_error_spot_retry
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_back_on_map
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_cooldown_retry
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,10 +36,11 @@ import kotlinx.coroutines.launch
  * live (a group growing moves up); entries read or removed anywhere else (a stop's comments, another device) change
  * here too. While it is shown everything in it counts as seen, which turns off the red indicators; a tap marks its
  * entry read and opens what it's about. An entry can be removed (only the entry, never what it is about), or all of
- * them cleared.
+ * them cleared. A notice that my spot is off the map has Retry while it has one.
  */
 class NotificationCenterViewModel(
     private val repository: NotificationCenterRepository,
+    private val spotRepository: SpotRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(State())
@@ -75,11 +85,53 @@ class NotificationCenterViewModel(
             // The link it opens marks it read on the server.
             is Action.OnOpen -> update { entries -> entries.map { if (it.id == action.entry.id) it.copy(isRead = true) else it } }
             is Action.OnRemove -> remove(action.entry)
+            // Retry asks first, saying what it does (Shahin, 2026-11-30); only Retry in the dialog sends it.
+            is Action.OnRetrySpot -> if (action.entry.spot?.canRetry == true) _uiState.update { it.copy(retryAsk = action.entry) }
+            is Action.OnConfirmRetry -> _uiState.value.retryAsk?.let { entry ->
+                _uiState.update { it.copy(retryAsk = null) }
+                retrySpot(entry)
+            }
+            is Action.OnDismissRetry -> _uiState.update { it.copy(retryAsk = null) }
             is Action.OnClearAll -> _uiState.update { it.copy(isConfirmingClear = true) }
             is Action.OnConfirm -> clearAll()
             is Action.OnDismissConfirm -> _uiState.update { it.copy(isConfirmingClear = false) }
             is Action.OnMessageShown -> _uiState.update { it.copy(message = null) }
         }
+    }
+
+    /**
+     * Retry for my spot off the map: the button spins until the server answers, on every notice about that spot (board
+     * 6); then it goes, or it comes back if the server refuses (the error says why: the week after my first spot, the
+     * share break, or the connection).
+     */
+    private fun retrySpot(entry: NotificationEntry) {
+        val spot = entry.spot?.takeIf { it.canRetry } ?: return
+        if (spot.placeId in _uiState.value.retrying) return
+        _uiState.update { it.copy(retrying = (it.retrying + spot.placeId).toImmutableSet()) }
+        viewModelScope.launch {
+            val result = spotRepository.retry(spot.placeId)
+            _uiState.update { it.copy(retrying = (it.retrying - spot.placeId).toImmutableSet()) }
+            when (result) {
+                is AppResult.Success -> {
+                    setCanRetry(spot.placeId, canRetry = false)
+                    _uiState.update { it.copy(message = UiText.Note(UiText.Resource(Res.string.notifications_spot_back_on_map, result.data.name))) }
+                }
+                is AppResult.Error -> {
+                    // Used meanwhile, on another device: it stays without Retry.
+                    if (result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) setCanRetry(spot.placeId, canRetry = false)
+                    val message = if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
+                        UiText.Note(UiText.Resource(Res.string.notifications_spot_cooldown_retry))
+                    } else {
+                        result.error.toUiText(Res.string.notifications_error_spot_retry)
+                    }
+                    _uiState.update { it.copy(message = message) }
+                }
+            }
+        }
+    }
+
+    private fun setCanRetry(placeId: String, canRetry: Boolean) = update { entries ->
+        entries.map { entry -> entry.spot?.takeIf { it.placeId == placeId }?.let { entry.copy(spot = it.copy(canRetry = canRetry)) } ?: entry }
     }
 
     /** Goes at once; comes back where it was if the server refuses. */
@@ -146,6 +198,10 @@ class NotificationCenterViewModel(
         val hasLoaded: Boolean = false,
         /** Why the entries couldn't load; shown with a retry while there are none. */
         val loadError: UiText? = null,
+        /** My spots whose Retry waits for the server: their Retry spins. */
+        val retrying: ImmutableSet<String> = persistentSetOf(),
+        /** The notice whose Retry was tapped: the Retry dialog asks about its spot. */
+        val retryAsk: NotificationEntry? = null,
         /** Clear all asks first, since it can't be taken back. */
         val isConfirmingClear: Boolean = false,
         /** A failure, shown once. */
@@ -161,6 +217,10 @@ class NotificationCenterViewModel(
         data class OnOpen(val entry: NotificationEntry) : Action
         /** Swiped away: only the entry goes. */
         data class OnRemove(val entry: NotificationEntry) : Action
+        /** The Retry on a notice that my spot is off the map: opens the Retry dialog. */
+        data class OnRetrySpot(val entry: NotificationEntry) : Action
+        data object OnConfirmRetry : Action
+        data object OnDismissRetry : Action
         data object OnClearAll : Action
         data object OnConfirm : Action
         data object OnDismissConfirm : Action

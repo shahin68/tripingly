@@ -37,6 +37,8 @@ data class MapPlace(
     val coverThumbUrl: String? = null,
     /** The brand it is a store of (Zara, KFC…); with a [Brand.logoUrl] its pin is a rounded square showing the logo. */
     val brand: Brand? = null,
+    /** A custom spot new on the map: its pin carries the small flame badge. */
+    val isNew: Boolean = false,
 )
 
 /**
@@ -77,12 +79,26 @@ data class PlaceDetails(
     val isFromOsm: Boolean = false,
     /** Street and house number, city, from OpenStreetMap; null when it has none (custom spots). */
     val address: String? = null,
-    /** Public trips with a stop here. */
+    /** Public trips with a stop here that I'm not part of (owner or member). */
     val tripCount: Int = 0,
+    /** The covers of the first three of them, most liked first, for the "In N trips" row. */
+    val tripCovers: List<String> = emptyList(),
+    /** It is on a stop in one of my trips, public or private: the row says "In N other trips". */
+    val inMyTrips: Boolean = false,
+    /** Its maker deleted the spot: my stop keeps this copy, which nobody can edit or share, gone with its last stop. */
+    val spotDeleted: Boolean = false,
     /** Its pin, for a map of this place alone (the spot map); null where a caller didn't load it. */
     val pin: MapPlace? = null,
     /** I marked it hot. */
     val hotByMe: Boolean = false,
+    /** Anyone may flame it: false for a custom spot that is only in private trips and a hidden one (no flame). */
+    val showsHot: Boolean = false,
+    /** [showsHot], and it isn't my own spot: the flame is a button; else its count only shows. */
+    val canMarkHot: Boolean = false,
+    /** A custom spot's description, up to the server's `spotDescriptionMaxChars`. */
+    val description: String? = null,
+    /** My own custom spot: where it stands, and what I can do with it; null for everyone else's. */
+    val mySpot: MySpot? = null,
 )
 
 enum class PlaceImageSource { Trip, Commons }

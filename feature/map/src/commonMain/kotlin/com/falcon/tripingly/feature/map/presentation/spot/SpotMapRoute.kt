@@ -28,6 +28,10 @@ fun SpotMapRoute(
     placeId: String,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    /** My hidden spot's appeal screen. */
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    /** A trip from the spot's "In N trips". */
+    onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps Go here or Around. */
     onOpenPaywall: () -> Unit,
     // Keyed by spot: the view model store is shared across screens, and the class alone would hand every spot the first one's.
@@ -59,6 +63,7 @@ fun SpotMapRoute(
             MapEvent.TurnOnLocation -> locationPermission.turnOnLocation()
             MapEvent.NavigateBack -> onNavigateBack()
             is MapEvent.OpenProfile -> onOpenProfile(event.username)
+            is MapEvent.OpenAppeal -> onOpenAppeal(event.placeId, event.name, event.reason)
             // A locked feature is felt as a no before the paywall.
             MapEvent.OpenPaywall -> {
                 haptics.error()
@@ -79,6 +84,6 @@ fun SpotMapRoute(
     )
 
     // The trip map's sheets: the spot's photos and details, the trips to add it to, a route's steps, the image viewer.
-    MapSheets(state.map.sheet, onMapAction, onOpenProfile, canRoute = false)
-    state.map.dialog?.let { dialog -> MapDialogs(dialog, onMapAction) }
+    MapSheets(state.map.sheet, onMapAction, onOpenProfile, onOpenTrip, canRoute = false)
+    MapDialogs(state.map.dialog, onMapAction)
 }

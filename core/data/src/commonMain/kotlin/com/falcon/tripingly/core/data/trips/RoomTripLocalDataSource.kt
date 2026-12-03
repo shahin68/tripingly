@@ -74,7 +74,7 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveMarkers(markers: List<TripMarker>) = dao.saveMarkers(markers.map { it.toEntity() })
 
     override suspend fun savePlaceOfMarker(marker: TripMarker) = with(marker) {
-        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, canMarkHot)
+        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden)
     }
 
     override suspend fun tripIdOfMarker(markerId: String): String? = dao.marker(markerId)?.tripId
@@ -90,6 +90,8 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveTripLike(tripId: String, liked: Boolean, likeCount: Int) = dao.updateTripLike(tripId, liked, likeCount)
 
     override suspend fun addToCommentCount(markerId: String, delta: Int) = dao.addToMarkerCommentCount(markerId, delta)
+
+    override suspend fun saveCommentCount(markerId: String, count: Int) = dao.updateMarkerCommentCount(markerId, count)
 
     override suspend fun deleteMarkers(markerIds: List<String>) = dao.removeMarkers(markerIds)
 
@@ -190,12 +192,15 @@ private fun MarkerEntity.toMarker() = TripMarker(
     photoCount = photoCount,
     hotCount = hotCount,
     hotByMe = hotByMe,
+    showsHot = showsHot,
     canMarkHot = canMarkHot,
     commentCount = commentCount,
     createdById = createdById,
     createdBy = createdById?.let { id ->
         UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl))
     },
+    spotOnMap = spotOnMap,
+    spotHidden = spotHidden,
 )
 
 private fun TripMarker.toEntity() = MarkerEntity(
@@ -214,6 +219,7 @@ private fun TripMarker.toEntity() = MarkerEntity(
     photoCount = photoCount,
     hotCount = hotCount,
     hotByMe = hotByMe,
+    showsHot = showsHot,
     canMarkHot = canMarkHot,
     commentCount = commentCount,
     createdById = createdById,
@@ -221,6 +227,8 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorDisplayName = createdBy?.displayName,
     creatorPhotoId = createdBy?.photo?.id,
     creatorPhotoUrl = createdBy?.photo?.thumbUrl,
+    spotOnMap = spotOnMap,
+    spotHidden = spotHidden,
 )
 
 internal val TripRole.wireName: String get() = name.lowercase()

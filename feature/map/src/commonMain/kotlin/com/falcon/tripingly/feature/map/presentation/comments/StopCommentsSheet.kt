@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +44,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -60,6 +70,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -72,8 +86,10 @@ import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.LikeButton
+import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
+import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -83,7 +99,10 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.shortTimeAgo
@@ -96,6 +115,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_rep
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_more_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_placeholder
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_removed
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply_placeholder
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to
@@ -109,10 +130,15 @@ import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewMo
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
+import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
+import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -123,13 +149,15 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun StopCommentsRoute(
     marker: MapMarker,
-    /** The trip's people but me, who can be @mentioned. */
-    people: ImmutableList<UserSummary>,
+    /** Who can be @mentioned: the trip's people but me, and my friends on a public trip. */
+    mentionable: Mentionable,
     onOpenProfile: (String) -> Unit,
     onDismiss: () -> Unit,
-    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, people) },
+    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, mentionable) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The view model outlives the sheet: members who joined, or the trip turned public, since it was made count too.
+    LaunchedEffect(viewModel, mentionable) { viewModel.onAction(Action.OnMentionable(mentionable)) }
     DisposableEffect(viewModel) {
         viewModel.onAction(StopCommentsViewModel.Action.OnShown)
         onDispose { viewModel.onAction(StopCommentsViewModel.Action.OnHidden) }
@@ -147,14 +175,13 @@ fun StopCommentsRoute(
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    if (state.reporting != null) {
-        ReportDialog(
-            details = viewModel.reportDetails,
-            onReport = { reason -> viewModel.onAction(Action.OnSendReport(reason)) },
-            onDismiss = { viewModel.onAction(Action.OnDismissReport) },
-            isSending = state.isReporting,
-        )
-    }
+    ReportSheet(
+        target = ReportTarget.Comment.takeIf { state.reporting != null },
+        details = viewModel.reportDetails,
+        onReport = { reason -> viewModel.onAction(Action.OnSendReport(reason)) },
+        onDismiss = { viewModel.onAction(Action.OnDismissReport) },
+        isSending = state.isReporting,
+    )
 
     if (state.commentToDelete != null) {
         AppDialog(
@@ -189,10 +216,19 @@ fun StopCommentsScreen(
         }.distinctUntilChanged().filter { it }.collect { onAction(Action.OnLoadMore) }
     }
     val rows = remember(state.comments, state.threads) { commentRows(state) }
-    // The list glides to my new comment: among the newest, or in its thread once that has loaded.
-    val sentIndex = rows.indexOfFirst { it is CommentListRow.Item && it.comment.id == state.sentCommentId }
-    LaunchedEffect(state.sentCommentId, sentIndex >= 0) {
-        if (sentIndex >= 0) listState.animateScrollToItem(sentIndex)
+    // The list glides to my new comment once: among the newest, or in its thread once that has loaded (its main
+    // comment when the thread has more replies to load first). Shown, or the sheet closed first, it's done.
+    val currentRows by rememberUpdatedState(rows)
+    val currentThreads by rememberUpdatedState(state.threads)
+    val sent = state.sentComment
+    LaunchedEffect(sent?.id) {
+        if (sent == null) return@LaunchedEffect
+        try {
+            val index = snapshotFlow { currentRows.indexOfSent(sent, currentThreads) }.first { it >= 0 }
+            listState.animateScrollToItem(index)
+        } finally {
+            onAction(Action.OnSentShown(sent.id))
+        }
     }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
@@ -250,51 +286,141 @@ fun StopCommentsScreen(
                 }
             }
         }
-        state.suggestions.forEach { person ->
-            MentionSuggestion(person = person, onClick = { onAction(Action.OnMention(person)) })
-        }
-        state.replyingTo?.let { comment ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = MaterialTheme.spacing.medium),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(Res.string.map_comment_replying_to, "@${comment.author.username}"),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { onAction(Action.OnCancelReply) }) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply))
-                }
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(MaterialTheme.spacing.medium),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-            verticalAlignment = Alignment.CenterVertically,
+        // What I write: mention suggestions and who I answer glide in above the field, all inset alike.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = MaterialTheme.spacing.medium)
+                .padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium),
         ) {
-            AppTextField(
-                state = draft,
-                placeholder = stringResource(if (state.replyingTo != null) Res.string.map_comment_reply_placeholder else Res.string.map_comment_placeholder),
-                onImeAction = { onAction(Action.OnSend) },
-                enabled = !state.isSending,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
-                inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
-            )
-            FilledIconButton(onClick = { onAction(Action.OnSend) }, enabled = draft.text.isNotBlank() && !state.isSending) {
-                if (state.isSending) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-                } else {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.map_comment_send))
+            Gliding(state.suggestions.takeIf { it.isNotEmpty() }) { people ->
+                MentionSuggestions(
+                    people = people,
+                    onPick = { onAction(Action.OnMention(it)) },
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
+                )
+            }
+            Gliding(state.replyingTo) { comment -> ReplyingTo(comment = comment, onCancel = { onAction(Action.OnCancelReply) }) }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                // A longer draft grows upwards; the send button stays by its last line.
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                AppTextField(
+                    state = draft,
+                    placeholder = stringResource(if (state.replyingTo != null) Res.string.map_comment_reply_placeholder else Res.string.map_comment_placeholder),
+                    onImeAction = { onAction(Action.OnSend) },
+                    enabled = !state.isSending,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
+                    inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
+                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                )
+                FilledIconButton(
+                    onClick = { onAction(Action.OnSend) },
+                    enabled = draft.text.isNotBlank() && !state.isSending,
+                    // Centred on a one-line field: as far above the field's bottom edge as it is from the field.
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
+                ) {
+                    if (state.isSending) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+                    } else {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.map_comment_send))
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Who the draft answers, above the field: the words start where the field's text does, and the ✕ sits right above
+ * the send button, as wide as it.
+ */
+@Composable
+private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
+    // As it was when Reply was tapped: a grey line has no Reply.
+    val author = comment.author
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = if (author == null || author.isMe()) {
+                stringResource(Res.string.map_comment_replying_to_you)
+            } else {
+                stringResource(Res.string.map_comment_replying_to, "@${author.username}")
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = MaterialTheme.spacing.medium),
+        )
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+            IconButton(onClick = onCancel) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
+            }
+        }
+    }
+}
+
+/**
+ * The trip's people matching the `@` being typed, in a card on the field's colour right above it: avatars start where
+ * the field's text does, as far in from the card's top as from its side. It glides to its new height as the typing
+ * narrows the list.
+ */
+@Composable
+private fun MentionSuggestions(people: ImmutableList<UserSummary>, onPick: (UserSummary) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .animateContentSize(RowGlide),
+    ) {
+        people.forEachIndexed { index, person ->
+            key(person.id) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(person) }
+                        // The card's own top and bottom inset belongs to its first and last row, so their ripple
+                        // reaches the card's edges.
+                        .padding(
+                            top = if (index == 0) MaterialTheme.spacing.extraSmall else 0.dp,
+                            bottom = if (index == people.lastIndex) MaterialTheme.spacing.extraSmall else 0.dp,
+                        )
+                        .heightIn(min = SuggestionHeight)
+                        .padding(horizontal = MaterialTheme.spacing.medium),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AvatarCircle(user = person, size = AvatarSize.Small)
+                    Text(
+                        text = person.displayName,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Text(
+                        text = "@${person.username}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One comment: avatar, name and ⋮ on one line, as far in from the sheet's sides as each other; the text, the heart and
+ * Reply start in one column, and a reply's avatar sits in that column under its main comment.
+ */
 @Composable
 private fun CommentRow(
     comment: Comment,
@@ -302,57 +428,79 @@ private fun CommentRow(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val author = comment.author
+    if (comment.deletion != null || author == null) return DeletedComment(comment, modifier)
     var menuExpanded by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // Replies sit under their main comment's text.
-            .padding(start = MaterialTheme.spacing.medium + if (comment.parentId != null) ReplyIndent else 0.dp)
-            .padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+            .padding(
+                start = MaterialTheme.spacing.medium + if (comment.parentId != null) ReplyIndent else 0.dp,
+                end = MaterialTheme.spacing.medium,
+                top = MaterialTheme.spacing.small,
+                // The heart's row has air under the heart: what's left makes the row's bottom inset its top one.
+                bottom = MaterialTheme.spacing.small - (LikeButtonHeight - CountLabelSize.Large.iconSize) / 2,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(AvatarGap),
     ) {
         AvatarCircle(
-            user = comment.author,
+            user = author,
             size = AvatarSize.Small,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .clip(CircleShape)
-                .clickable { onOpenProfile(comment.author.username) },
+            modifier = Modifier.clip(CircleShape).clickable { onOpenProfile(author.username) },
         )
         Column(modifier = Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.height(AvatarSize.Small),
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = comment.author.displayName,
+                    text = author.nameOrYou(),
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .skeletonText()
                         .clip(MaterialTheme.shapes.small)
-                        .clickable { onOpenProfile(comment.author.username) },
+                        .clickable { onOpenProfile(author.username) },
                 )
-                Text(
-                    text = shortTimeAgo(comment.createdAt),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.skeletonText(),
-                )
+                CommentTime(comment.createdAt)
             }
             Text(text = withMentions(comment, onOpenProfile), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.skeletonText())
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Under the text, with no ripple: just the heart reacts.
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
+                // Under the text, with no ripple: just the heart reacts, and Reply puts the field to work.
                 LikeButton(
                     liked = comment.likedByMe,
                     count = comment.likeCount,
                     onToggle = { onAction(Action.OnToggleLike(comment)) },
                     indication = null,
                 )
-                TextButton(onClick = { onAction(Action.OnReply(comment)) }) {
-                    Text(stringResource(Res.string.map_comment_reply), style = MaterialTheme.typography.labelMedium, modifier = Modifier.skeletonText())
+                Box(
+                    modifier = Modifier
+                        .height(LikeButtonHeight)
+                        .clickable(interactionSource = null, indication = null, role = Role.Button) { onAction(Action.OnReply(comment)) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(Res.string.map_comment_reply),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.skeletonText(),
+                    )
                 }
             }
         }
+        // As tall as the avatar and the name line, so the three share one centre.
         Box {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.map_comment_menu), modifier = Modifier.skeleton(CircleShape))
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(AvatarSize.Small)) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = stringResource(Res.string.map_comment_menu),
+                        modifier = Modifier.size(SmallIconSize).skeleton(CircleShape),
+                    )
+                }
             }
             AppDropdownMenu(
                 expanded = menuExpanded,
@@ -369,6 +517,65 @@ private fun CommentRow(
         }
     }
 }
+
+/**
+ * A deleted comment stays where it was as a grey line, so its replies keep their place (Shahin, 2026-12-01): a blank
+ * circle where the avatar was and what happened to it, in the same insets as a comment, with nothing to tap.
+ */
+@Composable
+private fun DeletedComment(comment: Comment, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = MaterialTheme.spacing.medium + if (comment.parentId != null) ReplyIndent else 0.dp,
+                end = MaterialTheme.spacing.medium,
+                top = MaterialTheme.spacing.small,
+                bottom = MaterialTheme.spacing.small,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(AvatarGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(AvatarSize.Small).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape))
+        Text(
+            text = stringResource(if (comment.deletion == CommentDeletion.Removed) Res.string.map_comment_removed else Res.string.map_comment_deleted),
+            style = MaterialTheme.typography.bodyMedium,
+            fontStyle = FontStyle.Italic,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * When a comment was written; one from the last day sits in a small ivy pill, so new ones stand out among the most
+ * liked at the top (Shahin, 2026-12-01).
+ */
+@Composable
+private fun CommentTime(createdAt: Instant) {
+    val isNew = Clock.System.now() - createdAt < NewCommentAge
+    Text(
+        text = shortTimeAgo(createdAt),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (isNew) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .skeletonText()
+            .then(
+                if (isNew) {
+                    Modifier
+                        .background(MaterialTheme.extendedColors.highlight, CircleShape)
+                        .padding(horizontal = MaterialTheme.spacing.small, vertical = NewPillVerticalInset)
+                } else {
+                    Modifier
+                },
+            ),
+    )
+}
+
+/** A comment this young shows its time in the ivy pill. */
+private val NewCommentAge = 1.days
+
+/** The ivy pill around a new comment's time: snug to the text, rounder than it is tall. */
+private val NewPillVerticalInset = 2.dp
 
 /** What the list shows, in order: main comments, each followed by its replies button and its open replies. */
 private sealed interface CommentListRow {
@@ -401,6 +608,16 @@ private fun commentRows(state: State): List<CommentListRow> = state.comments.fla
     }
 }
 
+/** The row to glide to after I sent [sent]: its own, or its main comment's while its thread has more to load first. */
+private fun List<CommentListRow>.indexOfSent(sent: Comment, threads: Map<String, StopCommentsViewModel.Thread>): Int {
+    val own = indexOfFirst { it is CommentListRow.Item && it.comment.id == sent.id }
+    val mainId = sent.parentId
+    if (own >= 0 || mainId == null) return own
+    // Its thread is loading: it comes with it.
+    if (threads[mainId]?.isLoading == true) return -1
+    return indexOfFirst { it is CommentListRow.Item && it.comment.id == mainId }
+}
+
 /** The body with the trip people it mentions in bold; tapping one opens their profile. */
 @Composable
 private fun withMentions(comment: Comment, onOpenProfile: (String) -> Unit): AnnotatedString {
@@ -426,38 +643,32 @@ private fun withMentions(comment: Comment, onOpenProfile: (String) -> Unit): Ann
 /** An `@handle` as the server reads it (backend `mentions.ts`). */
 private val MentionPattern = Regex("(?<![\\w.@])@([a-z0-9_.]{3,30})", RegexOption.IGNORE_CASE)
 
+/**
+ * View, hide or load more replies: a short line in the replies' avatar column, then the words where their text starts,
+ * as tall as the heart's row above.
+ */
 @Composable
 private fun RepliesButton(text: String, isLoading: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = modifier.padding(start = MaterialTheme.spacing.medium + ReplyIndent),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = MaterialTheme.spacing.medium + ReplyIndent, end = MaterialTheme.spacing.medium)
+            .height(LikeButtonHeight)
+            .clickable(interactionSource = null, indication = null, enabled = !isLoading, role = Role.Button, onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(AvatarGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onClick, enabled = !isLoading) {
-            Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Box(Modifier.width(AvatarSize.Small).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (isLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
     }
 }
 
-/** One of the trip's people matching the `@` being typed. */
-@Composable
-private fun MentionSuggestion(person: UserSummary, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AvatarCircle(user = person, size = AvatarSize.Small)
-        Text(person.displayName, style = MaterialTheme.typography.labelLarge)
-        Text("@${person.username}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+/** Between an avatar and its text. */
+private val AvatarGap = 8.dp
 
 /** How far a reply sits in: past its main comment's avatar. */
-private val ReplyIndent = AvatarSize.Small + 8.dp
+private val ReplyIndent = AvatarSize.Small + AvatarGap
 
 /** Placeholder comments of typical lengths: the rows' own skeleton while the first page loads. */
 private val PlaceholderComments = listOf("Lovely place, we spent the whole afternoon here", "Go early", "The view from the top is worth it").mapIndexed { index, body ->
@@ -477,6 +688,12 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 private const val SHEET_HEIGHT_FRACTION = 0.85f
 
 private const val MAX_DRAFT_LINES = 4
+
+/** A mention suggestion: a comfortable tap, with the avatar as far from its top as from the card's side. */
+private val SuggestionHeight = 48.dp
+
+/** The ⋮ and the reply's ✕: as light as the heart. */
+private val SmallIconSize = 20.dp
 
 /** Comments from the end at which the next page loads. */
 private const val LOAD_MORE_THRESHOLD = 5

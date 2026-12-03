@@ -65,6 +65,12 @@ internal class DefaultPhotoRepository(
     /** Reloads a marker for its cover and photo count, once per burst of changes. */
     private val markerRefreshes = Coalescer(scope) { refreshMarker(it) }
 
+    /**
+     * My photos sent from a stop that the server kept as its spot's (the maker's stop at their spot on the map), by
+     * photo id: their ready event comes to me alone, as a place photo's, and the stop is loaded again for its pin.
+     */
+    private val spotPhotoStops = MutableStateFlow<Map<String, String>>(emptyMap())
+
     override fun photos(owner: PhotoOwner): Flow<List<Photo>?> =
         galleries.map { it[owner] }.distinctUntilChanged()
 
@@ -100,8 +106,11 @@ internal class DefaultPhotoRepository(
 
     override suspend fun deletePhoto(photo: Photo): AppResult<Unit, DataError.Network> =
         api.delete(photo.id).map {
+            // A spot's photo also shows in its stops' grids, and may be their pins' image.
+            val shownOnStops = galleries.value.filter { (owner, gallery) -> owner is PhotoOwner.Stop && gallery.any { it.id == photo.id } }.keys
             removePhoto(photo.id)
-            val stop = photo.owner as? PhotoOwner.Stop ?: return@map
+            val stop = photo.owner as? PhotoOwner.Stop
+                ?: return@map shownOnStops.forEach { markerRefreshes.request((it as PhotoOwner.Stop).markerId) }
             val marker = cachedMarker(stop.markerId)
             // When the cover goes, the pin goes back to the place's image, so only then is the marker asked for again.
             if (marker != null && marker.coverPhotoId != photo.id) {
@@ -147,7 +156,13 @@ internal class DefaultPhotoRepository(
                 is AppResult.Success -> {
                     // Processing now; the live connection says when it's ready, and may have said so already.
                     // In the gallery before the upload goes, so it never disappears in between.
-                    savePhoto(result.data, replace = false)
+                    val photo = result.data
+                    savePhoto(photo, replace = false)
+                    // A spot's photo sent from my stop shows in the stop's grid too, as the server lists it there.
+                    if (owner is PhotoOwner.Stop && photo.owner != owner) {
+                        savePhoto(photo, replace = false, into = owner)
+                        spotPhotoStops.update { it + (photo.id to owner.markerId) }
+                    }
                     dismissUpload(key)
                 }
             }
@@ -217,9 +232,16 @@ internal class DefaultPhotoRepository(
     /** My place photo finished processing (or failed); it comes to me alone, since a place has no trip room. */
     internal fun applyLive(event: RealtimeEvent.ToMe) {
         when (event) {
-            is RealtimeEvent.PlacePhotoSaved -> savePhoto(event.photo.toPhoto(), replace = true)
-            is RealtimeEvent.PlacePhotoFailed ->
+            is RealtimeEvent.PlacePhotoSaved -> {
+                val photo = event.photo.toPhoto()
+                savePhoto(photo, replace = true)
+                // Its stop's pin shows the spot's image, which may be this photo now.
+                if (photo.status == PhotoStatus.Ready) spotPhotoStop(photo.id)?.let(markerRefreshes::request)
+            }
+            is RealtimeEvent.PlacePhotoFailed -> {
                 updatePhoto(event.photoId) { it.copy(status = PhotoStatus.Failed) }
+                spotPhotoStop(event.photoId)
+            }
         }
     }
 
@@ -233,20 +255,27 @@ internal class DefaultPhotoRepository(
         }
     }
 
+    /** The stop a spot's photo was sent from (see [spotPhotoStops]), forgotten once it's done. */
+    private fun spotPhotoStop(photoId: String): String? {
+        val markerId = spotPhotoStops.value[photoId] ?: return null
+        spotPhotoStops.update { it - photoId }
+        return markerId
+    }
+
     /** Loads the stop again, once per burst: a stop someone else added comes live without its place's image. */
     internal fun refreshStop(markerId: String) = markerRefreshes.request(markerId)
 
     /**
-     * A new photo joins its own loaded gallery at the top; a known one is replaced
+     * A new photo joins a loaded gallery ([into], its own by default) at the top; a known one is replaced
      * ([replace]) in every gallery that shows it, or kept (it may be newer).
      * A photo can show in more than one: a liked trip photo is in its stop's gallery and its place's.
      */
-    private fun savePhoto(photo: Photo, replace: Boolean) {
+    private fun savePhoto(photo: Photo, replace: Boolean, into: PhotoOwner = photo.owner) {
         galleries.update { all ->
             val withPhoto = if (replace) all.mapValues { (_, gallery) -> gallery.map { if (it.id == photo.id) photo else it } } else all
-            val gallery = withPhoto[photo.owner] ?: return@update withPhoto
+            val gallery = withPhoto[into] ?: return@update withPhoto
             if (gallery.any { it.id == photo.id }) withPhoto
-            else withPhoto + (photo.owner to listOf(photo) + gallery)
+            else withPhoto + (into to listOf(photo) + gallery)
         }
     }
 
@@ -281,6 +310,7 @@ internal class DefaultPhotoRepository(
     fun clear() {
         galleries.value = emptyMap()
         queue.value = emptyList()
+        spotPhotoStops.value = emptyMap()
     }
 
     private companion object {

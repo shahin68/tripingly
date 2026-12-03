@@ -21,7 +21,9 @@ data class MapMarker(
     val photoCount: Int = 0,
     val hotCount: Int = 0,
     val hotByMe: Boolean = false,
-    /** False for a custom spot that is only in private trips: no flame. */
+    /** Its flame and count show: false for a custom spot that is only in private trips and a hidden one. */
+    val showsHot: Boolean = true,
+    /** The flame is a button: [showsHot], and not my own spot (that shows its count only, greyed or plain). */
     val canMarkHot: Boolean = true,
     val commentCount: Int = 0,
     /** The place the stop is at; its images stand in for a missing cover. */
@@ -32,4 +34,10 @@ data class MapMarker(
     val isNew: Boolean = false,
     /** Added without a name, which the server is still finding: the title shows a small spinner meanwhile. */
     val isNaming: Boolean = false,
+    /** Its delete is on its way to the server: the plan's ✕ spins meanwhile. */
+    val isRemoving: Boolean = false,
+    /** A custom spot of this stop that is on the map for everyone (new or hot): "On the map for everyone". */
+    val spotOnMap: Boolean = false,
+    /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */
+    val spotHidden: Boolean = false,
 )

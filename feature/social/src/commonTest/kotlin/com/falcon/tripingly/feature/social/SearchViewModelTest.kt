@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.tips.FakeTipRepository
 import com.falcon.tripingly.core.data.tips.Tip
 import com.falcon.tripingly.core.data.users.FakeUserRepository
@@ -12,10 +13,10 @@ import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.feature.social.presentation.nearme.NearMe
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Event
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Status
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,15 +44,59 @@ class SearchViewModelTest : SocialTestBase() {
             if (followRefused) AppResult.Error(DataError.Network.NoInternet) else fake.setFollowing(userId, following)
     }
 
+    /** The fake's places, noting where each first page of popular spots was asked around (null: everywhere). */
+    private class CountingPlaces(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
+        val asked = mutableListOf<GeoPoint?>()
+
+        override suspend fun popularSpots(near: GeoPoint?, cursor: String?) =
+            fake.popularSpots(near, cursor).also { if (cursor == null) asked += near }
+    }
+
     private val people = RefusingUsers()
     private val tips = FakeTipRepository()
 
-    private fun viewModel(config: AppConfig = AppConfig()) =
-        SearchViewModel(social, FakePlaceRepository(), people, location, FakeAppConfigRepository(config), tips)
+    /** Search with the pager settled on it. */
+    private fun viewModel(config: AppConfig = AppConfig(), places: PlaceRepository = FakePlaceRepository()) =
+        hiddenViewModel(config, places).also { it.onAction(Action.Shown(true)) }
 
-    private fun TestScope.located(): SearchViewModel = viewModel().also {
-        it.onAction(Action.PermissionChecked(LocationPermission.Granted))
+    private fun hiddenViewModel(config: AppConfig = AppConfig(), places: PlaceRepository = FakePlaceRepository()) =
+        SearchViewModel(social, places, people, nearMe, FakeAppConfigRepository(config), tips)
+
+    @Test
+    fun `a hidden tab calls nothing and once shown reloads only for a Near me change`() = runTest {
+        val places = CountingPlaces()
+        val viewModel = hiddenViewModel(places = places)
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
+        assertEquals(emptyList(), places.asked, "nothing while the pager is on another tab")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        val here = places.asked.single()
+        assertNotNull(here, "the first time here, around me")
+
+        viewModel.onAction(Action.Shown(false))
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(1, places.asked.size, "back with Near me as it was: no call")
+
+        viewModel.onAction(Action.Shown(false))
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertEquals(1, places.asked.size, "Near me turned off on another tab: still no call")
+
+        viewModel.onAction(Action.Shown(true))
+        advanceUntilIdle()
+        assertEquals(listOf(here, null), places.asked, "the change, once here")
+    }
+
+    /** The Search tab with Near me on. */
+    private fun TestScope.located(): SearchViewModel {
+        if (nearMe.state.value !is NearMe.State.On) {
+            nearMe.onTap(LocationPermission.Granted)
+            advanceUntilIdle()
+        }
+        return viewModel().also { advanceUntilIdle() }
     }
 
     @Test
@@ -61,30 +106,44 @@ class SearchViewModelTest : SocialTestBase() {
     }
 
     @Test
-    fun nearby_asksFirst_thenSettingsWhenBlocked_andListsPlacesOnceAllowed() = runTest {
+    fun `the spots are the most popular everywhere while Near me is off and around me while it is on`() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
+        val everywhere = viewModel.uiState.value
+        assertTrue(everywhere.hasLoaded)
+        assertFalse(everywhere.isAroundMe)
+        assertTrue(everywhere.places.isNotEmpty())
+        assertTrue(everywhere.places.all { it.distanceMeters == null }, "no distances without a location")
 
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.NotAsked))
-        assertEquals(Status.NeedsPermission, viewModel.uiState.value.status)
-        viewModel.onAction(Action.AllowLocation)
-        assertEquals(Event.RequestPermission, viewModel.events.first())
-
-        viewModel.onAction(Action.PermissionResult(LocationPermission.Blocked))
-        assertEquals(Status.Blocked, viewModel.uiState.value.status)
-        viewModel.onAction(Action.AllowLocation)
-        assertEquals(Event.OpenAppSettings, viewModel.events.first())
-
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.Granted))
+        nearMe.onTap(LocationPermission.Granted)
         advanceUntilIdle()
-        assertEquals(Status.Ready, viewModel.uiState.value.status)
-        assertTrue(viewModel.uiState.value.places.isNotEmpty())
+        val aroundMe = viewModel.uiState.value
+        assertTrue(aroundMe.isAroundMe)
+        assertTrue(aroundMe.places.all { it.distanceMeters != null }, "each spot with its distance")
+        assertEquals(aroundMe.places.sortedBy { it.distanceMeters }, aroundMe.places, "nearest first")
+
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isAroundMe)
+    }
+
+    @Test
+    fun `a search on screen asks again around me once Near me turns on`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(Action.QueryChanged("Louv"))
+        advanceUntilIdle()
+        assertEquals(null, viewModel.uiState.value.search.spots.single().distanceMeters)
+
+        nearMe.onTap(LocationPermission.Granted)
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.search.spots.single().distanceMeters)
+        assertFalse(viewModel.uiState.value.isRefreshing, "no pull spinner for it")
     }
 
     @Test
     fun aFlameMarkedElsewhere_showsInSearch_withoutAReload() = runTest {
         val viewModel = viewModel()
-        viewModel.onAction(Action.PermissionChecked(LocationPermission.Granted))
         advanceUntilIdle()
         val place = viewModel.uiState.value.places.first()
 

@@ -32,6 +32,8 @@
     <string name="onboarding_username_taken">Ez a felhasználónév foglalt.</string>
     <string name="onboarding_username_invalid">3–30 karakter: kisbetűk, számok, pontok és aláhúzásjelek.</string>
     <string name="onboarding_birth_date">Születési dátum</string>
+    <string name="onboarding_birth_date_type">Dátum beírása</string>
+    <string name="onboarding_birth_date_calendar">Választás a naptárból</string>
     <string name="onboarding_birth_date_private">A születési dátumodat senki sem látja.</string>
     <string name="onboarding_under_age">A Tripinly 16 éves kortól használható.</string>
     <string name="onboarding_consent_terms">Elfogadom a Felhasználási feltételeket</string>
@@ -57,4 +59,29 @@
     <string name="onboarding_add_photo">Profilkép hozzáadása (nem kötelező)</string>
     <string name="onboarding_error_photo">Nem sikerült menteni a profilképedet.</string>
     <string name="onboarding_error_photo_remove">Nem sikerült eltávolítani a profilképedet.</string>
+
+    <!-- Suspended account -->
+    <string name="suspended_title">A fiókodat felfüggesztettük</string>
+    <string name="suspended_text_about">A(z) %1$s miatti bejelentések után nem tudsz bejelentkezni, amíg átnézzük. Ha szerinted ez tévedés, szólj nekünk.</string>
+    <string name="suspended_text">Bejelentések után nem tudsz bejelentkezni, amíg átnézzük. Ha szerinted ez tévedés, szólj nekünk.</string>
+    <string name="suspended_open_title">Fellebbezés elküldve</string>
+    <string name="suspended_open_text">Átnézzük a fellebbezésedet, és e-mailben válaszolunk. Addig nem tudsz bejelentkezni.</string>
+    <string name="suspended_upheld_title">A fiókod felfüggesztve marad</string>
+    <string name="suspended_upheld_text">Átnéztük a fellebbezésedet, és a felfüggesztés marad. Ezzel a fiókkal nem tudsz bejelentkezni.</string>
+    <string name="suspended_appeal">Fellebbezés</string>
+    <string name="suspended_back">Vissza</string>
+    <string name="suspended_delete">Fiók törlése</string>
+    <string name="suspended_appeal_about">Felfüggesztve a(z) %1$s miatti bejelentések után</string>
+    <string name="suspended_appeal_about_none">Felfüggesztve bejelentések után</string>
+    <string name="suspended_appeal_label">Miért kapd vissza a fiókodat? (nem kötelező)</string>
+    <string name="suspended_appeal_note">E-mailben válaszolunk. Minden felfüggesztés ellen egyszer lehet fellebbezni.</string>
+    <string name="suspended_delete_title">Törlöd a fiókodat?</string>
+    <string name="suspended_delete_message">A profilod, utazásaid, megállóid, fotóid, hozzászólásaid és kedveléseid végleg törlődnek. Akik csatlakoztak az utazásaidhoz, azok is elveszítik őket. Ez nem vonható vissza. Egy évig ezzel a Google- vagy Apple-fiókkal nem lehet újat létrehozni.</string>
+    <string name="suspended_delete_confirm">Törlés</string>
+    <string name="suspended_deleting">A fiókodat és mindent, amit létrehoztál, töröljük.</string>
+    <string name="suspended_expired">Ez túl sokáig tartott. Kérlek, jelentkezz be újra.</string>
+    <string name="suspended_error_appeal">Nem sikerült elküldeni a fellebbezést.</string>
+    <string name="suspended_error_delete">Nem sikerült törölni a fiókodat.</string>
+    <string name="signin_error_deleted_while_suspended">Ezt a fiókot felfüggesztés alatt törölték. Egyelőre nem lehet vele újra regisztrálni.</string>
+    <string name="welcome_back">Üdv újra! A fiókod ismét aktív.</string>
 </resources>

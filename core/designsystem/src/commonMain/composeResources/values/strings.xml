@@ -11,11 +11,30 @@
     <string name="mark_hot">Mark as hot</string>
     <string name="photo_viewer_close">Close</string>
     <string name="photo_viewer_uploaded_by">Photo by @%1$s</string>
+    <string name="photo_by_you">Photo by you</string>
+    <string name="you">You</string>
 
     <!-- Report -->
-    <string name="report_title">Why are you reporting this?</string>
+    <string name="report_title_named">Report %1$s</string>
+    <string name="report_title_user">Report person</string>
+    <string name="report_title_trip">Report trip</string>
+    <string name="report_title_marker">Report stop</string>
+    <string name="report_title_photo">Report photo</string>
+    <string name="report_title_comment">Report comment</string>
+    <string name="report_title_place">Report spot</string>
+    <string name="report_question_user">What’s wrong with this person?</string>
+    <string name="report_question_trip">What’s wrong with this trip?</string>
+    <string name="report_question_marker">What’s wrong with this stop?</string>
+    <string name="report_question_photo">What’s wrong with this photo?</string>
+    <string name="report_question_comment">What’s wrong with this comment?</string>
+    <string name="report_question_place">What’s wrong with this spot?</string>
+    <string name="report_send">Send report</string>
     <string name="report_details">Details (optional)</string>
-    <string name="report_send">Report</string>
+
+    <!-- Appeal -->
+    <string name="appeal_placeholder">Your message</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Send appeal</string>
 
     <!-- Shell and states -->
     <string name="common_settings">Settings</string>
@@ -34,4 +53,12 @@
     <string name="profile_photo_edit">Change profile photo</string>
     <string name="profile_photo_choose">Choose a photo</string>
     <string name="profile_photo_remove">Remove photo</string>
+    <string name="retry_spot_title">Give %1$s another try?</string>
+    <string name="retry_spot_title_mine">Give your spot another try?</string>
+    <plurals name="retry_spot_text">
+        <item quantity="one">It goes back on the map as a new spot for %1$d day. If it gets enough flames, it becomes a hot spot. You can retry a spot only once.</item>
+        <item quantity="other">It goes back on the map as a new spot for %1$d days. If it gets enough flames, it becomes a hot spot. You can retry a spot only once.</item>
+    </plurals>
+    <string name="retry_spot_confirm">Retry</string>
+    <string name="retry_spot_dismiss">Not now</string>
 </resources>

@@ -4,12 +4,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,13 +25,14 @@ import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
 import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
-import com.falcon.tripingly.core.designsystem.component.ReportDialog
+import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TabFabAction
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.location.permission.rememberLocationPermissionController
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -38,6 +44,7 @@ import com.falcon.tripingly.feature.social.presentation.component.placeholderTri
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Event
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.State
+import com.falcon.tripingly.feature.social.presentation.nearme.rememberNearMeFab
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -46,31 +53,31 @@ import org.koin.compose.viewmodel.koinViewModel
 fun ExploreRoute(
     onOpenTrip: (tripId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
+    /** The tab shell's pager has settled on this tab: only then does the list load (Shahin, 2026-12-02). */
+    isShown: Boolean,
     /** The tab shell's floating top and bottom bars, which the grid scrolls behind. */
     barsPadding: PaddingValues = PaddingValues(),
     viewModel: ExploreViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val locationPermission = rememberLocationPermissionController(onResult = { viewModel.onAction(Action.LocationPermissionResult(it)) })
+    LaunchedEffect(isShown) { viewModel.onAction(Action.Shown(isShown)) }
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
             is Event.OpenTrip -> onOpenTrip(event.tripId)
             is Event.OpenProfile -> onOpenProfile(event.username)
-            Event.RequestPermission -> locationPermission.request()
-            Event.CheckLocation -> viewModel.onAction(Action.LocationChecked(locationPermission.status()))
         }
     }
 
-    ExploreScreen(state = state, onAction = viewModel::onAction, barsPadding = barsPadding)
+    ExploreScreen(state = state, onAction = viewModel::onAction, barsPadding = barsPadding, gridState = viewModel.grid)
 
-    state.report?.let { report ->
-        ReportDialog(
-            details = report.details,
-            onReport = { reason -> viewModel.onAction(Action.SendReport(reason)) },
-            onDismiss = { viewModel.onAction(Action.DismissReport) },
-            isSending = report.isSending,
-        )
-    }
+    ReportSheet(
+        target = state.report?.target,
+        details = state.report?.details,
+        onReport = { reason -> viewModel.onAction(Action.SendReport(reason)) },
+        onDismiss = { viewModel.onAction(Action.DismissReport) },
+        isSending = state.report?.isSending == true,
+        name = state.report?.name,
+    )
 }
 
 /** The Explore grid; the tab shell draws the shared bars (with [ExplorePeriodAction]) over it. */
@@ -80,11 +87,12 @@ internal fun ExploreScreen(
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
     barsPadding: PaddingValues = PaddingValues(),
+    gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     val contentPadding = screenContentPadding(barsPadding)
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
     // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
-    AppPullToRefresh(isRefreshing = state.isLoading && state.hasLoaded, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding, modifier = modifier) {
+    AppPullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding, modifier = modifier) {
         LoadStateContent(
             isLoading = !state.hasLoaded,
             errorMessage = state.loadError?.asString(),
@@ -92,33 +100,41 @@ internal fun ExploreScreen(
             contentPadding = contentPadding,
             loading = { ExploreSkeleton(contentPadding) },
         ) {
-            ExploreGrid(state, onAction, contentPadding)
+            ExploreGrid(state, gridState, onAction, contentPadding)
         }
     }
 }
 
-/** The Explore tab's part of the shell's top bar: the period and Near me menu, on the tab's own view model. */
+/** The Explore tab's part of the shell's top bar: the period menu, on the tab's own view model; none until there are periods. */
 @Composable
 fun ExplorePeriodAction(viewModel: ExploreViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ExplorePeriodMenu(state.periods, state.pickedPeriod, state.isNearbyFilter, viewModel::onAction)
+    state.pickedPeriod?.let { ExplorePeriodMenu(state.periods, it, viewModel::onAction) }
+}
+
+/** The tab shell's floating button on the Explore tab: Near me, folded to its icon once the grid is scrolled. */
+@Composable
+fun rememberExploreFab(viewModel: ExploreViewModel = koinViewModel()): TabFabAction {
+    val expanded by remember(viewModel) { derivedStateOf { viewModel.grid.firstVisibleItemIndex == 0 } }
+    return rememberNearMeFab(expanded)
 }
 
 @Composable
-private fun ExploreGrid(state: State, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
-    val gridState = rememberLazyGridState()
+private fun ExploreGrid(state: State, gridState: LazyStaggeredGridState, onAction: (Action) -> Unit, contentPadding: PaddingValues) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     if (state.trips.isEmpty()) {
         EmptyExplore(contentPadding)
         return
     }
-    LazyVerticalGrid(
+    // Staggered: each card is as tall as its name (up to three lines), so no card stretches (Shahin, 2026-12-02).
+    val gridGap = MaterialTheme.spacing.small
+    LazyVerticalStaggeredGrid(
         state = gridState,
-        columns = GridCells.Adaptive(GridCellMinWidth),
+        columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
         modifier = Modifier.fillMaxSize().glassSource(),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(GridGap),
-        verticalArrangement = Arrangement.spacedBy(GridGap),
+        verticalItemSpacing = gridGap,
+        horizontalArrangement = Arrangement.spacedBy(gridGap),
     ) {
         items(state.trips, key = { it.trip.id }) { trip ->
             ExploreTripCard(
@@ -158,13 +174,14 @@ private fun EmptyExplore(contentPadding: PaddingValues) {
 /** The grid's own cards, drawn from placeholders as a [Skeleton], while the first page loads. */
 @Composable
 private fun ExploreSkeleton(contentPadding: PaddingValues) {
+    val gridGap = MaterialTheme.spacing.small
     Skeleton {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(GridCellMinWidth),
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Adaptive(GridCellMinWidth),
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
-            horizontalArrangement = Arrangement.spacedBy(GridGap),
-            verticalArrangement = Arrangement.spacedBy(GridGap),
+            verticalItemSpacing = gridGap,
+            horizontalArrangement = Arrangement.spacedBy(gridGap),
             userScrollEnabled = false,
         ) {
             items(placeholderTrips + placeholderTrips) { ExploreTripCard(it, {}, {}, {}, {}, {}, {}) }
@@ -173,7 +190,6 @@ private fun ExploreSkeleton(contentPadding: PaddingValues) {
 }
 
 private val GridCellMinWidth = 150.dp
-private val GridGap = 12.dp
 
 @Preview
 @Composable

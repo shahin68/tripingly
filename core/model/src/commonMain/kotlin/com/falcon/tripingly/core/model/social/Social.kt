@@ -33,6 +33,10 @@ data class Profile(
     /** We follow each other. */
     val isFriend: Boolean,
     val publicTripCount: Int,
+    /** People we both follow each other with, as in my friends list. */
+    val friendCount: Int = 0,
+    /** Their spots on the map; on my own profile every spot of mine that was ever shared. */
+    val spotCount: Int = 0,
     val trips: List<PublicTrip>,
     val nextCursor: String?,
 )
@@ -48,8 +52,10 @@ enum class PeopleList {
 data class Comment(
     val id: String,
     val markerId: String,
+    /** Empty once deleted. */
     val body: String,
-    val author: UserSummary,
+    /** Null once deleted. */
+    val author: UserSummary?,
     val likeCount: Int,
     val likedByMe: Boolean,
     /** The author, or the trip's owner. */
@@ -61,7 +67,12 @@ data class Comment(
     val replyCount: Int = 0,
     /** Usernames of the trip people the body @mentions; other handles are plain text. */
     val mentions: List<String> = emptyList(),
+    /** Set once deleted: it stays as a grey line, so its replies keep their place (Shahin, 2026-12-01). */
+    val deletion: CommentDeletion? = null,
 )
+
+/** Who took a comment down: its writer, or the trip's owner or moderation. */
+enum class CommentDeletion { Deleted, Removed }
 
 /** [PlaceImage]: a place's Wikimedia Commons image. Places aren't liked but marked hot ([HotState]). */
 enum class LikeTarget { Trip, Photo, Comment, PlaceImage }
@@ -72,7 +83,10 @@ data class LikeState(val liked: Boolean, val likeCount: Int)
 /** A place's hot mark as the server counted it; a stop's flame marks its place. */
 data class HotState(val hot: Boolean, val hotCount: Int)
 
-enum class ReportTarget { User, Trip, Marker, Photo, Comment, PlaceImage }
+/** What can be reported; [key] is how the server names it, also in a reason's targets. */
+enum class ReportTarget(val key: String) {
+    User("user"), Trip("trip"), Marker("marker"), Photo("photo"), Comment("comment"), PlaceImage("place_image"), Place("place"),
+}
 
 /** A popular place around the user (`GET /places/nearby`), or a spot found by name (`GET /places/spots`). */
 data class NearbyPlace(
@@ -117,5 +131,6 @@ sealed interface CommentChange {
         override val markerId: String get() = comment.markerId
     }
 
-    data class Deleted(override val markerId: String, val commentId: String) : CommentChange
+    /** [deletion] when it stays as a grey line, null when it's gone for good. */
+    data class Deleted(override val markerId: String, val commentId: String, val deletion: CommentDeletion?) : CommentChange
 }

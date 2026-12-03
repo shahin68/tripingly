@@ -19,6 +19,12 @@ interface MarkerRepository {
     /** Changes that were undone. Nothing is replayed to late collectors. */
     val failures: Flow<MarkerChangeFailure>
 
+    /**
+     * New spots added with Public on, once the server saved their stop: on the map, or kept private over a share limit
+     * (then the stop stays, so nothing is undone). Nothing is replayed to late collectors.
+     */
+    val spotsShared: Flow<SpotShared>
+
     /** Adds the marker at the end of the day with an ID chosen here, and returns it. */
     suspend fun addMarker(tripId: String, dayId: String, marker: NewMarker): TripMarker
 

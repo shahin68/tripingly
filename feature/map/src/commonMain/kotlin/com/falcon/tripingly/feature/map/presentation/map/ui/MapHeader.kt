@@ -181,6 +181,7 @@ internal fun MapHeader(
                     header = header,
                     onClick = onTitleClick,
                     onOwnerClick = { onAction(MapAction.Header.OpenOwnerProfile) },
+                    onToggleLike = { onAction(MapAction.Header.ToggleLike) },
                     modifier = Modifier
                         .weight(1f)
                         .graphicsLayer { alpha = if (isTitleHidden) 0f else 1f }

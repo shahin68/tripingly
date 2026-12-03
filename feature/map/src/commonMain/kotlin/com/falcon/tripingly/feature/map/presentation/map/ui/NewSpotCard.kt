@@ -18,10 +18,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
@@ -30,7 +32,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,11 +53,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.AppTextField
-import com.falcon.tripingly.core.designsystem.component.PillChip
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
-import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
-import com.falcon.tripingly.core.designsystem.component.icon
-import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -68,22 +69,23 @@ import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_remove_photo
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.map.NewSpotCardState
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The card over a long-pressed point (Shahin, 2026-11-23, layout D): the photo, the spot's name and a round Create in
- * one row, then one sideways row of every kind of place (Spot first, picked until another is). Create makes the place
- * and adds it as a stop on the open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand:
- * brand stores come only from OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: the kinds are
- * nearest.
+ * one row, then an optional description, one sideways row of every kind of place (Spot first, picked until another
+ * is), a divider and the Public switch (2026-11-29: off by default; greyed with its note in the week after my first spot).
+ * Create first checks for spots nearby (a small spinner meanwhile), then makes the place and adds it as a stop on the
+ * open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
+ * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: Public is nearest.
  */
 @Composable
 internal fun PinCardScope.NewSpotCard(
     card: NewSpotCardState,
     onPickCategory: (PlaceCategory) -> Unit,
     onPhoto: (PickedImage?) -> Unit,
+    onPublic: (Boolean) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,7 +93,7 @@ internal fun PinCardScope.NewSpotCard(
     // The long press that dropped the pin is felt as its card opens.
     LaunchedEffect(card.location) { haptics.longPress() }
     val pickPhoto = rememberPhotoPicker(single = true) { images -> images.firstOrNull()?.let(onPhoto) }
-    val canCreate = card.name.text.isNotBlank()
+    val canCreate = card.name.text.isNotBlank() && !card.isChecking
     val create = {
         if (canCreate) {
             haptics.success()
@@ -99,11 +101,11 @@ internal fun PinCardScope.NewSpotCard(
         }
     }
     Column(
-        modifier.widthIn(max = MapCardMaxWidth).padding(vertical = MaterialTheme.spacing.small),
+        modifier.widthIn(max = MapCardMaxWidth).padding(top = MaterialTheme.spacing.small),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Row(
-            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1),
+            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 3),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -122,9 +124,21 @@ internal fun PinCardScope.NewSpotCard(
                 shape = CircleShape,
                 modifier = Modifier.size(RoundButtonSize),
             ) {
-                Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                if (card.isChecking) {
+                    CircularProgressIndicator(Modifier.size(ChipIconSize), strokeWidth = 2.dp, color = LocalContentColor.current)
+                } else {
+                    Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                }
             }
         }
+        AppTextField(
+            state = card.description,
+            placeholder = stringResource(Res.string.map_new_spot_description),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
+        )
         CategoryRow(
             categories = card.categories,
             selected = card.category,
@@ -132,31 +146,37 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.tick()
                 onPickCategory(category)
             },
-            modifier = Modifier.bloomRow(fromPin = 0),
+            modifier = Modifier.bloomRow(fromPin = 1),
         )
-    }
-}
-
-/**
- * The kinds people can pick (the server's list, in its order) in one sideways row; it scrolls out to the card's edges and
- * starts in line with the row above, scrolled so the picked kind is in sight when the card opens again (e.g. after rotation).
- */
-@Composable
-private fun CategoryRow(categories: ImmutableList<PlaceCategory>, selected: PlaceCategory, onPick: (PlaceCategory) -> Unit, modifier: Modifier = Modifier) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = categories.indexOf(selected).coerceAtLeast(0))
-    LazyRow(
-        state = state,
-        modifier = modifier.fillMaxWidth().horizontalFadingEdge(state),
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-    ) {
-        items(categories, key = { it.key }) { category ->
-            PillChip(
-                label = category.label(),
-                onClick = { onPick(category) },
-                selected = category == selected,
-                leading = { Icon(category.icon(), contentDescription = null, modifier = Modifier.padding(start = MaterialTheme.spacing.small).size(ChipIconSize)) },
-                modifier = Modifier.animateItem(),
+        val shareWaitNote = card.shareWaitNote?.asString()
+        // The divider and Public as one block: the row's ripple runs up to the divider (Shahin, 2026-11-30).
+        Column(Modifier.bloomRow(fromPin = 0)) {
+            HorizontalDivider(Modifier.padding(horizontal = MaterialTheme.spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
+            PublicRow(
+                isPublic = card.isPublic,
+                line = stringResource(Res.string.map_new_spot_public_line),
+                enabled = shareWaitNote == null,
+                onPublic = { on ->
+                    haptics.toggle(on)
+                    onPublic(on)
+                },
+                // The gap under the divider is inside the row; as the card's last row it runs to the bottom edge, so
+                // its ripple fills the card's bottom corners.
+                contentPadding = PaddingValues(
+                    start = MaterialTheme.spacing.medium,
+                    end = MaterialTheme.spacing.medium,
+                    top = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall,
+                    bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
+                ),
+            )
+        }
+        if (shareWaitNote != null) {
+            NoteCard(
+                icon = Icons.Outlined.HourglassEmpty,
+                text = shareWaitNote,
+                modifier = Modifier
+                    .padding(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small)
+                    .bloomRow(fromPin = 0),
             )
         }
     }
@@ -238,8 +258,10 @@ private fun NewSpotCardPreviewContent() {
         PreviewPlaceKinds.forSpots.map { it.category }.toImmutableList(),
         PlaceCategory("fast_food"),
         photo = null,
+        description = rememberTextFieldState("Best fries near the station"),
+        isPublic = true,
     )
     PinCard(card = card, key = { it.location }, pinClearance = SelectedPinSize / 2) { shown ->
-        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onCreate = {})
+        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onPublic = {}, onCreate = {})
     }
 }

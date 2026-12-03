@@ -163,7 +163,7 @@ internal class MapAround(
     /** Where the open pin is, its place's ID, and the place when the pin is one (an address from search has no ID). */
     private fun selectedPin(): Triple<GeoPoint, String?, MapPlace?>? = when (val selected = context.model.value.selection) {
         is Selection.Stop -> context.activeDay()?.markers?.firstOrNull { it.id == selected.markerId }?.let { Triple(it.location, it.placeId.ifEmpty { null }, null) }
-        is Selection.Place -> Triple(selected.place.location, selected.place.id.ifEmpty { null }, selected.place.takeIf { it.id.isNotEmpty() })
+        is Selection.Place -> selected.place.takeUnless { it.isAddress }.let { place -> Triple(selected.place.location, place?.id, place) }
         is Selection.NewSpot, null -> null
     }
 

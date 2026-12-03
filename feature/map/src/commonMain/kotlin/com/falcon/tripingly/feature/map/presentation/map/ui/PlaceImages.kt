@@ -1,8 +1,10 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.designsystem.component.BannerHotButton
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -24,6 +26,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_place_images
+import com.falcon.tripingly.core.designsystem.component.photoByText
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewPlaceImages
 import org.jetbrains.compose.resources.stringResource
 import com.falcon.tripingly.core.designsystem.component.PhotoBanner
@@ -31,37 +34,54 @@ import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.BannerCount
 
 /**
- * The top of the place card: its images swiped through in a photo banner ([pagerState]), with its name, its [subtitle]
- * and which image shows ("1 / 2"), who made a custom spot ([afterSubtitle]), and on their right its flames, only counted. A tapped image opens full screen ([onOpen]). [images]
- * is null while the place loads; a place without images is a tinted panel, whose tap opens its photos ([onOpenPhotos]).
+ * The top of the place card: its images swiped through in a photo banner ([pagerState]), with its name, its [subtitle],
+ * which image shows ("1 / 2") and who took it ("Photo by @handle"), and on their right its flames, only counted. A tapped
+ * image opens full screen ([onOpen]). [images] is null while the place loads; a place without images is a tinted panel,
+ * whose tap opens its photos ([onOpenPhotos]).
  */
 @Composable
 internal fun PlaceBanner(
     name: String,
     subtitle: String,
     category: PlaceCategory,
-    hotCount: Int,
+    /** Its flame on the photo; null where it has none (an address, a spot nobody can flame) or it shows elsewhere. */
+    flame: PlaceFlame?,
     images: List<PlaceImage>?,
     pagerState: PagerState,
     onOpen: (index: Int) -> Unit,
     onOpenPhotos: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    afterSubtitle: @Composable FlowRowScope.() -> Unit = {},
 ) {
     val position = imagePosition(images.orEmpty().size, pagerState.currentPage)
+    val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.photoByText()
     val description = stringResource(Res.string.map_place_images)
     PhotoBanner(
         title = name,
-        subtitle = AnnotatedString(listOfNotNull(subtitle, position).joinToString(" · ")),
+        subtitle = AnnotatedString(listOfNotNull(subtitle, position, photoBy).joinToString(" · ")),
         modifier = modifier,
-        afterSubtitle = afterSubtitle,
         // Loading, the photo's grey waits; a place without images has none to wait for.
         image = if (images?.isEmpty() == true) null else pagerImages(images, pagerState, description, onOpen),
         onClick = onOpenPhotos.takeIf { images?.isEmpty() == true },
         mark = { PinMark(category, isStop = false) },
-        trailing = { if (hotCount > 0) BannerCount(Icons.Outlined.LocalFireDepartment, hotCount) },
+        trailing = {
+            // A pill only for a flame I can give; my own spot's count is plain, as only what can be tapped gets one.
+            flame?.let { shown ->
+                val onToggle = shown.onToggle
+                if (onToggle == null) BannerCount(Icons.Outlined.LocalFireDepartment, shown.count) else BannerHotButton(shown.hot, shown.count, onToggle, CircleShape)
+            }
+        },
     )
 }
+
+/**
+ * A place's flame on its photo, 0 too, on any spot or place anyone can flame (Shahin, 2026-11-30): [onToggle] gives
+ * or takes mine back; null on my own spot, which shows its count only.
+ */
+internal class PlaceFlame(val count: Int, val hot: Boolean, val onToggle: (() -> Unit)?)
+
+/** [PlaceDetails]' flame, where anyone can give one; null while they load. */
+internal fun PlaceDetails?.flame(onToggle: () -> Unit): PlaceFlame? =
+    if (this == null || !showsHot) null else PlaceFlame(hotCount, hotByMe, onToggle.takeIf { canMarkHot })
 
 /**
  * [images] swiped through (a place's, or a stop's cover then its place's); while they load (null), the photo's grey
@@ -92,7 +112,7 @@ internal class PlaceImageStripPreviewStates : PreviewParameterProvider<List<Plac
 @Composable
 private fun PlaceBannerPreview(@PreviewParameter(PlaceImageStripPreviewStates::class) images: List<PlaceImage>?) {
     TripinglyTheme {
-        PlaceBanner("Peterskirche", "Attraction · Innere Stadt", PlaceCategory("attraction"), 2_300, images, rememberPagerState { images.orEmpty().size }, onOpen = {}, onOpenPhotos = {}, modifier = Modifier.width(320.dp))
+        PlaceBanner("Peterskirche", "Attraction · Innere Stadt", PlaceCategory("attraction"), PlaceFlame(2_300, hot = true, onToggle = {}), images, rememberPagerState { images.orEmpty().size }, onOpen = {}, onOpenPhotos = {}, modifier = Modifier.width(320.dp))
     }
 }
 
@@ -100,6 +120,6 @@ private fun PlaceBannerPreview(@PreviewParameter(PlaceImageStripPreviewStates::c
 @Composable
 private fun PlaceBannerDarkPreview() {
     TripinglyTheme(darkTheme = true) {
-        PlaceBanner("Peterskirche", "Attraction", PlaceCategory("attraction"), 0, emptyList(), rememberPagerState { 0 }, onOpen = {}, onOpenPhotos = {}, modifier = Modifier.width(320.dp))
+        PlaceBanner("Peterskirche", "Attraction", PlaceCategory("attraction"), PlaceFlame(0, hot = false, onToggle = null), emptyList(), rememberPagerState { 0 }, onOpen = {}, onOpenPhotos = {}, modifier = Modifier.width(320.dp))
     }
 }

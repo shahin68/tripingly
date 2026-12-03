@@ -65,6 +65,17 @@ import com.falcon.tripingly.feature.social.generated.resources.social_trip_creat
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_member
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_own
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_private
+import com.falcon.tripingly.feature.social.generated.resources.social_trip_public
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.layout.fillMaxSize
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_save_count
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_stop_count
 import org.jetbrains.compose.resources.pluralStringResource
@@ -72,8 +83,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A public trip on a profile: its cover, name, dates and counts, and its likes. ⋮ or a long press saves it to My
- * Trips (read-only) or reports it; trips of my own have no ⋮ and only show their like count, quieter than a heart to
- * tap. The same card for both, as tall either way.
+ * Trips (read-only) or reports it; trips I'm on have no ⋮, and my own only show their like count, quieter than a
+ * heart to tap. The same card for both, as tall either way.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -87,14 +98,16 @@ internal fun PublicTripCard(
     modifier: Modifier = Modifier,
     isOnMyProfile: Boolean = false,
 ) {
-    val isMine = trip.trip.role != TripRole.VIEWER
+    // The menu stays off for every trip I'm on; only my own trip's likes can't be given, a trip I'm in is likeable
+    // (Shahin, 2026-12-02).
+    val isMember = trip.trip.role != TripRole.VIEWER
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     Surface(
         modifier = modifier
             .fillMaxWidth()
             // Keeps the ripple inside the card's rounded corners.
             .clip(MaterialTheme.shapes.large)
-            .combinedClickable(onClick = onOpen, onLongClick = { if (!isMine) menuOpen = true }),
+            .combinedClickable(onClick = onOpen, onLongClick = { if (!isMember) menuOpen = true }),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
     ) {
@@ -112,19 +125,33 @@ internal fun PublicTripCard(
                 DateUtils.formatRange(trip.trip.startDate, trip.trip.endDate)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.skeletonText())
                 }
+                val isPrivate = trip.trip.visibility == TripVisibility.PRIVATE
+                // On my profile every trip says whether it's private or public, with its small icon; someone else's keeps
+                // the plain "Private" (Shahin, 2026-12-01).
+                val visibility = stringResource(if (isPrivate) Res.string.social_trip_private else Res.string.social_trip_public)
+                val rest = buildList {
+                    if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
+                    if (!isOnMyProfile && isPrivate) add(visibility)
+                    // Not on my own profile, where every trip is mine: it has no ⋮ and its heart is read-only.
+                    if (!isOnMyProfile) trip.trip.role.ownershipLabel()?.let(::add)
+                }
                 DetailLine(
-                    buildList {
-                        add(pluralStringResource(Res.plurals.social_trip_stop_count, trip.trip.markerCount, trip.trip.markerCount))
-                        if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
-                        if (trip.trip.visibility == TripVisibility.PRIVATE) add(stringResource(Res.string.social_trip_private))
-                        // Not on my own profile, where every trip is mine: it has no ⋮ and its heart is read-only.
-                        if (!isOnMyProfile) trip.trip.role.ownershipLabel()?.let(::add)
-                    }.joinToString(" · "),
+                    text = buildAnnotatedString {
+                        append(pluralStringResource(Res.plurals.social_trip_stop_count, trip.trip.markerCount, trip.trip.markerCount))
+                        if (isOnMyProfile) {
+                            append(" · ")
+                            appendInlineContent(VISIBILITY_ICON)
+                            append("\u2009")
+                            append(visibility)
+                        }
+                        rest.forEach { append(" · $it") }
+                    },
+                    inlineContent = visibilityIconContent(isPrivate),
                 )
-                DetailLine(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt)))
+                DetailLine(AnnotatedString(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt))))
             }
             Column(Modifier.height(CoverSize), horizontalAlignment = Alignment.End) {
-                if (!isMine) {
+                if (!isMember) {
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
@@ -138,7 +165,7 @@ internal fun PublicTripCard(
                 }
                 Spacer(Modifier.weight(1f))
                 // The count before the heart, and every heart centred under where ⋮ is, mine or not.
-                if (isMine) {
+                if (trip.trip.role == TripRole.OWNER) {
                     // My own trip: its likes are something to read, not to give; small on my own profile.
                     val size = if (isOnMyProfile) CountLabelSize.Small else CountLabelSize.Large
                     LikeCount(
@@ -181,14 +208,28 @@ internal fun publicTripActions(trip: PublicTrip, onToggleSave: () -> Unit, onAsk
 
 /** One small detail line under the dates: counts, or when the trip was created. */
 @Composable
-private fun DetailLine(text: String) {
+private fun DetailLine(text: AnnotatedString, inlineContent: Map<String, InlineTextContent> = emptyMap()) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        inlineContent = inlineContent,
         modifier = Modifier.skeletonText(),
+    )
+}
+
+private const val VISIBILITY_ICON = "visibilityIcon"
+
+/** The lock or globe before Private or Public, in the line's own colour (light and dark). */
+@Composable
+private fun visibilityIconContent(isPrivate: Boolean): Map<String, InlineTextContent> {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    return mapOf(
+        VISIBILITY_ICON to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+            Icon(if (isPrivate) Icons.Outlined.Lock else Icons.Outlined.Public, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+        },
     )
 }
 

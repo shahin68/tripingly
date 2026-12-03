@@ -150,7 +150,7 @@ internal fun SpotMapScreen(
                 initialZoom = zoom,
                 cameraCommands = moves,
                 contentPadding = layout.cameraPadding,
-                freePadding = if (layout.isWide) layout.covered else layout.cameraPadding,
+                freePadding = layout.covered,
                 layers = map.layers,
                 onCameraMove = { coords, zoom, bounds -> onMapAction(MapAction.MapView.CameraRest(coords, zoom, bounds)) },
                 onCameraMoving = { _, _ -> },
@@ -253,6 +253,7 @@ internal fun SpotMapScreen(
                     card = card,
                     onOpenImage = { index -> onMapAction(MapAction.PlaceCard.OpenImage(index)) },
                     onOpenPhotos = { onMapAction(MapAction.PlaceCard.OpenPhotos) },
+                    onToggleHot = { onMapAction(MapAction.PlaceCard.ToggleHot) },
                     // The spot's flame is in the header.
                     showsHot = card.place.id != spot?.id,
                 )

@@ -46,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -312,6 +313,34 @@ class TripRepositoryTest {
     }
 
     @Test
+    fun saveThenRemoveFast_sendsOneRequestAtATime_andTheLastTapWins() = runTest {
+        val firstSent = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        var sent = 0
+        val harness = Harness {
+            if (++sent == 1) {
+                firstSent.complete(Unit)
+                release.await()
+            }
+            respond("", HttpStatusCode.NoContent)
+        }
+        val trip = details(TripJson.trip("t1", myRole = "viewer")).trip
+
+        val save = async { harness.trips.setSaved(trip, saved = true) }
+        firstSent.await()
+        val remove = async { harness.trips.setSaved(trip, saved = false) }
+        testScheduler.runCurrent()
+        // Remove waits for Save's answer instead of racing it.
+        assertEquals(1, harness.requests.size)
+        release.complete(Unit)
+
+        assertIs<AppResult.Success<Unit>>(save.await())
+        assertIs<AppResult.Success<Unit>>(remove.await())
+        assertEquals(listOf(HttpMethod.Put, HttpMethod.Delete), harness.requests.map { it.method })
+        assertTrue(harness.trips.observeMyTrips().first().isEmpty())
+    }
+
+    @Test
     fun refreshMyTrips_listsSavedTrips_andKeepsWhatTheTripSaidAboutJoining() = runTest {
         val harness = Harness { json(TripJson.page(null, TripJson.summary("t1", "Paris", role = "viewer", savedByMe = true))) }
         harness.local.saveTrip(details(TripJson.trip("t1", myRole = "viewer", myJoinRequest = "\"pending\"")))
@@ -506,6 +535,62 @@ class TripRepositoryTest {
         failures.next()
 
         assertNull(harness.photos.photos(PhotoOwner.Stop(created.id)).first())
+    }
+
+    @Test
+    fun addMarker_newSpotOverTheShareLimit_keepsTheStopPrivate_andSaysToWait() = runTest {
+        for ((code, status, outcome) in listOf(
+            Triple("SPOT_MAP_LIMIT", HttpStatusCode.Forbidden, SpotShared.Outcome.SHARE_WAIT),
+            Triple("SPOT_MAP_COOLDOWN", HttpStatusCode.TooManyRequests, SpotShared.Outcome.COOLDOWN),
+        )) {
+            var stopId = ""
+            val harness = Harness { request ->
+                when (request.method) {
+                    HttpMethod.Post -> {
+                        stopId = request.sentId()
+                        json(TripJson.error(code, "Not yet."), status)
+                    }
+                    // The server saved the stop, its spot private.
+                    else -> json(TripJson.trip("t1", days = listOf(TripJson.day("d0", 0, "2026-06-01", TripJson.marker(stopId, "t1", "d0", 0, name = "Rooftop view")))))
+                }
+            }
+            harness.local.saveTrip(details(TripJson.trip("t1")))
+            val markers = harness.markers()
+            val failures = markers.collectFailures()
+            val shared = markers.collectSpotsShared()
+
+            val created = markers.addMarker("t1", "d0", NewMarker("Rooftop view", GeoPoint(48.1915, 16.3809), description = "Best at sunset", putOnMap = true, newSpotConfirmed = true))
+
+            assertEquals(SpotShared("t1", created.id, "Rooftop view", outcome), realTime { shared.receive() })
+            harness.awaitQueueEmpty()
+            // Nothing to undo: the stop stays, and no failure is reported.
+            assertEquals(listOf(created.id), harness.local.trip("t1")!!.days[0].markers.map { it.id })
+            assertTrue(failures.isEmpty())
+            val body = harness.requests.first { it.method == HttpMethod.Post }.bodyText()
+            assertTrue(""""description":"Best at sunset"""" in body && """"putOnMap":true""" in body && """"newSpotConfirmed":true""" in body, body)
+        }
+    }
+
+    @Test
+    fun addMarker_newSpotPutOnTheMap_saysItIsOnTheMap_onlyWhenTheServerDid() = runTest {
+        // The first stop made a new spot on the map; the second matched a place that was there already.
+        var onMap = true
+        val harness = Harness { request ->
+            val stop = TripJson.marker(request.sentId(), "t1", "d0", 0, name = "Rooftop view")
+            json(stop.replace(""""canMarkHot":true""", """"canMarkHot":true,"spotOnMap":$onMap"""), HttpStatusCode.Created)
+        }
+        harness.local.saveTrip(details(TripJson.trip("t1")))
+        val markers = harness.markers()
+        val shared = markers.collectSpotsShared()
+
+        val created = markers.addMarker("t1", "d0", NewMarker("Rooftop view", GeoPoint(48.1915, 16.3809), putOnMap = true))
+        assertEquals(SpotShared("t1", created.id, "Rooftop view", SpotShared.Outcome.ON_MAP), realTime { shared.receive() })
+
+        onMap = false
+        markers.addMarker("t1", "d0", NewMarker("Rooftop view", GeoPoint(48.1915, 16.3809), putOnMap = true))
+        harness.awaitRequests(2)
+        harness.awaitQueueEmpty()
+        assertTrue(shared.tryReceive().isFailure)
     }
 
     @Test
@@ -749,6 +834,12 @@ class TripRepositoryTest {
         // Undispatched, so it is listening before the first change is made.
         failureScope.launch(start = CoroutineStart.UNDISPATCHED) { failures.collect { log.channel.send(it) } }
         return log
+    }
+
+    private fun MarkerRepository.collectSpotsShared(): Channel<SpotShared> {
+        val channel = Channel<SpotShared>(Channel.UNLIMITED)
+        failureScope.launch(start = CoroutineStart.UNDISPATCHED) { spotsShared.collect { channel.send(it) } }
+        return channel
     }
 
     private class FailureLog {

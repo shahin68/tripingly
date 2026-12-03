@@ -89,6 +89,12 @@ object MapColors {
     /** The one thin ring round every pin on the map (stops, places, photos, clusters, dots): change it here for all. */
     val PinStroke = Color.White
 
+    /**
+     * The icon on a custom spot's pin badges, white in both themes (custom spots canvas, boards 2 and 4): the globe of a
+     * stop whose spot is on the map, and the flame of a new spot, in the attention orange of a lit flame.
+     */
+    val SpotBadge = Color(0xFFC8661A)
+
     /** Our compass needle's north tip, the classic red (its south tip takes the map buttons' icon colour). */
     val CompassNorth = Color(0xFFE53935)
     /** Routes: one sharp jewel colour per way of travelling (emerald, amber, sapphire), plain solid lines. */
@@ -110,7 +116,3 @@ internal val InviteEdgeLight = Color(0x59FFFFFF)
 internal val InviteDark = Color(0xFFFFFFFF)
 internal val OnInviteDark = Color(0xFF000000)
 internal val InviteEdgeDark = Color(0x33000000)
-
-// The heart joined to the invite pill (Shahin, 2026-11-19): a red that stands out on black and on white.
-internal val InviteLikedLight = Color(0xFFFF5A5F)
-internal val InviteLikedDark = Color(0xFFC22A1E)

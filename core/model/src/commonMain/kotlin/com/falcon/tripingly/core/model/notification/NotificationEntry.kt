@@ -20,4 +20,9 @@ data class NotificationEntry(
     val deepLink: String,
     val isRead: Boolean,
     val at: Instant,
+    /** A notice about my custom spot: its place, and whether Retry shows on the row. */
+    val spot: SpotNotice? = null,
 )
+
+/** The spot a notice is about; [canRetry] while it is off the map with its Retry left; [coverThumbUrl] its image, for the row. */
+data class SpotNotice(val placeId: String, val canRetry: Boolean, val coverThumbUrl: String? = null)

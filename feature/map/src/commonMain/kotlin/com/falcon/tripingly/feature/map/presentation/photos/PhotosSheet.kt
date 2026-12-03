@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import com.falcon.tripingly.core.data.photos.PhotoUpload
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
+import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
@@ -54,6 +56,7 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.map.generated.resources.*
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_photos_on_map
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.State
 import org.jetbrains.compose.resources.stringResource
@@ -64,7 +67,7 @@ import org.koin.core.parameter.parametersOf
  * The photos of a stop or a place ([owner], named [title]) in a sheet over the map. [canAdd]: may add photos
  * (a stop's owners and editors; anyone on a place). [canManage]: a stop's owners and editors, who pick the
  * cover ([coverPhotoId]) and delete any photo; everyone else deletes only their own. [onReport] reports the
- * photo open in the viewer.
+ * photo open in the viewer. [isOnMap]: the stop's spot is on the map for everyone, and so are its photos; a note says so.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +79,7 @@ fun PhotosRoute(
     coverPhotoId: String?,
     onReport: (Photo) -> Unit,
     onDismiss: () -> Unit,
+    isOnMap: Boolean = false,
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +96,7 @@ fun PhotosRoute(
             onAddPhotos = pickPhotos,
             onAction = viewModel::onAction,
             onClose = onDismiss,
+            isOnMap = isOnMap,
         )
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
@@ -145,6 +150,7 @@ fun PhotosScreen(
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    isOnMap: Boolean = false,
 ) {
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
     // A click when one of my photos finishes uploading: it leaves the uploads without having failed.
@@ -182,6 +188,13 @@ fun PhotosScreen(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
+            // The stop's spot is on the map: its photos are too, the ones added later included (Shahin, 2026-11-29).
+            if (isOnMap) {
+                // With the globe, in its own box (board 2 G and H of the custom spots canvas).
+                item(key = "on-map", span = fullWidth) {
+                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_on_map), Modifier.padding(bottom = MaterialTheme.spacing.small))
+                }
+            }
             if (state.isLoading && state.uploads.isEmpty()) {
                 items(SKELETON_TILES, key = { "skeleton$it" }) { SkeletonBox(Modifier.aspectRatio(1f)) }
             } else if (state.photos.isEmpty() && state.uploads.isEmpty()) {
@@ -245,6 +258,7 @@ private fun PhotosScreenPreview(@PreviewParameter(PhotosPreviewStates::class) st
             onAction = {},
             onClose = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+            isOnMap = true,
         )
     }
 }

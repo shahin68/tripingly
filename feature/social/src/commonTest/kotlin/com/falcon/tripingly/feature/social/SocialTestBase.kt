@@ -29,6 +29,8 @@ import com.falcon.tripingly.core.model.trip.Trip
 import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.feature.social.presentation.nearme.NearMe
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -114,6 +116,11 @@ abstract class SocialTestBase {
             override fun getLocationStream() = flowOf(Coordinates.Paris.asSuccess())
         },
     )
+
+    /** The tab shell's Near me, off; on the test's Main dispatcher, so advanceUntilIdle finds the location. */
+    protected val nearMe = NearMe(location, CoroutineScope(Dispatchers.Main))
+
+    protected val paris = GeoPoint(Coordinates.Paris.latitude, Coordinates.Paris.longitude)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())

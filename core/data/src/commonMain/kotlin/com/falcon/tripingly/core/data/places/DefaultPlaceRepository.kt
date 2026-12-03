@@ -4,7 +4,6 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.data.config.AppConfigRepository
-import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.OsmRef
@@ -13,9 +12,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceAround
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.GeoBounds
-import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.PlaceDetails
-import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceImageSource
 import com.falcon.tripingly.core.model.place.PlaceSearch
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -26,10 +23,8 @@ import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.model.PlaceClusterDto
-import com.falcon.tripingly.core.network.model.NearbyPlaceDto
-import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.SpotDto
-import com.falcon.tripingly.core.network.model.PlaceImageDto
+import com.falcon.tripingly.core.network.model.SpotPageDto
 import com.falcon.tripingly.core.network.model.SearchResultDto
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.places.PlacesApi
@@ -133,10 +128,31 @@ internal class DefaultPlaceRepository(
         }.let { AppResult.Success(it) }
     }
 
+    override suspend fun reload(squares: Collection<PlaceSquare>) = lock.withLock {
+        squares.distinct().forEach { square ->
+            val loaded = this.squares[square]?.takeIf { it.loadedAt != null && !it.isRefreshing } ?: return@forEach
+            loaded.isRefreshing = true
+            waiting += square to loaded
+        }
+        if (waiting.isNotEmpty() && sending == null) sending = scope.launch { send() }
+    }
+
     override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> = lock.withLock {
         squares.mapNotNull { square ->
             this.squares[square]?.places?.let { square to it }
         }.toMap()
+    }
+
+    override suspend fun forget(placeId: String) {
+        val changed = lock.withLock {
+            squares.mapNotNull { (square, loaded) ->
+                val places = loaded.places?.takeIf { shown -> shown.places.any { it.id == placeId } } ?: return@mapNotNull null
+                loaded.places = places.copy(places = places.places.filterNot { it.id == placeId })
+                square
+            }
+        }
+        // The maps in view draw their pins again without it.
+        changed.forEach { _changedSquares.tryEmit(it) }
     }
 
     /** Sends the waiting squares, one request per zoom, filter (kinds or name) and 16 squares, once callers stop adding for a moment. */
@@ -182,7 +198,7 @@ internal class DefaultPlaceRepository(
     }
 
     override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> =
-        api.place(id).map { it.toPlaceDetails() }
+        api.place(id).map { it.toPlaceDetails(apiConfig) }
 
     /**
      * The same place also sits in the kept squares of other zooms, loaded earlier: they take its new look (a new
@@ -224,61 +240,38 @@ internal class DefaultPlaceRepository(
         }
     }
 
-    override suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
-        api.nearby(point.lat, point.lng, cursor, NEARBY_PAGE_SIZE).map { page ->
-            Page(
-                page.items.map { item ->
-                    NearbyPlace(
-                        id = item.id,
-                        name = item.name,
-                        category = PlaceCategory(item.category),
-                        location = GeoPoint(item.location.lat, item.location.lng),
-                        isTripinly = item.isTripinly,
-                        hotCount = item.hotCount.toInt(),
-                        hotByMe = item.hotByMe,
-                        coverImageId = item.coverImageId,
-                        coverSource = when (item.coverSource) {
-                            NearbyPlaceDto.CoverSource.TRIP -> PlaceImageSource.Trip
-                            NearbyPlaceDto.CoverSource.COMMONS -> PlaceImageSource.Commons
-                            null -> null
-                        },
-                        coverThumbUrl = item.coverThumbUrl,
-                        distanceMeters = item.distanceMeters.toInt(),
-                    )
-                },
-                page.nextCursor,
-            )
-        }
+    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
+        api.spots(query = null, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
 
     override suspend fun spots(query: String, near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SPOT_QUERY) return AppResult.Success(Page(emptyList(), nextCursor = null))
-        return api.spots(trimmed, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { page ->
-            Page(
-                page.items.map { item ->
-                    NearbyPlace(
-                        id = item.id,
-                        name = item.name,
-                        category = PlaceCategory(item.category),
-                        location = GeoPoint(item.location.lat, item.location.lng),
-                        isTripinly = item.isTripinly,
-                        hotCount = item.hotCount.toInt(),
-                        hotByMe = item.hotByMe,
-                        coverImageId = item.coverImageId,
-                        coverSource = when (item.coverSource) {
-                            SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
-                            SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
-                            null -> null
-                        },
-                        coverThumbUrl = item.coverThumbUrl,
-                        distanceMeters = item.distanceMeters?.toInt(),
-                        city = item.city,
-                    )
-                },
-                page.nextCursor,
-            )
-        }
+        return api.spots(trimmed, near?.lat, near?.lng, cursor, NEARBY_PAGE_SIZE).map { it.toSpots() }
     }
+
+    private fun SpotPageDto.toSpots() = Page(
+        items.map { item ->
+            NearbyPlace(
+                id = item.id,
+                name = item.name,
+                category = PlaceCategory(item.category),
+                location = GeoPoint(item.location.lat, item.location.lng),
+                isTripinly = item.isTripinly,
+                hotCount = item.hotCount.toInt(),
+                hotByMe = item.hotByMe,
+                coverImageId = item.coverImageId,
+                coverSource = when (item.coverSource) {
+                    SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
+                    SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
+                    null -> null
+                },
+                coverThumbUrl = item.coverThumbUrl,
+                distanceMeters = item.distanceMeters?.toInt(),
+                city = item.city,
+            )
+        },
+        nextCursor,
+    )
 
     override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> =
         api.around(point.lat, point.lng, radiusMeters, categories.query(), excludePlaceId).map { response ->
@@ -303,47 +296,6 @@ internal class DefaultPlaceRepository(
                 counts = response.categoryCounts.toCategoryCounts(),
             )
         }
-
-    private fun PlaceDetailDto.toPlaceDetails() = PlaceDetails(
-        id = id,
-        name = name,
-        category = PlaceCategory(category),
-        hotCount = hotCount.toInt(),
-        openingHours = tags.openingHours,
-        website = tags.website,
-        images = images.map { image ->
-            PlaceImage(
-                id = image.id,
-                source = when (image.source) {
-                    PlaceImageDto.Source.TRIP -> PlaceImageSource.Trip
-                    PlaceImageDto.Source.COMMONS -> PlaceImageSource.Commons
-                },
-                thumbUrl = image.thumbUrl,
-                displayUrl = image.displayUrl,
-                width = image.width?.toInt(),
-                height = image.height?.toInt(),
-                credit = image.credit?.let { ImageCredit(it.author, it.title, it.license, it.licenseUrl, it.sourceUrl) },
-                uploader = image.uploader?.toUser(),
-            )
-        },
-        addedBy = addedBy?.toUser(),
-        isFromOsm = source == PlaceDetailDto.Source.OSM,
-        address = address,
-        tripCount = tripCount.toInt(),
-        pin = MapPlace(
-            id = id,
-            name = name,
-            category = PlaceCategory(category),
-            location = GeoPoint(location.lat, location.lng),
-            isTripinly = isTripinly,
-            hotCount = hotCount.toInt(),
-            prominence = prominence.toInt(),
-            coverImageId = coverImageId,
-            coverThumbUrl = coverThumbUrl,
-            brand = brand?.toBrand(apiConfig),
-        ),
-        hotByMe = hotByMe,
-    )
 
     private class LoadedSquare {
         /** Completes with the first answer; later answers only replace [places]. */

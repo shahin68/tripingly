@@ -68,7 +68,7 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
     val ring = PIN_STROKE.value * density
     val badge = COVER_BADGE_SIZE.value * density
     val corner = ringCorner(hasCover = true).value * density
-    val font = boldFont(10 * density * fontScale)
+    val font = boldFont(11 * density * fontScale)
     val badgeWidth = pillWidth(orderNumber, font, badge, BADGE_NUMBER_PADDING.value * density)
     val photo = Image.makeFromBitmap(cover.asSkiaBitmap())
     return drawStopPin(pin, pin, hasCover = true, isNew, badgeWidth, halo, density, fontScale) {

@@ -15,13 +15,14 @@ sealed interface MarkerChange {
 
     /**
      * [osm]: the address's OpenStreetMap feature, sent with a stop added from search. [category]: a new spot's kind of
-     * place. [photo]: uploaded to the stop once the server has it.
+     * place. [photo]: uploaded to the stop once the server has it. [spot]: a new spot's description and Public switch.
      */
     data class Add(
         val marker: TripMarker,
         val osm: OsmRef? = null,
         val category: PlaceCategory? = null,
         val photo: PickedImage? = null,
+        val spot: NewSpot? = null,
     ) : MarkerChange {
         override val tripId get() = marker.tripId
         override val markerId get() = marker.id
@@ -60,6 +61,23 @@ sealed interface MarkerChange {
     ) : MarkerChange {
         override val markerId get() = dayId
         override val markerName get() = ""
+    }
+}
+
+/** What a new custom spot carries beyond its stop: [putOnMap] is Public on, [confirmed] the maker's "Mine is new". */
+data class NewSpot(val description: String?, val putOnMap: Boolean, val confirmed: Boolean)
+
+/** What happened to a new spot with Public on, once the server has its stop. */
+data class SpotShared(val tripId: String, val markerId: String, val spotName: String, val outcome: Outcome) {
+    enum class Outcome {
+        /** On the map for everyone. */
+        ON_MAP,
+
+        /** Kept private in the week after my first spot ("You've shared your first spot…"). */
+        SHARE_WAIT,
+
+        /** Kept private over the hidden share cap ("Take a short break from sharing spots…"). */
+        COOLDOWN,
     }
 }
 

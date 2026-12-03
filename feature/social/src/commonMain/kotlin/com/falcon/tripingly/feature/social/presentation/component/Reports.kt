@@ -11,9 +11,9 @@ import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_error_report
 import com.falcon.tripingly.feature.social.generated.resources.social_reported
 
-/** The report dialog, open for a trip, a person or an image ([target] with [id]); [details] is its text field. */
+/** The report sheet, open for a trip, a person or an image ([target] with [id], "Report [name]"); [details] is its text field. */
 @Immutable
-data class ReportState(val target: ReportTarget, val id: String, val isSending: Boolean = false, val details: TextFieldState = TextFieldState())
+data class ReportState(val target: ReportTarget, val id: String, val name: String? = null, val isSending: Boolean = false, val details: TextFieldState = TextFieldState())
 
 /** Sends [report]; either way the outcome is shown as a message. True once the server took it. */
 internal suspend fun SocialRepository.sendReport(

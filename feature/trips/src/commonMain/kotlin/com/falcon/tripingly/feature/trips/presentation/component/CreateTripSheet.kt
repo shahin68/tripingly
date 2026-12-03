@@ -47,7 +47,6 @@ import com.falcon.tripingly.core.designsystem.component.SuggestionItem
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.TripVisibility
-import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_button_create
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_dates_add
@@ -78,12 +77,12 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CreateTripSheet(
     form: CreateTripForm,
     isSaving: Boolean,
-    error: UiText?,
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
 ) {
+    // Why the server refused shows in this banner, not in a line under the fields (Shahin, 2026-12-01).
     Box {
-        CreateTripSheetContent(form = form, isSaving = isSaving, error = error, onAction = onAction, onClose = onClose)
+        CreateTripSheetContent(form = form, isSaving = isSaving, onAction = onAction, onClose = onClose)
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 }
@@ -92,7 +91,6 @@ internal fun CreateTripSheet(
 internal fun CreateTripSheetContent(
     form: CreateTripForm,
     isSaving: Boolean,
-    error: UiText?,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
     onClose: () -> Unit = { onAction(Action.TripDialog.Dismiss) },
@@ -167,7 +165,6 @@ internal fun CreateTripSheetContent(
                 }
             }
             CreateTripMembers(form = form, isSaving = isSaving, onAction = onAction)
-            error?.let { Text(it.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }
         PrimaryButton(
             text = stringResource(Res.string.create_trip_button_create),
@@ -221,7 +218,6 @@ private fun CreateTripSheetPreview() {
         CreateTripSheetContent(
             form = createTripFormPreviewData,
             isSaving = false,
-            error = null,
             onAction = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         )
@@ -230,12 +226,11 @@ private fun CreateTripSheetPreview() {
 
 @Preview
 @Composable
-private fun CreateTripSheetDarkErrorPreview() {
+private fun CreateTripSheetDarkPreview() {
     TripinglyTheme(darkTheme = true) {
         CreateTripSheetContent(
             form = createTripFormPreviewData.copy(destinationResults = persistentListOf()),
             isSaving = false,
-            error = UiText.Server("Some friends can’t be added anymore, so they were unchecked. Try again."),
             onAction = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         )
@@ -249,7 +244,6 @@ private fun CreateTripSheetLandscapePreview() {
         CreateTripSheetContent(
             form = CreateTripForm(),
             isSaving = true,
-            error = null,
             onAction = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
         )

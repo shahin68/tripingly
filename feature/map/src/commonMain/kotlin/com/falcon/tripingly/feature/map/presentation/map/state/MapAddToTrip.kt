@@ -27,7 +27,7 @@ internal class MapAddToTrip(
     private val selection: MapSelection,
     private val tripRepository: TripRepository,
     private val markerRepository: MarkerRepository,
-    private val onAdded: () -> Unit,
+    private val onAdded: (placeId: String?) -> Unit,
 ) {
     /** My trips a place went to: a change the server refuses there is undone on the device and explained here. */
     private val addedTo = mutableSetOf<String>()
@@ -93,7 +93,7 @@ internal class MapAddToTrip(
                 is CopyItem.Stop -> when (val result = markerRepository.copyMarker(item.markerId, day.id)) {
                     is AppResult.Success -> {
                         context.showMessage(added)
-                        onAdded()
+                        onAdded(null)
                     }
                     is AppResult.Error -> context.showMessage(result.error.toUiText(Res.string.map_error_add_to_trip))
                 }
@@ -101,7 +101,7 @@ internal class MapAddToTrip(
                     addedTo += trip.id
                     markerRepository.addMarker(trip.id, day.id, item.marker)
                     context.showMessage(added)
-                    onAdded()
+                    onAdded(item.marker.placeId)
                 }
             }
         }

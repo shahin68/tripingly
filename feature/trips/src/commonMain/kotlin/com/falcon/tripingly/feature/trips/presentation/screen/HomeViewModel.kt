@@ -28,6 +28,7 @@ import com.falcon.tripingly.feature.trips.generated.resources.home_error_make_pu
 import com.falcon.tripingly.feature.trips.generated.resources.home_error_remove_saved
 import com.falcon.tripingly.feature.trips.generated.resources.home_offline_cached
 import com.falcon.tripingly.feature.trips.generated.resources.reschedule_error_days_not_empty
+import com.falcon.tripingly.feature.trips.generated.resources.trip_error_too_many_days
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -60,7 +61,7 @@ class HomeViewModel(
     /** The search field in the top bar; each change comes back as [Action.SearchQueryChanged]. */
     val searchField = TextFieldState()
 
-    /** The trips list's scroll, shared with the [AddTripButton], which shrinks to its icon once the list is scrolled. */
+    /** The trips list's scroll, shared with the shell's New trip button ([rememberAddTripFab]), which shrinks to its icon once the list is scrolled. */
     val tripList = LazyListState()
 
     /** Everything but the trips, which come from the cache and are filled in below. */
@@ -180,7 +181,11 @@ class HomeViewModel(
             ui.update { state ->
                 when (result) {
                     is AppResult.Success -> state.copy(dialog = null)
-                    is AppResult.Error -> state.copy(dialog = state.dialog?.let { refused(it.copy(isSaving = false), result.error) })
+                    is AppResult.Error -> {
+                        val dialog = state.dialog?.let { refused(it.copy(isSaving = false), result.error) }
+                        // The New trip sheet says why in the error banner over it, not in a line under its fields (Shahin, 2026-12-01).
+                        if (dialog?.dialog is Dialog.Create) state.copy(dialog = dialog.copy(error = null), message = dialog.error) else state.copy(dialog = dialog)
+                    }
                 }
             }
             if (result is AppResult.Success) sendEvent(Event.Saved)
@@ -304,9 +309,15 @@ class HomeViewModel(
     }
 }
 
-/** A dialog's refusal; a reschedule that would drop days with stops says so. */
-internal fun DataError.Network.toDialogError(): UiText =
-    if (hasFieldError("endDate", TripErrorCodes.DAYS_NOT_EMPTY)) UiText.Resource(Res.string.reschedule_error_days_not_empty) else toUiText()
+/** A dialog's refusal; a reschedule that would drop days with stops says so, and dates longer than a trip may be say how long it may be. */
+internal fun DataError.Network.toDialogError(): UiText {
+    val maxDays = (this as? DataError.Network.Api)?.takeIf { it.code == TripErrorCodes.LIMIT_REACHED && it.details["resource"] == "days" }?.details?.get("max")?.toIntOrNull()
+    return when {
+        hasFieldError("endDate", TripErrorCodes.DAYS_NOT_EMPTY) -> UiText.Resource(Res.string.reschedule_error_days_not_empty)
+        maxDays != null -> UiText.Plural(Res.plurals.trip_error_too_many_days, maxDays, maxDays)
+        else -> toUiText()
+    }
+}
 
 private fun Trip.matches(query: String): Boolean = query.isBlank() || name.contains(query.trim(), ignoreCase = true)
 

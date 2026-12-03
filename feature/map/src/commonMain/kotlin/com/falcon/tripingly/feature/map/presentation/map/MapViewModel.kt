@@ -8,6 +8,7 @@ import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.push.NewActivityRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -41,6 +42,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapRouting
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSearch
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSelection
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSharing
+import com.falcon.tripingly.feature.map.presentation.map.state.MapSpots
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isPicking
@@ -65,7 +67,8 @@ import kotlinx.datetime.LocalTime
  * split by what it's about: the tapped stop or place ([MapSelection]), stop and day changes ([MapEdits]),
  * place pins ([MapPins]), search ([MapSearch]), routes and the best order ([MapRouting]), the user's location
  * ([MapLocation]), the camera ([MapCamera]), opening the trip as it was left ([MapOpening]), "new" marks on stops
- * ([MapNewActivity]), and saving, joining or reporting someone else's trip ([MapSharing]). Here: the day tabs, the sheets and likes.
+ * ([MapNewActivity]), saving, joining or reporting someone else's trip ([MapSharing]), and my own spots' Retry and Edit
+ * spot ([MapSpots]). Here: the day tabs, the sheets and likes.
  */
 class MapViewModel(
     tripId: String,
@@ -78,6 +81,7 @@ class MapViewModel(
     tripRepository: TripRepository,
     markerRepository: MarkerRepository,
     placeRepository: PlaceRepository,
+    spotRepository: SpotRepository,
     routeRepository: RouteRepository,
     private val socialRepository: SocialRepository,
     private val appConfigRepository: AppConfigRepository,
@@ -111,8 +115,12 @@ class MapViewModel(
     /** Where the map's camera goes; the map view runs each command once. */
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
-    private val selection = MapSelection(context, camera, placeRepository)
-    private val edits = MapEdits(context, selection, tripRepository, markerRepository, myUserId) { sendEvent(MapEvent.StopAdded) }
+    private val selection = MapSelection(context, camera, placeRepository, socialRepository)
+    private val edits = MapEdits(
+        context, selection, tripRepository, markerRepository, spotRepository,
+        account = { (session.value as? SessionState.SignedIn)?.account },
+        myUserId = myUserId,
+    ) { sendEvent(MapEvent.StopAdded) }
     private val pins = MapPins(context, placeRepository, appConfigRepository, computation)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
@@ -129,6 +137,7 @@ class MapViewModel(
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository, account = { (session.value as? SessionState.SignedIn)?.account })
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
     /** The map's layers and what they were built from, kept until one of those changes. */
@@ -176,6 +185,21 @@ class MapViewModel(
             is MapAction.NewSpot.PickCategory -> edits.pickSpotCategory(action.category)
             is MapAction.NewSpot.SetPhoto -> edits.setSpotPhoto(action.photo)
             is MapAction.NewSpot.Create -> edits.createSpot()
+            is MapAction.NewSpot.SetPublic -> edits.setSpotPublic(action.isPublic)
+            is MapAction.NewSpot.UseSimilar -> {
+                // A spot that's already a stop of the open day opens that stop, not a second stop on it: a place is
+                // once a day (2026-11-14), as with a search result.
+                val stop = uiState.value.layers.stops.firstOrNull { it.placeId == action.match.place.id }
+                if (stop != null) {
+                    edits.dropNewSpot()
+                    selection.selectMarker(stop)
+                } else {
+                    edits.useSimilarSpot(action.match)
+                }
+            }
+            is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
+            is MapAction.NewSpot.AnswerWhatGoesPublic -> edits.answerWhatGoesPublic(action.putOnMap)
+            is MapAction.Spot -> onSpot(action)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message -> onMessage(action)
@@ -194,7 +218,7 @@ class MapViewModel(
         when (action) {
             is MapAction.MapView.Click -> edits.onMapClick(action.coordinates)
             is MapAction.MapView.LongClick -> edits.onMapLongClick(action.coordinates)
-            is MapAction.MapView.PlacePinClick -> selection.openPlace(action.place)
+            is MapAction.MapView.PlacePinClick -> if (!search.openAddressPin(action.place)) selection.openPlace(action.place)
             is MapAction.MapView.ClusterClick -> camera.moveTo(
                 Coordinates(action.cluster.location.lat, action.cluster.location.lng),
                 camera.zoom + CLUSTER_ZOOM_STEP,
@@ -329,9 +353,31 @@ class MapViewModel(
         when (action) {
             is MapAction.PlaceCard.Add -> if (context.canEdit()) edits.addPlace() else addToTrip.open(fromDetails = isDetailsOpen())
             // Not for an address from search: it isn't one of our places yet.
+            is MapAction.PlaceCard.OpenTrips -> openSheet(Sheet.SpotTrips(action.placeId, action.count, action.inMyTrips, fromDetails = isDetailsOpen()))
+            is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) openSheet(Sheet.Details)
+            is MapAction.PlaceCard.ToggleHot -> selection.togglePlaceHot()
+        }
+    }
+
+    private fun onSpot(action: MapAction.Spot) {
+        when (action) {
+            is MapAction.Spot.Retry -> spots.askRetry(action.placeId)
+            is MapAction.Spot.ConfirmRetry -> spots.confirmRetry()
+            is MapAction.Spot.DismissRetry -> spots.dismissRetry()
+            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
+            is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
+            is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
+            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
+            is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.KeepName -> spots.keepName()
+            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
+            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
+            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
+            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
         }
     }
 
@@ -343,8 +389,11 @@ class MapViewModel(
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)
             is MapAction.Sheet.CloseAll -> context.update { it.copy(sheet = null) }
-            // The days go back to the trips; the rest to the details they were opened from.
-            is MapAction.Sheet.Back -> if ((model.sheet as? Sheet.AddToTrip)?.trip != null) addToTrip.backToTrips() else backToDetails()
+            // The days go back to the trips, Edit spot's own sheets to it; the rest to the details they were opened from.
+            is MapAction.Sheet.Back -> when {
+                (model.sheet as? Sheet.AddToTrip)?.trip != null -> addToTrip.backToTrips()
+                !spots.back() -> backToDetails()
+            }
         }
     }
 
@@ -374,7 +423,7 @@ class MapViewModel(
         val config = appConfigRepository.config.value
         val mapper = MapStateMapper(details, model, config, myUserId, isTripRead)
         // Most changes (a search keystroke, a message, a sheet) don't touch the map: its ~150 pins aren't built again.
-        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around, model.placeFilter.categories, model.placeFilter.name, config)
+        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around, model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config)
         val layers = layers?.takeIf { it.first == inputs }?.second ?: mapper.layers().also { layers = inputs to it }
         return mapper.map(layers)
     }

@@ -21,6 +21,10 @@ data class Account(
     val entitlements: Set<String>,
     /** When [entitlements] end; null when they never do (lifetime) or there are none. Pro ends locally at this time. */
     val proExpiresAt: Instant? = null,
+    /** In the week after my first spot on the map: days until I can share another; null when I can. */
+    val spotShareWaitDays: Int? = null,
+    /** An admin restored my suspended account: greet me once. */
+    val welcomeBack: Boolean = false,
 )
 
 enum class TripVisibility { PUBLIC, PRIVATE }

@@ -65,7 +65,7 @@ fun TripMarkerIcon(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier
             Box(haloModifier) { PinBody(orderNumber, cover) }
-            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 10, padding = BADGE_NUMBER_PADDING)
+            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING)
         },
         modifier = if (isNew) modifier.newDot(hasCover) else modifier,
     ) { measurables, _ ->
@@ -177,7 +177,7 @@ internal fun stopPinRadius(hasCover: Boolean): Dp = (if (hasCover) COVER_PIN_SIZ
 
 /** A pin with a cover photo: the photo's circle, its white ring and the number badge on it. */
 internal val COVER_PIN_SIZE = 44.dp
-internal val COVER_BADGE_SIZE = 18.dp
+internal val COVER_BADGE_SIZE = 20.dp
 
 /** The "new" dot and the gap cut round it (Shahin, 2026-11-26: smaller than the approved 10 dp, a thicker edge, cut). */
 internal val NEW_DOT_SIZE = 8.dp

@@ -11,9 +11,11 @@ import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,7 +55,8 @@ class StopCommentsViewModelTest {
     private val account = FakeAccountBackend(today = { LocalDate(2026, 11, 7) })
 
     /** A view model whose sheet is on screen, as the sheet starts it. */
-    private fun viewModel() = StopCommentsViewModel(MARKER_ID, people, social, account).also { it.onAction(Action.OnShown) }
+    private fun viewModel(withFriends: Boolean = false) =
+        StopCommentsViewModel(MARKER_ID, Mentionable(people, withFriends), social, FakeUserRepository(), account).also { it.onAction(Action.OnShown) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -84,8 +87,12 @@ class StopCommentsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("Great view", state.comments.single().body)
         assertEquals("", viewModel.draft.text.toString())
-        // The list scrolls down to it.
-        assertEquals(state.comments.single().id, state.sentCommentId)
+        // The list glides to it once: shown, it's cleared, so the sheet opened again doesn't glide back to it.
+        assertEquals(state.comments.single().id, state.sentComment?.id)
+        viewModel.onAction(Action.OnSentShown("another"))
+        assertEquals(state.comments.single().id, viewModel.uiState.value.sentComment?.id)
+        viewModel.onAction(Action.OnSentShown(state.comments.single().id))
+        assertNull(viewModel.uiState.value.sentComment)
     }
 
     @Test
@@ -99,9 +106,21 @@ class StopCommentsViewModelTest {
         assertEquals(listOf("c1"), viewModel.uiState.value.comments.map { it.id })
         assertEquals(3, viewModel.uiState.value.comments.single().likeCount)
 
-        live.emit(CommentChange.Deleted(MARKER_ID, "c1"))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", deletion = null))
         testScheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.comments.isEmpty())
+
+        // Deleted by the trip's owner: a grey line where it was.
+        live.emit(CommentChange.Added(comment("c2")))
+        liveLikes.emit(LikeCount(LikeTarget.Comment, "c2", 3))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c2", CommentDeletion.Removed))
+        testScheduler.advanceUntilIdle()
+        val greyLine = viewModel.uiState.value.comments.single()
+        assertEquals(CommentDeletion.Removed, greyLine.deletion)
+        assertNull(greyLine.author)
+        assertEquals("", greyLine.body)
+        assertEquals(0, greyLine.likeCount)
+        assertFalse(greyLine.canDelete)
     }
 
     @Test
@@ -175,7 +194,7 @@ class StopCommentsViewModelTest {
         assertTrue(thread.isOpen)
         assertEquals(listOf("Second"), thread.replies.map { it.body })
         assertNull(state.replyingTo)
-        assertEquals(thread.replies.single().id, state.sentCommentId)
+        assertEquals(thread.replies.single().id, state.sentComment?.id)
     }
 
     @Test
@@ -194,7 +213,7 @@ class StopCommentsViewModelTest {
     }
 
     @Test
-    fun `deleting a main comment takes its replies`() = runTest(testDispatcher) {
+    fun `a deleted main comment keeps its replies, one gone for good takes them`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         live.emit(CommentChange.Added(comment("c1")))
@@ -205,11 +224,42 @@ class StopCommentsViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("r1"), viewModel.uiState.value.threads.getValue("c1").replies.map { it.id })
 
-        live.emit(CommentChange.Deleted(MARKER_ID, "c1"))
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", CommentDeletion.Deleted))
         testScheduler.advanceUntilIdle()
+        assertEquals(CommentDeletion.Deleted, viewModel.uiState.value.comments.single().deletion)
+        assertEquals(listOf("r1"), viewModel.uiState.value.threads.getValue("c1").replies.map { it.id })
 
+        // Its writer's account went with it for good.
+        live.emit(CommentChange.Deleted(MARKER_ID, "c1", deletion = null))
+        testScheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value.comments.isEmpty())
         assertTrue(viewModel.uiState.value.threads.isEmpty())
+    }
+
+    @Test
+    fun `deleting leaves a grey line, deleted when mine and removed when someone else's`() = runTest(testDispatcher) {
+        // The first fake account is the fake social repository's "me".
+        account.signInForDevelopment("me", "Me")
+        account.updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+        account.accept((account.legalDocuments("en") as AppResult.Success).data)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.draft.setTextAndPlaceCursorAtEnd("Mine")
+        viewModel.onAction(Action.OnSend)
+        live.emit(CommentChange.Added(comment("theirs").copy(canDelete = true)))
+        testScheduler.advanceUntilIdle()
+
+        for (comment in viewModel.uiState.value.comments) {
+            viewModel.onAction(Action.OnDelete(comment))
+            viewModel.onAction(Action.OnConfirmDelete)
+            testScheduler.advanceUntilIdle()
+        }
+
+        val deletions = viewModel.uiState.value.comments.associate { (it.body.ifEmpty { it.id }) to it.deletion }
+        assertEquals(2, deletions.size)
+        assertEquals(CommentDeletion.Removed, deletions.getValue("theirs"))
+        assertEquals(setOf(CommentDeletion.Deleted, CommentDeletion.Removed), deletions.values.toSet())
+        assertTrue(viewModel.uiState.value.comments.all { it.author == null })
     }
 
     @Test
@@ -227,6 +277,45 @@ class StopCommentsViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals("Ask @jonas.k ", viewModel.draft.text.toString())
         assertTrue(viewModel.uiState.value.suggestions.isEmpty())
+    }
+
+    @Test
+    fun `on a public trip my friends are suggested after the trip's people, on a private one never`() = runTest(testDispatcher) {
+        val viewModel = viewModel(withFriends = true)
+        testScheduler.advanceUntilIdle()
+        fun typed(text: String): List<String> {
+            viewModel.draft.setTextAndPlaceCursorAtEnd(text)
+            Snapshot.sendApplyNotifications()
+            testScheduler.advanceUntilIdle()
+            return viewModel.uiState.value.suggestions.map { it.username }
+        }
+
+        // Lena is a friend, not on the trip; the trip's Anna comes before the friend Anna.
+        assertEquals(listOf("lena"), typed("Hi @le"))
+        assertEquals(listOf("anna", "anna"), typed("Hi @an"))
+        assertEquals("u2", viewModel.uiState.value.suggestions.first().id)
+
+        // The trip turned private while the sheet was open: its people only.
+        viewModel.onAction(Action.OnMentionable(Mentionable(people, withFriends = false)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), typed("Hi @le"))
+        // Someone joined: they can be mentioned at once.
+        viewModel.onAction(Action.OnMentionable(Mentionable(people + UserSummary("u9", "leo", "Leo"), withFriends = false)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("leo"), typed("Hi @le"))
+    }
+
+    @Test
+    fun `closing the sheet clears what was typed and who it answers`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(Action.OnReply(comment("c1")))
+        viewModel.draft.setTextAndPlaceCursorAtEnd("@anna see you there")
+
+        viewModel.onAction(Action.OnHidden)
+
+        assertEquals("", viewModel.draft.text.toString())
+        assertNull(viewModel.uiState.value.replyingTo)
     }
 
     @Test

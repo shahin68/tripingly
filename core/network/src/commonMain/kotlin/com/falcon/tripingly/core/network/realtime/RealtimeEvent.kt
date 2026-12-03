@@ -50,11 +50,17 @@ sealed interface RealtimeEvent {
     /** `comment.created`; the comment is viewer-neutral (`likedByMe` and `canDelete` false). */
     data class CommentAdded(override val tripId: String, override val actorId: String?, val comment: CommentDto) : InTrip
 
+    /**
+     * `comment.deleted`: [deletion] `deleted` or `removed` when it stays as a grey line, null when it's gone for good;
+     * [commentCount] the stop's count now (null from a server before 2026-12-01).
+     */
     data class CommentDeleted(
         override val tripId: String,
         override val actorId: String?,
         val commentId: String,
         val markerId: String,
+        val deletion: String? = null,
+        val commentCount: Int? = null,
     ) : InTrip
 
     /** `like.count_changed` for a trip, photo or comment: [targetType] as in `PUT /likes/{targetType}/…`. */
@@ -72,6 +78,13 @@ sealed interface RealtimeEvent {
         override val actorId: String?,
         val placeId: String,
         val hotCount: Int,
+    ) : InTrip
+
+    /** `place.state_changed`: a custom spot with a stop in the trip moved on the public map (new, hot, off, hidden…). */
+    data class PlaceStateChanged(
+        override val tripId: String,
+        override val actorId: String?,
+        val placeId: String,
     ) : InTrip
 
     /** The trip itself, its days or its members changed (`trip.updated`, `day.*`, `member.*`). */
@@ -99,6 +112,9 @@ sealed interface RealtimeEvent {
      * cancellation or refund changes it. [proExpiresAt] null: it never ends, or there's none.
      */
     data class ProChanged(val entitlements: Set<String>, val proExpiresAt: Instant?) : RealtimeEvent
+
+    /** `spot.changed`: one of my spots moved on the map, on any device of mine. */
+    data class SpotChanged(val placeId: String) : RealtimeEvent
 
     /** `me.changed`: my account (`GET /me`) changed, e.g. on another device; nothing in it, the account is asked again. */
     data object MeChanged : RealtimeEvent
@@ -157,7 +173,7 @@ private data class PhotoIdData(val photoId: String, val markerId: String? = null
 private data class CommentData(val comment: CommentDto)
 
 @Serializable
-private data class CommentIdData(val commentId: String, val markerId: String)
+private data class CommentIdData(val commentId: String, val markerId: String, val deletion: String? = null, val commentCount: Int? = null)
 
 @Serializable
 private data class LikeCountData(val targetType: String, val targetId: String, val count: Int)
@@ -167,6 +183,9 @@ private data class PlaceHotData(val placeId: String, val hotCount: Int)
 
 @Serializable
 private data class TripIdData(val tripId: String)
+
+@Serializable
+private data class PlaceIdData(val placeId: String)
 
 @Serializable
 private data class NotificationData(val markerId: String? = null, val aboutComments: Boolean = false, val newsKind: String? = null)
@@ -229,7 +248,7 @@ internal fun parseRealtimeEvent(name: String, payload: JsonElement): RealtimeEve
             inTrip { RealtimeEvent.CommentAdded(it, actorId, NetworkJson.decodeFromJsonElement<CommentData>(data).comment) }
         "comment.deleted" -> inTrip {
             val ids = NetworkJson.decodeFromJsonElement<CommentIdData>(data)
-            RealtimeEvent.CommentDeleted(it, actorId, ids.commentId, ids.markerId)
+            RealtimeEvent.CommentDeleted(it, actorId, ids.commentId, ids.markerId, ids.deletion, ids.commentCount)
         }
         "like.count_changed" -> inTrip {
             val like = NetworkJson.decodeFromJsonElement<LikeCountData>(data)
@@ -239,6 +258,8 @@ internal fun parseRealtimeEvent(name: String, payload: JsonElement): RealtimeEve
             val hot = NetworkJson.decodeFromJsonElement<PlaceHotData>(data)
             RealtimeEvent.PlaceHotChanged(it, actorId, hot.placeId, hot.hotCount)
         }
+        "place.state_changed" -> inTrip { RealtimeEvent.PlaceStateChanged(it, actorId, NetworkJson.decodeFromJsonElement<PlaceIdData>(data).placeId) }
+        "spot.changed" -> RealtimeEvent.SpotChanged(NetworkJson.decodeFromJsonElement<PlaceIdData>(data).placeId)
         "trip.updated", "day.created", "day.deleted", "member.added", "member.removed" ->
             inTrip { RealtimeEvent.TripChanged(it, actorId) }
         "trip.deleted" -> inTrip { RealtimeEvent.TripDeleted(it, actorId) }

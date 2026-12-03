@@ -24,10 +24,8 @@ data class AppConfig(
     val pinMediumMinProminence: Int = 60,
     /** Most place pins drawn on the map at once: liked places first, then the best known. */
     val mapMaxPins: Int = 150,
-    /** A place's pin shows its photo when its prominence is at least this, or its hot count reaches [photoPinMinHotCount]. */
+    /** A place's pin shows its photo when it's a Tripinly place (a spot on the map, a place with flames) or its prominence is at least this. */
     val photoPinMinProminence: Int = 90,
-    /** A place's pin shows its photo when it has at least this many likes, or [photoPinMinProminence]. */
-    val photoPinMinHotCount: Int = 3,
     /** Most pins drawn with a photo at once, in pin order; the rest keep their icon. */
     val mapMaxPhotoPins: Int = 100,
     /** Below this camera zoom, place pins are drawn as small dots; they grow back to pins when zoomed in. */
@@ -43,12 +41,29 @@ data class AppConfig(
     val placeKinds: PlaceKinds = PlaceKinds(),
     /** Explore's periods in menu order; Near me is the app's own toggle on top. */
     val explorePeriods: List<ConfigItem> = emptyList(),
-    /** Why something can be reported, in order. */
+    /** Why something can be reported, in order; each lists the [ConfigItem.targets] it applies to. */
     val reportReasons: List<ConfigItem> = emptyList(),
+    /** Longest description of a custom spot. */
+    val spotDescriptionMaxChars: Int = 200,
+    /** Longest appeal message. */
+    val appealMaxChars: Int = 300,
+    /** Longest note on a report. */
+    val reportNoteMaxChars: Int = 1000,
+    /** A new spot's days on the map, also after a Retry; the Retry dialog names them. */
+    val spotTrialDays: Int = 14,
+    /** Most days in one trip: the trip date picker greys out the days past it once a start is picked. */
+    val tripMaxDays: Int = 20,
 )
 
 /** An entry of a list the server sends: its [key] (sent back in requests), [label] and [icon], an ID in the app's icon table. */
-data class ConfigItem(val key: String, val label: String, val icon: Int? = null, val isDefault: Boolean = false)
+data class ConfigItem(
+    val key: String,
+    val label: String,
+    val icon: Int? = null,
+    val isDefault: Boolean = false,
+    /** Report reasons only: the report targets (`place`, `photo`…) it applies to; null for every target. */
+    val targets: Set<String>? = null,
+)
 
 /** A city with public transport routes: a route goes by transit only when both its ends are inside one. */
 data class TransitArea(val id: String, val name: String, val south: Double, val west: Double, val north: Double, val east: Double) {

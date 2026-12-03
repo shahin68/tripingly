@@ -126,7 +126,7 @@ fun AppTextField(
     val shape = fieldShape(style)
     val container = fieldContainer(style)
     val vertical = (style.minHeight - LineHeight) / 2
-    // One OutlinedTextField for every style: only the dialog's shows its outline, the rest keep their fill.
+    // One OutlinedTextField for every style: only the dialog's shows its outline at rest; every boxed one while typing.
     val outlined = style == AppTextFieldStyle.Dialog
     OutlinedTextField(
         state = state,
@@ -183,7 +183,9 @@ fun AppTextField(
             disabledContainerColor = container,
             // The dialog field says it with its outline.
             errorContainerColor = if (style == AppTextFieldStyle.Field || style == AppTextFieldStyle.Search) MaterialTheme.colorScheme.errorContainer else container,
-            focusedBorderColor = if (outlined) MaterialTheme.colorScheme.primary else Color.Transparent,
+            // Every boxed field outlines itself in green while typing, as the dialog's does (Shahin, 2026-11-30); the
+            // search pills don't (the Trips and Search tabs, Add people; Shahin, 2026-11-30), nor a field in a bar.
+            focusedBorderColor = if (style == AppTextFieldStyle.Inline || style == AppTextFieldStyle.Search) Color.Transparent else MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = if (outlined) MaterialTheme.colorScheme.outline else Color.Transparent,
             disabledBorderColor = if (outlined) MaterialTheme.colorScheme.outline.copy(alpha = DISABLED_OUTLINE_ALPHA) else Color.Transparent,
             errorBorderColor = if (outlined) MaterialTheme.colorScheme.error else Color.Transparent,

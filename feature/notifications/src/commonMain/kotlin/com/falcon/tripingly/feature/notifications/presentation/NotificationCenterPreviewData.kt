@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.notifications.presentation
 
 import com.falcon.tripingly.core.model.notification.NotificationEntry
+import com.falcon.tripingly.core.model.notification.SpotNotice
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.notifications.generated.resources.Res
@@ -45,6 +46,16 @@ internal val previewCenter = State(
             deepLink = "tripinly://markers/m3",
             isRead = true,
             at = now - 2.days,
+        ),
+        NotificationEntry(
+            id = "n4",
+            actor = null,
+            title = "Sunset bench is off the map",
+            body = "It didn’t get enough flames in its first week. You can try once more.",
+            deepLink = "tripinly://places/p4",
+            isRead = true,
+            at = now - 3.days,
+            spot = SpotNotice(placeId = "p4", canRetry = true, coverThumbUrl = "https://example.com/p4.jpg"),
         ),
     ),
     isLoading = false,

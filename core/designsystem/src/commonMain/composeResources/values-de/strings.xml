@@ -11,11 +11,30 @@
     <string name="mark_hot">Als Hotspot markieren</string>
     <string name="photo_viewer_close">Schließen</string>
     <string name="photo_viewer_uploaded_by">Foto von @%1$s</string>
+    <string name="photo_by_you">Foto von dir</string>
+    <string name="you">Du</string>
 
     <!-- Report -->
-    <string name="report_title">Warum meldest du das?</string>
+    <string name="report_title_named">%1$s melden</string>
+    <string name="report_title_user">Person melden</string>
+    <string name="report_title_trip">Reise melden</string>
+    <string name="report_title_marker">Stopp melden</string>
+    <string name="report_title_photo">Foto melden</string>
+    <string name="report_title_comment">Kommentar melden</string>
+    <string name="report_title_place">Spot melden</string>
+    <string name="report_question_user">Was stimmt mit dieser Person nicht?</string>
+    <string name="report_question_trip">Was stimmt mit dieser Reise nicht?</string>
+    <string name="report_question_marker">Was stimmt mit diesem Stopp nicht?</string>
+    <string name="report_question_photo">Was stimmt mit diesem Foto nicht?</string>
+    <string name="report_question_comment">Was stimmt mit diesem Kommentar nicht?</string>
+    <string name="report_question_place">Was stimmt mit diesem Spot nicht?</string>
+    <string name="report_send">Meldung senden</string>
     <string name="report_details">Details (optional)</string>
-    <string name="report_send">Melden</string>
+
+    <!-- Appeal -->
+    <string name="appeal_placeholder">Deine Nachricht</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Einspruch senden</string>
 
     <!-- Shell and states -->
     <string name="common_settings">Einstellungen</string>
@@ -34,4 +53,12 @@
     <string name="profile_photo_edit">Profilbild ändern</string>
     <string name="profile_photo_choose">Foto auswählen</string>
     <string name="profile_photo_remove">Foto entfernen</string>
+    <string name="retry_spot_title">%1$s noch eine Chance geben?</string>
+    <string name="retry_spot_title_mine">Deinem Spot noch eine Chance geben?</string>
+    <plurals name="retry_spot_text">
+        <item quantity="one">Er kommt als neuer Spot für %1$d Tag zurück auf die Karte. Bekommt er genug Flammen, wird er ein Hotspot. Du kannst einen Spot nur einmal erneut versuchen.</item>
+        <item quantity="other">Er kommt als neuer Spot für %1$d Tage zurück auf die Karte. Bekommt er genug Flammen, wird er ein Hotspot. Du kannst einen Spot nur einmal erneut versuchen.</item>
+    </plurals>
+    <string name="retry_spot_confirm">Erneut versuchen</string>
+    <string name="retry_spot_dismiss">Nicht jetzt</string>
 </resources>

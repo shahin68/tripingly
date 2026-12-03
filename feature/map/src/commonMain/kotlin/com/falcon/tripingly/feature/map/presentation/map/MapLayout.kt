@@ -55,6 +55,8 @@ internal class MapPanelLayout(
     val panel: Modifier,
     private val width: Dp,
     private val height: Dp,
+    /** What shows under the header in portrait and fits keep out of too (the trip map's join pill and filter row). */
+    private val belowHeader: Dp,
 ) {
     /**
      * The camera that frames [bounds] in the map that shows right now: above a sheet [pulledUp] that far, in the middle
@@ -62,8 +64,8 @@ internal class MapPanelLayout(
      */
     fun fit(bounds: GeoBounds, pulledUp: Dp = 0.dp): Pair<Coordinates, Float> {
         val freeWidth = width - covered.calculateLeftPadding(LayoutDirection.Ltr) - covered.calculateRightPadding(LayoutDirection.Ltr)
-        val freeHeight = height - covered.calculateTopPadding() - covered.calculateBottomPadding() - pulledUp
-        return fittedCamera(bounds, freeWidth, freeHeight, raise = pulledUp / 2 + pinLowering / 2)
+        val freeHeight = height - covered.calculateTopPadding() - covered.calculateBottomPadding() - pulledUp - belowHeader
+        return fittedCamera(bounds, freeWidth, freeHeight, raise = pulledUp / 2 + pinLowering / 2 - belowHeader / 2)
     }
 }
 
@@ -73,7 +75,13 @@ internal class MapPanelLayout(
  * showing is fitted again.
  */
 @Composable
-internal fun BoxWithConstraintsScope.rememberMapPanelLayout(headerHeight: Dp, coveredBottom: Dp, onLayoutChange: () -> Unit): MapPanelLayout {
+internal fun BoxWithConstraintsScope.rememberMapPanelLayout(
+    headerHeight: Dp,
+    coveredBottom: Dp,
+    /** What shows under the header in portrait that fits keep out of, a tapped pin's card not. */
+    belowHeader: Dp = 0.dp,
+    onLayoutChange: () -> Unit,
+): MapPanelLayout {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val coveredTop = statusBar + headerHeight
     // Landscape only on a full screen: a split screen has no room for two halves and keeps the portrait layout.
@@ -110,7 +118,7 @@ internal fun BoxWithConstraintsScope.rememberMapPanelLayout(headerHeight: Dp, co
         PaddingValues(top = coveredTop + pinLowering, bottom = coveredBottom)
     }
     val panel = Modifier.windowInsetsPadding(WindowInsets.safeSides).then(if (isWide) Modifier.width(panelWidth) else Modifier.fillMaxWidth())
-    return MapPanelLayout(isWide, covered, cameraPadding, pinLowering, coveredTop, panel, maxWidth, maxHeight)
+    return MapPanelLayout(isWide, covered, cameraPadding, pinLowering, coveredTop, panel, maxWidth, maxHeight, if (isWide) 0.dp else belowHeader.coerceAtLeast(0.dp))
 }
 
 /**
@@ -142,8 +150,8 @@ internal fun rememberCameraMoves(cameraCommands: Flow<CameraCommand>, fit: () ->
  */
 private val LandscapePinArea = 96.dp
 
-/** In portrait, how far below the middle of the free map a tapped pin goes. */
-private val PortraitPinDrop = 24.dp
+/** In portrait, how far below the middle of the free map a tapped pin goes, giving its card room (24 dp before 2026-11-30). */
+private val PortraitPinDrop = 80.dp
 
 /**
  * Frames a fit waits before it is worked out: the change that came with it is composed, laid out (the header's and

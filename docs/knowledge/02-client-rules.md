@@ -39,7 +39,8 @@ The backend enforces these rules. The client must show them correctly and never 
 
 ## Social
 
-- Likes on trips, markers, photos, comments and places (optimistic UI, idempotent).
+- Hearts on trips, photos, Commons images and comments; flames on places (spots and OSM places; a stop's flame is its place's). Optimistic UI, idempotent.
+- **Own things** (Shahin, 2026-11-30): my own photos and comments can take my heart; my own trip shows no heart on its map and a count only on its cards (cards show a count for any trip I'm in; an editor may heart a joined trip on its map); my own spot's flame is grey or a plain count (`canMarkHot: false`). The server doesn't refuse these, by Shahin's choice.
 - Comments on markers only, flat list, 1–1000 characters. Author and trip owner can delete.
 - Find people by **username search** and **invite links**. No follow system.
 - **Report** (user, trip, marker, photo, comment) and **block** must be reachable from every place user content appears. After blocking, remove that user's content from the screen immediately.

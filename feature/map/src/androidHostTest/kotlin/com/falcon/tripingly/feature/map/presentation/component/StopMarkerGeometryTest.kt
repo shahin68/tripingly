@@ -34,17 +34,17 @@ class StopMarkerGeometryTest {
     @Test
     fun `a wider badge on a photo pin reaches further left, so the marker grows on both sides`() {
         val corner = ringCorner(hasCover = true).value
-        val round = with(density) { stopMarkerHalfSize(hasCover = true, isNew = false, body = photo, badgeWidth = 18f) }
+        val round = with(density) { stopMarkerHalfSize(hasCover = true, isNew = false, body = photo, badgeWidth = 20f) }
         val wide = with(density) { stopMarkerHalfSize(hasCover = true, isNew = false, body = photo, badgeWidth = 40f) }
-        // The badge's right half-circle is centred on the ring at 315°: it reaches corner + 9 up and badge - 9 + corner left.
-        assertEquals(maxOf(22f, 18f - 9f + corner), round.width, 0.01f)
-        assertEquals(40f - 9f + corner, wide.width, 0.01f)
-        assertEquals(corner + 9f, wide.height, 0.01f)
+        // The badge's right half-circle is centred on the ring at 315°: it reaches corner + 10 up and badge - 10 + corner left.
+        assertEquals(maxOf(22f, 20f - 10f + corner), round.width, 0.01f)
+        assertEquals(40f - 10f + corner, wide.width, 0.01f)
+        assertEquals(corner + 10f, wide.height, 0.01f)
     }
 
     @Test
     fun `a halo larger than the badge and dot sets the size`() {
         val halo = Size(62f, 62f)
-        assertEquals(Size(31f, 31f), with(density) { stopMarkerHalfSize(hasCover = true, isNew = true, body = halo, badgeWidth = 18f) })
+        assertEquals(Size(31f, 31f), with(density) { stopMarkerHalfSize(hasCover = true, isNew = true, body = halo, badgeWidth = 20f) })
     }
 }

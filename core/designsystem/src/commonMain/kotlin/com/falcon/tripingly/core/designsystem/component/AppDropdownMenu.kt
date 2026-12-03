@@ -2,7 +2,6 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -36,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -71,6 +71,7 @@ import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * One entry of an [AppDropdownMenu]. An optional [icon] leads it; a [badge] (e.g. how many join requests wait)
@@ -104,23 +105,20 @@ fun AppDropdownMenu(
     modifier: Modifier = Modifier,
 ) {
     val progress = remember { Animatable(if (expanded) 1f else 0f) }
+    val motion = remember(actions.size) { MenuMotion(actions.size) }
     var isShown by remember { mutableStateOf(expanded) }
-    // Opening eases out as each part arrives; closing from open starts fast and eases out as each part leaves
-    // (Shahin, 2026-11-22). A turn back halfway keeps the curve it's on, so nothing jumps.
-    var isClosingCurve by remember { mutableStateOf(false) }
     val isOpen by rememberUpdatedState(expanded)
     LaunchedEffect(expanded) {
+        val from = motion.turn(isClosing = !expanded, progress.value)
+        progress.snapTo(from)
         if (expanded) {
-            if (progress.value == 0f) isClosingCurve = false
             isShown = true
-            progress.animateTo(1f, tween(OPEN_MILLIS, easing = LinearEasing))
+            progress.animateTo(1f, tween(((1f - from) * OPEN_MILLIS).roundToInt(), easing = LinearEasing))
         } else {
-            if (progress.value == 1f) isClosingCurve = true
-            progress.animateTo(0f, tween(CLOSE_MILLIS, easing = LinearEasing))
+            progress.animateTo(0f, tween((from * CLOSE_MILLIS).roundToInt(), easing = LinearEasing))
             isShown = false
         }
     }
-    val ease = { easing: Easing, fraction: Float -> if (isClosingCurve) 1f - easing.transform(1f - fraction) else easing.transform(fraction) }
     if (!isShown) return
     // Where the card went: which corner it blooms from. Written while placing the popup, read only while drawing.
     val placement = remember { mutableStateOf(MenuPlacement()) }
@@ -139,7 +137,7 @@ fun AppDropdownMenu(
                 Column(
                     modifier = modifier
                         .graphicsLayer {
-                            val card = ease(CardEasing, phase(progress.value, 0f, CARD_END))
+                            val card = motion.card(progress.value)
                             shape = bloomShape(card, placement.value)
                             clip = true
                             // A quick fade at the very start, so the small corner doesn't pop in.
@@ -151,7 +149,7 @@ fun AppDropdownMenu(
                         .drawBehind { drawRect(tint) }
                         .drawWithContent {
                             drawContent()
-                            val card = ease(CardEasing, phase(progress.value, 0f, CARD_END))
+                            val card = motion.card(progress.value)
                             // Twice the edge: the clip keeps its inner half.
                             drawOutline(bloomShape(card, placement.value).createOutline(size, layoutDirection, this), edge, style = Stroke(GlassDefaults.Edge.toPx()))
                         }
@@ -179,9 +177,7 @@ fun AppDropdownMenu(
                                 val place = placement.value
                                 // Nearest the button first: the top row below it, the bottom row above it.
                                 val order = if (place.isAbove) actions.lastIndex - index else index
-                                val stagger = if (actions.size > 1) min(MAX_ROW_STAGGER, ROWS_SPREAD / actions.lastIndex) else 0f
-                                val start = ROWS_START + order * stagger
-                                val row = ease(RowEasing, phase(progress.value, start, start + ROW_LENGTH))
+                                val row = motion.row(order, progress.value)
                                 alpha = row
                                 translationX = (1f - row) * RowSlide.toPx() * if (place.isRight) 1f else -1f
                             },
@@ -221,6 +217,62 @@ private fun MenuRow(action: DropdownAction, edgeInset: PaddingValues, onClick: (
             action.badge != null -> MenuBadge(action.badge)
             action.selected -> Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
+    }
+}
+
+/**
+ * How far each part of the menu shows at a progress from 0 (closed) to 1 (open): the card blooms in the first
+ * [CARD_END]; each of [rows] rows fades and slides in over [ROW_LENGTH] from [ROWS_START], nearest the button first,
+ * the next a stagger later. Opening eases out as each part arrives; closing starts fast and eases out as each part
+ * leaves (Shahin, 2026-11-22).
+ *
+ * Turned around halfway, it takes up the other way's motion at the progress that shows the parts as they are, and
+ * holds each part where it was until that motion reaches it, so nothing jumps and nothing waits. Before, a close
+ * while it was still opening played the opening backwards, which starts slow and lagged behind (Shahin, 2026-12-01).
+ */
+@Stable
+private class MenuMotion(private val rows: Int) {
+    private val stagger = if (rows > 1) min(MAX_ROW_STAGGER, ROWS_SPREAD / (rows - 1)) else 0f
+    private var isClosing by mutableStateOf(false)
+
+    /** Each part as it was when the motion turned (the card, then the rows nearest first); null for a whole open or close. */
+    private var held by mutableStateOf<FloatArray?>(null)
+
+    fun card(progress: Float) = look(0, progress)
+
+    fun row(order: Int, progress: Float) = look(1 + order, progress)
+
+    /** Turns to closing or opening at [progress], and returns the progress the new motion goes on from. */
+    fun turn(isClosing: Boolean, progress: Float): Float {
+        // From fully open or closed it's the whole motion, as it always was.
+        val now = if (progress == 0f || progress == 1f) null else FloatArray(rows + 1) { look(it, progress) }
+        this.isClosing = isClosing
+        held = now
+        if (now == null) return progress
+        // Each part only grows with progress: search for the progress where the new motion first moves one of them.
+        // "Further" is further along the new motion than the parts are: lower for a close, higher for an open.
+        var low = 0f
+        var high = 1f
+        repeat(TURN_SEARCH_STEPS) {
+            val middle = (low + high) / 2
+            val isFurther = (0..rows).any { if (isClosing) curve(it, middle) < now[it] else curve(it, middle) > now[it] }
+            if (isFurther == isClosing) low = middle else high = middle
+        }
+        return if (isClosing) high else low
+    }
+
+    private fun look(part: Int, progress: Float): Float {
+        val shown = curve(part, progress)
+        val hold = held?.get(part) ?: return shown
+        return if (isClosing) min(hold, shown) else max(hold, shown)
+    }
+
+    private fun curve(part: Int, progress: Float): Float {
+        val start = if (part == 0) 0f else ROWS_START + (part - 1) * stagger
+        val end = if (part == 0) CARD_END else start + ROW_LENGTH
+        val easing = if (part == 0) CardEasing else RowEasing
+        val fraction = phase(progress, start, end)
+        return if (isClosing) 1f - easing.transform(1f - fraction) else easing.transform(fraction)
     }
 }
 
@@ -313,6 +365,8 @@ private const val ROW_LENGTH = 0.5f
 private const val ROWS_SPREAD = 0.2f
 private const val MAX_ROW_STAGGER = 0.075f
 private val CardEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+/** Halvings in [MenuMotion.turn]'s search: well under a frame of either motion. */
+private const val TURN_SEARCH_STEPS = 16
 private val RowEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private val previewActions = listOf(

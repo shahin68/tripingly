@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -67,7 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.falcon.tripingly.core.designsystem.component.AppDialog
+import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.icon
@@ -398,19 +399,23 @@ private fun wholeMinutes(seconds: Int): Int = (seconds / 60.0).roundToInt().coer
 internal fun LeaveAtDialog(dialog: MapDialog.LeaveAt, onAction: (MapAction) -> Unit) {
     val time = rememberTimePickerState(initialHour = dialog.hour, initialMinute = dialog.minute, is24Hour = true)
     var isArriveBy by rememberSaveable { mutableStateOf(dialog.isArriveBy) }
-    AppDialog(
+    // The app's picker dialog, so the clock fits portrait and landscape on both platforms (Shahin, 2026-12-01): the
+    // clock always stacks under the time; in landscape the title, Leave/Arrive and the buttons sit beside it.
+    PickerDialog(
         title = stringResource(Res.string.map_transit_time_title),
         confirmLabel = stringResource(Res.string.map_transit_time_done),
         onConfirm = { onAction(MapAction.Dialog.PickTransitTime(time.hour, time.minute, isArriveBy)) },
         onDismiss = { onAction(MapAction.Dialog.DismissLeaveAt) },
-    ) {
-        if (dialog.canArriveBy) {
-            SegmentedToggle(Modifier.fillMaxWidth()) {
-                SegmentedToggleOption(label = stringResource(Res.string.map_transit_leave), selected = !isArriveBy, onClick = { isArriveBy = false })
-                SegmentedToggleOption(label = stringResource(Res.string.map_transit_arrive), selected = isArriveBy, onClick = { isArriveBy = true })
+        header = {
+            if (dialog.canArriveBy) {
+                SegmentedToggle(Modifier.fillMaxWidth().padding(bottom = MaterialTheme.spacing.medium)) {
+                    SegmentedToggleOption(label = stringResource(Res.string.map_transit_leave), selected = !isArriveBy, onClick = { isArriveBy = false })
+                    SegmentedToggleOption(label = stringResource(Res.string.map_transit_arrive), selected = isArriveBy, onClick = { isArriveBy = true })
+                }
             }
-        }
-        TimePicker(time, Modifier.align(Alignment.CenterHorizontally))
+        },
+    ) {
+        TimePicker(time, layoutType = TimePickerLayoutType.Vertical)
     }
 }
 
@@ -481,4 +486,16 @@ private fun TransitPreview() {
 @Composable
 private fun TransitDarkPreview() {
     TripinglyTheme(darkTheme = true) { TransitPreviewContent() }
+}
+
+@Preview
+@Composable
+private fun LeaveAtDialogPreview() {
+    TripinglyTheme { LeaveAtDialog(MapDialog.LeaveAt(hour = 18, minute = 15, isArriveBy = false, canArriveBy = true), onAction = {}) }
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun LeaveAtDialogLandscapePreview() {
+    TripinglyTheme(darkTheme = true) { LeaveAtDialog(MapDialog.LeaveAt(hour = 18, minute = 15, isArriveBy = false, canArriveBy = true), onAction = {}) }
 }

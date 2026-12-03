@@ -23,6 +23,9 @@ internal val placeholderPeople = listOf(
     UserSummary("placeholder3", "explorer", "Kim Explorer"),
 )
 
+/** [count] skeleton people, the three above in turn, each with its own id. */
+internal fun skeletonPeople(count: Int) = List(count) { placeholderPeople[it % placeholderPeople.size].copy(id = "placeholder${it + 1}") }
+
 internal val placeholderTrips = listOf("A week by the sea", "Old towns and castles", "Weekend in the city").mapIndexed { index, name ->
     PublicTrip(
         trip = Trip(

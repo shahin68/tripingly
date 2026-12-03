@@ -10,6 +10,9 @@ sealed interface MapEvent {
     data class OpenProfile(val username: String) : MapEvent
     data object OpenPaywall : MapEvent
 
+    /** My hidden spot's Appeal: the appeal screen for [placeId], showing its [name] and what it was hidden for ([reason], a report reason key). */
+    data class OpenAppeal(val placeId: String, val name: String, val reason: String?) : MapEvent
+
     /** The user tapped a route: the plan sheet opens all the way, so its list, Best order and route show. */
     data object ShowWholePlan : MapEvent
 

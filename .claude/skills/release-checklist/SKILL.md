@@ -17,6 +17,21 @@ Go through every item; report which pass, which fail, and what the user must do 
 
 - [ ] **Re-check every paid service, storage and RAM cost** (Shahin, 2026-11-15) with the review doc (https://claude.ai/artifact/MEB4CZ7y68DDbkWENJnUuC): Railway usage per service and Hobby vs Pro, Postgres volume (5 GB on Hobby) and table sizes, Cloudflare R2 storage and operations vs the free tier, MOTIS transit, self-hosted Photon, FCM, Resend, RevenueCat, openrouteservice, Google Maps billing account. Replace the doc's estimates with measured numbers and bring the totals to Shahin.
 
+## Production starts fresh, staging is reset (Shahin, 2026-11-29)
+
+Everything set up so far is staging. Production gets its own database, Redis and R2 bucket and starts empty; nothing people made on staging moves over. Steps and commands in the cookbook ("Production starts empty", section 15).
+
+- [ ] Production Postgres, Redis, R2 bucket and api/worker services, every variable set again (walk Shahin through each key).
+- [ ] Migrations run on the empty database (the api's pre-deploy).
+- [ ] OSM import for every region on the production worker, with QRank.
+- [ ] Wikimedia Commons place-image sync on the production worker (`PLACE_IMAGES_SYNC_ENABLED`).
+- [ ] Brand logos downloaded and uploaded again (or the `brands` rows and their R2 files copied).
+- [ ] Transit builds for every transit area.
+- [ ] Every legal document published again as versioned `legal_documents` rows, at their production URLs.
+- [ ] No tester seeds, no dev sign-in, `DEV_ACCOUNTS_PRO` off.
+- [ ] Spot limits back from testing values (Shahin set `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS=0` on staging api for testing, 2026-11-30, "we will reset this after release"; staging back to 7 too after its reset): production api has `APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS` 7 and `APP_SPOT_MAP_CAP` 20 (or the variables deleted for the defaults). Also `APP_SPOT_PUSH_COOLDOWN_DAYS` back to 14 on the production worker (Shahin set 1 on staging for testing, 2026-11-30).
+- [ ] **Reset staging** after production is up: wipe the user data (accounts, trips and stops, photos, comments, likes and flames, follows, notifications, reports) with its R2 files, and keep the shared data (OSM places, Commons images, brands, transit, legal documents), so staging stays as close to production as possible. A staging-only script, built then, that runs the full account deletion for every account (so nothing is left behind); the tester seeds afterwards.
+
 ## Invite links and app links (Shahin, 2026-11-17: built here, once the domain and store accounts exist)
 
 Today `APP_LINK_BASE_URL` (api) is still its default `tripinly://app`, so invite links only open for people who already have the app, and chat apps often don't make them tappable. Before release:

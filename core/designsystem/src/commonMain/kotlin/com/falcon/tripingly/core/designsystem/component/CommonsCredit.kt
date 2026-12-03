@@ -18,7 +18,6 @@ import com.falcon.tripingly.core.designsystem.generated.resources.image_credit_c
 import com.falcon.tripingly.core.designsystem.generated.resources.image_credit_cropped
 import com.falcon.tripingly.core.designsystem.generated.resources.image_credit_public_domain
 import com.falcon.tripingly.core.designsystem.generated.resources.osm_attribution
-import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_uploaded_by
 import com.falcon.tripingly.core.model.place.ImageCredit
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.model.trip.UserSummary
 
 /**
  * The credit a Wikimedia Commons image needs wherever it shows: "© author · licence · Wikimedia Commons",
@@ -57,7 +57,7 @@ fun CreditLine(
     credit: ImageCredit?,
     cropped: Boolean,
     modifier: Modifier = Modifier,
-    photoBy: String? = null,
+    photoBy: UserSummary? = null,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     maxLines: Int = Int.MAX_VALUE,
 ) {
@@ -65,7 +65,7 @@ fun CreditLine(
     val commons = stringResource(Res.string.image_credit_commons)
     val publicDomain = stringResource(Res.string.image_credit_public_domain)
     val croppedLabel = stringResource(Res.string.image_credit_cropped)
-    val uploader = photoBy?.let { stringResource(Res.string.photo_viewer_uploaded_by, it) }
+    val uploader = photoBy?.photoByText()
     val links = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
     val parts = buildList<AnnotatedString.Builder.() -> Unit> {
         fun AnnotatedString.Builder.link(label: String, url: String?) {
@@ -116,7 +116,7 @@ private fun CommonsCreditPreviewContent() {
         CommonsCredit(credit = previewCredit.copy(author = "Jean-Baptiste Alexandre Durand-Montgolfier"), cropped = true, maxLines = 1)
         CreditLine(osm = true, credit = previewCredit, cropped = true)
         CreditLine(osm = true, credit = null, cropped = false)
-        CreditLine(osm = false, credit = null, cropped = false, photoBy = "shahin")
+        CreditLine(osm = false, credit = null, cropped = false, photoBy = UserSummary("u-1", "shahin", "Shahin"))
     }
 }
 

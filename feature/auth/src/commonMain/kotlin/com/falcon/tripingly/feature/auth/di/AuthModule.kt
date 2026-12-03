@@ -4,6 +4,7 @@ import androidx.compose.ui.text.intl.Locale
 import com.falcon.tripingly.feature.auth.presentation.gate.AuthGateViewModel
 import com.falcon.tripingly.feature.auth.presentation.onboarding.OnboardingViewModel
 import com.falcon.tripingly.feature.auth.presentation.signin.SignInViewModel
+import com.falcon.tripingly.feature.auth.presentation.suspended.SuspendedViewModel
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -16,6 +17,7 @@ val authModule = module {
     includes(authPlatformModule)
     viewModelOf(::AuthGateViewModel)
     viewModelOf(::SignInViewModel)
+    viewModel { params -> SuspendedViewModel(suspension = params.get(), spotRepository = get()) }
     viewModel {
         OnboardingViewModel(
             sessionRepository = get(),

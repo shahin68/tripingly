@@ -93,14 +93,14 @@ class ProfileViewModel(
                 Action.Person.Block -> _uiState.update { it.copy(isConfirmingBlock = true) }
                 Action.Person.ConfirmBlock -> block()
                 Action.Person.DismissBlock -> _uiState.update { it.copy(isConfirmingBlock = false) }
-                Action.Person.Report -> _uiState.update { state -> state.copy(report = state.profile?.user?.id?.let { ReportState(ReportTarget.User, it) }) }
+                Action.Person.Report -> _uiState.update { state -> state.copy(report = state.profile?.user?.let { ReportState(ReportTarget.User, it.id, it.displayName) }) }
             }
             is Action.Trips -> when (action) {
                 is Action.Trips.Click -> sendEvent(Event.OpenTrip(action.trip.trip.id))
                 is Action.Trips.Like -> tripActions.toggleLike(action.trip.trip.id)
                 is Action.Trips.ToggleSave -> tripActions.toggleSave(action.trip.trip.id)
                 is Action.Trips.AskToJoin -> tripActions.requestToJoin(action.trip.trip.id)
-                is Action.Trips.Report -> _uiState.update { it.copy(report = ReportState(ReportTarget.Trip, action.trip.trip.id)) }
+                is Action.Trips.Report -> _uiState.update { it.copy(report = ReportState(ReportTarget.Trip, action.trip.trip.id, action.trip.trip.name)) }
                 Action.Trips.LoadMore -> loadMore()
             }
             is Action.Report -> when (action) {

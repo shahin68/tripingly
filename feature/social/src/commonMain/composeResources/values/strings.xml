@@ -3,10 +3,9 @@
     <string name="social_more">More</string>
     <string name="social_retry">Try again</string>
     <string name="social_report">Report</string>
-    <string name="social_reported">Thanks. We’ll take a look.</string>
+    <string name="social_reported">Thanks for telling us. We’ll take a look.</string>
 
     <!-- Social tab -->
-    <string name="social_nearby">Nearby</string>
     <string name="social_explore_empty">No trips here yet</string>
     <string name="social_explore_empty_hint">Try another period, or come back a little later.</string>
     <string name="social_save_trip">Save</string>
@@ -21,16 +20,13 @@
     </plurals>
 
     <!-- Search tab -->
-    <string name="social_nearby_ask">See popular places around you. Your location is only used to find them and is never saved.</string>
-    <string name="social_nearby_blocked">Location is turned off for Tripinly. Allow it in Settings to see popular places around you.</string>
-    <string name="social_nearby_allow">Allow location</string>
-    <string name="social_nearby_open_settings">Open settings</string>
     <string name="social_nearby_location_unavailable">Your location isn’t available right now.</string>
     <string name="social_nearby_empty">No popular places around you yet</string>
     <string name="social_nearby_empty_hint">Places people love nearby show up here.</string>
+    <string name="social_popular_empty">No popular places yet</string>
+    <string name="social_popular_empty_hint">Places people love show up here.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
-    <string name="social_day_number">Day %1$d</string>
 
     <!-- Profile -->
     <string name="social_followers">Followers</string>
@@ -39,7 +35,6 @@
     <string name="social_follow">Follow</string>
     <string name="social_following_button">Following</string>
     <string name="social_follows_you">Follows you</string>
-    <string name="social_public_trips">Public trips (%1$d)</string>
     <string name="social_profile_no_trips">No public trips yet.</string>
     <string name="social_profile_not_found">The account may have been deleted.</string>
     <string name="social_profile_not_found_title">Profile not available</string>
@@ -67,13 +62,13 @@
     <string name="social_error_load_people">Couldn’t load the list.</string>
 
     <!-- Explore filters -->
-    <string name="social_explore_nearby_blocked">Location is off for Tripinly. Turn it on in Settings to see trips near you.</string>
     <string name="social_trip_created">Created %1$s</string>
 
     <!-- Tabs (redesign) -->
     <string name="social_near_me">Near me</string>
+    <string name="social_near_me_blocked">Location is off for Tripinly. Turn it on in Settings to see what’s near you.</string>
+    <string name="social_near_me_ended">Near me turned off because location access ended.</string>
     <string name="social_trips">Trips</string>
-    <string name="social_public_trips_label">Public trips</string>
     <string name="social_explore_period">Explore period: %1$s</string>
     <string name="social_ask_to_join">Ask to join</string>
     <string name="social_join_requested">Request sent. The owner decides.</string>
@@ -82,6 +77,7 @@
     <string name="social_error_profile_photo">Couldn’t save your profile photo.</string>
     <string name="social_error_profile_photo_remove">Couldn’t remove your profile photo.</string>
     <string name="social_trip_private">Private</string>
+    <string name="social_trip_public">Public</string>
     <string name="social_trip_member">You’re in it</string>
     <string name="social_trip_own">Your trip</string>
     <string name="social_notifications">Notifications</string>
@@ -95,4 +91,42 @@
     <string name="social_people_tip_search">Search people</string>
     <string name="social_people_tip_close">Close tip</string>
     <string name="social_friend_tag">Friend</string>
+    <string name="social_spots">Spots</string>
+    <string name="social_spot_new">New on the map</string>
+    <plurals name="social_spot_new_days">
+        <item quantity="one">New on the map · %1$d day left</item>
+        <item quantity="other">New on the map · %1$d days left</item>
+    </plurals>
+    <string name="social_spot_hot">Hot spot</string>
+    <string name="social_spot_off">Off the map</string>
+    <string name="social_spot_private">Private</string>
+    <string name="social_spots_section_hot">Hot spots</string>
+    <string name="social_spots_section_new">New on the map</string>
+    <string name="social_spots_section_off">Off the map</string>
+    <string name="social_spots_section_private">Private</string>
+    <string name="social_spot_hidden">Hidden after reports</string>
+    <string name="social_spot_see_why">See why</string>
+    <string name="social_spot_in_trip">%1$s · in %2$s</string>
+    <string name="social_spot_in_trips">%1$s · in %2$s and more</string>
+    <string name="social_spot_made">Made %1$s</string>
+    <string name="social_spot_retry">Retry</string>
+    <string name="social_spot_back_on_map">%1$s is back on the map. Flames keep it there.</string>
+    <string name="social_error_spot_retry">Couldn’t put your spot back on the map.</string>
+    <string name="social_spot_cooldown_retry">Take a short break from sharing spots. Try again later.</string>
+    <string name="social_error_load_spots">Couldn’t load the spots.</string>
+    <string name="social_spots_note">Hot spots stay on the public map. To keep the map clean for everyone, new spots you make public need more flames to become hot spots.</string>
+    <string name="social_spots_note_close">Close the note</string>
+    <string name="social_spots_empty_mine">No spots yet. Spots you create show up here, private or public.</string>
+    <string name="social_spots_empty">No spots on the map yet.</string>
+    <string name="social_appeal_title">Appeal</string>
+    <string name="social_appeal_hidden_for">Hidden for: %1$s</string>
+    <string name="social_appeal_label">Why should it come back? (optional)</string>
+    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot or photo can be appealed once.</string>
+    <string name="social_appeal_sent">Appeal sent. We’ll let you know.</string>
+    <string name="social_appeal_already">It was already appealed. We’ll let you know.</string>
+    <string name="social_error_appeal">Couldn’t send your appeal.</string>
+    <string name="social_spot_appeal">Appeal</string>
+    <string name="social_spot_appealed">Appealed</string>
+    <string name="social_owner_profile">@%1$s’s profile</string>
+    <string name="social_your_profile">Your profile</string>
 </resources>

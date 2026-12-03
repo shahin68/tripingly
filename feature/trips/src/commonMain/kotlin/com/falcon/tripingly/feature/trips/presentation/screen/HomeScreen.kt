@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Trips tab: the trips as a timeline. The tab shell draws the shared top bar (with [TripsSearchField]), the
- * bottom bar and the [AddTripButton] over it; [barsPadding] is their room, which the list scrolls behind.
+ * bottom bar and the New trip button ([rememberAddTripFab]) over it; [barsPadding] is their room, which the list scrolls behind.
  */
 @Composable
 fun HomeScreen(

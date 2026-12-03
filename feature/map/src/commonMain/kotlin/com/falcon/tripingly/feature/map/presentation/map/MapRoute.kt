@@ -27,6 +27,9 @@ import org.koin.compose.koinInject
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.WhatGoesPublicSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceDetailsContent
 import com.falcon.tripingly.feature.map.presentation.map.ui.StopDetailsContent
@@ -36,6 +39,7 @@ import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripRoute
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoViewerRoute
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosRoute
+import com.falcon.tripingly.feature.map.presentation.spot.SpotTripsRoute
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -45,6 +49,10 @@ fun MapRoute(
     tripId: String,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    /** My hidden spot's appeal screen. */
+    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    /** A trip from a spot's "In N trips". */
+    onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps a route. */
     onOpenPaywall: () -> Unit,
     /** The trip's members sheets (from the trips feature), where the owner answers requests to join; open while the trip id isn't null. */
@@ -93,6 +101,7 @@ fun MapRoute(
                 )
             }
             is MapEvent.OpenProfile -> onOpenProfile(event.username)
+            is MapEvent.OpenAppeal -> onOpenAppeal(event.placeId, event.name, event.reason)
             // A locked feature (street routes without Pro) is felt as a no before the paywall.
             MapEvent.OpenPaywall -> {
                 haptics.error()
@@ -115,9 +124,11 @@ fun MapRoute(
         onAction = onAction,
     )
 
-    MapSheets(state.sheet, onAction, onOpenProfile) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
+    // "In N trips" lists this trip too: tapping it closes the sheets and shows it (it opened nothing before).
+    val openTrip: (String) -> Unit = { id -> if (id == tripId) onAction(MapAction.Sheet.CloseAll) else onOpenTrip(id) }
+    MapSheets(state.sheet, onAction, onOpenProfile, openTrip) { isOpen, onDismiss -> membersContent(tripId.takeIf { isOpen }, onDismiss) }
 
-    state.dialog?.let { dialog -> MapDialogs(dialog, onAction) }
+    MapDialogs(state.dialog, onAction)
 }
 
 /**
@@ -130,6 +141,7 @@ internal fun MapSheets(
     sheet: MapSheet?,
     onAction: (MapAction) -> Unit,
     onOpenProfile: (String) -> Unit,
+    onOpenTrip: (tripId: String) -> Unit,
     canRoute: Boolean = true,
     members: @Composable (isOpen: Boolean, onDismiss: () -> Unit) -> Unit = { _, _ -> },
 ) {
@@ -139,7 +151,7 @@ internal fun MapSheets(
     val closeAll = { onAction(MapAction.Sheet.CloseAll) }
     val back = { onAction(MapAction.Sheet.Back) }
     val onReportPhoto: (Photo) -> Unit = { photo -> onAction(MapAction.Sheet.ReportPhoto(photo)) }
-    AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
+    AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay || it is MapSheet.EditSpot }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
         when (shown) {
             is MapSheet.StopPhotos -> PhotosRoute(
                 owner = PhotoOwner.Stop(shown.stop.id),
@@ -149,12 +161,16 @@ internal fun MapSheets(
                 coverPhotoId = shown.stop.coverPhotoId,
                 onReport = onReportPhoto,
                 onDismiss = close,
+                isOnMap = shown.stop.spotOnMap,
             )
             is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
-            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, people = shown.people, onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
-            MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails -> Unit
+            is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
+            is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
+            is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.inMyTrips, onOpenTrip, onClose = close)
+            MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit
         }
     }
     // A pin's details open half high, in a sheet of their own. Its photos and comments open in their own sheets in its
@@ -182,6 +198,11 @@ internal fun MapSheets(
             }
             else -> Unit
         }
+    }
+    // Edit spot in a sheet of its own: the similar spots and What goes public slide up in its place, and their back arrow
+    // slides it up again (Shahin, 2026-11-30).
+    AppBottomSheet(value = sheet as? MapSheet.EditSpot, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true }) { shown, close ->
+        EditSpotSheet(shown.form, onAction, onClose = close)
     }
     // The members and their Add people page, each a sheet of its own, one at a time; kept composed so they slide away.
     members(sheet is MapSheet.Members, closeAll)

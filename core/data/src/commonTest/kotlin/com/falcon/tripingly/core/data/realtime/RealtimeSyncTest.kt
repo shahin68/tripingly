@@ -171,6 +171,9 @@ class RealtimeSyncTest {
         assertEquals(1, stop.commentCount)
         sync.apply(RealtimeEvent.CommentDeleted("t1", OTHER, "c1", "m0"))
         assertEquals(0, local.marker("m0")!!.commentCount)
+        // The server's count wins, mine too: a grey line someone's account took for good didn't count.
+        sync.apply(RealtimeEvent.CommentDeleted("t1", ME, "c2", "m0", deletion = "deleted", commentCount = 3))
+        assertEquals(3, local.marker("m0")!!.commentCount)
     }
 
     @Test
@@ -208,6 +211,19 @@ class RealtimeSyncTest {
         sync.apply(RealtimeEvent.TripChanged("t1", ME))
         realTime { delay(100.milliseconds) }
         assertEquals(2, paths.size)
+    }
+
+    @Test
+    fun aSpotOfAStopChangingOnTheMap_reloadsTheCachedTrip_butNotAnUncachedOne() = runTest {
+        val sync = sync { json(TripJson.trip("t1")) }
+        cacheTrip()
+
+        sync.apply(RealtimeEvent.PlaceStateChanged("t9", null, PLACE))
+        sync.apply(RealtimeEvent.PlaceStateChanged("t1", null, PLACE))
+
+        realTime { sent.first { it.isNotEmpty() } }
+        realTime { delay(100.milliseconds) }
+        assertEquals(listOf("/v1/trips/t1"), paths)
     }
 
     @Test

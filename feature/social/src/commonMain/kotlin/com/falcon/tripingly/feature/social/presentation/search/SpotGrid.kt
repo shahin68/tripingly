@@ -170,14 +170,19 @@ internal fun LazyGridScope.osmCredit(isShown: Boolean) {
 }
 
 /**
- * A spot: the pin card's photo banner (Shahin, 2026-11-23), its name and distance (or city, or kind) at the bottom
+ * A spot: the pin card's photo banner (Shahin, 2026-11-23), its name and city · distance (or either, or kind) at the bottom
  * start and its flame at the bottom end; without a photo, the tinted panel with its kind's mark.
  */
 @Composable
 internal fun SpotTile(place: NearbyPlace, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     PhotoBanner(
         title = place.name,
-        subtitle = AnnotatedString(place.distanceMeters?.let { distanceText(it).asString() } ?: place.city ?: place.category.label()),
+        // Near me on: "Wien · 1.2 km"; off: "Wien"; no city: just the distance, else the kind (Shahin, 2026-12-02).
+        subtitle = AnnotatedString(
+            listOfNotNull(place.city, place.distanceMeters?.let { distanceText(it).asString() })
+                .joinToString(" · ")
+                .ifEmpty { place.category.label() },
+        ),
         image = coverOf(place),
         modifier = modifier.skeleton(MaterialTheme.shapes.large),
         height = Dp.Unspecified,

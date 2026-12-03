@@ -1,6 +1,7 @@
 package com.falcon.tripingly.core.data.push
 
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.model.notification.SpotNotice
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.auth.InMemoryTokenStore
 import com.falcon.tripingly.core.network.auth.SessionEvents
@@ -54,7 +55,7 @@ class NotificationCenterRepositoryTest {
             } else {
                 respond(
                     // A kind this app doesn't know reads like any other.
-                    """{"items":[{"id":"n1","type":"some_new_kind","actor":{"id":"u1","username":"anna","displayName":"Anna"},"actors":[{"id":"u1","username":"anna","displayName":"Anna"},{"id":"u2","username":"jonas","displayName":"Jonas"}],"trip":null,"markerId":null,"aboutComments":false,"newsKind":"other","count":3,"title":"Anna and 2 others liked your photo","body":"Albertina","deepLink":"tripinly://notifications","read":false,"createdAt":"2026-11-07T10:00:00.000Z","updatedAt":"2026-11-07T10:00:00.000Z"}],"nextCursor":"c1","unreadCount":1,"unseenCount":$unseenCount}""",
+                    """{"items":[{"id":"n1","type":"some_new_kind","actor":{"id":"u1","username":"anna","displayName":"Anna"},"actors":[{"id":"u1","username":"anna","displayName":"Anna"},{"id":"u2","username":"jonas","displayName":"Jonas"}],"trip":null,"markerId":null,"spot":{"placeId":"p1","canRetrial":true,"coverThumbUrl":"https://r2/p1/thumb"},"aboutComments":false,"newsKind":"other","count":3,"title":"Anna and 2 others liked your photo","body":"Albertina","deepLink":"tripinly://notifications","read":false,"createdAt":"2026-11-07T10:00:00.000Z","updatedAt":"2026-11-07T10:00:00.000Z"}],"nextCursor":"c1","unreadCount":1,"unseenCount":$unseenCount}""",
                     HttpStatusCode.OK,
                     headersOf("Content-Type", "application/json"),
                 )
@@ -74,6 +75,7 @@ class NotificationCenterRepositoryTest {
         assertEquals(listOf("anna", "jonas"), entry.actors.map { it.username })
         assertEquals("Anna and 2 others liked your photo", entry.title)
         assertEquals(Instant.parse("2026-11-07T10:00:00Z"), entry.at)
+        assertEquals(SpotNotice("p1", canRetry = true, coverThumbUrl = "https://r2/p1/thumb"), entry.spot)
         assertEquals("c1", page.data.nextCursor)
         assertEquals("/v1/notifications", sent.value.single().url.encodedPath)
     }

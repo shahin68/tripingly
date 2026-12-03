@@ -1,13 +1,18 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
+import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.MapPlace
-import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
+import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.core.ui.toUiText
+import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_error_hot
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -20,8 +25,12 @@ internal class MapSelection(
     private val context: MapContext,
     private val camera: MapCamera,
     private val placeRepository: PlaceRepository,
+    private val socialRepository: SocialRepository,
 ) {
     private var placeDetailsJob: Job? = null
+    private var hotJob: Job? = null
+    /** The open place's flame as the server last had it, put back when a tap is refused. */
+    private var confirmedHot: Pair<String, HotState>? = null
     /** Places on their way for a stop card; see [loadStopPlace]. */
     private val loadingStopPlaces = mutableSetOf<String>()
     /** The latest touch closed a place or stop, so its tap only closes it (see [onScreenTouch]). */
@@ -29,6 +38,19 @@ internal class MapSelection(
         private set
 
     val selectedMarkerId: String? get() = (context.model.value.selection as? Selection.Stop)?.markerId
+
+    init {
+        // A stop just added opens before the server has its place (a new spot gets its place id with the answer), so
+        // its place is asked for once it's known; else its spot's line, Edit spot and Delete spot only came on the next
+        // open (Shahin, 2026-11-30).
+        context.scope.launch {
+            context.trip.collect { details ->
+                val markerId = selectedMarkerId ?: return@collect
+                val placeId = details?.days?.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } }?.placeId?.ifEmpty { null }
+                if (placeId != null && placeId !in context.model.value.stopPlaces) loadStopPlace(placeId)
+            }
+        }
+    }
     val selectedPlace: Selection.Place? get() = context.model.value.selection as? Selection.Place
 
     /** From the map or a chip. */
@@ -47,6 +69,8 @@ internal class MapSelection(
         context.update { it.copy(selection = Selection.Place(place, isCardShown = isThere)) }
         camera.moveTo(Coordinates(place.location.lat, place.location.lng), zoom)
         placeDetailsJob?.cancel()
+        // A route's end at an address: the server has no place by its id.
+        if (place.isAddress) return
         placeDetailsJob = context.scope.launch {
             placeRepository.place(place.id).onSuccess { details ->
                 context.update { model ->
@@ -57,19 +81,13 @@ internal class MapSelection(
         }
     }
 
-    /** An address from search has no place of ours yet: its card shows the address and adds it by name. */
-    fun openAddress(result: PlaceSearchResult) {
+    /**
+     * An address from search has no place of ours yet: its card shows the address and adds it by name. From the list
+     * the camera zooms to it; its pin tapped keeps the zoom, as any pin does.
+     */
+    fun openAddress(result: PlaceSearchResult, zoom: Float = result.type.zoom()) {
         placeDetailsJob?.cancel()
-        val place = MapPlace(
-            id = "",
-            name = result.name,
-            category = PlaceCategory.Other,
-            location = result.location,
-            isTripinly = false,
-            hotCount = 0,
-            prominence = 0,
-        )
-        val zoom = result.type.zoom()
+        val place = result.toAddressPlace()
         val isThere = camera.isAt(result.location, zoom)
         context.update { it.copy(selection = Selection.Place(place, address = result, isCardShown = isThere)) }
         camera.moveTo(Coordinates(result.location.lat, result.location.lng), zoom)
@@ -104,6 +122,33 @@ internal class MapSelection(
     /** Nothing selected, so the details sheet about it closes too (a deleted stop, another day). */
     private fun MapModel.unselected() = copy(selection = null, sheet = sheet.takeUnless { it is Sheet.Details })
 
+    /**
+     * The open place's flame, any spot or place on any map but my own spot (Shahin, 2026-11-30): it switches at once
+     * and stays, the latest tap wins, and only a refusal puts back what the server last had.
+     */
+    fun togglePlaceHot() {
+        val details = selectedPlace?.details?.takeIf { it.canMarkHot } ?: return
+        if (confirmedHot?.first != details.id) confirmedHot = details.id to HotState(details.hotByMe, details.hotCount)
+        val hot = !details.hotByMe
+        showPlaceHot(details.id, HotState(hot, (details.hotCount + if (hot) 1 else -1).coerceAtLeast(0)))
+        hotJob?.cancel()
+        hotJob = context.scope.launch {
+            when (val result = socialRepository.setHot(details.id, hot)) {
+                is AppResult.Success -> confirmedHot = details.id to result.data
+                is AppResult.Error -> {
+                    confirmedHot?.takeIf { it.first == details.id }?.let { showPlaceHot(details.id, it.second) }
+                    context.showMessage(result.error.toUiText(Res.string.map_error_hot))
+                }
+            }
+        }
+    }
+
+    private fun showPlaceHot(placeId: String, hot: HotState) = context.update { model ->
+        val selection = model.selection as? Selection.Place
+        val details = selection?.details?.takeIf { it.id == placeId } ?: return@update model
+        model.copy(selection = selection.copy(details = details.copy(hotByMe = hot.hot, hotCount = hot.hotCount)))
+    }
+
     fun openPlaceImage(index: Int?) = context.update { model ->
         val selection = model.selection as? Selection.Place ?: return@update model
         model.copy(selection = selection.copy(imageIndex = index))
@@ -132,10 +177,13 @@ internal class MapSelection(
 
     /**
      * A stop's place: where it's from (OpenStreetMap is credited), whether its cover is one of its Commons images (shown
-     * with its credit), and its hours and website for the details sheet. Asked for once per place.
+     * with its credit), its hours and website for the details sheet, and its spot's line and trips. Asked for each time
+     * its stop opens, as a place card is, the last answer showing meanwhile, so what changed since (its "In N trips" and
+     * their covers, flames) is current (Shahin, 2026-11-30: a trip's cover was missing on a card loaded before it had one).
      */
     private fun loadStopPlace(placeId: String?) {
-        if (placeId == null || placeId in context.model.value.stopPlaces || !loadingStopPlaces.add(placeId)) return
+        // A stop not saved yet has no place (an empty id); it's asked for once the server gives it one (see init).
+        if (placeId.isNullOrEmpty() || !loadingStopPlaces.add(placeId)) return
         context.scope.launch {
             placeRepository.place(placeId).onSuccess { details ->
                 context.update { it.copy(stopPlaces = it.stopPlaces + (placeId to details)) }

@@ -309,6 +309,24 @@ class PlaceRepositoryTest {
     }
 
     @Test
+    fun `the Search tab's grid asks spots without a query and with the location only while Near me is on`() = runTest {
+        val repository = repository()
+
+        val everywhere = assertIs<AppResult.Success<Page<NearbyPlace>>>(repository.popularSpots(near = null, cursor = null)).data
+        val asked = requests.single().url.parameters
+        assertNull(asked["q"])
+        assertNull(asked["lat"])
+        assertEquals("Wien", everywhere.items.single().city)
+
+        repository.popularSpots(near = GeoPoint(48.2, 16.37), cursor = "page-2")
+        val near = requests.last().url.parameters
+        assertNull(near["q"])
+        assertEquals("48.2", near["lat"])
+        assertEquals("16.37", near["lng"])
+        assertEquals("page-2", near["cursor"])
+    }
+
+    @Test
     fun `a place's images keep their order and Commons credit and an OpenStreetMap place says so`() = runTest {
         val details = assertIs<AppResult.Success<PlaceDetails>>(repository().place("p1")).data
 
@@ -337,6 +355,7 @@ class PlaceRepositoryTest {
         assertTrue(details.isFromOsm)
         assertEquals("Stephansplatz 1, Wien", details.address)
         assertEquals(4, details.tripCount)
+        assertTrue(details.inMyTrips)
         assertTrue(details.hotByMe)
         // Its own pin, for a map that shows only this spot.
         assertEquals(
@@ -385,7 +404,7 @@ class PlaceRepositoryTest {
                             "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
                             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien.jpg"}}
               ],
-              "address": "Stephansplatz 1, Wien", "tripCount": 4,
+              "address": "Stephansplatz 1, Wien", "tripCount": 4, "inMyTrips": true,
               "addedBy": null,
               "attribution": "© OpenStreetMap contributors"
             }

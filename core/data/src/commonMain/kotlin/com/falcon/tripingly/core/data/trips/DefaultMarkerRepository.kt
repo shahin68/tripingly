@@ -63,6 +63,8 @@ internal class DefaultMarkerRepository(
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     override val failures: Flow<MarkerChangeFailure> = _failures.asSharedFlow()
+    private val _spotsShared = MutableSharedFlow<SpotShared>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val spotsShared: Flow<SpotShared> = _spotsShared.asSharedFlow()
 
     override suspend fun addMarker(tripId: String, dayId: String, marker: NewMarker): TripMarker {
         val day = local.trip(tripId)?.days?.firstOrNull { it.id == dayId }
@@ -78,7 +80,9 @@ internal class DefaultMarkerRepository(
             position = day?.markers?.nextPosition() ?: 0,
             createdById = currentUserId(),
         )
-        submit(MarkerChange.Add(created, marker.osm, marker.category, marker.photo))
+        val spot = marker.takeIf { it.putOnMap || !it.description.isNullOrBlank() }
+            ?.let { NewSpot(it.description?.trim()?.ifEmpty { null }, it.putOnMap, it.newSpotConfirmed) }
+        submit(MarkerChange.Add(created, marker.osm, marker.category, marker.photo, spot))
         return created
     }
 
@@ -225,6 +229,9 @@ internal class DefaultMarkerRepository(
                     },
                     osmId = change.osm?.id,
                     category = change.category?.key,
+                    description = change.spot?.description,
+                    putOnMap = change.spot?.putOnMap == true,
+                    newSpotConfirmed = change.spot?.confirmed == true,
                 ),
                 // A retry after a lost answer gets the first answer back instead of a duplicate.
                 change.marker.id,
@@ -247,10 +254,25 @@ internal class DefaultMarkerRepository(
         if (result is AppResult.Success) {
             // The place the server matched, with its hot marks and cover (and the name it gave a stop added
             // without one); the rest is already on the device.
-            (result.data as? MarkerDto)?.let { local.savePlaceOfMarker(it.toMarker()) }
+            val saved = result.data as? MarkerDto
+            saved?.let { local.savePlaceOfMarker(it.toMarker()) }
+            // Only when the server put it on the map: a stop at a place that was there already shares nothing.
+            if (change is MarkerChange.Add && change.spot?.putOnMap == true && saved?.spotOnMap == true) spotShared(change, SpotShared.Outcome.ON_MAP)
             return null
         }
         val error = (result as AppResult.Error).error
+        // Over a share limit the server saved the stop and kept its spot private: nothing to undo.
+        val keptPrivate = when {
+            error.hasCode(TripErrorCodes.SPOT_MAP_LIMIT) -> SpotShared.Outcome.SHARE_WAIT
+            error.hasCode(TripErrorCodes.SPOT_MAP_COOLDOWN) -> SpotShared.Outcome.COOLDOWN
+            else -> null
+        }
+        if (change is MarkerChange.Add && keptPrivate != null) {
+            spotShared(change, keptPrivate)
+            // Its place and kind, as the server saved them.
+            trips.refreshTrip(change.tripId)
+            return null
+        }
         return when {
             // The marker is there already: an earlier attempt got through.
             change is MarkerChange.Add && error.hasCode(TripErrorCodes.ID_CONFLICT) -> null
@@ -259,6 +281,9 @@ internal class DefaultMarkerRepository(
             else -> error
         }
     }
+
+    private suspend fun spotShared(change: MarkerChange.Add, outcome: SpotShared.Outcome) =
+        _spotsShared.emit(SpotShared(change.tripId, change.markerId, change.markerName, outcome))
 
     private companion object {
         /** Waits before each quiet retry of a dropped connection. */

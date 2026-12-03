@@ -52,7 +52,9 @@ data class TripMarker(
     /** How many people marked the place hot: a stop's flame marks its place, so every stop there shows the same count. */
     val hotCount: Int = 0,
     val hotByMe: Boolean = false,
-    /** False for a custom spot that is only in private trips: it has no flame. */
+    /** Anyone may flame its place: false for a custom spot that is only in private trips and a hidden one (no flame). */
+    val showsHot: Boolean = true,
+    /** [showsHot], and it isn't my own spot: the flame is a button; else its count only shows. */
     val canMarkHot: Boolean = true,
     val commentCount: Int = 0,
     /** Who added the stop; null after they deleted their account. Only they and the trip's owner may delete it. */
@@ -61,6 +63,10 @@ data class TripMarker(
     val createdBy: UserSummary? = null,
     /** Its place's kind, for the stop's icon; null from a server that doesn't send it yet. */
     val category: PlaceCategory? = null,
+    /** I made this stop's spot and it is on the public map (new or hot). */
+    val spotOnMap: Boolean = false,
+    /** I made this stop's spot and reports hid it. */
+    val spotHidden: Boolean = false,
 )
 
 data class GeoPoint(val lat: Double, val lng: Double)

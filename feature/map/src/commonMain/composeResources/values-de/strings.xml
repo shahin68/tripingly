@@ -39,6 +39,7 @@
     <string name="map_place_added_by">Hinzugefügt von @%1$s</string>
     <string name="map_added_by_you">Von dir hinzugefügt</string>
     <string name="map_spot_by">Ort von @%1$s</string>
+    <string name="map_spot_by_you">Ort von dir</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Bild melden</string>
     <string name="map_photos_commons_note">Bilder von Wikimedia Commons: Öffne eines, um Urheber und Lizenz zu sehen.</string>
@@ -51,7 +52,6 @@
     <string name="map_new_spot_create">Erstellen</string>
     <string name="map_new_spot_add_photo">Foto hinzufügen</string>
     <string name="map_new_spot_remove_photo">Foto entfernen</string>
-    <string name="map_new_spot_categories">Kategorie</string>
     <string name="map_stop_no_photos">Noch keine Fotos</string>
     <string name="map_photos_add_first">Erstes Foto hinzufügen</string>
     <string name="map_stop_photos">Fotos</string>
@@ -75,7 +75,7 @@
     <string name="map_camera_failed">Das Foto konnte nicht aufgenommen werden. Versuche es erneut.</string>
 
     <!-- Social -->
-    <string name="map_reported">Danke. Wir sehen es uns an.</string>
+    <string name="map_reported">Danke für den Hinweis. Wir sehen es uns an.</string>
     <string name="map_trip_menu">Reiseoptionen</string>
     <string name="map_save_trip">In meinen Reisen speichern</string>
     <string name="map_unsave_trip">Aus meinen Reisen entfernen</string>
@@ -84,8 +84,6 @@
     <string name="map_cancel_join">Anfrage zurückziehen</string>
     <string name="map_trip_saved">In meinen Reisen gespeichert.</string>
     <string name="map_trip_unsaved">Aus meinen Reisen entfernt.</string>
-    <string name="map_join_requested">Anfrage gesendet. Die Besitzerin oder der Besitzer entscheidet.</string>
-    <string name="map_join_withdrawn">Anfrage zurückgezogen.</string>
     <string name="map_join_declined">Deine Anfrage zum Mitmachen wurde abgelehnt.</string>
     <string name="map_join_request">@%1$s möchte mitmachen</string>
     <plurals name="map_join_requests">
@@ -105,6 +103,8 @@
     <string name="map_comment_delete_message">Der Kommentar wird für alle gelöscht.</string>
     <string name="map_comment_report">Kommentar melden</string>
     <string name="map_comment_reply">Antworten</string>
+    <string name="map_comment_deleted">Kommentar gelöscht</string>
+    <string name="map_comment_removed">Kommentar entfernt</string>
     <plurals name="map_comment_view_replies">
         <item quantity="one">%1$d Antwort ansehen</item>
         <item quantity="other">%1$d Antworten ansehen</item>
@@ -112,6 +112,7 @@
     <string name="map_comment_hide_replies">Antworten ausblenden</string>
     <string name="map_comment_more_replies">Weitere Antworten ansehen</string>
     <string name="map_comment_replying_to">Antwort an %1$s</string>
+    <string name="map_comment_replying_to_you">Antwort auf deinen Kommentar</string>
     <string name="map_comment_cancel_reply">Antwort abbrechen</string>
     <string name="map_comment_reply_placeholder">Antwort schreiben…</string>
 
@@ -225,6 +226,7 @@
     <!-- Redesign -->
     <string name="map_comments">Kommentare</string>
     <string name="map_trip_card_by">von %1$s</string>
+    <string name="map_trip_card_by_you">von dir</string>
     <string name="map_trip_card_dates">Datum</string>
     <string name="map_trip_card_no_dates">Ohne Daten</string>
     <string name="map_trip_card_likes">Likes</string>
@@ -240,7 +242,6 @@
     <string name="map_card_delete">Stopp löschen</string>
     <string name="map_photos_add">Hinzufügen</string>
     <string name="map_photos_more">+%1$d</string>
-    <string name="map_details_comments">Kommentare · %1$d</string>
     <string name="map_add_to_my_trip">Zu meiner Reise hinzufügen</string>
     <string name="map_add_to_trip_pick_trip">%1$s zu welcher Reise hinzufügen?</string>
     <string name="map_add_to_trip_pick_day">Welcher Tag von %1$s?</string>
@@ -269,6 +270,7 @@
     <string name="map_spot_card_type">Art</string>
     <string name="map_spot_card_flames">Flammen</string>
     <string name="map_spot_card_in_trips">In Reisen</string>
+    <string name="map_spot_card_in_other_trips">In anderen Reisen</string>
     <string name="map_error_load_spot">Der Ort konnte nicht geladen werden.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d Kommentar</item>
@@ -278,4 +280,80 @@
         <item quantity="one">%1$d Flamme</item>
         <item quantity="other">%1$d Flammen</item>
     </plurals>
+    <string name="map_new_spot_description">Beschreibung (optional)</string>
+    <string name="map_new_spot_public">Öffentlich</string>
+    <string name="map_new_spot_public_line">Auf der Karte für alle teilen</string>
+    <plurals name="map_spot_share_wait_weeks">
+        <item quantity="one">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in einer Woche weitere teilen.</item>
+        <item quantity="other">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in %1$d Wochen weitere teilen.</item>
+    </plurals>
+    <plurals name="map_spot_share_wait_days">
+        <item quantity="one">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du morgen weitere teilen.</item>
+        <item quantity="other">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du in %1$d Tagen weitere teilen.</item>
+    </plurals>
+    <string name="map_spot_share_wait">Du hast deinen ersten Spot geteilt. Damit unsere Community sicher bleibt, kannst du etwas später weitere teilen.</string>
+    <string name="map_spot_cooldown">Mach eine kurze Pause beim Teilen von Spots. Deiner ist in deiner Reise gespeichert.</string>
+    <string name="map_spot_cooldown_saved">Mach eine kurze Pause beim Teilen von Spots. Deine Änderungen sind gespeichert.</string>
+    <string name="map_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
+    <string name="map_spot_on_map">%1$s ist auf der Karte. Flammen halten ihn dort.</string>
+    <string name="map_spot_check_failed">Spots in der Nähe konnten nicht geprüft werden.</string>
+    <string name="map_similar_title">Bitte prüfe, ob es deinen Spot schon gibt</string>
+    <string name="map_similar_line">Wir haben ähnliche Spots in der Nähe gefunden.</string>
+    <string name="map_similar_mine">Diesen Spot hast du schon</string>
+    <string name="map_similar_use">Diesen Spot nehmen</string>
+    <string name="map_similar_mine_is_new">Meiner ist neu</string>
+    <string name="map_similar_map_place">Ort auf der Karte</string>
+    <plurals name="map_in_trips">
+        <item quantity="one">In %1$d Reise</item>
+        <item quantity="other">In %1$d Reisen</item>
+    </plurals>
+    <plurals name="map_in_other_trips">
+        <item quantity="one">In %1$d anderen Reise</item>
+        <item quantity="other">In %1$d anderen Reisen</item>
+    </plurals>
+    <string name="map_public_title">Was öffentlich wird</string>
+    <string name="map_public_line">Auf der Karte für alle</string>
+    <string name="map_public_place">Name, Ort und Art</string>
+    <string name="map_public_photos">Fotos</string>
+    <string name="map_public_photos_some">Dieses und alle, die du später hinzufügst</string>
+    <string name="map_public_photos_none">Noch keine. Spätere Fotos werden auch öffentlich.</string>
+    <string name="map_public_description">Beschreibung</string>
+    <string name="map_public_description_none">Noch keine. Du kannst später eine hinzufügen.</string>
+    <string name="map_public_your_name">Dein Name</string>
+    <string name="map_public_trip_private">Deine Reise, ihre anderen Stopps, Daten und Mitglieder bleiben privat.</string>
+    <string name="map_public_not_now">Nicht jetzt</string>
+    <string name="map_public_put_on_map">Auf die Karte</string>
+    <string name="map_spot_new_line">Neuer Spot. Flammen halten ihn auf der Karte.</string>
+    <string name="map_spot_on_map_line">Auf der Karte für alle</string>
+    <string name="map_report_spot">Spot melden</string>
+    <string name="map_spot_trip_row">@%1$s · %2$s</string>
+    <string name="map_spot_trip_row_you">Du · %1$s</string>
+    <string name="map_spot_trips_error">Die Reisen konnten nicht geladen werden. Öffne sie noch einmal, um es erneut zu versuchen.</string>
+    <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
+    <string name="map_spot_off_trial_ended">Nicht mehr auf der Karte. Er hat nicht genug Flammen bekommen.</string>
+    <string name="map_spot_off_lost_flames">Nicht mehr auf der Karte. Er hat nicht mehr genug Flammen.</string>
+    <string name="map_spot_deleted_line">Der Ersteller hat diesen Spot gelöscht, deshalb ist er nicht mehr auf der öffentlichen Karte. Wenn du diesen Stopp entfernst, ist er für immer weg und du findest ihn nicht wieder.</string>
+    <string name="map_spot_retry">Erneut versuchen</string>
+    <string name="map_spot_retry_failed">Dein Spot konnte nicht wieder auf die Karte.</string>
+    <string name="map_spot_hidden">Nach Meldungen ausgeblendet.</string>
+    <string name="map_spot_hidden_for">Nach Meldungen ausgeblendet wegen „%1$s“.</string>
+    <string name="map_spot_appeal">Einspruch</string>
+    <string name="map_spot_appealed">Einspruch eingelegt</string>
+    <string name="map_edit_spot">Spot bearbeiten</string>
+    <string name="map_edit_spot_save">Speichern</string>
+    <string name="map_edit_spot_edit_field">Bearbeiten</string>
+    <string name="map_edit_spot_cancel_field">Abbrechen</string>
+    <string name="map_edit_spot_public_used_up">Seine Zeit auf der Karte ist aufgebraucht.</string>
+    <string name="map_spot_saved">Gespeichert</string>
+    <string name="map_spot_taken_off">%1$s ist nicht mehr auf der Karte. In deiner Reise bleibt er.</string>
+    <string name="map_spot_not_editable">Dein Spot hat sich inzwischen geändert. Sieh ihn dir an und versuche es noch einmal.</string>
+    <string name="map_spot_save_failed">Dein Spot konnte nicht gespeichert werden.</string>
+    <string name="map_take_off_title">%1$s von der Karte nehmen?</string>
+    <string name="map_take_off_text">Er verschwindet für alle von der Karte. Wer ihn schon hinzugefügt hat, behält seinen Stopp, und seine Flammen bleiben, falls du ihn später wieder auf die Karte bringst.</string>
+    <string name="map_take_off_confirm">Von der Karte nehmen</string>
+    <string name="map_take_off_map">Von der öffentlichen Karte nehmen</string>
+    <string name="map_put_back_map">Wieder auf die öffentliche Karte setzen</string>
+    <string name="map_similar_keep_mine">Meinen behalten</string>
+    <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
+    <string name="map_photos_on_map">Sie sind für alle auf der Karte zu sehen.</string>
 </resources>

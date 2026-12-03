@@ -9,6 +9,15 @@ import com.falcon.tripingly.core.data.billing.FakeProRepository
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
+import kotlin.test.assertIs
+import com.falcon.tripingly.core.common.result.map
+import com.falcon.tripingly.feature.map.presentation.map.MapSheet
+import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.core.model.place.SpotEdit
+import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.OffReason
+import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.routing.FakeRouteRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
@@ -30,11 +39,13 @@ import com.falcon.tripingly.core.model.route.TransitTime
 import com.falcon.tripingly.core.model.route.TravelMode
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.core.model.trip.NewTrip
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_add_to_trip_no_trips
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import kotlin.test.AfterTest
@@ -70,15 +81,19 @@ class SpotMapViewModelTest {
     private lateinit var backend: FakeTripBackend
     private lateinit var session: FakeAccountBackend
     private lateinit var routes: RecordingRouteRepository
+    private val spots = FakeSpotRepository()
 
     /** The fake's sights, counting the details asked for; [failing] answers with an error. */
     private class CountingPlaceRepository(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
         val detailRequests = mutableListOf<String>()
         var failing = false
+        /** Set: the place is my own spot, with this. */
+        var mySpot: MySpot? = null
 
         override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
-            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id)
+            // As the server answers: my own spot's flame is a count only.
+            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot, canMarkHot = mySpot == null) }
         }
     }
 
@@ -140,6 +155,7 @@ class SpotMapViewModelTest {
         placeId = placeId,
         placeRepository = places,
         socialRepository = social,
+        spotRepository = spots,
         tripRepository = backend,
         markerRepository = backend,
         routeRepository = routes,
@@ -157,6 +173,59 @@ class SpotMapViewModelTest {
         val camera = viewModel.uiState.value.map.camera
         viewModel.onMapAction(MapAction.MapView.CameraRest(camera.target, camera.zoom, null))
         testScheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `my own spot off the map has Retry and Edit spot in the bar`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.OFF, isPublic = false, canPublish = true, canRetry = true, offReason = OffReason.LOST_FLAMES,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(SpotState.OFF, viewModel.uiState.value.spot?.mySpot?.state)
+
+        viewModel.onAction(SpotMapAction.EditSpot)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.EditSpot>(viewModel.uiState.value.map.sheet)
+        assertFalse(sheet.hasBack)
+        assertEquals("Eiffel Tower", sheet.form.name.text.toString())
+        viewModel.onMapAction(MapAction.Sheet.CloseAll)
+
+        spots.details = AppResult.Success(
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
+        )
+        viewModel.onAction(SpotMapAction.RetrySpot)
+        testScheduler.advanceUntilIdle()
+        // Retry asks first, naming the spot; nothing is sent until its Retry.
+        assertEquals(MapDialog.RetrySpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.none { it.startsWith("retry") })
+        viewModel.onMapAction(MapAction.Spot.ConfirmRetry)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("retry:$EIFFEL"), spots.calls)
+        assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
+    }
+
+    @Test
+    fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.PRIVATE, isPublic = false, canPublish = true, canRetry = false, offReason = null,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
+            sharedBefore = true,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        spots.details = AppResult.Success(
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.HOT, isPublic = true)),
+        )
+        viewModel.onAction(SpotMapAction.PutBack)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
+        assertNull(viewModel.uiState.value.map.sheet)
+        assertEquals(SpotState.HOT, viewModel.uiState.value.spot?.mySpot?.state)
     }
 
     @Test
@@ -189,6 +258,21 @@ class SpotMapViewModelTest {
         restOnTarget(viewModel)
         assertNull(viewModel.uiState.value.loadError)
         assertEquals("Eiffel Tower", viewModel.uiState.value.spot?.name)
+    }
+
+    @Test
+    fun `my own spot's flame shows its count greyed, and a tap changes nothing`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, canRetry = false, offReason = null, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val spot = assertNotNull(viewModel.uiState.value.spot)
+        assertTrue(spot.showsHot)
+        assertFalse(spot.canMarkHot)
+
+        viewModel.onAction(SpotMapAction.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        assertEquals(spot.isHot, viewModel.uiState.value.spot?.isHot)
+        assertEquals(spot.hotCount, viewModel.uiState.value.spot?.hotCount)
     }
 
     @Test
@@ -322,6 +406,23 @@ class SpotMapViewModelTest {
         assertEquals<UiText?>(UiText.Resource(Res.string.map_add_to_trip_no_trips), viewModel.uiState.value.map.message?.text)
         assertNull(viewModel.uiState.value.map.placeCard)
         assertFalse(viewModel.uiState.value.map.layers.selectedPlace?.id == EIFFEL)
+    }
+
+    @Test
+    fun `once the spot goes on one of my trips its row says other trips at once`() = runTest(testDispatcher) {
+        val mine = (backend.createTrip(NewTrip("Mine", LocalDate(2024, 2, 1), LocalDate(2024, 2, 2))) as AppResult.Success).data
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(false, viewModel.uiState.value.spot?.inMyTrips)
+
+        viewModel.onAction(SpotMapAction.Add)
+        testScheduler.advanceUntilIdle()
+        viewModel.onMapAction(MapAction.Sheet.PickTrip(mine.trip.id))
+        testScheduler.advanceUntilIdle()
+        viewModel.onMapAction(MapAction.Sheet.PickDay(mine.days[0].id))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.value.spot?.inMyTrips)
     }
 
     private companion object {

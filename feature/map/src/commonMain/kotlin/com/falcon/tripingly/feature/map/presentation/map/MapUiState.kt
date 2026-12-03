@@ -8,6 +8,9 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceAround
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -17,6 +20,7 @@ import com.falcon.tripingly.core.model.route.TransitVehicle
 import com.falcon.tripingly.core.model.route.TravelMode
 import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.component.MapLayersState
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
@@ -81,6 +85,11 @@ data class HeaderState(
     val owner: UserSummary? = null,
     /** What the trip card shows when the title is tapped. */
     val card: TripCardState = TripCardState(),
+    /**
+     * The trip's heart at the title pill's end, count first: on every trip that isn't mine, also once I'm on it; null on
+     * my own trips and while the trip loads (Shahin, 2026-11-30).
+     */
+    val like: LikeState? = null,
     /** The trip is loading for the first time: the title shows as its skeleton. */
     val isLoading: Boolean = false,
     /**
@@ -117,6 +126,8 @@ data class HeaderState(
 data class TripCardState(
     val dates: String? = null,
     val likeCount: Int = 0,
+    /** I like the trip: the Likes tile's heart is filled red. The tile isn't a button, the title pill's heart is. */
+    val likedByMe: Boolean = false,
     val saveCount: Int = 0,
     val isPublic: Boolean = true,
     val faces: ImmutableList<UserSummary> = persistentListOf(),
@@ -131,23 +142,20 @@ data class TripCardState(
 data class MembersEntry(val count: Int, val requestCount: Int)
 
 /** The Ask to join pill on someone else's trip: asking, waiting for the server, or the request sent and waiting for the owner. */
-enum class JoinButton { Ask, Sending, Sent }
+enum class JoinButton { Ask, Sent }
 
 @Immutable
 data class ViewerMenu(
     val isSavedByMe: Boolean,
     val myJoinRequest: JoinRequestStatus?,
-    /** My request to join waits for the server: the pill spins until it answers (sent), or goes back on an error. */
-    val isAsking: Boolean = false,
-    /** The heart in the Ask to join pill: I like this trip. It goes with the pill. */
-    val isLikedByMe: Boolean = false,
+    /** My request to join, or its withdrawal, waits for the server: the pill spins and keeps its state until it answers. */
+    val isSending: Boolean = false,
 ) {
     /** None once the owner declined; accepted, I'm on the trip and there's no viewer menu at all. */
     val joinButton: JoinButton?
         get() = when {
             myJoinRequest == JoinRequestStatus.DECLINED -> null
             myJoinRequest == JoinRequestStatus.PENDING -> JoinButton.Sent
-            isAsking -> JoinButton.Sending
             else -> JoinButton.Ask
         }
 }
@@ -380,6 +388,14 @@ data class NewSpotCardState(
     val categories: ImmutableList<PlaceCategory>,
     val category: PlaceCategory,
     val photo: PickedImage?,
+    /** Optional, at most [descriptionMaxChars] (app-config). */
+    val description: TextFieldState = TextFieldState(),
+    val descriptionMaxChars: Int = 200,
+    val isPublic: Boolean = false,
+    /** The week after my first spot still runs: Public stays off with this note. */
+    val shareWaitNote: UiText? = null,
+    /** ✓ waits for the similar-spot check. */
+    val isChecking: Boolean = false,
 )
 
 /**
@@ -400,6 +416,10 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
+    /** My spot's Retry is on its way: a spinner in its place. */
+    val isRetryingSpot: Boolean = false,
+    /** My spot's Take off / Put back is on its way: its row spins. */
+    val isSendingPublicMap: Boolean = false,
 )
 
 /**
@@ -437,6 +457,10 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
+    /** My spot's Retry is on its way: a spinner in its place. */
+    val isRetryingSpot: Boolean = false,
+    /** My spot's Take off / Put back is on its way: its row spins. */
+    val isSendingPublicMap: Boolean = false,
 ) {
     /** The stop's kind of place: it comes with the stop, so the card never waits for [place] to show it. */
     val category: PlaceCategory? get() = stop.category ?: place?.category
@@ -489,7 +513,7 @@ sealed interface MapSheet {
     /** A place's photos, which anyone can add to. */
     data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false) : MapSheet
     /** [people]: the trip's owner and members, who can be @mentioned. */
-    data class StopComments(val stop: MapMarker, val people: ImmutableList<UserSummary>, override val hasBack: Boolean = false) : MapSheet
+    data class StopComments(val stop: MapMarker, val mentionable: Mentionable, override val hasBack: Boolean = false) : MapSheet
     /** The owner's members sheet, with the requests to join. */
     data object Members : MapSheet
     /** An image of the place card, full screen in the place's photo viewer. */
@@ -499,6 +523,32 @@ sealed interface MapSheet {
     /** The selected place's details, half high. Its photos open in their own sheet in its place. */
     data class PlaceDetails(val card: PlaceCardState) : MapSheet
     data class AddToTrip(val picker: AddToTripState, override val hasBack: Boolean = false) : MapSheet
+    /**
+     * Spots near a new one: mine first, then those on the map with a similar name. For a rename in Edit spot
+     * ([isRename]) none can be used instead: Keep mine, or back to Edit spot.
+     */
+    data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
+        override val hasBack get() = isRename
+    }
+    /** A spot going on the map from a trip that isn't public: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
+    data class WhatGoesPublic(
+        val name: String,
+        val category: PlaceCategory,
+        /** A new spot's picked photo, or the thumbnails of a spot's photos from Edit spot. */
+        val pickedPhoto: PickedImage? = null,
+        val photoThumbUrls: ImmutableList<String> = persistentListOf(),
+        val description: String?,
+        val username: String?,
+        val isEdit: Boolean = false,
+        /** Put on the map spins: the server is saving it (from Edit spot). */
+        val isSaving: Boolean = false,
+    ) : MapSheet {
+        override val hasBack get() = isEdit
+    }
+    /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
+    data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
+    /** A spot's public trips; a tap opens one. */
+    data class SpotTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false, override val hasBack: Boolean = false) : MapSheet
     /** The public transport route step by step, opened from the route card; its back arrow goes back to the plan. */
     data class TransitSteps(
         /** "24 min · 1 change". */
@@ -525,13 +575,39 @@ sealed interface MapDialog {
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
-    data class Report(val isSending: Boolean, val details: TextFieldState) : MapDialog
+    data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget, val name: String? = null) : MapDialog
     /** The location button can't simply ask: explain first (Android), or send the user to Settings. */
     data class Location(val prompt: LocationPrompt) : MapDialog
     /** The best order for the open day, waiting for Apply. */
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
+    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
+    data class TakeSpotOff(val name: String) : MapDialog
+    /** Retry on my spot off the map: what a Retry does for [name]. */
+    data class RetrySpot(val name: String) : MapDialog
+}
+
+/**
+ * Edit spot's fields. [name] and [description] are the fields; ✕ while typing puts back what one had before. A field its state doesn't let me change is shown greyed ([canEditName]…, once hot only
+ * the description: [settledNote] says so). Public switches when [canSwitchPublic], with [publicNote] when it can't.
+ */
+@Immutable
+data class EditSpotState(
+    val name: TextFieldState,
+    val categories: ImmutableList<PlaceCategory>,
+    val category: PlaceCategory,
+    val description: TextFieldState,
+    val descriptionMaxChars: Int,
+    val canEditName: Boolean,
+    val canEditCategory: Boolean,
+    val canEditDescription: Boolean,
+    val isPublic: Boolean,
+    val canSwitchPublic: Boolean,
+    val publicNote: UiText? = null,
+    val isSaving: Boolean = false,
+) {
+    val isSettled get() = !canEditName && !canEditCategory && canEditDescription
 }
 
 enum class LocationPrompt { Explain, OpenSettings }
@@ -548,3 +624,7 @@ data class BestOrderPreview(
 /** [canRetry]: the message is about stop changes that didn't save; Retry sends them again. */
 @Immutable
 data class MessageState(val text: UiText, val canRetry: Boolean)
+
+/** A spot in the similar-spot check, with how far it is from the new one ("32 m"). */
+@Immutable
+data class SimilarSpotRow(val spot: SimilarSpot, val distance: UiText?)

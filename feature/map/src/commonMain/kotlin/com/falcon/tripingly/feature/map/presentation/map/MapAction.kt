@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.route.TravelMode
@@ -48,7 +49,7 @@ sealed interface MapAction {
         data object DeleteDay : Header
         /** Saves someone else's trip to My Trips, or removes it. */
         data object ToggleSave : Header
-        /** The heart in the Ask to join pill: like someone else's trip, or not any more. */
+        /** The heart at the title pill's end: like a trip that isn't mine, or not any more. */
         data object ToggleLike : Header
         /** Asks the owner to let me edit their trip with them. */
         data object RequestToJoin : Header
@@ -188,6 +189,12 @@ sealed interface MapAction {
         data class OpenImage(val index: Int) : PlaceCard
         /** ⓘ: the place's details open in a sheet, half high. */
         data object OpenDetails : PlaceCard
+        /** The flame on the place's photo or in its details: hot or not, at once (not on my own spot). */
+        data object ToggleHot : PlaceCard
+        /** "In N trips" in a place's or a stop's details: the place's public trips ([count] as the details show it). */
+        data class OpenTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false) : PlaceCard
+        /** "Report spot" in a custom spot's or its stop's details. */
+        data class Report(val placeId: String) : PlaceCard
     }
 
     /** The card over a long-pressed point that makes a new spot there. */
@@ -197,6 +204,41 @@ sealed interface MapAction {
         data class SetPhoto(val photo: PickedImage?) : NewSpot
         /** Create: the place and its stop on the open day. */
         data object Create : NewSpot
+        data class SetPublic(val isPublic: Boolean) : NewSpot
+        /** The check's sheet: a stop on this spot instead. */
+        data class UseSimilar(val match: SimilarSpot) : NewSpot
+        /** The check's sheet: mine is new, go on. */
+        data object MineIsNew : NewSpot
+        /** What goes public: Put on the map ([putOnMap]) or Not now (added private). */
+        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
+    }
+
+    /** My own spot, in its details: Retry when it is off the map, and Edit spot with its sheets. */
+    sealed interface Spot : MapAction {
+        data class Retry(val placeId: String) : Spot
+        /** The Retry dialog's Retry: it is sent. */
+        data object ConfirmRetry : Spot
+        data object DismissRetry : Spot
+        data class Edit(val placeId: String) : Spot
+        /** My hidden spot's Appeal: the appeal screen for it. */
+        data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot
+        data class PickCategory(val category: PlaceCategory) : Spot
+        data class SetPublic(val isPublic: Boolean) : Spot
+        data object Save : Spot
+        /** A rename's similar spots: keep my name anyway. */
+        data object KeepName : Spot
+        /** What goes public from Edit spot: Put on the map ([putOnMap]) or Not now (back to the sheet). */
+        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : Spot
+        /**
+         * "Take off the public map" under Edit spot, only while my spot is on the map (Shahin, 2026-11-30: it replaced
+         * Delete spot): asks first ([ConfirmTakeOff]), as Public off in Edit spot does.
+         */
+        data class TakeOff(val placeId: String, val name: String) : Spot
+        /** Take it off: Public off is saved. */
+        data object ConfirmTakeOff : Spot
+        data object DismissTakeOff : Spot
+        /** "Put back on the public map" in place of Take off, on my spot taken off it (Shahin, 2026-12-01). */
+        data class PutBack(val placeId: String) : Spot
     }
 
     /** The sheet or full-screen viewer open over the map. */

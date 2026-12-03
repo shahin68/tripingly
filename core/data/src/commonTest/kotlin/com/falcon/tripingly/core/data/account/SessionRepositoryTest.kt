@@ -35,6 +35,7 @@ import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -76,6 +77,7 @@ class SessionRepositoryTest {
         avatar: String? = null,
         entitlements: String = "[]",
         proExpiresAt: String? = null,
+        welcomeBack: Boolean = false,
     ) = """
         {"id":"u1","username":${if (completed) "\"jonas.k\"" else "null"},"displayName":"Jonas",
          "avatarPhotoId":${avatar?.let { "\"$it\"" } ?: "null"},
@@ -83,7 +85,7 @@ class SessionRepositoryTest {
          "birthDate":${if (completed) "\"1995-04-12\"" else "null"},"locale":"de-AT",
          "defaultTripVisibility":"public","role":"user",
          "onboarding":{"completed":$completed,"missingProfileFields":$missingFields,"missingConsents":$missingConsents},
-         "entitlements":$entitlements,"proExpiresAt":${proExpiresAt?.let { "\"$it\"" } ?: "null"}}
+         "entitlements":$entitlements,"proExpiresAt":${proExpiresAt?.let { "\"$it\"" } ?: "null"},"welcomeBack":$welcomeBack}
     """.trimIndent()
 
     private inner class Harness(
@@ -381,6 +383,18 @@ class SessionRepositoryTest {
         harness.session.signOut()
 
         assertNull(harness.secureStore.get("account.me"))
+    }
+
+    @Test
+    fun welcomeBack_greetsOnce_theSavedAccountDropsIt() = runTest {
+        val harness = Harness(this) { json(meJson(completed = true, welcomeBack = true)) }
+        harness.tokenStore.save(AuthTokens("access-1", "refresh-1"))
+        harness.session.restore()
+
+        val signedIn = withContext(Dispatchers.Default) { withTimeout(5.seconds) { harness.session.session.first { it is SessionState.SignedIn } } }
+        assertTrue(assertIs<SessionState.SignedIn>(signedIn).account.welcomeBack)
+        val saved = assertNotNull(harness.secureStore.get("account.me"))
+        assertFalse(saved.contains("\"welcomeBack\":true"))
     }
 
     @Test

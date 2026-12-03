@@ -8,6 +8,8 @@ import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.config.covers
+import com.falcon.tripingly.core.model.social.LikeState
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
@@ -22,8 +24,11 @@ import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.model.trip.TripMarker
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
+import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_only
 import com.falcon.tripingly.feature.map.presentation.component.AroundRing
@@ -43,10 +48,14 @@ import com.falcon.tripingly.feature.map.presentation.map.state.Dialog
 import com.falcon.tripingly.feature.map.presentation.map.state.MY_LOCATION_ID
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.Selection
+import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.feature.map.presentation.map.state.shareWaitNote
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
+import com.falcon.tripingly.feature.map.presentation.map.state.SpotForm
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isActive
 import com.falcon.tripingly.feature.map.presentation.map.state.stopPlaceIds
+import com.falcon.tripingly.feature.map.presentation.map.state.toAddressPlace
 import com.falcon.tripingly.feature.map.presentation.map.state.toState
 import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.durationText
@@ -55,7 +64,6 @@ import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
@@ -124,7 +132,16 @@ internal class MapStateMapper(
         // The card stays open under a sheet, so closing the sheet comes back to it.
         placeCard = placeCard(),
         stopCard = stopCard(),
-        newSpotCard = (model.selection as? Selection.NewSpot)?.takeIf { it.isCardShown }?.let { NewSpotCardState(it.location, it.name, config.placeKinds.forSpots.map { kind -> kind.category }.toImmutableList(), it.category, it.photo) },
+        newSpotCard = (model.selection as? Selection.NewSpot)?.takeIf { it.isCardShown }?.let {
+            NewSpotCardState(
+                it.location, it.name, config.placeKinds.forSpots.map { kind -> kind.category }.toImmutableList(), it.category, it.photo,
+                description = it.description,
+                descriptionMaxChars = config.spotDescriptionMaxChars,
+                isPublic = it.isPublic,
+                shareWaitNote = it.shareWaitDays?.let(::shareWaitNote),
+                isChecking = it.isChecking,
+            )
+        },
         layers = layers,
         camera = CameraState(model.camera.isReady, model.camera.target, model.camera.zoom, model.camera.openingBounds),
         location = model.location.let {
@@ -145,12 +162,15 @@ internal class MapStateMapper(
         val trip = details?.trip
         val faces = details?.members.orEmpty().sortedByDescending { it.role == TripRole.OWNER }.take(TRIP_CARD_FACES).map { it.user }.toImmutableList()
         val memberCount = details?.members?.size ?: 0
+        val like = trip?.let { LikeState(model.tripLike?.liked ?: details.likedByMe, model.tripLike?.likeCount ?: details.likeCount) }
         return HeaderState(
             tripName = trip?.name.orEmpty(),
             owner = trip?.owner,
+            like = like?.takeIf { role != TripRole.OWNER },
             card = TripCardState(
                 dates = trip?.let { DateUtils.formatShortRange(it.startDate, it.endDate) },
-                likeCount = model.tripLike?.likeCount ?: details?.likeCount ?: 0,
+                likeCount = like?.likeCount ?: 0,
+                likedByMe = like?.liked == true,
                 saveCount = details?.saveCount ?: 0,
                 isPublic = trip?.visibility != TripVisibility.PRIVATE,
                 faces = faces,
@@ -174,8 +194,7 @@ internal class MapStateMapper(
                 ViewerMenu(
                     isSavedByMe = it.savedByMe,
                     myJoinRequest = details.myJoinRequest,
-                    isAsking = model.isAskingToJoin,
-                    isLikedByMe = model.tripLike?.liked ?: details.likedByMe,
+                    isSending = model.isSendingJoin,
                 )
             },
             editorMenu = EditorMenu(canDeleteDay = days.size > 1 && canDeleteDay()).takeIf { canEdit },
@@ -235,6 +254,8 @@ internal class MapStateMapper(
         routes = pinRoutes(selection.place.location),
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
+        isRetryingSpot = selection.place.id in model.retryingSpotIds,
+        isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
     )
 
     private fun stopCard(): StopCardState? {
@@ -245,9 +266,11 @@ internal class MapStateMapper(
 
     private fun stopDetails(selection: Selection.Stop): StopCardState? {
         val stop = stops.firstOrNull { it.id == selection.markerId } ?: return null
-        val place = stop.placeId?.let { model.stopPlaces[it] }
+        // A stop on a trip I edit is in one of my trips: "In N other trips" at once, before the place loads again.
+        val place = stop.placeId?.let { model.stopPlaces[it] }?.let { if (canEdit) it.copy(inMyTrips = true) else it }
         val marker = days.getOrNull(activeIndex)?.markers?.firstOrNull { it.id == stop.id }
         val creatorId = marker?.createdById
+        val maker = place?.addedBy
         return StopCardState(
             stop = stop,
             images = stopImages(stop, model.cardPhotos[PhotoOwner.Stop(stop.id)], place?.images.orEmpty()),
@@ -257,13 +280,17 @@ internal class MapStateMapper(
             routes = pinRoutes(GeoPoint(stop.position.latitude, stop.position.longitude)),
             canRoute = !isVisitor,
             add = copyAdd,
-            addedBy = addedBy(creatorId, marker?.createdBy),
-            spotBy = place?.addedBy?.takeIf { it.id != creatorId }?.let { AddedBy(it, isMe = it.id == myUserId) },
+            // Spot by always shows when the server names the spot's maker (Shahin, 2026-11-30); Added by only when it
+            // names someone else.
+            addedBy = addedBy(creatorId, marker?.createdBy)?.takeUnless { maker != null && it.user?.id == maker.id },
+            spotBy = maker?.let { AddedBy(it, isMe = it.id == myUserId) },
             news = StopCardNews(
                 comments = StopNews(stop.id, NewsKind.Comments) in model.news,
                 photos = StopNews(stop.id, NewsKind.Photos) in model.news,
                 hot = StopNews(stop.id, NewsKind.Hot) in model.news,
             ),
+            isRetryingSpot = stop.placeId in model.retryingSpotIds,
+            isSendingPublicMap = stop.placeId in model.publicMapSendingIds,
         )
     }
 
@@ -323,6 +350,8 @@ internal class MapStateMapper(
         // a route or Around makes the rest dots: they are what was asked for (Shahin, 2026-11-17). The other pins stay
         // as they were, dimmed (Shahin, 2026-11-21).
         val isNamed = model.placeFilter.name != null
+        // The addresses the keyboard's search listed, which aren't places of ours, as red pins too (Shahin, 2026-11-30).
+        val addressPins = model.search?.addresses.orEmpty().takeIf { isNamed }.orEmpty().map { it.toAddressPlace() }.map { PlacePin(it, placePinSize(it, config)) }
         val visible = if (arePlacesOff) pins.filter { isRoutes(it.place.id) || (isNamed && it.isSearchResult) } else pins
         val shown = visible.mapTo(HashSet()) { it.place.id }
         val pinsShown = visible.map {
@@ -344,13 +373,14 @@ internal class MapStateMapper(
             alongTheWay.filter { it.place.id !in shown && it.place.id !in endPlaces && it.place.id !in kept }.map { it.toPin() } +
             aroundPlaces.filter { it.id !in shown && it.id !in alongIds && it.id !in kept }.map { PlacePin(it, placePinSize(it, config), isAlongTheWay = true) } +
             // The place Around is around, as itself, where the map's pins don't list it.
-            listOfNotNull(model.around?.pinPlace?.takeIf { it.id !in shown && it.id !in alongIds && it.id !in endPlaces && it.id !in kept }?.let { PlacePin(it, placePinSize(it, config), isKept = true) })
+            listOfNotNull(model.around?.pinPlace?.takeIf { it.id !in shown && it.id !in alongIds && it.id !in endPlaces && it.id !in kept }?.let { PlacePin(it, placePinSize(it, config), isKept = true) }) +
+            addressPins.filter { it.place.id !in shown && it.place.id !in endPlaces && it.place.id !in kept }
         // A place picked from the along-the-way or Around list keeps its photo on the map, as it shows in the list, also
         // where its pin there is a plain one (Shahin, 2026-11-17).
         val selectedId = (model.selection as? Selection.Place)?.place?.id
         // A result stays a red full pin whatever else it is now, a route's end, kept or along the way (Shahin,
         // 2026-11-19).
-        val resultIds = if (isNamed) pins.filter { it.isSearchResult }.mapTo(HashSet()) { it.place.id } else emptySet()
+        val resultIds = if (isNamed) (pins.filter { it.isSearchResult } + addressPins).mapTo(HashSet()) { it.place.id } else emptySet()
         val placePins = pinsShown.map { pin ->
             val isResult = pin.place.id in resultIds
             pin.copy(photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)
@@ -418,11 +448,39 @@ internal class MapStateMapper(
     private fun sheet(): MapSheet? = when (val sheet = model.sheet) {
         is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails) }
         is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails)
-        is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, tripPeople(), sheet.fromOpenDetails) }
+        is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, mentionable(), sheet.fromOpenDetails) }
         Sheet.Members -> MapSheet.Members
         Sheet.TransitSteps -> transitSteps()
         // The days go back to the trips, the trips to the details they were opened from.
         is Sheet.AddToTrip -> MapSheet.AddToTrip(sheet.toState(stops), hasBack = sheet.trip != null || sheet.fromOpenDetails)
+        is Sheet.SimilarSpots -> {
+            val from = sheet.rename?.form?.location ?: (model.selection as? Selection.NewSpot)?.location?.let { GeoPoint(it.latitude, it.longitude) }
+            MapSheet.SimilarSpots(
+                sheet.matches.map { SimilarSpotRow(it, from?.let { at -> distanceText(at.metersTo(it.place.location)) }) }.toImmutableList(),
+                isRename = sheet.rename != null,
+            )
+        }
+        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.inMyTrips, sheet.fromOpenDetails)
+        is Sheet.WhatGoesPublic -> sheet.edit?.form?.let { form ->
+            MapSheet.WhatGoesPublic(
+                name = form.name.text.toString().trim(),
+                category = form.category,
+                photoThumbUrls = form.photoThumbUrls.toImmutableList(),
+                description = form.description.text.toString().trim().ifEmpty { null },
+                username = sheet.username,
+                isEdit = true,
+                isSaving = form.isSaving,
+            )
+        } ?: (model.selection as? Selection.NewSpot)?.let { spot ->
+            MapSheet.WhatGoesPublic(
+                name = spot.name.text.toString().trim(),
+                category = spot.category,
+                pickedPhoto = spot.photo,
+                description = spot.description.text.toString().trim().ifEmpty { null },
+                username = sheet.username,
+            )
+        }
+        is Sheet.EditSpot -> MapSheet.EditSpot(sheet.form.toState(), hasBack = sheet.fromOpenDetails)
         is Sheet.Details -> when (val selection = model.selection) {
             is Selection.Stop -> stopDetails(selection)?.let { MapSheet.StopDetails(it) }
             is Selection.Place -> MapSheet.PlaceDetails(placeDetails(selection))
@@ -456,8 +514,11 @@ internal class MapStateMapper(
         if (id == MY_LOCATION_ID) TransitPlaceIcon(isMyLocation = true) else TransitPlaceIcon(coverImageId, coverThumbUrl, category)
 
     /** The trip's owner and members but me: the people my comment can @mention. */
-    private fun tripPeople(): ImmutableList<UserSummary> =
-        (listOfNotNull(details?.trip?.owner) + details?.members.orEmpty().map { it.user }).distinctBy { it.id }.filter { it.id != myUserId }.toImmutableList()
+    /** Who a comment can @mention: the trip's people but me, and my friends on a public trip (never on a private one). */
+    private fun mentionable() = Mentionable(
+        people = (listOfNotNull(details?.trip?.owner) + details?.members.orEmpty().map { it.user }).distinctBy { it.id }.filter { it.id != myUserId },
+        withFriends = details?.trip?.visibility == TripVisibility.PUBLIC,
+    )
 
     /** A card image opens in the place's photo viewer, so its heart is the same like as in the Photos sheet. */
     private fun placeImage(): MapSheet? {
@@ -466,13 +527,20 @@ internal class MapStateMapper(
         return MapSheet.PlaceImage(selection.place.id, image.id)
     }
 
+    /** "Report Benchie": the spot or trip by name; a stop, photo or comment by what it is. */
+    private fun reportedName(report: Dialog.Report): String? = when (report.target) {
+        ReportTarget.Place -> (model.selection as? Selection.Place)?.place?.takeIf { it.id == report.id }?.name
+        ReportTarget.Trip -> details?.trip?.name
+        else -> null
+    }
+
     private fun dialog(): MapDialog? = when (val dialog = model.dialog) {
         Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty())
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size)
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size)
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
-        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details)
+        is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
         is Dialog.BestOrder -> MapDialog.BestOrder(
             BestOrderPreview(
@@ -484,7 +552,35 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
+        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
+        is Dialog.RetrySpot -> MapDialog.RetrySpot(dialog.name)
         null -> null
+    }
+
+    /**
+     * Edit spot's fields as its sheet shows them: the kinds people can pick, the fields its state lets me change, and
+     * Public with why it can't go on (the week after my first spot, or its time on the map used up).
+     */
+    private fun SpotForm.toState(): EditSpotState {
+        val canSwitchOn = canSwitchOn && shareWaitDays == null
+        return EditSpotState(
+            name = name,
+            categories = if (SpotField.CATEGORY in editable) config.placeKinds.forSpots.map { it.category }.toImmutableList() else persistentListOf(category),
+            category = category,
+            description = description,
+            descriptionMaxChars = config.spotDescriptionMaxChars,
+            canEditName = SpotField.NAME in editable,
+            canEditCategory = SpotField.CATEGORY in editable,
+            canEditDescription = SpotField.DESCRIPTION in editable,
+            isPublic = isPublic,
+            canSwitchPublic = savedPublic || isPublic || canSwitchOn,
+            publicNote = when {
+                savedPublic || isPublic || canSwitchOn -> null
+                shareWaitDays != null -> shareWaitNote(shareWaitDays)
+                else -> UiText.Resource(Res.string.map_edit_spot_public_used_up)
+            },
+            isSaving = isSaving,
+        )
     }
 
     /**
@@ -538,12 +634,19 @@ internal class MapStateMapper(
         photoCount = photoCount,
         hotCount = hotCount,
         hotByMe = hotByMe,
+        showsHot = showsHot,
         canMarkHot = canMarkHot,
         commentCount = commentCount,
         placeId = placeId,
         canDelete = role == TripRole.OWNER || (canEdit && myUserId != null && createdById == myUserId),
         isNew = id in markedStopIds,
         isNaming = name.isBlank() && id in model.namingStopIds,
+        isRemoving = id in model.removingStopIds,
+        // The globe is for the trip's people only, never a visitor (Shahin, 2026-11-30); the server sends it only on a
+        // trip the spot's maker is on. My spot's own answer is newer than the trip's: Take off showed "On the map for
+        // everyone" until the trip reloaded (Shahin, 2026-11-30).
+        spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
+        spotHidden = spotHidden,
     )
 
     private companion object {

@@ -1,5 +1,8 @@
 package com.falcon.tripingly
 
+import com.falcon.tripingly.core.data.account.SessionRepository
+import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.designsystem.component.LocalMyUserId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,24 +41,32 @@ import com.falcon.tripingly.core.data.realtime.LiveUpdates
 import com.falcon.tripingly.core.data.trips.MarkerRepository
 import com.falcon.tripingly.core.designsystem.browser.rememberInAppUriHandler
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.LocalReportNoteMaxChars
+import com.falcon.tripingly.core.designsystem.component.LocalSpotTrialDays
+import com.falcon.tripingly.core.designsystem.component.LocalTripMaxDays
+import com.falcon.tripingly.core.designsystem.component.LocalAppealMaxChars
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
+import com.falcon.tripingly.core.designsystem.component.LocalMessageBanner
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.navigation.Home
 import com.falcon.tripingly.core.navigation.NavConfig
 import com.falcon.tripingly.core.navigation.Notifications
+import com.falcon.tripingly.core.navigation.Appeal
 import com.falcon.tripingly.core.navigation.Paywall
 import com.falcon.tripingly.core.navigation.Profile
 import com.falcon.tripingly.core.navigation.Settings
 import com.falcon.tripingly.core.navigation.TripMap
+import com.falcon.tripingly.core.navigation.openOnce
 import com.falcon.tripingly.deeplink.DeepLink
 import com.falcon.tripingly.deeplink.DeepLinks
 import com.falcon.tripingly.feature.auth.presentation.gate.AuthGate
 import com.falcon.tripingly.feature.map.presentation.map.MapRoute
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterRoute
+import com.falcon.tripingly.feature.social.presentation.appeal.AppealRoute
 import com.falcon.tripingly.feature.paywall.presentation.PaywallRoute
 import com.falcon.tripingly.feature.settings.presentation.SettingsRoute
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
@@ -62,9 +74,11 @@ import com.falcon.tripingly.feature.trips.presentation.members.TripMembersSheets
 import com.falcon.tripingly.shell.KeepMapSceneStrategy
 import com.falcon.tripingly.shell.MainTabs
 import com.falcon.tripingly.shell.ScreenTransitions
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import com.falcon.tripingly.core.navigation.SpotMap
@@ -89,6 +103,10 @@ fun App(onStarted: () -> Unit = {}) {
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             LocalPlaceKinds provides config.placeKinds,
             LocalReportReasons provides config.reportReasons,
+            LocalReportNoteMaxChars provides config.reportNoteMaxChars,
+            LocalAppealMaxChars provides config.appealMaxChars,
+            LocalSpotTrialDays provides config.spotTrialDays,
+            LocalTripMaxDays provides config.tripMaxDays,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
             // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
@@ -116,7 +134,21 @@ private fun MainNavigation() {
     val koin = getKoin()
     LaunchedEffect(koin) { koin.getAll<SignedInStart>().forEach { it.start() } }
     val backStack = rememberNavBackStack(NavConfig, Home)
+    // Wherever the app names a person, it names me "You".
+    val session by koinInject<SessionRepository>().session.collectAsState()
+    val myUserId = (session as? SessionState.SignedIn)?.account?.id
     val goBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) }
+    val openAppeal: (placeId: String, name: String, reason: String?) -> Unit = { placeId, name, reason -> backStack.openOnce(Appeal(placeId, name, reason)) }
+    // A screen that is done closes first; its note shows on the banner once the screen under it is back (board 7).
+    val banner = LocalMessageBanner.current
+    val scope = rememberCoroutineScope()
+    val goBackWithNote: (String) -> Unit = { note ->
+        goBack()
+        scope.launch {
+            delay(ScreenTransitions.BACK_MILLIS.milliseconds)
+            banner.show(note, isError = false)
+        }
+    }
 
     // A tapped push opens what it's about, once signed in.
     val deepLinks = koinInject<DeepLinks>()
@@ -143,11 +175,8 @@ private fun MainNavigation() {
                 is DeepLink.Settings -> Settings
                 is DeepLink.Home -> null
             }
-            if (route != null && backStack.lastOrNull() != route) {
-                // The same trip already open opens again on what this push is about.
-                if (route is TripMap && (backStack.lastOrNull() as? TripMap)?.tripId == route.tripId) backStack.removeAt(backStack.lastIndex)
-                backStack.add(route)
-            }
+            // The same trip already open opens again on what this push is about.
+            if (route != null) backStack.openOnce(route)
         }
     }
 
@@ -183,14 +212,15 @@ private fun MainNavigation() {
                 value = true
             }
             // Only the top screen shows its sheets: under the screen a back swipe leaves, they'd cover it.
-            CompositionLocalProvider(LocalScreenOnTop provides (key == backStack.lastOrNull()), LocalScreenArrived provides arrived) {
+            CompositionLocalProvider(LocalScreenOnTop provides (key == backStack.lastOrNull()), LocalScreenArrived provides arrived, LocalMyUserId provides myUserId) {
                 when (key) {
                     is Home -> MainTabs(
-                        onOpenTrip = { backStack.add(TripMap(it)) },
-                        onOpenProfile = { backStack.add(Profile(it)) },
-                        onOpenSpot = { backStack.add(SpotMap(it)) },
-                        onOpenSettings = { backStack.add(Settings) },
-                        onOpenNotifications = { backStack.add(Notifications) },
+                        onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenProfile = { backStack.openOnce(Profile(it)) },
+                        onOpenSpot = { backStack.openOnce(SpotMap(it)) },
+                        onOpenAppeal = openAppeal,
+                        onOpenSettings = { backStack.openOnce(Settings) },
+                        onOpenNotifications = { backStack.openOnce(Notifications) },
                     )
                     is TripMap -> {
                         MapRoute(
@@ -199,26 +229,32 @@ private fun MainNavigation() {
                             showMembers = key.showMembers,
                             showComments = key.showComments,
                             onNavigateBack = { goBack() },
-                            onOpenProfile = { backStack.add(Profile(it)) },
-                            onOpenPaywall = { backStack.add(Paywall) },
+                            onOpenProfile = { backStack.openOnce(Profile(it)) },
+                            onOpenAppeal = openAppeal,
+                            onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                            onOpenPaywall = { backStack.openOnce(Paywall) },
                             membersContent = { tripId, onDismiss -> TripMembersSheets(tripId = tripId, onDismiss = onDismiss) },
                         )
                     }
                     is SpotMap -> SpotMapRoute(
                         placeId = key.placeId,
                         onNavigateBack = { goBack() },
-                        onOpenProfile = { backStack.add(Profile(it)) },
-                        onOpenPaywall = { backStack.add(Paywall) },
+                        onOpenProfile = { backStack.openOnce(Profile(it)) },
+                        onOpenAppeal = openAppeal,
+                        onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenPaywall = { backStack.openOnce(Paywall) },
                     )
                     is Profile -> ProfileRoute(
                         username = key.username,
                         onBack = { goBack() },
-                        onOpenTrip = { backStack.add(TripMap(it)) },
-                        onOpenProfile = { backStack.add(Profile(it)) },
+                        onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenProfile = { backStack.openOnce(Profile(it)) },
+                        onOpenSpot = { backStack.openOnce(SpotMap(it)) },
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })
-                    is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.add(Paywall) })
+                    is Appeal -> AppealRoute(placeId = key.placeId, name = key.name, reason = key.reason, onBack = { goBack() }, onSent = goBackWithNote)
+                    is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.openOnce(Paywall) })
                     is Paywall -> PaywallRoute(onBack = { goBack() })
                 }
             }

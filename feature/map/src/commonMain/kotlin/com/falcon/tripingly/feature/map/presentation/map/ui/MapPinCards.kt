@@ -61,11 +61,13 @@ internal fun MapPinCards(
                 onAdd = { onAction(MapAction.PlaceCard.Add) },
                 onOpenImage = { index -> onAction(MapAction.PlaceCard.OpenImage(index)) },
                 onOpenPhotos = { onAction(MapAction.PlaceCard.OpenPhotos) },
+                onToggleHot = { onAction(MapAction.PlaceCard.ToggleHot) },
                 onOpenDetails = { onAction(MapAction.PlaceCard.OpenDetails) },
                 routes = card.routes,
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
+                onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount, it.inMyTrips)) } },
             )
         }
         PinCard(
@@ -87,6 +89,7 @@ internal fun MapPinCards(
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
+                onOpenTrips = { card.place?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount, it.inMyTrips)) } },
             )
         }
         PinCard(
@@ -94,12 +97,14 @@ internal fun MapPinCards(
             key = { it.location },
             pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
             pinBelowMiddle = pinBelowMiddle,
+            fitsAbovePin = false,
             modifier = Modifier.onGloballyPositioned { onNewSpotCardBounds(it.unclippedBounds()) },
         ) { card ->
             NewSpotCard(
                 card = card,
                 onPickCategory = { onAction(MapAction.NewSpot.PickCategory(it)) },
                 onPhoto = { onAction(MapAction.NewSpot.SetPhoto(it)) },
+                onPublic = { onAction(MapAction.NewSpot.SetPublic(it)) },
                 onCreate = { onAction(MapAction.NewSpot.Create) },
             )
         }

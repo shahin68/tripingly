@@ -28,6 +28,10 @@ data class SpotMap(val placeId: String) : Route
 @Serializable
 data class Profile(val username: String) : Route
 
+/** The appeal for my spot hidden after reports: its [name] and what it was hidden for ([reason], a report reason key). */
+@Serializable
+data class Appeal(val placeId: String, val name: String, val reason: String?) : Route
+
 @Serializable
 data object Settings : Route
 
@@ -46,9 +50,41 @@ val NavConfig = SavedStateConfiguration {
             subclass(TripMap::class, TripMap.serializer())
             subclass(SpotMap::class, SpotMap.serializer())
             subclass(Profile::class, Profile.serializer())
+            subclass(Appeal::class, Appeal.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(Notifications::class, Notifications.serializer())
             subclass(Paywall::class, Paywall.serializer())
         }
     }
+}
+
+/**
+ * Whether [other] is this same screen, whatever it opens on: one trip's map, one spot's, one profile, one appeal; the
+ * screens without arguments are one each. The back stack holds each screen once ([openOnce]).
+ */
+fun Route.isSameScreen(other: Route): Boolean = when (this) {
+    is TripMap -> other is TripMap && other.tripId == tripId
+    is SpotMap -> other is SpotMap && other.placeId == placeId
+    is Profile -> other is Profile && other.username == username
+    is Appeal -> other is Appeal && other.placeId == placeId
+    else -> other == this
+}
+
+/**
+ * Opens [route] with each screen at most once in the back stack (Shahin, 2026-11-30): maps open maps (a trip's map,
+ * its spot's map, that spot's trips, the maker's profile, their spots), so the same trip could sit in the stack twice,
+ * its two copies sharing one ViewModel and saved state, and back got stuck. Already open further down, it goes back to
+ * that screen, as back pressed until it shows would: the screens over it close, so going round in a circle never
+ * builds up and back always leads out (Shahin's second test, 2026-11-30). Opened on something else there (a trip on a
+ * stop from a push) it then starts again on that. On top already, nothing happens (a double tap opens it once).
+ */
+fun MutableList<NavKey>.openOnce(route: Route) {
+    if (lastOrNull() == route) return
+    val index = indexOfFirst { it is Route && it.isSameScreen(route) }
+    if (index >= 0) {
+        while (lastIndex > index) removeAt(lastIndex)
+        if (this[index] == route) return
+        removeAt(index)
+    }
+    add(route)
 }

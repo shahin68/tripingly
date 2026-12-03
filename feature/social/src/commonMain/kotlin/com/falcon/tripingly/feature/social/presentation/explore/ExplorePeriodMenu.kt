@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -35,26 +34,24 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.config.ConfigItem
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_explore_period
-import com.falcon.tripingly.feature.social.generated.resources.social_near_me
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Explore's filters in the top bar: a pill naming the [picked] period ("This month", with a pin while Near me is on)
- * that opens a menu with Near me (on and off, the app's own) and one of the server's [periods] to pick.
+ * Explore's period in the top bar: a pill naming the [picked] period ("This month") that opens a menu of the server's
+ * [periods] to pick. Near me is the tab shell's floating button, not in here (Shahin, 2026-12-01).
  */
 @Composable
 internal fun ExplorePeriodMenu(
     periods: ImmutableList<ConfigItem>,
-    picked: ConfigItem?,
-    isNearbyFilter: Boolean,
+    picked: ConfigItem,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val label = picked?.label ?: stringResource(Res.string.social_near_me)
+    val label = picked.label
     val description = stringResource(Res.string.social_explore_period, label)
     Box(modifier) {
         Surface(
@@ -68,7 +65,6 @@ internal fun ExplorePeriodMenu(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             ) {
-                if (isNearbyFilter) Icon(Icons.Outlined.NearMe, contentDescription = null, modifier = Modifier.size(IconSize))
                 Text(label, style = MaterialTheme.typography.labelLarge)
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(IconSize))
             }
@@ -76,11 +72,8 @@ internal fun ExplorePeriodMenu(
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            actions = buildList {
-                add(DropdownAction(stringResource(Res.string.social_near_me), icon = Icons.Outlined.NearMe, selected = isNearbyFilter) { onAction(Action.ToggleNearby) })
-                periods.forEach { entry ->
-                    add(DropdownAction(entry.label, icon = appIcon(entry.icon), selected = entry.key == picked?.key) { onAction(Action.PeriodSelected(entry.key)) })
-                }
+            actions = periods.map { entry ->
+                DropdownAction(entry.label, icon = appIcon(entry.icon), selected = entry.key == picked.key) { onAction(Action.PeriodSelected(entry.key)) }
             },
         )
     }
@@ -102,8 +95,8 @@ private fun ExplorePeriodMenuPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerLowest).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        ExplorePeriodMenu(PreviewPeriods, PreviewPeriods[1], isNearbyFilter = false, onAction = {})
-        ExplorePeriodMenu(PreviewPeriods, PreviewPeriods[0], isNearbyFilter = true, onAction = {})
+        ExplorePeriodMenu(PreviewPeriods, PreviewPeriods[1], onAction = {})
+        ExplorePeriodMenu(PreviewPeriods, PreviewPeriods[0], onAction = {})
     }
 }
 

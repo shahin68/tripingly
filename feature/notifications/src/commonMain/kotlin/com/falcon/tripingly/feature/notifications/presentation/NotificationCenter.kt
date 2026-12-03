@@ -55,9 +55,13 @@ import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
+import com.falcon.tripingly.core.designsystem.component.PhotoImage
+import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.ToggleButton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -77,6 +81,7 @@ import com.falcon.tripingly.feature.notifications.generated.resources.notificati
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty_hint
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_retry
+import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_retry
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_title
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_unread
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterViewModel.Action
@@ -112,6 +117,13 @@ fun NotificationCenterRoute(
         },
     )
     if (state.isConfirmingClear) ClearAllDialog(viewModel::onAction)
+    if (state.retryAsk != null) {
+        RetrySpotDialog(
+            name = null,
+            onRetry = { viewModel.onAction(Action.OnConfirmRetry) },
+            onDismiss = { viewModel.onAction(Action.OnDismissRetry) },
+        )
+    }
 }
 
 @Composable
@@ -175,7 +187,12 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
                 }
                 else -> items(state.entries, key = { it.id }) { entry ->
                     SwipeToDelete(onDelete = { onAction(Action.OnRemove(entry)) }, modifier = Modifier.animateItem()) {
-                        NotificationRow(entry = entry, onClick = { onAction(Action.OnOpen(entry)) })
+                        NotificationRow(
+                            entry = entry,
+                            onClick = { onAction(Action.OnOpen(entry)) },
+                            isRetrying = entry.spot?.let { it.placeId in state.retrying } == true,
+                            onRetrySpot = { onAction(Action.OnRetrySpot(entry)) },
+                        )
                     }
                 }
             }
@@ -230,9 +247,18 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
     )
 }
 
-/** One entry on a card: who (or a bell for the app itself), what, when; unread ones carry a dot. */
+/**
+ * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot. A
+ * notice that my spot is off the map has Retry while its one Retry is left, spinning while [isRetrying].
+ */
 @Composable
-private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NotificationRow(
+    entry: NotificationEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isRetrying: Boolean = false,
+    onRetrySpot: () -> Unit = {},
+) {
     Surface(
         modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
@@ -245,8 +271,18 @@ private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modif
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val people = entry.actors.ifEmpty { listOfNotNull(entry.actor) }
+            val spotPhoto = entry.spot?.coverThumbUrl
             if (people.isNotEmpty()) {
                 AvatarStack(people)
+            } else if (spotPhoto != null) {
+                // A notice about my spot shows the spot's photo, as its pin does (board 6 of the custom spots canvas).
+                PhotoImage(
+                    photoId = "spot-$spotPhoto",
+                    url = spotPhoto,
+                    size = PhotoSize.Thumb,
+                    contentDescription = null,
+                    modifier = Modifier.size(AvatarSize.Row).clip(CircleShape),
+                )
             } else {
                 Box(
                     modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
@@ -267,12 +303,18 @@ private fun NotificationRow(entry: NotificationEntry, onClick: () -> Unit, modif
                         modifier = Modifier.skeletonText(),
                     )
                 }
-                Text(
-                    text = timeAgo(entry.at),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.skeletonText(),
-                )
+                // The time, with a spot's Retry at the end of its line (board 6): one tap, filled like Follow.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = timeAgo(entry.at),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f).skeletonText(),
+                    )
+                    if (entry.spot?.canRetry == true) {
+                        ToggleButton(stringResource(Res.string.notifications_spot_retry), checked = false, onClick = onRetrySpot, isLoading = isRetrying)
+                    }
+                }
             }
             if (!entry.isRead) {
                 val unread = stringResource(Res.string.notifications_unread)

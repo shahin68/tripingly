@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Attractions
 import androidx.compose.material.icons.filled.BakeryDining
 import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CarRental
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Favorite
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.SportsSoccer
@@ -88,6 +90,8 @@ private val AppIcons: Map<Int, ImageVector> = mapOf(
     36 to Icons.Default.MedicalServices, // health
     37 to Icons.Default.LocalPharmacy, // pharmacy
     38 to Icons.Default.Wc, // toilets
+    39 to Icons.Default.School, // education
+    40 to Icons.Default.Business, // public_office
     60 to Icons.Outlined.CalendarMonth, // a time period
     61 to Icons.Outlined.History, // all time
 )

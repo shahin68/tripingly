@@ -32,6 +32,8 @@
     <string name="onboarding_username_taken">This username is taken.</string>
     <string name="onboarding_username_invalid">3–30 characters: lowercase letters, numbers, dots and underscores.</string>
     <string name="onboarding_birth_date">Birth date</string>
+    <string name="onboarding_birth_date_type">Type the date</string>
+    <string name="onboarding_birth_date_calendar">Pick from the calendar</string>
     <string name="onboarding_birth_date_private">Your birth date is never shown to anyone.</string>
     <string name="onboarding_under_age">Tripinly is available from age 16.</string>
     <string name="onboarding_consent_terms">I accept the Terms of Service</string>
@@ -57,4 +59,29 @@
     <string name="onboarding_add_photo">Add a profile photo (optional)</string>
     <string name="onboarding_error_photo">Couldn’t save your profile photo.</string>
     <string name="onboarding_error_photo_remove">Couldn’t remove your profile photo.</string>
+
+    <!-- Suspended account -->
+    <string name="suspended_title">Your account is suspended</string>
+    <string name="suspended_text_about">After reports about %1$s, you can’t sign in while we review it. If you think this is a mistake, tell us.</string>
+    <string name="suspended_text">After reports, you can’t sign in while we review it. If you think this is a mistake, tell us.</string>
+    <string name="suspended_open_title">Appeal sent</string>
+    <string name="suspended_open_text">We’re reviewing your appeal and will email you the answer. Until then, you can’t sign in.</string>
+    <string name="suspended_upheld_title">Your account stays suspended</string>
+    <string name="suspended_upheld_text">We reviewed your appeal and the suspension stays. You can’t sign in with this account.</string>
+    <string name="suspended_appeal">Appeal</string>
+    <string name="suspended_back">Back</string>
+    <string name="suspended_delete">Delete account</string>
+    <string name="suspended_appeal_about">Suspended after reports about %1$s</string>
+    <string name="suspended_appeal_about_none">Suspended after reports</string>
+    <string name="suspended_appeal_label">Why should your account come back? (optional)</string>
+    <string name="suspended_appeal_note">We’ll email you the answer. Each suspension can be appealed once.</string>
+    <string name="suspended_delete_title">Delete your account?</string>
+    <string name="suspended_delete_message">Your profile, trips, stops, photos, comments and likes are deleted for good. People who joined your trips lose them too. This can’t be undone. For a year, this Google or Apple account can’t make a new one.</string>
+    <string name="suspended_delete_confirm">Delete</string>
+    <string name="suspended_deleting">Your account and everything you made are being deleted.</string>
+    <string name="suspended_expired">This took too long. Please sign in again.</string>
+    <string name="suspended_error_appeal">Couldn’t send your appeal.</string>
+    <string name="suspended_error_delete">Couldn’t delete your account.</string>
+    <string name="signin_error_deleted_while_suspended">This account was deleted while it was suspended. For now, it can’t sign up again.</string>
+    <string name="welcome_back">Welcome back. Your account is active again.</string>
 </resources>

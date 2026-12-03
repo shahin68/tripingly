@@ -37,10 +37,12 @@ import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -109,6 +111,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_around_named
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.falcon.tripingly.core.designsystem.component.LoadingTitle
+import androidx.compose.material.icons.outlined.Public
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
 
 /**
  * The open day's plan: "6 stops" (scrambling to "Ordering…" while the best order is found) with Route and the day's
@@ -197,6 +201,15 @@ private fun StopChips(card: StopsCardState, onAction: (MapAction) -> Unit) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0))
     val onScreen = remember { OnScreen() }
     LaunchedEffect(card.selectedStopId) { listState.reveal(selectedIndex, onScreen, toStart = true) }
+    // A stop just added to the day goes at its end, and the row glides there to show it (Shahin, 2026-12-02). Only one
+    // new stop at the end counts, so another day's stops (all new to this row) leave it where it is.
+    var shownIds by remember { mutableStateOf(card.stops.mapTo(HashSet()) { it.id }) }
+    LaunchedEffect(card.stops) {
+        val ids = card.stops.mapTo(HashSet()) { it.id }
+        val added = ids - shownIds
+        shownIds = ids
+        if (added.size == 1 && card.stops.last().id in added) listState.animateScrollToItem(card.stops.lastIndex)
+    }
     val legColor = card.route?.mode?.lineColor ?: MaterialTheme.colorScheme.outlineVariant
     LazyRow(
         state = listState,
@@ -350,8 +363,14 @@ private fun StopChipCounts(stop: MapMarker, color: Color) {
     }
 }
 
-/** Between a plan chip's comment and flame counts. */
-private val ChipCountsGap = 6.dp
+/** Between a plan chip's comment and flame counts (Shahin, 2026-12-01: more compact). */
+private val ChipCountsGap = 4.dp
+
+/** Between a plan chip's counts and its ✕'s round touch area. */
+private val ChipCountsToClose = 2.dp
+
+/** The globe on a plan chip whose spot is on the map: as big as the counts' icons. */
+private val ChipGlobeSize = 14.dp
 
 /** A stop: its number in a pin-coloured circle and its name, then its comment and flame counts; selected while its card is open; × removes it (owners, and editors on their own stops). */
 @Composable
@@ -372,11 +391,29 @@ private fun StopChip(stop: MapMarker, isSelected: Boolean, onAction: (MapAction)
             Box(Modifier.size(StopNumberSize).background(MaterialTheme.extendedColors.stop, CircleShape), contentAlignment = Alignment.Center) {
                 Text(stop.orderNumber.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.extendedColors.onStop)
             }
-            LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            StopChipCounts(stop, color = if (isSelected) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant)
-            if (stop.canDelete) {
-                IconButton(onClick = { onAction(MapAction.Plan.RemoveStop(stop.id)) }, modifier = Modifier.size(ChipHeight)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(16.dp))
+            val quiet = if (isSelected) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant
+            // Its spot is on the map for everyone, as the globe on its pin says: small, just before its name (Shahin, 2026-12-01).
+            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+                if (stop.spotOnMap) Icon(Icons.Outlined.Public, contentDescription = stringResource(Res.string.map_spot_on_map_line), tint = quiet, modifier = Modifier.size(ChipGlobeSize))
+                LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val hasCounts = stop.commentCount > 0 || stop.hotCount > 0
+            if (hasCounts || stop.canDelete) {
+                // The counts sit just off the ✕'s round touch area (Shahin, 2026-12-01).
+                Row(horizontalArrangement = Arrangement.spacedBy(ChipCountsToClose), verticalAlignment = Alignment.CenterVertically) {
+                    StopChipCounts(stop, color = quiet)
+                    if (stop.canDelete) {
+                        // While a delete waits for the server (a stop with photos or comments), the ✕ spins (a second tap does nothing).
+                        IconButton(onClick = { onAction(MapAction.Plan.RemoveStop(stop.id)) }, modifier = Modifier.size(ChipHeight)) {
+                            AnimatedContent(stop.isRemoving, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "stop chip remove") { removing ->
+                                if (removing) {
+                                    CircularProgressIndicator(modifier = Modifier.size(ChipCloseSize), strokeWidth = 2.dp, color = LocalContentColor.current)
+                                } else {
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -387,6 +424,9 @@ private val TitleRowHeight = 48.dp
 private val RowGap = 12.dp
 
 private val ChipHeight = 40.dp
+
+/** The plan chip's ✕, and its spinner while the delete is on its way. */
+private val ChipCloseSize = 16.dp
 
 private val LegLineLength = 8.dp
 private val LegLineLengthOff = 12.dp

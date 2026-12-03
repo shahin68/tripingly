@@ -3,9 +3,11 @@ package com.falcon.tripingly.feature.map.presentation.map.preview
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.route.TravelMode
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
@@ -55,6 +57,7 @@ private val previewStops = persistentListOf(
         title = UiText.Server("Louvre Museum"),
         orderNumber = 2,
         canDelete = true,
+        spotOnMap = true,
         hotCount = 3,
     ),
 )
@@ -177,7 +180,8 @@ internal class MapHeaderPreviewStates : PreviewParameterProvider<MapHeaderPrevie
             HeaderState(
                 tripName = "A long weekend in Budapest with the whole family",
                 owner = UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács"),
-                card = TripCardState(dates = "Nov 4 – 9", likeCount = 12400, saveCount = 980, faces = persistentListOf(UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")), memberCount = 1, membersNote = UiText.Resource(Res.string.map_trip_card_only, "Anna Kovács")),
+                like = LikeState(liked = true, likeCount = 12400),
+                card = TripCardState(dates = "Nov 4 – 9", likeCount = 12400, likedByMe = true, saveCount = 980, faces = persistentListOf(UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")), memberCount = 1, membersNote = UiText.Resource(Res.string.map_trip_card_only, "Anna Kovács")),
                 viewerMenu = ViewerMenu(isSavedByMe = true, myJoinRequest = null),
             ),
         ),
@@ -196,10 +200,12 @@ internal class MapDialogPreviewStates : PreviewParameterProvider<MapDialog> {
         MapDialog.DeleteDay(dayNumber = 3, stopCount = 1),
         MapDialog.DeleteOthersStop(UiText.Server("Palais Pereira")),
         MapDialog.DeleteOthersContent(UiText.Server("This stop has 3 photos and 2 comments by other people.")),
-        MapDialog.Report(isSending = true, details = TextFieldState()),
+        MapDialog.Report(isSending = true, details = TextFieldState(), target = ReportTarget.Marker),
         MapDialog.Location(LocationPrompt.Explain),
         MapDialog.Location(LocationPrompt.OpenSettings),
         MapDialog.BestOrder(BestOrderPreview(previewStops.reversed().toPersistentList(), byTravelTime = true, savedMinutes = 18)),
         MapDialog.BestOrder(BestOrderPreview(previewStops, byTravelTime = false, savedMinutes = null)),
+        MapDialog.TakeSpotOff("Sunset bench"),
+        MapDialog.RetrySpot("Sunset bench"),
     )
 }

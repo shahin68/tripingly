@@ -34,7 +34,7 @@ class FakePlaceRepository : PlaceRepository {
         PlaceSearchResult("KFC", null, GeoPoint(48.2000, 16.3738), SearchResultType.Place),
     )
 
-    private val sights = listOf(
+    private var sights = listOf(
         MapPlace("fake-eiffel", "Eiffel Tower", PlaceCategory("landmark"), GeoPoint(48.8584, 2.2945), isTripinly = true, hotCount = 12, prominence = 100),
         MapPlace("fake-louvre", "Louvre", PlaceCategory("museum"), GeoPoint(48.8606, 2.3376), isTripinly = true, hotCount = 8, prominence = 97),
         MapPlace("fake-stephansdom", "Stephansdom", PlaceCategory("attraction"), GeoPoint(48.2085, 16.3731), isTripinly = true, hotCount = 5, prominence = 90),
@@ -69,9 +69,15 @@ class FakePlaceRepository : PlaceRepository {
             )
         }
 
+    override suspend fun reload(squares: Collection<PlaceSquare>) = Unit
+
+    override suspend fun forget(placeId: String) {
+        sights = sights.filterNot { it.id == placeId }
+    }
+
     override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
         val place = sights.firstOrNull { it.id == id } ?: return AppResult.Error(DataError.Network.Api(404, "NOT_FOUND", "This place isn't available."))
-        return AppResult.Success(PlaceDetails(place.id, place.name, place.category, place.hotCount, "Mo-Su 09:00-18:00", null, images = emptyList(), pin = place))
+        return AppResult.Success(PlaceDetails(place.id, place.name, place.category, place.hotCount, "Mo-Su 09:00-18:00", null, images = emptyList(), pin = place, showsHot = true, canMarkHot = true))
     }
 
     /** The sights within [radiusMeters] of [point] but [excludePlaceId], of [categories], nearest first, with every kind counted. */
@@ -82,8 +88,8 @@ class FakePlaceRepository : PlaceRepository {
         return AppResult.Success(PlacesAround(shown, counts))
     }
 
-    /** The sights by distance, as the crow flies. */
-    override suspend fun nearby(point: GeoPoint, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
+    /** With [near], the sights by distance as the crow flies; without it, the hottest first, with no distance. */
+    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
         AppResult.Success(
             Page(
                 sights.map { place ->
@@ -98,9 +104,9 @@ class FakePlaceRepository : PlaceRepository {
                         coverImageId = null,
                         coverSource = null,
                         coverThumbUrl = null,
-                        distanceMeters = distanceMeters(point, place.location),
+                        distanceMeters = near?.let { distanceMeters(it, place.location) },
                     )
-                }.sortedBy { it.distanceMeters },
+                }.let { places -> if (near != null) places.sortedBy { it.distanceMeters } else places.sortedByDescending { it.hotCount } },
                 nextCursor = null,
             ),
         )

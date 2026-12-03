@@ -60,6 +60,8 @@ internal class RealtimeSync(
                 if (event.entry?.type in TRIP_RELOADING_NOTIFICATIONS && local.trip(tripId) != null) tripRefreshes.request(tripId)
             }
             // Pro is the Pro repository's.
+            // My spots are the spot screens' (SpotRepository.changes).
+            is RealtimeEvent.SpotChanged,
             is RealtimeEvent.FollowsChanged, is RealtimeEvent.NotificationsChanged, is RealtimeEvent.ProChanged, RealtimeEvent.MeChanged -> Unit
         }
     }
@@ -85,10 +87,16 @@ internal class RealtimeSync(
             is RealtimeEvent.MarkerDeleted -> if (!byMe) saveInCachedTrip(event.tripId) { local.deleteMarkers(listOf(event.markerId)) }
             is RealtimeEvent.MarkersReordered -> if (!byMe) saveInCachedTrip(event.tripId) { local.reorderMarkers(event.markerIds) }
             is RealtimeEvent.TripChanged -> if (!byMe && local.trip(event.tripId) != null) tripRefreshes.request(event.tripId)
+            // A spot of a stop went on or off the map, or was hidden: the stops' marks come with the trip.
+            is RealtimeEvent.PlaceStateChanged -> if (local.trip(event.tripId) != null) tripRefreshes.request(event.tripId)
             is RealtimeEvent.TripDeleted -> local.deleteTrip(event.tripId)
             // My own comments were counted when the server took them.
             is RealtimeEvent.CommentAdded -> if (!byMe) local.addToCommentCount(event.comment.markerId, 1)
-            is RealtimeEvent.CommentDeleted -> if (!byMe) local.addToCommentCount(event.markerId, -1)
+            // The server sends the stop's count with it; one from before 2026-12-01 doesn't.
+            is RealtimeEvent.CommentDeleted -> when (val count = event.commentCount) {
+                null -> if (!byMe) local.addToCommentCount(event.markerId, -1)
+                else -> local.saveCommentCount(event.markerId, count)
+            }
             // My own flame showed at once; an echo of an earlier tap would move it.
             is RealtimeEvent.PlaceHotChanged -> if (!byMe) local.savePlaceHot(event.placeId, event.hotCount, hotByMe = null)
             is RealtimeEvent.LikeCountChanged -> photos.applyLive(event, byMe)

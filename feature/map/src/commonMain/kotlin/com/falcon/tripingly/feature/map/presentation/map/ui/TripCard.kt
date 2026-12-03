@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by_you
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
@@ -22,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Lock
@@ -129,7 +132,7 @@ private fun OwnerRow(header: HeaderState, onOwnerClick: () -> Unit, onClose: () 
     val owner = header.owner
     CardTitleRow(
         title = header.tripName,
-        byline = owner?.let { stringResource(Res.string.map_trip_card_by, it.displayName) },
+        byline = owner?.let { if (it.isMe()) stringResource(Res.string.map_trip_card_by_you) else stringResource(Res.string.map_trip_card_by, it.displayName) },
         onClose = onClose,
         modifier = modifier,
     ) {
@@ -176,7 +179,14 @@ private fun DetailTiles(card: TripCardState, modifier: Modifier = Modifier) {
         DetailTile(stringResource(Res.string.map_trip_card_dates), Modifier.weight(1f)) {
             TileValue(card.dates ?: stringResource(Res.string.map_trip_card_no_dates))
         }
-        DetailTile(stringResource(Res.string.map_trip_card_likes)) { TileValue(compactCount(card.likeCount), Icons.Outlined.FavoriteBorder) }
+        // Not a button (the title pill's heart is): filled red when I like the trip (Shahin, 2026-11-30).
+        DetailTile(stringResource(Res.string.map_trip_card_likes)) {
+            if (card.likedByMe) {
+                TileValue(compactCount(card.likeCount), Icons.Filled.Favorite, iconTint = MaterialTheme.colorScheme.error)
+            } else {
+                TileValue(compactCount(card.likeCount), Icons.Outlined.FavoriteBorder)
+            }
+        }
         DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), Icons.Outlined.BookmarkBorder) }
         DetailTile(stringResource(Res.string.map_trip_card_visibility)) {
             TileValue(
@@ -206,9 +216,9 @@ internal fun DetailTile(label: String, modifier: Modifier = Modifier, value: @Co
 
 /** A tile's value, bold, after an [icon] when it has one. */
 @Composable
-internal fun TileValue(text: String, icon: ImageVector? = null, color: Color = MaterialTheme.colorScheme.onSurface) {
+internal fun TileValue(text: String, icon: ImageVector? = null, color: Color = MaterialTheme.colorScheme.onSurface, iconTint: Color = MaterialTheme.colorScheme.primary) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        icon?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp)) }
+        icon?.let { Icon(it, contentDescription = null, tint = iconTint, modifier = Modifier.size(14.dp)) }
         Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

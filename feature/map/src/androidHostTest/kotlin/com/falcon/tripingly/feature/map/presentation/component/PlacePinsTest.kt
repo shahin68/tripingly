@@ -14,12 +14,12 @@ class PlacePinsTest {
 
     private val area = GeoBounds(south = 48.0, west = 16.0, north = 49.0, east = 17.0)
 
-    private fun place(id: String, hotCount: Int = 0, prominence: Int = 0, photo: Boolean = true) = MapPlace(
+    private fun place(id: String, hotCount: Int = 0, prominence: Int = 0, photo: Boolean = true, isTripinly: Boolean = hotCount > 0) = MapPlace(
         id = id,
         name = id,
         category = PlaceCategory("attraction"),
         location = GeoPoint(48.2, 16.37),
-        isTripinly = hotCount > 0,
+        isTripinly = isTripinly,
         hotCount = hotCount,
         prominence = prominence,
         coverImageId = if (photo) "image-$id" else null,
@@ -32,15 +32,16 @@ class PlacePinsTest {
             .map { it.place.id }
 
     @Test
-    fun `well known or liked places with a photo show it`() {
+    fun `our places and well known places with a photo show it, with no flames needed`() {
         val pins = photoPins(
             place("cathedral", prominence = 90),
-            place("hot spot", hotCount = 3),
-            place("quiet", hotCount = 2, prominence = 89),
+            place("one flame", hotCount = 1),
+            place("new spot", isTripinly = true),
+            place("quiet", prominence = 89),
             place("no photo", prominence = 100, photo = false),
         )
 
-        assertEquals(listOf("hot spot", "cathedral"), pins)
+        assertEquals(listOf("one flame", "new spot", "cathedral"), pins)
     }
 
     @Test
@@ -60,7 +61,7 @@ class PlacePinsTest {
         val pins = listOf(
             PlacePin(place("shown", hotCount = 5), PhotoPinSize, photo = true),
             PlacePin(place("route end", prominence = 95), SelectedPinSize, isKept = true),
-            PlacePin(place("quiet", hotCount = 2), PinSizes[0], isAlongTheWay = true),
+            PlacePin(place("quiet", prominence = 10), PinSizes[0], isAlongTheWay = true),
             PlacePin(place("one too many", hotCount = 9), PinSizes[1], isAlongTheWay = true),
         ).withPhotos(config)
 

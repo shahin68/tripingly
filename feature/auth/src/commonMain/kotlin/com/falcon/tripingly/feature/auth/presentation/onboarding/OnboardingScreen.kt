@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,11 +20,16 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Cake
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
@@ -51,6 +57,7 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.FieldButton
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.FormField
+import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
@@ -59,11 +66,12 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.auth.generated.resources.Res
-import com.falcon.tripingly.feature.auth.generated.resources.common_cancel
 import com.falcon.tripingly.feature.auth.generated.resources.common_continue
 import com.falcon.tripingly.feature.auth.generated.resources.common_ok
 import com.falcon.tripingly.feature.auth.generated.resources.onboarding_add_photo
 import com.falcon.tripingly.feature.auth.generated.resources.onboarding_birth_date
+import com.falcon.tripingly.feature.auth.generated.resources.onboarding_birth_date_calendar
+import com.falcon.tripingly.feature.auth.generated.resources.onboarding_birth_date_type
 import com.falcon.tripingly.feature.auth.generated.resources.onboarding_birth_date_placeholder
 import com.falcon.tripingly.feature.auth.generated.resources.onboarding_birth_date_private
 import com.falcon.tripingly.feature.auth.generated.resources.onboarding_consent_title
@@ -244,6 +252,10 @@ private fun FieldHint(text: String, isError: Boolean) {
     )
 }
 
+/**
+ * The birth date: a month to tap through (its year menu jumps back fast) or typed in, in the app's picker dialog, so it
+ * fits portrait and landscape on both platforms (Shahin, 2026-12-01). Nothing after today.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BirthDatePicker(initial: LocalDate?, onPicked: (LocalDate?) -> Unit) {
@@ -255,22 +267,43 @@ private fun BirthDatePicker(initial: LocalDate?, onPicked: (LocalDate?) -> Unit)
             override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= todayMillis
         },
     )
-    DatePickerDialog(
-        onDismissRequest = { onPicked(null) },
-        confirmButton = {
-            TextButton(onClick = {
-                onPicked(
-                    pickerState.selectedDateMillis?.let {
-                        Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date
-                    },
-                )
-            }) { Text(stringResource(Res.string.common_ok)) }
+    val dateFormatter = remember { DatePickerDefaults.dateFormatter() }
+    val isTyping = pickerState.displayMode == DisplayMode.Input
+    PickerDialog(
+        title = stringResource(Res.string.onboarding_birth_date),
+        confirmLabel = stringResource(Res.string.common_ok),
+        onConfirm = {
+            onPicked(pickerState.selectedDateMillis?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date })
         },
-        dismissButton = {
-            TextButton(onClick = { onPicked(null) }) { Text(stringResource(Res.string.common_cancel)) }
+        onDismiss = { onPicked(null) },
+        minPickerWidth = MaterialPickerWidth,
+        header = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ProvideTextStyle(MaterialTheme.typography.titleLarge) {
+                    DatePickerDefaults.DatePickerHeadline(
+                        selectedDateMillis = pickerState.selectedDateMillis,
+                        displayMode = pickerState.displayMode,
+                        dateFormatter = dateFormatter,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                IconButton(onClick = { pickerState.displayMode = if (isTyping) DisplayMode.Picker else DisplayMode.Input }) {
+                    Icon(
+                        imageVector = if (isTyping) Icons.Outlined.CalendarMonth else Icons.Outlined.Edit,
+                        contentDescription = stringResource(if (isTyping) Res.string.onboarding_birth_date_calendar else Res.string.onboarding_birth_date_type),
+                    )
+                }
+            }
         },
     ) {
-        DatePicker(state = pickerState)
+        DatePicker(
+            state = pickerState,
+            dateFormatter = dateFormatter,
+            title = null,
+            headline = null,
+            showModeToggle = false,
+            colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        )
     }
 }
 
@@ -284,6 +317,8 @@ private fun usernameHint(status: UsernameStatus) = when (status) {
 
 private val PhotoSize = 84.dp
 private val ContentMaxWidth = 600.dp
+/** Material's date picker is laid out at least this wide (its seven 48 dp days and their padding). */
+private val MaterialPickerWidth = 360.dp
 
 /** Usernames are lower case without spaces, shown that way as they're typed. */
 private val UsernameInput = InputTransformation {
@@ -319,4 +354,10 @@ private fun OnboardingScreenLandscapePreview() {
 @Composable
 private fun BirthDatePickerPreview() {
     TripinglyTheme { BirthDatePicker(initial = LocalDate(1995, 4, 12), onPicked = {}) }
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun BirthDatePickerLandscapePreview() {
+    TripinglyTheme(darkTheme = true) { BirthDatePicker(initial = LocalDate(1995, 4, 12), onPicked = {}) }
 }

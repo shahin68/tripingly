@@ -59,9 +59,9 @@ abstract class TripDao {
     @Query("DELETE FROM markers WHERE id IN (:markerIds)")
     abstract suspend fun deleteMarkers(markerIds: List<String>)
 
-    /** The place's kind, hot marks and cover come with it; the name only fills a marker the app added without one. */
-    @Query("UPDATE markers SET placeId = :placeId, name = CASE WHEN name = '' THEN :name ELSE name END, category = :category, coverPhotoId = :coverPhotoId, coverThumbUrl = :coverThumbUrl, hotCount = :hotCount, hotByMe = :hotByMe, canMarkHot = :canMarkHot WHERE id = :markerId")
-    abstract suspend fun updateMarkerPlace(markerId: String, placeId: String, name: String, category: String?, coverPhotoId: String?, coverThumbUrl: String?, hotCount: Int, hotByMe: Boolean, canMarkHot: Boolean)
+    /** The place's kind, hot marks, cover and spot marks come with it; the name only fills a marker the app added without one. */
+    @Query("UPDATE markers SET placeId = :placeId, name = CASE WHEN name = '' THEN :name ELSE name END, category = :category, coverPhotoId = :coverPhotoId, coverThumbUrl = :coverThumbUrl, hotCount = :hotCount, hotByMe = :hotByMe, showsHot = :showsHot, canMarkHot = :canMarkHot, spotOnMap = :spotOnMap, spotHidden = :spotHidden WHERE id = :markerId")
+    abstract suspend fun updateMarkerPlace(markerId: String, placeId: String, name: String, category: String?, coverPhotoId: String?, coverThumbUrl: String?, hotCount: Int, hotByMe: Boolean, showsHot: Boolean, canMarkHot: Boolean, spotOnMap: Boolean, spotHidden: Boolean)
 
     @Query("UPDATE markers SET position = :position WHERE id = :markerId")
     abstract suspend fun updateMarkerPosition(markerId: String, position: Int)
@@ -78,6 +78,9 @@ abstract class TripDao {
 
     @Query("UPDATE markers SET commentCount = MAX(0, commentCount + :delta) WHERE id = :markerId")
     abstract suspend fun addToMarkerCommentCount(markerId: String, delta: Int)
+
+    @Query("UPDATE markers SET commentCount = :count WHERE id = :markerId")
+    abstract suspend fun updateMarkerCommentCount(markerId: String, count: Int)
 
     @Query("UPDATE trips SET savedByMe = :saved WHERE id = :tripId")
     abstract suspend fun updateSavedByMe(tripId: String, saved: Boolean)

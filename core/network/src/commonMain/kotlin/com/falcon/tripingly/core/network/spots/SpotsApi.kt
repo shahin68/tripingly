@@ -1,0 +1,85 @@
+package com.falcon.tripingly.core.network.spots
+
+import com.falcon.tripingly.core.common.error.DataError
+import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.network.model.AccountDeletionDto
+import com.falcon.tripingly.core.network.model.AppealDto
+import com.falcon.tripingly.core.network.model.AppealTokenDto
+import com.falcon.tripingly.core.network.model.CreateAppealDto
+import com.falcon.tripingly.core.network.model.PlaceDetailDto
+import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
+import com.falcon.tripingly.core.network.model.PublishSpotDto
+import com.falcon.tripingly.core.network.model.SimilarSpotsBodyDto
+import com.falcon.tripingly.core.network.model.SimilarSpotsDto
+import com.falcon.tripingly.core.network.model.SuspensionAppealDto
+import com.falcon.tripingly.core.network.model.TripSummaryPageDto
+import com.falcon.tripingly.core.network.model.UpdateSpotDto
+import de.jensklingenberg.ktorfit.http.Body
+import de.jensklingenberg.ktorfit.http.DELETE
+import de.jensklingenberg.ktorfit.http.GET
+import de.jensklingenberg.ktorfit.http.Headers
+import de.jensklingenberg.ktorfit.http.PATCH
+import de.jensklingenberg.ktorfit.http.POST
+import de.jensklingenberg.ktorfit.http.Path
+import de.jensklingenberg.ktorfit.http.Query
+
+/** Custom spots on the public map: the similar-spot check, sharing, Retry, editing, lists, appeals. */
+interface SpotsApi {
+    /** OSM places and spots on the map near the point with a similar name, nearest first. The point isn't stored. */
+    @POST("places/similar")
+    @Headers("Content-Type: application/json")
+    suspend fun similar(@Body body: SimilarSpotsBodyDto): AppResult<SimilarSpotsDto, DataError.Network>
+
+    /** My private spot goes on the map: 409 SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN, 409 RETRIAL_USED. */
+    @POST("places/{id}/publish")
+    @Headers("Content-Type: application/json")
+    suspend fun publish(@Path("id") placeId: String, @Body body: PublishSpotDto): AppResult<PlaceDetailDto, DataError.Network>
+
+    /** My spot off the map, new again with fresh days (its one Retry). 409 RETRIAL_USED. */
+    @POST("places/{id}/retrial")
+    suspend fun retrial(@Path("id") placeId: String): AppResult<PlaceDetailDto, DataError.Network>
+
+    /** Edit spot: only what changed; 409 SPOT_NOT_EDITABLE for a field the state doesn't allow, 409 SIMILAR_SPOTS_FOUND on a rename. */
+    @PATCH("places/{id}")
+    @Headers("Content-Type: application/json")
+    suspend fun update(@Path("id") placeId: String, @Body body: UpdateSpotDto): AppResult<PlaceDetailDto, DataError.Network>
+
+    /** My spot goes for everyone, in any state; my stops on it go too, others keep theirs as plain stops. 404 for a place not my spot. */
+    @DELETE("places/{id}")
+    suspend fun delete(@Path("id") placeId: String): AppResult<Unit, DataError.Network>
+
+    /** Public trips with the spot, most liked first. */
+    @GET("places/{id}/trips")
+    suspend fun trips(
+        @Path("id") placeId: String,
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+    ): AppResult<TripSummaryPageDto, DataError.Network>
+
+    /** Every spot of mine that was ever shared, most flames first, each with its mySpot. */
+    @GET("me/spots")
+    suspend fun mySpots(@Query("cursor") cursor: String?, @Query("limit") limit: Int): AppResult<ProfileSpotPageDto, DataError.Network>
+
+    /** Someone's spots on the map. */
+    @GET("users/{username}/spots")
+    suspend fun spotsOf(
+        @Path("username") username: String,
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+    ): AppResult<ProfileSpotPageDto, DataError.Network>
+
+    /** Appeal a hidden spot or photo of mine, once. 409 ALREADY_APPEALED. */
+    @POST("appeals")
+    @Headers("Content-Type: application/json")
+    suspend fun appeal(@Body body: CreateAppealDto): AppResult<AppealDto, DataError.Network>
+
+    /** Signed out: appeal my suspension with the sign-in's appeal token. 401 APPEAL_TOKEN_INVALID, 409 ALREADY_APPEALED. */
+    @POST("auth/appeal")
+    @Headers("Content-Type: application/json")
+    suspend fun appealSuspension(@Body body: SuspensionAppealDto): AppResult<AppealDto, DataError.Network>
+
+    /** Signed out: delete my suspended account with the appeal token. 401 APPEAL_TOKEN_INVALID. */
+    @POST("auth/appeal/delete-account")
+    @Headers("Content-Type: application/json")
+    suspend fun deleteSuspended(@Body body: AppealTokenDto): AppResult<AccountDeletionDto, DataError.Network>
+}

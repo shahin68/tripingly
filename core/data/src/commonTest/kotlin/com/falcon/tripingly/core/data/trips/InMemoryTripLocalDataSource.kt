@@ -67,7 +67,7 @@ internal class InMemoryTripLocalDataSource : TripLocalDataSource {
             all.mapValues { (_, details) ->
                 details.copy(
                     days = details.days.map { day ->
-                        day.copy(markers = day.markers.map { if (it.id == id) it.copy(placeId = placeId, name = it.name.ifEmpty { name }, coverPhotoId = coverPhotoId, coverThumbUrl = coverThumbUrl, hotCount = hotCount, hotByMe = hotByMe, canMarkHot = canMarkHot) else it })
+                        day.copy(markers = day.markers.map { if (it.id == id) it.copy(placeId = placeId, name = it.name.ifEmpty { name }, coverPhotoId = coverPhotoId, coverThumbUrl = coverThumbUrl, hotCount = hotCount, hotByMe = hotByMe, showsHot = showsHot, canMarkHot = canMarkHot, spotOnMap = spotOnMap, spotHidden = spotHidden) else it })
                     },
                 )
             }
@@ -111,6 +111,8 @@ internal class InMemoryTripLocalDataSource : TripLocalDataSource {
 
     override suspend fun addToCommentCount(markerId: String, delta: Int) =
         updateMarker(markerId) { it.copy(commentCount = maxOf(0, it.commentCount + delta)) }
+
+    override suspend fun saveCommentCount(markerId: String, count: Int) = updateMarker(markerId) { it.copy(commentCount = count) }
 
     private fun updateMarker(markerId: String, change: (TripMarker) -> TripMarker) {
         trips.update { all ->

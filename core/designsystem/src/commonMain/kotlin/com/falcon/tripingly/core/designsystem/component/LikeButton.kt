@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,7 +35,8 @@ import androidx.compose.foundation.background
 /**
  * A heart to tap with the like count; filled while I like it, and liking it pops the heart with a burst of dots. No
  * padding around it, so the heart lines up with what is above it; [countFirst] puts the count before the heart (for a
- * heart at the end of a row). [indication] is the tap's ripple, `null` for none. Darker than a read-only [CountLabel]
+ * heart at the end of a row). [indication] is the tap's ripple, `null` for none. [horizontalPadding]: room on both
+ * sides inside its touch area, for a bounded ripple that shouldn't hug the heart. Darker than a read-only [CountLabel]
  * heart, so it reads as a button.
  */
 @Composable
@@ -46,6 +48,7 @@ fun LikeButton(
     enabled: Boolean = true,
     countFirst: Boolean = false,
     indication: Indication? = ripple(bounded = false),
+    horizontalPadding: Dp = 0.dp,
 ) {
     var burst by remember { mutableIntStateOf(0) }
     val haptics = rememberHaptics()
@@ -63,7 +66,8 @@ fun LikeButton(
                     onToggle()
                 },
             )
-            .height(LikeButtonHeight),
+            .height(LikeButtonHeight)
+            .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -79,7 +79,7 @@ fun HomeRoute(
         dismissEnabled = state.dialog?.isSaving != true,
     ) { dialog, close ->
         val form = (dialog.dialog as Dialog.Create).form
-        CreateTripSheet(form = form, isSaving = dialog.isSaving, error = dialog.error, onAction = viewModel::onAction, onClose = close)
+        CreateTripSheet(form = form, isSaving = dialog.isSaving, onAction = viewModel::onAction, onClose = close)
     }
 
     TripMembersSheets(tripId = state.membersTripId, onDismiss = { viewModel.onAction(Action.Trips.DismissMembers) })

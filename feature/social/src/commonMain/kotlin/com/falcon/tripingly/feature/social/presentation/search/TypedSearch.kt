@@ -25,9 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The Search tab's search, from the shell's top bar: people and our spots named like the query, on one screen (Shahin,
- * 2026-11-23). It asks once typing pauses, from two characters, the latest query winning; near [point] when the Search tab
- * knows where I am (nearer first, with distances), else from anywhere (spots with their city). The point is used for
- * the request only.
+ * 2026-11-23). It asks once typing pauses, from two characters, the latest query winning; near [point] while Near me is
+ * on (nearer first, with distances), else from anywhere (spots with their city). The point is used for the request only.
  */
 internal class TypedSearch(
     private val scope: CoroutineScope,
@@ -67,6 +66,15 @@ internal class TypedSearch(
         search?.cancel()
         loadingMore?.cancel()
         state.update { it.copy(isRefreshing = true) }
+        search = scope.launch { find(query) }
+    }
+
+    /** Near me went on or off while searching: the same query again, around me or from anywhere. */
+    fun reload() {
+        val query = state.value.search.query
+        if (!state.value.search.isSearching) return
+        search?.cancel()
+        loadingMore?.cancel()
         search = scope.launch { find(query) }
     }
 
