@@ -767,6 +767,20 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a private trip's photos sheet has no public-trip note`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
+        restOnTarget(viewModel)
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.StopCard.OpenPhotos)
+        testScheduler.advanceUntilIdle()
+        assertFalse(assertIs<MapSheet.StopPhotos>(viewModel.uiState.value.sheet).isTripPublic)
+    }
+
+    @Test
     fun `Details opens a stop's details over its card, its photos and comments take their place and come back to them`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
         val viewModel = viewModel()
@@ -793,7 +807,8 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.StopCard.OpenPhotos)
         testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.StopPhotos>(viewModel.uiState.value.sheet)
+        // The trip is public: the photos sheet asks whoever adds photos to share where they are after leaving.
+        assertTrue(assertIs<MapSheet.StopPhotos>(viewModel.uiState.value.sheet).isTripPublic)
         viewModel.onAction(MapAction.Sheet.Back)
         testScheduler.advanceUntilIdle()
         assertIs<MapSheet.StopDetails>(viewModel.uiState.value.sheet)

@@ -509,7 +509,8 @@ sealed interface MapSheet {
     val hasBack: Boolean get() = false
 
     /** [canEdit]: photos can be added and managed. */
-    data class StopPhotos(val stop: MapMarker, val canEdit: Boolean, override val hasBack: Boolean = false) : MapSheet
+    /** [isTripPublic]: anyone can see the trip, so its photos too, as soon as they're added. */
+    data class StopPhotos(val stop: MapMarker, val canEdit: Boolean, override val hasBack: Boolean = false, val isTripPublic: Boolean = false) : MapSheet
     /** A place's photos, which anyone can add to. */
     data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false) : MapSheet
     /** [people]: the trip's owner and members, who can be @mentioned. */

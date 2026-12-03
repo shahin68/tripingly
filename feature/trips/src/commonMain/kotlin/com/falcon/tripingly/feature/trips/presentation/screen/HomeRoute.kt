@@ -1,7 +1,5 @@
 package com.falcon.tripingly.feature.trips.presentation.screen
 
-import com.falcon.tripingly.core.designsystem.component.rememberHaptics
-import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,10 +10,16 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.common.util.ShareManager
+import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
+import com.falcon.tripingly.core.designsystem.component.AppDialog
+import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.feature.trips.generated.resources.Res
+import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public_hint
+import com.falcon.tripingly.feature.trips.generated.resources.make_public_title
 import com.falcon.tripingly.feature.trips.generated.resources.share_trip_text
 import com.falcon.tripingly.feature.trips.generated.resources.share_trip_text_no_dates
+import com.falcon.tripingly.feature.trips.generated.resources.trip_action_make_public
 import com.falcon.tripingly.feature.trips.presentation.component.ConfirmTripDialog
 import com.falcon.tripingly.feature.trips.presentation.component.CreateTripSheet
 import com.falcon.tripingly.feature.trips.presentation.component.RenameTripDialog
@@ -28,6 +32,7 @@ import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Dial
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.DialogState
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Event
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -123,6 +128,13 @@ private fun TripDialog(state: DialogState, onAction: (Action) -> Unit) {
             error = error,
             onDismiss = onDismiss,
             onConfirm = { onAction(Action.TripDialog.ConfirmLeave(dialog.trip.id)) },
+        )
+        is Dialog.ConfirmMakePublic -> AppDialog(
+            title = stringResource(Res.string.make_public_title),
+            message = stringResource(Res.string.create_trip_visibility_public_hint),
+            confirmLabel = stringResource(Res.string.trip_action_make_public),
+            onConfirm = { onAction(Action.TripDialog.ConfirmMakePublic(dialog.trip.id)) },
+            onDismiss = onDismiss,
         )
     }
 }

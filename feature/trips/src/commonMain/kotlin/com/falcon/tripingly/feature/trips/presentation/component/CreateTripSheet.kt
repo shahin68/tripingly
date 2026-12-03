@@ -1,5 +1,10 @@
 package com.falcon.tripingly.feature.trips.presentation.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,38 +32,49 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.common.util.DateUtils
-import com.falcon.tripingly.core.designsystem.component.icon
+import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.AppTextField
+import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.dropdownMenuMaxHeight
 import com.falcon.tripingly.core.designsystem.component.FieldButton
-import com.falcon.tripingly.core.designsystem.component.FormField
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
-import com.falcon.tripingly.core.designsystem.component.SuggestionItem
+import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_button_create
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_dates_add
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_dates_label
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_destination_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_destination_placeholder
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_name_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_name_placeholder
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_title
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private
+import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private_hint
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public
+import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public_hint
 import com.falcon.tripingly.feature.trips.generated.resources.trip_day_count
 import com.falcon.tripingly.feature.trips.presentation.screen.CreateTripForm
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Action
@@ -108,45 +124,43 @@ internal fun CreateTripSheetContent(
         )
     }
 
-    // The fields scroll (landscape, keyboard open) while the Create button stays at the bottom.
+    // The fields scroll (landscape, keyboard open) while the Create button stays at the bottom; their edges fade
+    // while there is more to scroll (Shahin, 2026-12-03).
+    val scroll = rememberScrollState()
     Column(modifier = modifier.fillMaxWidth().imePadding()) {
         SheetHeader(title = stringResource(Res.string.create_trip_title), onClose = onClose, closeEnabled = !isSaving)
         Column(
             modifier = Modifier
                 .weight(1f, fill = false)
-                .verticalScroll(rememberScrollState())
+                .verticalFadingEdge(scroll)
+                .verticalScroll(scroll)
                 .padding(horizontal = MaterialTheme.spacing.large),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
-            FormField(stringResource(Res.string.create_trip_name_label)) {
-                AppTextField(
-                    state = form.name,
-                    placeholder = stringResource(Res.string.create_trip_name_placeholder),
-                    enabled = !isSaving,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            FormField(stringResource(Res.string.create_trip_destination_label)) {
-                DestinationField(form = form, isSaving = isSaving, onAction = onAction)
-            }
-            FormField(stringResource(Res.string.create_trip_dates_label)) {
-                val end = form.endDate ?: form.startDate
-                FieldButton(
-                    text = DateUtils.formatRange(form.startDate, end),
-                    placeholder = stringResource(Res.string.create_trip_dates_add),
-                    onClick = { showDatePicker = true },
-                    leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
-                    trailing = {
-                        if (form.startDate != null && end != null) {
-                            val days = form.startDate.daysUntil(end) + 1
-                            Text(pluralStringResource(Res.plurals.trip_day_count, days, days), style = MaterialTheme.typography.labelMedium)
-                        }
-                    },
-                    enabled = !isSaving,
-                )
-            }
-            FormField(stringResource(Res.string.create_trip_visibility_label)) {
+            // No titles above the fields: their hints say what they are, * marks the required ones (Shahin, 2026-12-03).
+            AppTextField(
+                state = form.name,
+                placeholder = stringResource(Res.string.create_trip_name_placeholder),
+                enabled = !isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DestinationField(form = form, isSaving = isSaving, onAction = onAction)
+            val end = form.endDate ?: form.startDate
+            FieldButton(
+                text = DateUtils.formatRange(form.startDate, end),
+                placeholder = stringResource(Res.string.create_trip_dates_add),
+                onClick = { showDatePicker = true },
+                leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
+                trailing = {
+                    if (form.startDate != null && end != null) {
+                        val days = form.startDate.daysUntil(end) + 1
+                        Text(pluralStringResource(Res.plurals.trip_day_count, days, days), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                enabled = !isSaving,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                 SegmentedToggle(Modifier.fillMaxWidth()) {
                     SegmentedToggleOption(
                         label = stringResource(Res.string.create_trip_visibility_public),
@@ -161,6 +175,21 @@ internal fun CreateTripSheetContent(
                         onClick = { onAction(Action.CreateTrip.VisibilityChanged(TripVisibility.PRIVATE)) },
                         icon = Icons.Outlined.Lock,
                         enabled = !isSaving,
+                    )
+                }
+                // What each choice means, in full: public shows the trip and its plans (Shahin, 2026-12-03).
+                AnimatedContent(
+                    targetState = form.visibility,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+                ) { visibility ->
+                    Text(
+                        text = stringResource(
+                            if (visibility == TripVisibility.PUBLIC) Res.string.create_trip_visibility_public_hint
+                            else Res.string.create_trip_visibility_private_hint,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
                     )
                 }
             }
@@ -178,13 +207,27 @@ internal fun CreateTripSheetContent(
     }
 }
 
+/**
+ * Where the trip goes. Its results open in the app's dropdown menu under (or over) the field instead of inside the
+ * sheet, so the sheet keeps its shape; the field keeps the focus and the keyboard while it's open (Shahin,
+ * 2026-12-03). A tap outside closes it until the next letter; picking a place closes it.
+ */
 @Composable
 private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: (Action) -> Unit) {
-    Column {
+    var isFocused by remember { mutableStateOf(false) }
+    var isDismissed by remember { mutableStateOf(false) }
+    var bounds by remember { mutableStateOf(Rect.Zero) }
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    val keyboardHeight = WindowInsets.ime.getBottom(density)
+    Box {
         AppTextField(
             state = form.destinationQuery,
             placeholder = stringResource(Res.string.create_trip_destination_placeholder),
-            onTextChange = { onAction(Action.CreateTrip.DestinationQueryChanged(it)) },
+            onTextChange = {
+                isDismissed = false
+                onAction(Action.CreateTrip.DestinationQueryChanged(it))
+            },
             leadingIcon = Icons.Default.Search,
             trailing = if (form.isSearchingDestination) {
                 { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
@@ -193,19 +236,27 @@ private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: 
             },
             enabled = !isSaving,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { isFocused = it.hasFocus }
+                .onGloballyPositioned { bounds = it.boundsInWindow() },
         )
-        if (form.destination == null && form.destinationResults.isNotEmpty()) {
-            form.destinationResults.take(MAX_DESTINATION_RESULTS).forEach { result ->
-                SuggestionItem(
-                    title = result.name,
-                    subtitle = result.address,
-                    onClick = { onAction(Action.CreateTrip.DestinationSelected(result)) },
-                    icon = result.icon(),
-                )
-            }
-            OsmAttribution()
-        }
+        AppDropdownMenu(
+            expanded = isFocused && !isDismissed && form.destination == null && form.destinationResults.isNotEmpty(),
+            onDismissRequest = { isDismissed = true },
+            actions = form.destinationResults.take(MAX_DESTINATION_RESULTS).map { result ->
+                DropdownAction(label = result.name, subtitle = result.address, icon = result.icon()) {
+                    onAction(Action.CreateTrip.DestinationSelected(result))
+                }
+            },
+            keepsFocus = true,
+            footer = { OsmAttribution() },
+            modifier = with(density) {
+                Modifier
+                    .width(bounds.width.toDp())
+                    .heightIn(max = dropdownMenuMaxHeight(bounds.top, bounds.bottom, windowHeight, keyboardHeight))
+            },
+        )
     }
 }
 

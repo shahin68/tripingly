@@ -162,6 +162,7 @@ internal fun MapSheets(
                 onReport = onReportPhoto,
                 onDismiss = close,
                 isOnMap = shown.stop.spotOnMap,
+                isTripPublic = shown.isTripPublic,
             )
             is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
             is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)

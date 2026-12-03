@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -55,9 +57,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -74,12 +79,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * One entry of an [AppDropdownMenu]. An optional [icon] leads it; a [badge] (e.g. how many join requests wait)
- * sits at the end in the accent color, and a [selected] entry (the filter in use) ends with a check mark.
+ * One entry of an [AppDropdownMenu]. An optional [icon] leads it and an optional [subtitle] (a place's address) goes
+ * under its label; a [badge] (e.g. how many join requests wait) sits at the end in the accent color, and a [selected]
+ * entry (the filter in use) ends with a check mark.
  */
 @Immutable
 data class DropdownAction(
     val label: String,
+    val subtitle: String? = null,
     val isDestructive: Boolean = false,
     val icon: ImageVector? = null,
     val badge: String? = null,
@@ -96,6 +103,10 @@ data class DropdownAction(
  * keeps room around the card, so its slight shadow is never cut, and the rows reach the card's edges, so the first
  * and last ripples fill its rounded corners. Popups open in their own window, where glass blur can't reach, so
  * the glass is the map's near-opaque tint. Put it in a `Box` together with the button that opens it.
+ *
+ * It keeps clear of the keyboard. With [keepsFocus] it leaves the focus (and the keyboard) where it is, so a text field
+ * it lists suggestions for goes on typing while it's open (New trip's destination, Shahin 2026-12-03); give it a height
+ * from [dropdownMenuMaxHeight] then. A [footer] (e.g. the OSM credit under places) sits under the last row.
  */
 @Composable
 fun AppDropdownMenu(
@@ -103,9 +114,16 @@ fun AppDropdownMenu(
     onDismissRequest: () -> Unit,
     actions: List<DropdownAction>,
     modifier: Modifier = Modifier,
+    keepsFocus: Boolean = false,
+    footer: (@Composable () -> Unit)? = null,
 ) {
+    // While it closes it keeps the rows it was open with: the list they came from may already be empty (a place was
+    // picked), and the motion must not start over mid-close.
+    val lastOpen = remember { arrayOf(actions) }
+    if (expanded) lastOpen[0] = actions
+    val rows = if (expanded) actions else lastOpen[0]
     val progress = remember { Animatable(if (expanded) 1f else 0f) }
-    val motion = remember(actions.size) { MenuMotion(actions.size) }
+    val motion = remember(rows.size) { MenuMotion(rows.size) }
     var isShown by remember { mutableStateOf(expanded) }
     val isOpen by rememberUpdatedState(expanded)
     LaunchedEffect(expanded) {
@@ -123,13 +141,20 @@ fun AppDropdownMenu(
     // Where the card went: which corner it blooms from. Written while placing the popup, read only while drawing.
     val placement = remember { mutableStateOf(MenuPlacement()) }
     val density = LocalDensity.current
+    // The keyboard's top in window pixels. Android already gives the popup a window that ends there, iOS the whole
+    // screen, so the provider takes whichever ends higher and never counts the keyboard twice.
+    val keyboardTop by rememberUpdatedState(LocalWindowInfo.current.containerSize.height - WindowInsets.ime.getBottom(density))
     val positionProvider = remember(density) {
-        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), placement) }
+        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), placement) { keyboardTop } }
     }
     val tint = MaterialTheme.extendedColors.glass.copy(alpha = MENU_TINT_ALPHA)
     val edge = MaterialTheme.extendedColors.menuEdge
     val contentColor = MaterialTheme.colorScheme.onSurface
-    Popup(popupPositionProvider = positionProvider, onDismissRequest = onDismissRequest, properties = MenuPopupProperties) {
+    Popup(
+        popupPositionProvider = positionProvider,
+        onDismissRequest = onDismissRequest,
+        properties = if (keepsFocus) MenuPopupKeepingFocusProperties else MenuPopupProperties,
+    ) {
         // Its own content colour, which the ripples take: the popup would inherit the opener's (white on a lit-up
         // trip card on My Trips, where the ripple then vanished on the light card).
         CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -160,12 +185,15 @@ fun AppDropdownMenu(
                         .heightIn(max = MenuMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    actions.forEachIndexed { index, action ->
+                    rows.forEachIndexed { index, action ->
                         MenuRow(
                             action = action,
                             // The first and last rows reach the card's edge, so their ripple fills its corners; inside, they
                             // keep their icon as far from that edge as from the side.
-                            edgeInset = PaddingValues(top = if (index == 0) RowEdgeInset else 0.dp, bottom = if (index == actions.lastIndex) RowEdgeInset else 0.dp),
+                            edgeInset = PaddingValues(
+                                top = if (index == 0) RowEdgeInset else 0.dp,
+                                bottom = if (index == rows.lastIndex && footer == null) RowEdgeInset else 0.dp,
+                            ),
                             // Not disabled while it closes: that would cut the ripple of the tap that closed it.
                             onClick = {
                                 if (isOpen) {
@@ -176,12 +204,24 @@ fun AppDropdownMenu(
                             modifier = Modifier.graphicsLayer {
                                 val place = placement.value
                                 // Nearest the button first: the top row below it, the bottom row above it.
-                                val order = if (place.isAbove) actions.lastIndex - index else index
+                                val order = if (place.isAbove) rows.lastIndex - index else index
                                 val row = motion.row(order, progress.value)
                                 alpha = row
                                 translationX = (1f - row) * RowSlide.toPx() * if (place.isRight) 1f else -1f
                             },
                         )
+                    }
+                    if (footer != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = RowSidePadding, end = RowSidePadding, bottom = MaterialTheme.spacing.medium)
+                                // It comes and goes with the row next to it, the last one.
+                                .graphicsLayer {
+                                    val order = if (placement.value.isAbove) 0 else rows.lastIndex
+                                    alpha = if (order < 0) motion.card(progress.value) else motion.row(order, progress.value)
+                                },
+                        ) { footer() }
                     }
                 }
             }
@@ -212,7 +252,18 @@ private fun MenuRow(action: DropdownAction, edgeInset: PaddingValues, onClick: (
                 Icon(action.icon, contentDescription = null, tint = accent, modifier = Modifier.size(MenuIconSize))
             }
         }
-        Text(text = action.label, color = color, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f).padding(vertical = MaterialTheme.spacing.small)) {
+            Text(text = action.label, color = color, style = MaterialTheme.typography.bodyLarge)
+            if (action.subtitle != null) {
+                Text(
+                    text = action.subtitle,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         when {
             action.badge != null -> MenuBadge(action.badge)
             action.selected -> Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -282,31 +333,45 @@ private data class MenuPlacement(val isRight: Boolean = true, val isAbove: Boole
 
 /**
  * Below the anchor, or above it when it doesn't fit below; its right edge on the anchor's right on the screen's right
- * half, else its left edge on the anchor's left; kept [margin] inside the window. [room] is the popup's padding around
- * the card for its shadow, so the card itself is what's lined up.
+ * half, else its left edge on the anchor's left; kept [margin] inside the window and above the keyboard
+ * ([keyboardTop]). [room] is the popup's padding around the card for its shadow, so the card itself is what's
+ * lined up.
  */
 private class MenuPositionProvider(
     private val gap: Int,
     private val room: Int,
     private val margin: Int,
     private val placement: MutableState<MenuPlacement>,
+    private val keyboardTop: () -> Int,
 ) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val width = popupContentSize.width - 2 * room
         val height = popupContentSize.height - 2 * room
+        val bottom = min(windowSize.height, keyboardTop())
         val isRight = anchorBounds.center.x > windowSize.width / 2
         val left = if (isRight) anchorBounds.right - width else anchorBounds.left
         val below = anchorBounds.bottom + gap
-        val roomBelow = windowSize.height - margin - anchorBounds.bottom
+        val roomBelow = bottom - margin - anchorBounds.bottom
         val roomAbove = anchorBounds.top - margin
-        val isAbove = below + height > windowSize.height - margin && roomAbove > roomBelow
+        val isAbove = below + height > bottom - margin && roomAbove > roomBelow
         val top = if (isAbove) anchorBounds.top - gap - height else below
         placement.value = MenuPlacement(isRight, isAbove)
         return IntOffset(
             x = left.coerceIn(margin, max(margin, windowSize.width - margin - width)) - room,
-            y = top.coerceIn(margin, max(margin, windowSize.height - margin - height)) - room,
+            y = top.coerceIn(margin, max(margin, bottom - margin - height)) - room,
         )
     }
+}
+
+/**
+ * The tallest an [AppDropdownMenu] card can be next to an anchor from [anchorTop] to [anchorBottom] (window pixels)
+ * in a window [windowHeight] tall with the keyboard [keyboardHeight] tall at its bottom: the room on the roomier side,
+ * where the menu then opens. Its rows scroll inside that.
+ */
+fun Density.dropdownMenuMaxHeight(anchorTop: Float, anchorBottom: Float, windowHeight: Int, keyboardHeight: Int): Dp {
+    val below = windowHeight - keyboardHeight - MenuScreenMargin.toPx() - MenuGap.toPx() - anchorBottom
+    val above = anchorTop - MenuGap.toPx() - MenuScreenMargin.toPx()
+    return max(below, above).coerceAtLeast(0f).toDp()
 }
 
 /** The card at [progress] of its bloom ([BloomShape]): a rounded rectangle growing out of the corner [placement] names. */
@@ -354,6 +419,9 @@ private const val MENU_TINT_ALPHA = 0.98f
 // The position provider keeps the card inside the window; the shadow's room may reach past its edge, so the window
 // isn't pushed back in (that would move the card off its anchor).
 private val MenuPopupProperties = PopupProperties(focusable = true, clippingEnabled = false)
+
+// Not focusable: the field it suggests for keeps the focus and the keyboard, and taps outside still close it.
+private val MenuPopupKeepingFocusProperties = PopupProperties(focusable = false, clippingEnabled = false)
 
 // The motion, as parts of one progress from 0 (closed) to 1 (open), run over OPEN_MILLIS or, back, CLOSE_MILLIS:
 // the card blooms in the first CARD_END; each row takes ROW_LENGTH, from ROWS_START, the next one a stagger later.
