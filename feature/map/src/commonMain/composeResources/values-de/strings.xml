@@ -81,7 +81,7 @@
     <string name="map_unsave_trip">Aus meinen Reisen entfernen</string>
     <string name="map_join_trip">Mitmachen anfragen</string>
     <string name="map_join_sent">Anfrage gesendet</string>
-    <string name="map_join_public_note">Diese Reise ist öffentlich. Alle auf Tripinly können sie und deine Fotos sehen, auch während ihr dort seid.</string>
+    <string name="map_join_public_note">Diese Reise ist öffentlich. Alle auf Tripinly können sie und deine Fotos sehen.</string>
     <string name="map_cancel_join">Anfrage zurückziehen</string>
     <string name="map_trip_saved">In meinen Reisen gespeichert.</string>
     <string name="map_trip_unsaved">Aus meinen Reisen entfernt.</string>
@@ -357,5 +357,5 @@
     <string name="map_similar_keep_mine">Meinen behalten</string>
     <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
     <string name="map_photos_on_map">Sie sind für alle auf der Karte zu sehen.</string>
-    <string name="map_photos_public_trip">Alle können Fotos dieser Reise sofort sehen. Zu deiner Sicherheit teile Fotos von deinem Aufenthaltsort erst, wenn du weg bist.</string>
+    <string name="map_photos_public_trip">Diese Reise ist öffentlich, also können alle auf Tripinly deine Fotos sehen.</string>
 </resources>

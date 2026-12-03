@@ -6,7 +6,7 @@
     <string name="settings_new_trips">Neue Reisen</string>
     <string name="settings_visibility_public">Öffentlich</string>
     <string name="settings_visibility_private">Privat</string>
-    <string name="settings_new_trips_public_hint">Neue Reisen starten öffentlich. Alle auf Tripinly können sehen, wohin und wann du reist, auch während du dort bist. Du kannst jede Reise trotzdem ändern.</string>
+    <string name="settings_new_trips_public_hint">Neue Reisen starten öffentlich. Alle auf Tripinly können sie und ihre Pläne sehen. Du kannst jede Reise trotzdem ändern.</string>
     <string name="settings_new_trips_private_hint">Neue Reisen starten privat. Nur du und die Leute, die du hinzufügst, können sie sehen. Sie erscheinen nirgendwo sonst. Du kannst jede Reise trotzdem ändern.</string>
     <string name="settings_notifications">Push-Benachrichtigungen</string>
     <string name="settings_notification_comments">Kommentare zu meinen Stopps</string>
