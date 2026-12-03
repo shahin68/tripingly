@@ -58,7 +58,9 @@ import com.falcon.tripingly.feature.trips.generated.resources.create_trip_name_p
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_title
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private
+import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private_hint
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public
+import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public_hint
 import com.falcon.tripingly.feature.trips.generated.resources.trip_day_count
 import com.falcon.tripingly.feature.trips.presentation.screen.CreateTripForm
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Action
@@ -163,6 +165,16 @@ internal fun CreateTripSheetContent(
                         enabled = !isSaving,
                     )
                 }
+                // What each choice means, in full: public shows where and when you travel (Shahin, 2026-12-03).
+                Text(
+                    text = stringResource(
+                        if (form.visibility == TripVisibility.PUBLIC) Res.string.create_trip_visibility_public_hint
+                        else Res.string.create_trip_visibility_private_hint,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+                )
             }
             CreateTripMembers(form = form, isSaving = isSaving, onAction = onAction)
         }

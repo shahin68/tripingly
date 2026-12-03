@@ -281,6 +281,34 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun toggleVisibility_privateTrip_asksFirstAndStaysPrivate() = runTest {
+        val trip = seedTrip("Paris").let { it.copy(trip = it.trip.copy(visibility = TripVisibility.PRIVATE)) }.also { backend.seed(it) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.Trips.ToggleVisibility(trip.trip.id))
+        advanceUntilIdle()
+
+        assertIs<Dialog.ConfirmMakePublic>(viewModel.uiState.value.dialog?.dialog)
+        assertEquals(TripVisibility.PRIVATE, viewModel.uiState.value.trips.single().visibility)
+    }
+
+    @Test
+    fun confirmMakePublic_makesTheTripPublicAndCloses() = runTest {
+        val trip = seedTrip("Paris").let { it.copy(trip = it.trip.copy(visibility = TripVisibility.PRIVATE)) }.also { backend.seed(it) }
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onAction(Action.Trips.ToggleVisibility(trip.trip.id))
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.TripDialog.ConfirmMakePublic(trip.trip.id))
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(TripVisibility.PUBLIC, viewModel.uiState.value.trips.single().visibility)
+    }
+
+    @Test
     fun toggleVisibility_refused_showsTheMessage() = runTest {
         val trip = seedTrip("Paris")
         val viewModel = viewModel()

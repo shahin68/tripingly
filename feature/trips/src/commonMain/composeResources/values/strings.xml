@@ -62,6 +62,9 @@
     <string name="create_trip_destination_placeholder">Where are you going?</string>
     <string name="create_trip_dates_add">Add dates</string>
     <string name="create_trip_visibility_public">Public</string>
+    <string name="create_trip_visibility_public_hint">Anyone on Tripinly can see this trip, including where and when you travel. You can make it private anytime.</string>
+    <string name="create_trip_visibility_private_hint">Only you and the people you add to this trip can see it. It doesn’t show anywhere else.</string>
+    <string name="make_public_title">Make this trip public?</string>
     <string name="create_trip_visibility_private">Private</string>
     <string name="create_trip_error_members">Some friends can’t be added anymore, so they were unchecked. Try again.</string>
 

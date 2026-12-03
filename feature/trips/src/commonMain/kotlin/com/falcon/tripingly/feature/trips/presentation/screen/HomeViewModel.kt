@@ -110,7 +110,10 @@ class HomeViewModel(
             is Action.Trips.Reschedule -> withTrip(action.tripId) { openDialog(Dialog.Reschedule(it)) }
             is Action.Trips.Delete -> withTrip(action.tripId) { openDialog(Dialog.ConfirmDelete(it)) }
             is Action.Trips.Leave -> withTrip(action.tripId) { openDialog(Dialog.ConfirmLeave(it)) }
-            is Action.Trips.ToggleVisibility -> withTrip(action.tripId) { toggleVisibility(it) }
+            // Going public first says what that shows (Shahin, 2026-12-03); going private needs no confirm.
+            is Action.Trips.ToggleVisibility -> withTrip(action.tripId) {
+                if (it.visibility == TripVisibility.PRIVATE) openDialog(Dialog.ConfirmMakePublic(it)) else toggleVisibility(it)
+            }
             is Action.Trips.RemoveSaved -> withTrip(action.tripId) { removeSavedTrip(it) }
             is Action.Trips.Share -> withTrip(action.tripId) { sendEvent(Event.ShareTrip(it)) }
             is Action.Trips.ManageMembers -> ui.update { it.copy(membersTripId = action.tripId) }
@@ -130,6 +133,10 @@ class HomeViewModel(
             }
             is Action.TripDialog.ConfirmDelete -> save { tripRepository.deleteTrip(action.tripId) }
             is Action.TripDialog.ConfirmLeave -> save { tripRepository.leaveTrip(action.tripId) }
+            is Action.TripDialog.ConfirmMakePublic -> withTrip(action.tripId) {
+                ui.update { state -> state.copy(dialog = null) }
+                toggleVisibility(it)
+            }
         }
     }
 
@@ -257,6 +264,7 @@ class HomeViewModel(
         data class Reschedule(val trip: Trip) : Dialog
         data class ConfirmDelete(val trip: Trip) : Dialog
         data class ConfirmLeave(val trip: Trip) : Dialog
+        data class ConfirmMakePublic(val trip: Trip) : Dialog
     }
 
     sealed interface Event {
@@ -288,13 +296,14 @@ class HomeViewModel(
             data object DismissMembers : Trips
         }
 
-        /** The rename, reschedule, delete and leave dialogs (and closing the New trip sheet). */
+        /** The rename, reschedule, delete, leave and make public dialogs (and closing the New trip sheet). */
         sealed interface TripDialog : Action {
             data object Dismiss : TripDialog
             data class ConfirmRename(val tripId: String) : TripDialog
             data class ConfirmReschedule(val tripId: String, val startDate: LocalDate, val endDate: LocalDate) : TripDialog
             data class ConfirmDelete(val tripId: String) : TripDialog
             data class ConfirmLeave(val tripId: String) : TripDialog
+            data class ConfirmMakePublic(val tripId: String) : TripDialog
         }
 
         /** The New trip sheet's fields. */
@@ -330,5 +339,6 @@ private fun HomeViewModel.Dialog.withTrip(trips: List<Trip>): HomeViewModel.Dial
         is HomeViewModel.Dialog.Reschedule -> current(trip)?.let { copy(trip = it) }
         is HomeViewModel.Dialog.ConfirmDelete -> current(trip)?.let { copy(trip = it) }
         is HomeViewModel.Dialog.ConfirmLeave -> current(trip)?.let { copy(trip = it) }
+        is HomeViewModel.Dialog.ConfirmMakePublic -> current(trip)?.let { copy(trip = it) }
     }
 }

@@ -6,7 +6,8 @@
     <string name="settings_new_trips">Új utazások</string>
     <string name="settings_visibility_public">Nyilvános</string>
     <string name="settings_visibility_private">Privát</string>
-    <string name="settings_new_trips_hint">Az új utazások így indulnak. Minden utazást továbbra is külön módosíthatsz.</string>
+    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak: a Tripinlyn bárki láthatja őket, azt is, hová és mikor utazol. Minden utat külön is módosíthatsz.</string>
+    <string name="settings_new_trips_private_hint">Az új utak privátan indulnak: csak te és azok láthatják őket, akiket hozzáadsz. Máshol nem jelennek meg. Minden utat külön is módosíthatsz.</string>
     <string name="settings_notifications">Push-értesítések</string>
     <string name="settings_notification_comments">Hozzászólások a megállóimhoz</string>
     <string name="settings_notification_added">Ha hozzáadnak egy utazáshoz</string>

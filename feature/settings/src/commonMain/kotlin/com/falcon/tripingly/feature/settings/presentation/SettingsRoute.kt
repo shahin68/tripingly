@@ -45,7 +45,8 @@ import com.falcon.tripingly.feature.settings.generated.resources.settings_blocke
 import com.falcon.tripingly.feature.settings.generated.resources.settings_data
 import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_account
 import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips
-import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips_hint
+import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips_private_hint
+import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips_public_hint
 import com.falcon.tripingly.feature.settings.generated.resources.settings_notifications
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_active
@@ -131,7 +132,12 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                         icon = Icons.Default.Lock,
                     )
                 }
-                Hint(stringResource(Res.string.settings_new_trips_hint))
+                Hint(
+                    stringResource(
+                        if (state.defaultVisibility == TripVisibility.PUBLIC) Res.string.settings_new_trips_public_hint
+                        else Res.string.settings_new_trips_private_hint,
+                    ),
+                )
 
                 SettingsSection(stringResource(Res.string.settings_notifications))
                 Notifications(state.notifications, onAction)
