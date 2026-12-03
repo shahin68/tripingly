@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -116,8 +117,13 @@ fun AppDropdownMenu(
     keepsFocus: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
 ) {
+    // While it closes it keeps the rows it was open with: the list they came from may already be empty (a place was
+    // picked), and the motion must not start over mid-close.
+    val lastOpen = remember { arrayOf(actions) }
+    if (expanded) lastOpen[0] = actions
+    val rows = if (expanded) actions else lastOpen[0]
     val progress = remember { Animatable(if (expanded) 1f else 0f) }
-    val motion = remember(actions.size) { MenuMotion(actions.size) }
+    val motion = remember(rows.size) { MenuMotion(rows.size) }
     var isShown by remember { mutableStateOf(expanded) }
     val isOpen by rememberUpdatedState(expanded)
     LaunchedEffect(expanded) {
@@ -135,9 +141,11 @@ fun AppDropdownMenu(
     // Where the card went: which corner it blooms from. Written while placing the popup, read only while drawing.
     val placement = remember { mutableStateOf(MenuPlacement()) }
     val density = LocalDensity.current
-    val keyboardHeight by rememberUpdatedState(WindowInsets.ime.getBottom(density))
+    // The keyboard's top in window pixels. Android already gives the popup a window that ends there, iOS the whole
+    // screen, so the provider takes whichever ends higher and never counts the keyboard twice.
+    val keyboardTop by rememberUpdatedState(LocalWindowInfo.current.containerSize.height - WindowInsets.ime.getBottom(density))
     val positionProvider = remember(density) {
-        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), placement) { keyboardHeight } }
+        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), placement) { keyboardTop } }
     }
     val tint = MaterialTheme.extendedColors.glass.copy(alpha = MENU_TINT_ALPHA)
     val edge = MaterialTheme.extendedColors.menuEdge
@@ -177,14 +185,14 @@ fun AppDropdownMenu(
                         .heightIn(max = MenuMaxHeight)
                         .verticalScroll(rememberScrollState()),
                 ) {
-                    actions.forEachIndexed { index, action ->
+                    rows.forEachIndexed { index, action ->
                         MenuRow(
                             action = action,
                             // The first and last rows reach the card's edge, so their ripple fills its corners; inside, they
                             // keep their icon as far from that edge as from the side.
                             edgeInset = PaddingValues(
                                 top = if (index == 0) RowEdgeInset else 0.dp,
-                                bottom = if (index == actions.lastIndex && footer == null) RowEdgeInset else 0.dp,
+                                bottom = if (index == rows.lastIndex && footer == null) RowEdgeInset else 0.dp,
                             ),
                             // Not disabled while it closes: that would cut the ripple of the tap that closed it.
                             onClick = {
@@ -196,7 +204,7 @@ fun AppDropdownMenu(
                             modifier = Modifier.graphicsLayer {
                                 val place = placement.value
                                 // Nearest the button first: the top row below it, the bottom row above it.
-                                val order = if (place.isAbove) actions.lastIndex - index else index
+                                val order = if (place.isAbove) rows.lastIndex - index else index
                                 val row = motion.row(order, progress.value)
                                 alpha = row
                                 translationX = (1f - row) * RowSlide.toPx() * if (place.isRight) 1f else -1f
@@ -210,7 +218,7 @@ fun AppDropdownMenu(
                                 .padding(start = RowSidePadding, end = RowSidePadding, bottom = MaterialTheme.spacing.medium)
                                 // It comes and goes with the row next to it, the last one.
                                 .graphicsLayer {
-                                    val order = if (placement.value.isAbove) 0 else actions.lastIndex
+                                    val order = if (placement.value.isAbove) 0 else rows.lastIndex
                                     alpha = if (order < 0) motion.card(progress.value) else motion.row(order, progress.value)
                                 },
                         ) { footer() }
@@ -326,7 +334,7 @@ private data class MenuPlacement(val isRight: Boolean = true, val isAbove: Boole
 /**
  * Below the anchor, or above it when it doesn't fit below; its right edge on the anchor's right on the screen's right
  * half, else its left edge on the anchor's left; kept [margin] inside the window and above the keyboard
- * ([keyboardHeight]). [room] is the popup's padding around the card for its shadow, so the card itself is what's
+ * ([keyboardTop]). [room] is the popup's padding around the card for its shadow, so the card itself is what's
  * lined up.
  */
 private class MenuPositionProvider(
@@ -334,12 +342,12 @@ private class MenuPositionProvider(
     private val room: Int,
     private val margin: Int,
     private val placement: MutableState<MenuPlacement>,
-    private val keyboardHeight: () -> Int,
+    private val keyboardTop: () -> Int,
 ) : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
         val width = popupContentSize.width - 2 * room
         val height = popupContentSize.height - 2 * room
-        val bottom = windowSize.height - keyboardHeight()
+        val bottom = min(windowSize.height, keyboardTop())
         val isRight = anchorBounds.center.x > windowSize.width / 2
         val left = if (isRight) anchorBounds.right - width else anchorBounds.left
         val below = anchorBounds.bottom + gap
