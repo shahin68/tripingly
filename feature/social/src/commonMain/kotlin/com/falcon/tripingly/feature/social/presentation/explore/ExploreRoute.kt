@@ -26,6 +26,7 @@ import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
 import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.AppTextFieldStyle
+import com.falcon.tripingly.core.designsystem.component.BloomState
 import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
@@ -148,9 +149,11 @@ fun ExploreSearchField(onClose: () -> Unit, modifier: Modifier = Modifier, viewM
 }
 
 /**
- * The filter chips, fixed under the top bar, over the list (or, while Near me has no location, the Allow location
- * screen, whose buttons fix it with [onFixLocation] or open the Where sheet). The list starts under the chips and scrolls
- * behind them and the bars.
+ * The list under the bars with the filter chips on a row of their own after the tip and the people a search found; once
+ * scrolled up to the top bar they stick under it while the list goes on behind them ([stickyChips], the canvas's Sticky
+ * filters, Shahin 2026-12-03). The skeleton has the same rows above its own; the screens without the list (the error
+ * screen, and while Near me has no location the Allow location screen, whose buttons fix it with [onFixLocation] or open
+ * the Where sheet) keep the chips under the bar and start under them.
  */
 @Composable
 internal fun ExploreScreen(
@@ -164,49 +167,80 @@ internal fun ExploreScreen(
 ) {
     val spacing = MaterialTheme.spacing
     val chipsTop = barsPadding.calculateTopPadding()
-    val contentPadding = screenContentPadding(PaddingValues(top = chipsTop + spacing.small + FilterChipHeight, bottom = barsPadding.calculateBottomPadding()))
+    val bottom = barsPadding.calculateBottomPadding()
+    val listPadding = screenContentPadding(PaddingValues(top = chipsTop, bottom = bottom))
+    val fixedPadding = screenContentPadding(PaddingValues(top = chipsTop + spacing.small + FilterChipHeight, bottom = bottom))
     val direction = LocalLayoutDirection.current
+    val search = state.search
+    val tipBloom = rememberBloomState(!search.isSearching && state.isPeopleTipShown)
+    val skeletonGrid = rememberLazyStaggeredGridState()
+    // grid: the list whose chips' row the chips sit on; null keeps them under the bar.
+    val chips = @Composable { grid: LazyStaggeredGridState? ->
+        ExploreFilters(
+            filters = state.filters,
+            onAction = onAction,
+            sides = PaddingValues(start = listPadding.calculateStartPadding(direction), end = listPadding.calculateEndPadding(direction)),
+            // The row's padding above the chips is spacing.small (its shadow room).
+            modifier = Modifier.stickyChips(grid, top = chipsTop, shadowRoom = spacing.small),
+        )
+    }
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
-            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = contentPadding)
+            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
+            chips(null)
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
-            AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = contentPadding) {
+            AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = listPadding) {
                 LoadStateContent(
                     isLoading = !state.feed.hasLoaded,
                     errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
-                    contentPadding = contentPadding,
-                    loading = { ExploreSkeleton(contentPadding) },
+                    contentPadding = fixedPadding,
+                    loading = {
+                        ExploreSkeleton(listPadding, skeletonGrid) {
+                            peopleTip(tipBloom, onAction = {})
+                            chipsRow()
+                        }
+                    },
                 ) {
-                    ExploreList(state, gridState, onAction, onOpenProfile, contentPadding)
+                    ExploreList(state, gridState, tipBloom, onAction, onOpenProfile, listPadding)
                 }
+                // In the pulled page, so the chips come down with it.
+                chips(
+                    when {
+                        state.feed.loadError != null -> null
+                        state.feed.hasLoaded -> gridState
+                        else -> skeletonGrid
+                    },
+                )
             }
         }
-        ExploreFilters(
-            filters = state.filters,
-            onAction = onAction,
-            sides = PaddingValues(start = contentPadding.calculateStartPadding(direction), end = contentPadding.calculateEndPadding(direction)),
-            modifier = Modifier.padding(top = chipsTop),
-        )
     }
 }
 
 /**
- * Until dismissed the people tip on top; while searching, the best people a search found; then the trips and spots in
- * rows ([arrange]), and the OpenStreetMap credit under a list with spots. Every item animates in, out and to its new place.
+ * Until dismissed the people tip on top ([tipBloom]); while searching, the best people a search found; then the filter
+ * chips' row, the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with spots. Every item
+ * animates in, out and to its new place.
  */
 @Composable
-private fun ExploreList(state: State, gridState: LazyStaggeredGridState, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit, contentPadding: PaddingValues) {
+private fun ExploreList(
+    state: State,
+    gridState: LazyStaggeredGridState,
+    tipBloom: BloomState,
+    onAction: (Action) -> Unit,
+    onOpenProfile: (String) -> Unit,
+    contentPadding: PaddingValues,
+) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     val search = state.search
     val people = search.people.takeIf { search.isSearching && it.hasLoaded }
-    val tipBloom = rememberBloomState(!search.isSearching && state.isPeopleTipShown)
     ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
+        chipsRow()
         if (state.feed.items.isEmpty() && !search.isLoading) {
             when {
                 !search.isSearching -> fullLine("empty") {

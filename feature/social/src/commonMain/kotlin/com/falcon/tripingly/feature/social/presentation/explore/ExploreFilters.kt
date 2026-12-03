@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
@@ -69,14 +75,47 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Explore's filters (the canvas, Shahin 2026-12-03): glass chips under the top bar, Where (opens its sheet), Kind and Time
- * (menus); Time only under Trips, sliding in and out. A chip set away from its start (Worldwide, All, the default period)
- * is lit. While its change loads, a small loader takes its icon's place; the list stays as it is until the answer. Too
- * wide for the screen, the row scrolls and fades at its edges.
+ * Explore's filters (the canvas, Shahin 2026-12-03): glass chips, Where (opens its sheet), Kind and Time (menus); Time only
+ * under Trips, sliding in and out. A chip set away from its start (Worldwide, All, the default period) is lit. While its
+ * change loads, a small loader takes its icon's place; the list stays as it is until the answer. Too wide for the screen,
+ * the row scrolls and fades at its edges. In the list they sit on their own row and stick under the top bar
+ * ([stickyChips]).
  */
 
-/** A chip's height, as the app's other pills; the list starts under the row. */
+/** A chip's height, as the app's other pills: the height of the chips' row in the list. */
 internal val FilterChipHeight = 40.dp
+
+private const val CHIPS_KEY = "chips"
+
+/**
+ * The chips' row in the list (the canvas's Sticky filters, Shahin 2026-12-03): after the tip and the people a search found,
+ * before the trips and spots. It holds only their room: the chips are drawn over it ([stickyChips]), so they can stay
+ * once it scrolls away.
+ */
+internal fun LazyStaggeredGridScope.chipsRow() = fullLine(CHIPS_KEY) { Spacer(Modifier.height(FilterChipHeight)) }
+
+/**
+ * Places the chips on their row in [grid] ([chipsRow]), [shadowRoom] above it (the row's own padding), so they scroll with
+ * the list; once the row reaches [top], under the top bar, they stay there while the list goes on behind them. Under
+ * people cards filling the screen, they're below it, out of sight. With no list ([grid] null: the Allow location and error
+ * screens) they stay at [top]. Read while placing: scrolling never recomposes.
+ */
+internal fun Modifier.stickyChips(grid: LazyStaggeredGridState?, top: Dp, shadowRoom: Dp): Modifier = offset {
+    IntOffset(0, grid?.chipsY(top.roundToPx(), shadowRoom.roundToPx()) ?: top.roundToPx())
+}
+
+private fun LazyStaggeredGridState.chipsY(top: Int, shadowRoom: Int): Int {
+    val info = layoutInfo
+    val shown = info.visibleItemsInfo
+    val row = shown.firstOrNull { it.key == CHIPS_KEY }
+    return when {
+        // Item offsets start after the list's top padding, where viewportStartOffset (its negative) is.
+        row != null -> maxOf(row.offset.y - info.viewportStartOffset - shadowRoom, top)
+        shown.isNotEmpty() && shown.all { isPeopleKey(it.key) } -> info.viewportSize.height
+        // Scrolled away above, or nothing laid out yet.
+        else -> top
+    }
+}
 
 /**
  * The chips in a row as wide as the screen, [sides] in from its edges (the list's gutter) and [shadowRoom] above and below,

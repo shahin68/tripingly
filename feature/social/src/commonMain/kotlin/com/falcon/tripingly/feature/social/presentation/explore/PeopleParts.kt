@@ -75,6 +75,12 @@ import org.jetbrains.compose.resources.stringResource
 /** How many of the people a search found show above the list. */
 internal const val TOP_PEOPLE = 3
 
+/** Every key of the tip and the people cards starts so: the list's rows above the chips ([isPeopleKey]). */
+private const val PEOPLE_KEY = "people:"
+
+/** One of the tip's or the people cards' keys: the rows that sit above the filter chips in the list. */
+internal fun isPeopleKey(key: Any): Boolean = key is String && key.startsWith(PEOPLE_KEY)
+
 /**
  * The search's best [people] (null while not searching) as the list's first items, each in a card of its own, and a See
  * all card when there are more: list items like the rows, so they fade in and out and the rows glide along. Each card
@@ -84,13 +90,13 @@ internal const val TOP_PEOPLE = 3
 internal fun LazyStaggeredGridScope.topPeople(people: PeopleState?, lanes: Int, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit) {
     if (people == null) return
     val top = people.people.take(TOP_PEOPLE)
-    items(top, key = { "person:${it.user.id}" }) { person ->
+    items(top, key = { "${PEOPLE_KEY}person:${it.user.id}" }) { person ->
         PeopleCard(onClick = { onOpenProfile(person.user.username) }, Modifier.animateItem()) {
             FoundPersonRow(person, person.user.id in people.pendingFollows, onAction, PeopleInset)
         }
     }
     if (people.total > TOP_PEOPLE && top.isNotEmpty()) {
-        item(key = "people:seeAll") {
+        item(key = "${PEOPLE_KEY}seeAll") {
             PeopleCard(onClick = { onAction(Action.OpenPeople) }, Modifier.animateItem(), padded = false) {
                 if (lanes < 2) {
                     SeeAllPeople(people.total, PeopleInset)
@@ -111,7 +117,7 @@ internal fun LazyStaggeredGridScope.topPeople(people: PeopleState?, lanes: Int, 
 /** The "Travel with friends" tip on top of the list: it blooms out of its top end and, dismissed, goes back into its ✕. */
 internal fun LazyStaggeredGridScope.peopleTip(bloom: BloomState, onAction: (Action) -> Unit) {
     if (!bloom.isShown) return
-    item(key = "peopleTip", span = StaggeredGridItemSpan.FullLine) {
+    item(key = "${PEOPLE_KEY}tip", span = StaggeredGridItemSpan.FullLine) {
         Bloom(bloom, CardRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
             PeopleTipCard(onSearch = { onAction(Action.SearchPeople) }, onDismiss = { onAction(Action.DismissPeopleTip) })
         }

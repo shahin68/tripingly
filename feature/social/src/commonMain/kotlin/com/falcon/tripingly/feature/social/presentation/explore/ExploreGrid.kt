@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -68,11 +67,15 @@ private val LaneWidth: Dp = 300.dp
 internal fun LazyStaggeredGridScope.fullLine(key: String, content: @Composable LazyStaggeredGridItemScope.() -> Unit) =
     item(key = key, span = StaggeredGridItemSpan.FullLine, content = content)
 
-/** The list's own rows, drawn from placeholders as a [Skeleton], while the first page loads. */
+/**
+ * The list's own rows, drawn from placeholders as a [Skeleton], while the first page loads, under the list's own [top]
+ * items (the tip and the chips' row), so the chips are where the list will have them.
+ */
 @Composable
-internal fun ExploreSkeleton(contentPadding: PaddingValues) {
+internal fun ExploreSkeleton(contentPadding: PaddingValues, gridState: LazyStaggeredGridState, top: LazyStaggeredGridScope.() -> Unit) {
     Skeleton(Modifier.fillMaxSize()) {
-        ExploreGrid(contentPadding, rememberLazyStaggeredGridState(), userScrollEnabled = false) { _, sizes ->
+        ExploreGrid(contentPadding, gridState, userScrollEnabled = false) { _, sizes ->
+            top()
             items(SkeletonBlocks) { block -> FeedBlockRow(block, sizes, onAction = {}) }
         }
     }
