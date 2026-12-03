@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.FieldButton
-import com.falcon.tripingly.core.designsystem.component.FormField
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
@@ -55,13 +54,9 @@ import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_button_create
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_dates_add
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_dates_label
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_destination_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_destination_placeholder
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_name_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_name_placeholder
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_title
-import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_label
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_private_hint
 import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibility_public
@@ -125,35 +120,30 @@ internal fun CreateTripSheetContent(
                 .padding(horizontal = MaterialTheme.spacing.large),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         ) {
-            FormField(stringResource(Res.string.create_trip_name_label)) {
-                AppTextField(
-                    state = form.name,
-                    placeholder = stringResource(Res.string.create_trip_name_placeholder),
-                    enabled = !isSaving,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            FormField(stringResource(Res.string.create_trip_destination_label)) {
-                DestinationField(form = form, isSaving = isSaving, onAction = onAction)
-            }
-            FormField(stringResource(Res.string.create_trip_dates_label)) {
-                val end = form.endDate ?: form.startDate
-                FieldButton(
-                    text = DateUtils.formatRange(form.startDate, end),
-                    placeholder = stringResource(Res.string.create_trip_dates_add),
-                    onClick = { showDatePicker = true },
-                    leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
-                    trailing = {
-                        if (form.startDate != null && end != null) {
-                            val days = form.startDate.daysUntil(end) + 1
-                            Text(pluralStringResource(Res.plurals.trip_day_count, days, days), style = MaterialTheme.typography.labelMedium)
-                        }
-                    },
-                    enabled = !isSaving,
-                )
-            }
-            FormField(stringResource(Res.string.create_trip_visibility_label)) {
+            // No titles above the fields: their hints say what they are, * marks the required ones (Shahin, 2026-12-03).
+            AppTextField(
+                state = form.name,
+                placeholder = stringResource(Res.string.create_trip_name_placeholder),
+                enabled = !isSaving,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DestinationField(form = form, isSaving = isSaving, onAction = onAction)
+            val end = form.endDate ?: form.startDate
+            FieldButton(
+                text = DateUtils.formatRange(form.startDate, end),
+                placeholder = stringResource(Res.string.create_trip_dates_add),
+                onClick = { showDatePicker = true },
+                leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
+                trailing = {
+                    if (form.startDate != null && end != null) {
+                        val days = form.startDate.daysUntil(end) + 1
+                        Text(pluralStringResource(Res.plurals.trip_day_count, days, days), style = MaterialTheme.typography.labelMedium)
+                    }
+                },
+                enabled = !isSaving,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                 SegmentedToggle(Modifier.fillMaxWidth()) {
                     SegmentedToggleOption(
                         label = stringResource(Res.string.create_trip_visibility_public),
@@ -170,7 +160,7 @@ internal fun CreateTripSheetContent(
                         enabled = !isSaving,
                     )
                 }
-                // What each choice means, in full: public shows where and when you travel (Shahin, 2026-12-03).
+                // What each choice means, in full: public shows the trip and its plans (Shahin, 2026-12-03).
                 AnimatedContent(
                     targetState = form.visibility,
                     transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
