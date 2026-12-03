@@ -64,11 +64,12 @@ internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Uni
  * At the start of Ask to join on someone else's trip (always a public one): what joining it means (Shahin, 2026-12-03).
  * The map shows it only while the pill says Ask to join, so it goes once the request is sent and is back when it's
  * withdrawn; it has no ✕. At least as tall as the pill, its text wraps in full. It is a speech bubble: the gap to the
- * pill is part of it, and its tail reaches into that gap at the pill's middle (Shahin, 2026-12-03).
+ * pill is part of it (the tail's length plus a little clearance), and its tail reaches into that gap at the pill's
+ * middle (Shahin, 2026-12-03).
  */
 @Composable
 internal fun ViewerJoinNote(modifier: Modifier = Modifier) {
-    val gap = MaterialTheme.spacing.small
+    val gap = TailLength + TailClearance
     val corners = MaterialTheme.shapes.large
     val shape = remember(corners, gap) { SpeechBubbleShape(corners, gap = gap, tailCenterY = GlassButtonDefaults.HeaderSize / 2) }
     GlassSurface(modifier = modifier, shape = shape, blur = false) {
@@ -110,6 +111,9 @@ private class SpeechBubbleShape(private val corners: CornerBasedShape, private v
 }
 
 private val TailHalfBase = 6.dp
+
+/** How far the tail reaches out of the card (Shahin, 2026-12-03: 4 dp longer than the first 6 dp). */
+private val TailLength = 10.dp
 private val TailClearance = 2.dp
 
 /** Ask to join, sending, and sent; the note beside Ask to join. */
