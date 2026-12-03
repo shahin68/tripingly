@@ -1,5 +1,10 @@
 package com.falcon.tripingly.feature.trips.presentation.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +38,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.common.util.DateUtils
-import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.FieldButton
 import com.falcon.tripingly.core.designsystem.component.FormField
@@ -44,6 +48,7 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.SuggestionItem
+import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.TripVisibility
@@ -166,15 +171,20 @@ internal fun CreateTripSheetContent(
                     )
                 }
                 // What each choice means, in full: public shows where and when you travel (Shahin, 2026-12-03).
-                Text(
-                    text = stringResource(
-                        if (form.visibility == TripVisibility.PUBLIC) Res.string.create_trip_visibility_public_hint
-                        else Res.string.create_trip_visibility_private_hint,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
-                )
+                AnimatedContent(
+                    targetState = form.visibility,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+                ) { visibility ->
+                    Text(
+                        text = stringResource(
+                            if (visibility == TripVisibility.PUBLIC) Res.string.create_trip_visibility_public_hint
+                            else Res.string.create_trip_visibility_private_hint,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall),
+                    )
+                }
             }
             CreateTripMembers(form = form, isSaving = isSaving, onAction = onAction)
         }

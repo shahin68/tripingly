@@ -112,7 +112,7 @@ class HomeViewModel(
             is Action.Trips.Leave -> withTrip(action.tripId) { openDialog(Dialog.ConfirmLeave(it)) }
             // Going public first says what that shows (Shahin, 2026-12-03); going private needs no confirm.
             is Action.Trips.ToggleVisibility -> withTrip(action.tripId) {
-                if (it.visibility == TripVisibility.PRIVATE) openDialog(Dialog.ConfirmMakePublic(it)) else toggleVisibility(it)
+                if (it.visibility == TripVisibility.PRIVATE) openDialog(Dialog.ConfirmMakePublic(it)) else setVisibility(it, TripVisibility.PRIVATE)
             }
             is Action.Trips.RemoveSaved -> withTrip(action.tripId) { removeSavedTrip(it) }
             is Action.Trips.Share -> withTrip(action.tripId) { sendEvent(Event.ShareTrip(it)) }
@@ -135,7 +135,7 @@ class HomeViewModel(
             is Action.TripDialog.ConfirmLeave -> save { tripRepository.leaveTrip(action.tripId) }
             is Action.TripDialog.ConfirmMakePublic -> withTrip(action.tripId) {
                 ui.update { state -> state.copy(dialog = null) }
-                toggleVisibility(it)
+                setVisibility(it, TripVisibility.PUBLIC)
             }
         }
     }
@@ -199,8 +199,7 @@ class HomeViewModel(
         }
     }
 
-    private fun toggleVisibility(trip: Trip) {
-        val visibility = if (trip.visibility == TripVisibility.PUBLIC) TripVisibility.PRIVATE else TripVisibility.PUBLIC
+    private fun setVisibility(trip: Trip, visibility: TripVisibility) {
         viewModelScope.launch {
             val result = tripRepository.updateTrip(trip.id, TripUpdate(visibility = visibility))
             val failed = if (visibility == TripVisibility.PUBLIC) Res.string.home_error_make_public else Res.string.home_error_make_private

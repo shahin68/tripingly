@@ -1,5 +1,10 @@
 package com.falcon.tripingly.feature.settings.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,10 +53,10 @@ import com.falcon.tripingly.feature.settings.generated.resources.settings_new_tr
 import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips_private_hint
 import com.falcon.tripingly.feature.settings.generated.resources.settings_new_trips_public_hint
 import com.falcon.tripingly.feature.settings.generated.resources.settings_notifications
+import com.falcon.tripingly.feature.settings.generated.resources.settings_privacy
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_active
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_get
-import com.falcon.tripingly.feature.settings.generated.resources.settings_privacy
 import com.falcon.tripingly.feature.settings.generated.resources.settings_sign_out
 import com.falcon.tripingly.feature.settings.generated.resources.settings_signed_in_as
 import com.falcon.tripingly.feature.settings.generated.resources.settings_title
@@ -132,12 +137,17 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                         icon = Icons.Default.Lock,
                     )
                 }
-                Hint(
-                    stringResource(
-                        if (state.defaultVisibility == TripVisibility.PUBLIC) Res.string.settings_new_trips_public_hint
-                        else Res.string.settings_new_trips_private_hint,
-                    ),
-                )
+                AnimatedContent(
+                    targetState = state.defaultVisibility,
+                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
+                ) { visibility ->
+                    Hint(
+                        stringResource(
+                            if (visibility == TripVisibility.PUBLIC) Res.string.settings_new_trips_public_hint
+                            else Res.string.settings_new_trips_private_hint,
+                        ),
+                    )
+                }
 
                 SettingsSection(stringResource(Res.string.settings_notifications))
                 Notifications(state.notifications, onAction)
