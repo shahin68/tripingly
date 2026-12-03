@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridItemScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -291,8 +292,8 @@ private fun ExploreGrid(
 private val LaneWidth: Dp = 300.dp
 
 /** An item across every lane. */
-private fun LazyStaggeredGridScope.fullLine(key: String, content: @Composable () -> Unit) =
-    item(key = key, span = StaggeredGridItemSpan.FullLine) { content() }
+private fun LazyStaggeredGridScope.fullLine(key: String, content: @Composable LazyStaggeredGridItemScope.() -> Unit) =
+    item(key = key, span = StaggeredGridItemSpan.FullLine, content = content)
 
 /**
  * Everyone the search found, a page at a time, in the same rows as the top people. A tap opens their profile; the sheet
