@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
-import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -106,11 +105,6 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
             onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
-        )
-        is MapDialog.RetrySpot -> RetrySpotDialog(
-            name = dialog.name,
-            onRetry = { onAction(MapAction.Spot.ConfirmRetry) },
-            onDismiss = { onAction(MapAction.Spot.DismissRetry) },
         )
         is MapDialog.Location -> AppDialog(
             title = stringResource(

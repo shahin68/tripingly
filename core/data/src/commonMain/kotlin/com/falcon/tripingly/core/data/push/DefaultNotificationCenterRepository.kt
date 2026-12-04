@@ -99,5 +99,5 @@ private fun NotificationEntryDto.toEntry() = NotificationEntry(
     deepLink = deepLink,
     isRead = read,
     at = createdAt.toInstant(),
-    spot = spot?.let { SpotNotice(it.placeId, it.canRetrial, it.coverThumbUrl) },
+    spot = spot?.let { SpotNotice(it.placeId, it.coverThumbUrl) },
 )

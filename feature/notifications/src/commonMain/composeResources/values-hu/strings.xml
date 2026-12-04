@@ -12,8 +12,4 @@
     <string name="notifications_delete">Törlés</string>
     <string name="notifications_error_remove">Nem sikerült eltávolítani.</string>
     <string name="notifications_error_clear">Nem sikerült törölni az értesítéseket.</string>
-    <string name="notifications_spot_retry">Újra</string>
-    <string name="notifications_spot_back_on_map">%1$s újra a térképen van. A lángok tartják ott.</string>
-    <string name="notifications_error_spot_retry">Nem sikerült visszatenni a helyedet a térképre.</string>
-    <string name="notifications_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
 </resources>

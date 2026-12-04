@@ -42,7 +42,6 @@ import com.falcon.tripingly.core.data.trips.MarkerRepository
 import com.falcon.tripingly.core.designsystem.browser.rememberInAppUriHandler
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.LocalReportNoteMaxChars
-import com.falcon.tripingly.core.designsystem.component.LocalSpotTrialDays
 import com.falcon.tripingly.core.designsystem.component.LocalTripMaxDays
 import com.falcon.tripingly.core.designsystem.component.LocalAppealMaxChars
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
@@ -110,7 +109,6 @@ fun App(onStarted: () -> Unit = {}) {
             LocalReportReasons provides config.reportReasons,
             LocalReportNoteMaxChars provides config.reportNoteMaxChars,
             LocalAppealMaxChars provides config.appealMaxChars,
-            LocalSpotTrialDays provides config.spotTrialDays,
             LocalTripMaxDays provides config.tripMaxDays,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).

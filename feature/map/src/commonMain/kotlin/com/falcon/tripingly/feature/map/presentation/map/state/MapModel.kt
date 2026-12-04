@@ -96,8 +96,6 @@ internal data class MapModel(
     val placeFilter: PlaceFilterModel = PlaceFilterModel(),
     /** The places around a pin, while its ring shows ([MapAround]). */
     val around: AroundModel? = null,
-    /** My spots whose Retry is on its way ([MapSpots]): a spinner shows in its place until the server answers. */
-    val retryingSpotIds: Set<String> = emptySet(),
     /**
      * My spots whose Take off / Put back is on its way ([MapSpots]): the row spins and can't be tapped until the server
      * answers (Shahin, 2026-12-01).
@@ -434,6 +432,4 @@ internal sealed interface Dialog {
     data object LeaveAt : Dialog
     /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
     data class TakeSpotOff(val placeId: String, val name: String) : Dialog
-    /** Retry on my spot ([name]) off the map: what a Retry does, sent once I agree. */
-    data class RetrySpot(val placeId: String, val name: String) : Dialog
 }

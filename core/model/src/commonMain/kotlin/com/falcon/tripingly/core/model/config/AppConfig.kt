@@ -49,8 +49,6 @@ data class AppConfig(
     val appealMaxChars: Int = 300,
     /** Longest note on a report. */
     val reportNoteMaxChars: Int = 1000,
-    /** A new spot's days on the map, also after a Retry; the Retry dialog names them. */
-    val spotTrialDays: Int = 14,
     /** Most days in one trip: the trip date picker greys out the days past it once a start is picked. */
     val tripMaxDays: Int = 20,
 )

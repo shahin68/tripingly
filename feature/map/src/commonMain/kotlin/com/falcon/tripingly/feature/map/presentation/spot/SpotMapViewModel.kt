@@ -185,7 +185,6 @@ class SpotMapViewModel(
             }
             SpotMapAction.Around -> forSpot { around.open() }
             SpotMapAction.Add -> forSpot { addToTrip.open(fromDetails = false) }
-            SpotMapAction.RetrySpot -> spots.askRetry(placeId)
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
             SpotMapAction.PutBack -> spots.putBack(placeId, fromDetails = false)
@@ -283,12 +282,9 @@ class SpotMapViewModel(
         }
     }
 
-    /** My spot's Retry and Edit spot, for a spot of mine around this one too (its details sheet). */
+    /** My spot's Edit spot, for a spot of mine around this one too (its details sheet). */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Retry -> spots.askRetry(action.placeId)
-            is MapAction.Spot.ConfirmRetry -> spots.confirmRetry()
-            is MapAction.Spot.DismissRetry -> spots.dismissRetry()
             is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
@@ -445,7 +441,6 @@ class SpotMapViewModel(
                 website = details.website,
                 routes = model.route.pinRoutes(pin.location, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == pin.location),
                 mySpot = details.mySpot,
-                isRetrying = pin.id in model.retryingSpotIds,
                 isSendingPublicMap = pin.id in model.publicMapSendingIds,
             ),
             isLoading = spot.isLoading,
@@ -529,10 +524,8 @@ data class SpotState(
     val website: String? = null,
     /** The bar's Go here and Around, on while they show for the spot. */
     val routes: PinRoutesState = PinRoutesState(),
-    /** What only its maker sees: why it is off the map, its Retry, Edit spot. */
+    /** What only its maker sees: why it is off the map, Edit spot. */
     val mySpot: MySpot? = null,
-    /** Its Retry is on its way. */
-    val isRetrying: Boolean = false,
     /** Its Take off / Put back is on its way: the row spins. */
     val isSendingPublicMap: Boolean = false,
 )
@@ -547,8 +540,6 @@ sealed interface SpotMapAction {
     data object GoHere : SpotMapAction
     data object Around : SpotMapAction
     data object Add : SpotMapAction
-    /** My spot off the map: Retry, asked first. */
-    data object RetrySpot : SpotMapAction
     data object EditSpot : SpotMapAction
     /** My spot on the map: Take off the public map, asked first. */
     data object TakeOff : SpotMapAction

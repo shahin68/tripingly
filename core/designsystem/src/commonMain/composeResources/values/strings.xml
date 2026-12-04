@@ -53,12 +53,4 @@
     <string name="profile_photo_edit">Change profile photo</string>
     <string name="profile_photo_choose">Choose a photo</string>
     <string name="profile_photo_remove">Remove photo</string>
-    <string name="retry_spot_title">Give %1$s another try?</string>
-    <string name="retry_spot_title_mine">Give your spot another try?</string>
-    <plurals name="retry_spot_text">
-        <item quantity="one">It goes back on the map as a new spot for %1$d day. If it gets enough flames, it becomes a hot spot. You can retry a spot only once.</item>
-        <item quantity="other">It goes back on the map as a new spot for %1$d days. If it gets enough flames, it becomes a hot spot. You can retry a spot only once.</item>
-    </plurals>
-    <string name="retry_spot_confirm">Retry</string>
-    <string name="retry_spot_dismiss">Not now</string>
 </resources>

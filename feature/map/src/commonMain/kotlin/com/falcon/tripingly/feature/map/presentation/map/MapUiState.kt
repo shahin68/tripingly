@@ -416,8 +416,6 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
-    /** My spot's Retry is on its way: a spinner in its place. */
-    val isRetryingSpot: Boolean = false,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
 )
@@ -457,8 +455,6 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
-    /** My spot's Retry is on its way: a spinner in its place. */
-    val isRetryingSpot: Boolean = false,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
 ) {
@@ -585,8 +581,6 @@ sealed interface MapDialog {
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
     data class TakeSpotOff(val name: String) : MapDialog
-    /** Retry on my spot off the map: what a Retry does for [name]. */
-    data class RetrySpot(val name: String) : MapDialog
 }
 
 /**

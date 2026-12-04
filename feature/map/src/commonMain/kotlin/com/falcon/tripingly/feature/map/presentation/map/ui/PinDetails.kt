@@ -62,7 +62,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -146,7 +145,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
                 JoinedButtons(group, Modifier.horizontalScroll(rememberScrollState()))
             }
         },
-        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, isRetrying = card.isRetryingSpot, onAction = onAction) },
+        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, onAction = onAction) },
         description = card.place?.description,
         photoStrip = photoStrip,
     ) {
@@ -206,7 +205,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
                 Modifier.horizontalScroll(rememberScrollState()),
             )
         },
-        stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, isRetrying = card.isRetryingSpot, onAction = onAction) },
+        stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, onAction = onAction) },
         description = card.details?.description,
         photoStrip = photoStrip,
     ) {
@@ -280,12 +279,12 @@ internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: Strin
 
 /**
  * A custom spot's state line under the sheet's subtitle (board 4 F, board 8 H): only its maker sees it hidden after
- * reports (red, with Appeal or a greyed Appealed) or off the map (with Retry while it has one); anyone sees "New spot.
- * Flames keep it on the map." while it is new, and the trip's people "On the map for everyone" on a stop of its maker's
- * trip ([isOnMap]). Retry and Appeal are [ToggleButton]s: Retry shrinks into a spinner while the server answers.
+ * reports (red, with Appeal or a greyed Appealed) or off the map (after its days, until its flames bring it back);
+ * anyone sees "New spot. Flames keep it on the map." while it is new, and the trip's people "On the map for everyone" on
+ * a stop of its maker's trip ([isOnMap]). Appeal is a [ToggleButton].
  */
 @Composable
-private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Boolean, onAction: (MapAction) -> Unit) {
+private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (MapAction) -> Unit) {
     val mySpot = place?.mySpot
     val error = MaterialTheme.colorScheme.error
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
@@ -314,11 +313,7 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Bo
         mySpot != null && mySpot.state == SpotState.OFF -> {
             {
                 val line = if (mySpot.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-                StateLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet) {
-                    if (mySpot.canRetry || isRetrying) {
-                        ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = { onAction(MapAction.Spot.Retry(place.id)) }, isLoading = isRetrying, quietWhenChecked = true)
-                    }
-                }
+                IconLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet)
             }
         }
         place.pin?.isNew == true -> {
@@ -381,21 +376,13 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
 
 /**
  * My spot off the map (only I see it), on the spot map's bar: why ("It didn't get enough flames", "It no longer has
- * enough flames"), with Retry while it has one, shrinking into a spinner while the server answers.
+ * enough flames"); its flames bring it back.
  */
 @Composable
-internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> Unit) {
+internal fun OffTheMapFact(mySpot: MySpot?) {
     Gliding(mySpot?.takeIf { it.state == SpotState.OFF }) { off ->
         val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-        Fact(
-            icon = Icons.Outlined.PublicOff,
-            text = stringResource(line),
-            end = if (off.canRetry || isRetrying) {
-                { ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true) }
-            } else {
-                null
-            },
-        )
+        Fact(icon = Icons.Outlined.PublicOff, text = stringResource(line))
     }
 }
 

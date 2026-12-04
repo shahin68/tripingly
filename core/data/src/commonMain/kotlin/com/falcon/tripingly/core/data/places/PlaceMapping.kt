@@ -50,7 +50,6 @@ internal fun MySpotDto.toMySpot() = MySpot(
     },
     isPublic = isPublic,
     canPublish = canPublish,
-    canRetry = canRetrial,
     sharedBefore = sharedBefore == true,
     offReason = when (offReason) {
         MySpotDto.OffReason.TRIAL_ENDED -> OffReason.TRIAL_ENDED

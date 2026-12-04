@@ -26,9 +26,6 @@ interface SpotRepository {
     /** Public on for my spot; [confirmed] is "Mine is new". */
     suspend fun publish(placeId: String, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
 
-    /** Retry for my spot off the map. */
-    suspend fun retry(placeId: String): AppResult<PlaceDetails, DataError.Network>
-
     suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network>
 
     /** Public trips with the spot, most liked first. */
@@ -60,8 +57,6 @@ object SpotErrorCodes {
     const val SPOT_MAP_COOLDOWN = "SPOT_MAP_COOLDOWN"
     /** A field its state doesn't let me change any more. */
     const val SPOT_NOT_EDITABLE = "SPOT_NOT_EDITABLE"
-    /** Its Retry is used. */
-    const val RETRIAL_USED = "RETRIAL_USED"
     /** It was appealed already. */
     const val ALREADY_APPEALED = "ALREADY_APPEALED"
     /** The suspended sign-in's appeal token expired, or the account is no longer suspended. */

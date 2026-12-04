@@ -2661,11 +2661,10 @@ class MapViewModelTest {
         state: SpotState,
         isPublic: Boolean = false,
         canPublish: Boolean = true,
-        canRetry: Boolean = false,
         editable: Set<SpotField> = SpotField.entries.toSet(),
         sharedBefore: Boolean = false,
     ): MapViewModel {
-        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, canRetry, editable).copy(sharedBefore = sharedBefore)
+        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, editable).copy(sharedBefore = sharedBefore)
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
@@ -2677,8 +2676,8 @@ class MapViewModelTest {
         return viewModel
     }
 
-    private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, canRetry: Boolean = false, editable: Set<SpotField> = SpotField.entries.toSet()) =
-        MySpot(state, isPublic, canPublish, canRetry, offReason = if (state == SpotState.OFF) OffReason.TRIAL_ENDED else null, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+    private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, editable: Set<SpotField> = SpotField.entries.toSet()) =
+        MySpot(state, isPublic, canPublish, offReason = if (state == SpotState.OFF) OffReason.TRIAL_ENDED else null, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
 
     /** The Louvre's details as the server answers a spot change, my spot now in [state]. */
     private fun louvreAnswer(state: SpotState, name: String = "Louvre", isPublic: Boolean = false) = AppResult.Success(
@@ -2691,52 +2690,17 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `my spot off the map says why and Retry puts it back on the map`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
+    fun `my spot off the map after its days is still public, so Take off asks first`() = runTest(testDispatcher) {
+        // Off the map but public (Shahin, 2026-12-04): its flames bring it back; there is no Retry.
+        val viewModel = openMySpot(SpotState.OFF, isPublic = true, canPublish = false, sharedBefore = true)
         val details = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details
         assertEquals(SpotState.OFF, details?.mySpot?.state)
-        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
 
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        testScheduler.advanceUntilIdle()
-        // Retry asks first, naming the spot; nothing is sent until its Retry.
-        assertEquals(MapDialog.RetrySpot("Louvre"), viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.none { it.startsWith("retry") })
-        viewModel.onAction(MapAction.Spot.ConfirmRetry)
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf("retry:fake-louvre"), spots.calls)
-        val card = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
-        assertEquals(SpotState.NEW, card.details?.mySpot?.state)
-        assertFalse(card.isRetryingSpot)
-        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
-    }
-
-    @Test
-    fun `Not now in the Retry dialog sends nothing`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
-
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        viewModel.onAction(MapAction.Spot.DismissRetry)
-        testScheduler.advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.none { it.startsWith("retry") })
-    }
-
-    @Test
-    fun `a Retry used on another device reloads the details and says so`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
-        val asked = places.detailRequests.size
-        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
-
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmRetry)
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(asked + 1, places.detailRequests.size)
-        assertNotNull(viewModel.uiState.value.message)
-        assertFalse(assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.isRetryingSpot)
+        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.isEmpty())
     }
 
     @Test
@@ -2896,8 +2860,8 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a spot whose time on the map is used up keeps Public off and says why`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canPublish = false)
+    fun `a private spot the server won't put on the map keeps Public off and says why`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
         val form = editSheet(viewModel).form
         assertFalse(form.canSwitchPublic)
@@ -3108,8 +3072,8 @@ class MapViewModelTest {
         neverShared.onAction(MapAction.Spot.PutBack("fake-louvre"))
         val onMap = openMySpot(SpotState.HOT, isPublic = true, sharedBefore = true)
         onMap.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        val noRetryLeft = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
-        noRetryLeft.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        val notAllowed = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
+        notAllowed.onAction(MapAction.Spot.PutBack("fake-louvre"))
         testScheduler.advanceUntilIdle()
 
         assertTrue(spots.lastEdits.isEmpty())

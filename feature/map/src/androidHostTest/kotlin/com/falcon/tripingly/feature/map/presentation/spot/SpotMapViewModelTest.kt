@@ -176,10 +176,12 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my own spot off the map has Retry and Edit spot in the bar`() = runTest(testDispatcher) {
+    fun `my own spot off the map after its days has Edit spot and Take off in the bar`() = runTest(testDispatcher) {
+        // Off the map but still public (Shahin, 2026-12-04): its flames bring it back, and its maker can take it off.
         places.mySpot = MySpot(
-            SpotState.OFF, isPublic = false, canPublish = true, canRetry = true, offReason = OffReason.LOST_FLAMES,
-            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+            SpotState.OFF, isPublic = true, canPublish = false, offReason = OffReason.LOST_FLAMES,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
+            sharedBefore = true,
         )
         val viewModel = viewModel()
         restOnTarget(viewModel)
@@ -191,26 +193,17 @@ class SpotMapViewModelTest {
         assertFalse(sheet.hasBack)
         assertEquals("Eiffel Tower", sheet.form.name.text.toString())
         viewModel.onMapAction(MapAction.Sheet.CloseAll)
-
-        spots.details = AppResult.Success(
-            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canRetry = false)),
-        )
-        viewModel.onAction(SpotMapAction.RetrySpot)
-        testScheduler.advanceUntilIdle()
-        // Retry asks first, naming the spot; nothing is sent until its Retry.
-        assertEquals(MapDialog.RetrySpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
-        assertTrue(spots.calls.none { it.startsWith("retry") })
-        viewModel.onMapAction(MapAction.Spot.ConfirmRetry)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf("retry:$EIFFEL"), spots.calls)
-        assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
+        viewModel.onAction(SpotMapAction.TakeOff)
+        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.isEmpty())
     }
 
     @Test
     fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
-            SpotState.PRIVATE, isPublic = false, canPublish = true, canRetry = false, offReason = null,
+            SpotState.PRIVATE, isPublic = false, canPublish = true, offReason = null,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
             sharedBefore = true,
         )
@@ -262,7 +255,7 @@ class SpotMapViewModelTest {
 
     @Test
     fun `my own spot's flame shows its count greyed, and a tap changes nothing`() = runTest(testDispatcher) {
-        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, canRetry = false, offReason = null, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, offReason = null, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
         val viewModel = viewModel()
         restOnTarget(viewModel)
         val spot = assertNotNull(viewModel.uiState.value.spot)

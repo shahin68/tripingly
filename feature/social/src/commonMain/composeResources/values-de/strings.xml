@@ -101,10 +101,6 @@
     <string name="social_spot_in_trip">%1$s · in %2$s</string>
     <string name="social_spot_in_trips">%1$s · in %2$s und weiteren</string>
     <string name="social_spot_made">Erstellt %1$s</string>
-    <string name="social_spot_retry">Erneut versuchen</string>
-    <string name="social_spot_back_on_map">%1$s ist wieder auf der Karte. Flammen halten ihn dort.</string>
-    <string name="social_error_spot_retry">Dein Spot konnte nicht wieder auf die Karte.</string>
-    <string name="social_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
     <string name="social_spots_note">Hotspots bleiben auf der öffentlichen Karte. Damit die Karte für alle übersichtlich bleibt, brauchen neue Spots, die du öffentlich machst, mehr Flammen, um zu Hotspots zu werden.</string>
     <string name="social_spots_note_close">Hinweis schließen</string>

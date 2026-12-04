@@ -53,12 +53,4 @@
     <string name="profile_photo_edit">Profilbild ändern</string>
     <string name="profile_photo_choose">Foto auswählen</string>
     <string name="profile_photo_remove">Foto entfernen</string>
-    <string name="retry_spot_title">%1$s noch eine Chance geben?</string>
-    <string name="retry_spot_title_mine">Deinem Spot noch eine Chance geben?</string>
-    <plurals name="retry_spot_text">
-        <item quantity="one">Er kommt als neuer Spot für %1$d Tag zurück auf die Karte. Bekommt er genug Flammen, wird er ein Hotspot. Du kannst einen Spot nur einmal erneut versuchen.</item>
-        <item quantity="other">Er kommt als neuer Spot für %1$d Tage zurück auf die Karte. Bekommt er genug Flammen, wird er ein Hotspot. Du kannst einen Spot nur einmal erneut versuchen.</item>
-    </plurals>
-    <string name="retry_spot_confirm">Erneut versuchen</string>
-    <string name="retry_spot_dismiss">Nicht jetzt</string>
 </resources>

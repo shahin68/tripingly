@@ -74,7 +74,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_new
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new_days
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_off
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_private
-import com.falcon.tripingly.feature.social.generated.resources.social_spot_retry
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_why
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty_mine
@@ -93,15 +92,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A profile's Spots (board 3): each spot as a card (mine all of them, private ones too; others' only those on the map), its skeleton while the first page loads, why it failed with a retry,
- * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a spot off the map with its
- * Retry left has Retry ([onRetry], spinning while [retrying]), a hidden one Appeal ([onAppeal]) or a greyed Appealed.
+ * and an empty line ([isMine] says whose). A tap opens the spot's map ([onOpen]); on mine a hidden spot has Appeal
+ * ([onAppeal]) or a greyed Appealed.
  * Mine start with a short note on how spots stay on the map until its ✕ ([noteBloom], [onDismissNote]; Shahin, 2026-11-30).
  */
 internal fun LazyListScope.spotItems(
     state: ProfileSpotsViewModel.State?,
     isMine: Boolean,
     onOpen: (ProfileSpot) -> Unit,
-    onRetry: (ProfileSpot) -> Unit,
     onAppeal: (ProfileSpot) -> Unit,
     onReload: () -> Unit,
     noteBloom: BloomState? = null,
@@ -122,7 +120,7 @@ internal fun LazyListScope.spotItems(
             }
         }
         spots.isEmpty() && state?.hasLoaded != true -> items(placeholderSpots, key = { "skeleton-${it.place.id}" }) {
-            Skeleton { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
+            Skeleton { SpotRow(it, onClick = {}, onAppeal = {}) }
         }
         spots.isEmpty() -> item(key = "spots-empty") {
             EmptyText(stringResource(if (isMine) Res.string.social_spots_empty_mine else Res.string.social_spots_empty), Modifier.animateItem())
@@ -140,7 +138,7 @@ internal fun LazyListScope.spotItems(
                     }
                 }
                 item(key = spot.place.id, contentType = "spot") {
-                    SpotRow(spot, isRetrying = spot.place.id in state?.retrying.orEmpty(), onClick = { onOpen(spot) }, onRetry = { onRetry(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
+                    SpotRow(spot, onClick = { onOpen(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
                 }
             }
         }
@@ -169,7 +167,7 @@ internal fun ProfileSpot.section(): SpotSection? = when (mySpot?.state) {
 
 /**
  * The title above each spot: its section where that section first comes, else none. A spot whose state changed in
- * place (Retry) stays under the title it was under until the list loads again, and no section gets a second title.
+ * place stays under the title it was under until the list loads again, and no section gets a second title.
  */
 internal fun sectionTitles(spots: List<ProfileSpot>): List<SpotSection?> {
     val shown = mutableSetOf<SpotSection>()
@@ -180,11 +178,11 @@ internal fun sectionTitles(spots: List<ProfileSpot>): List<SpotSection?> {
  * One spot on a card, like a trip's (board 8 of the custom spots canvas): its photo (or its kind's icon), the name, then
  * where it stands (on mine "New on the map · 9 days left" after the new spot's flame, "Hot spot" after the globe, "Off
  * the map", "Private", "Hidden after reports · See why"; on someone else's only "Hot spot" or "New on the map"), its
- * kind and the maker's first own trip ("in Bb and more"), and when it was made. At the end Retry or Appeal at the top and its
+ * kind and the maker's first own trip ("in Bb and more"), and when it was made. At the end Appeal at the top and its
  * flames at the bottom. A hidden spot is greyed, all but its Appeal.
  */
 @Composable
-internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit, onRetry: () -> Unit, onAppeal: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SpotRow(spot: ProfileSpot, onClick: () -> Unit, onAppeal: () -> Unit, modifier: Modifier = Modifier) {
     val mine = spot.mySpot
     val isHidden = mine?.state == SpotState.HIDDEN
     Surface(
@@ -215,8 +213,6 @@ internal fun SpotRow(spot: ProfileSpot, isRetrying: Boolean, onClick: () -> Unit
             }
             Column(Modifier.height(SpotCoverSize), horizontalAlignment = Alignment.End) {
                 when {
-                    mine?.state == SpotState.OFF && (mine.canRetry || isRetrying) ->
-                        ToggleButton(stringResource(Res.string.social_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true)
                     mine?.state == SpotState.HIDDEN && mine.appeal == null ->
                         ToggleButton(stringResource(Res.string.social_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true)
                     mine?.state == SpotState.HIDDEN && mine.appeal == AppealStatus.OPEN ->
@@ -329,7 +325,6 @@ private fun MapPlace.publicState() = MySpot(
     state = if (isNew) SpotState.NEW else SpotState.HOT,
     isPublic = true,
     canPublish = false,
-    canRetry = false,
     offReason = null,
     editable = emptySet(),
     hiddenReason = null,
@@ -356,18 +351,17 @@ internal val placeholderSpots = listOf("Sunset bench", "Tiny café", "Graffiti w
 internal val previewSpots = listOf(
     previewSpot("s2", "Tulip corner", "garden", SpotState.HOT, hot = 27, madeDaysAgo = 31),
     previewSpot("s1", "Benchie", "bench", SpotState.NEW, hot = 3, daysLeft = 9, madeDaysAgo = 5),
-    previewSpot("s3", "Rooftop view", "viewpoint", SpotState.OFF, hot = 2, madeDaysAgo = 21, canRetry = true),
+    previewSpot("s3", "Rooftop view", "viewpoint", SpotState.OFF, hot = 2, madeDaysAgo = 21),
     previewSpot("s4", "Graffiti wall", "artwork", SpotState.HIDDEN, hot = 4, madeDaysAgo = 14),
     previewSpot("s5", "Quiet stairs", "viewpoint", SpotState.PRIVATE, hot = 12, madeDaysAgo = 40),
 )
 
-private fun previewSpot(id: String, name: String, kind: String, state: SpotState, hot: Int, madeDaysAgo: Int, daysLeft: Int? = null, canRetry: Boolean = false) = ProfileSpot(
+private fun previewSpot(id: String, name: String, kind: String, state: SpotState, hot: Int, madeDaysAgo: Int, daysLeft: Int? = null) = ProfileSpot(
     place = MapPlace(id, name, PlaceCategory(kind), GeoPoint(0.0, 0.0), isTripinly = true, hotCount = hot, prominence = 0),
     mySpot = MySpot(
         state = state,
         isPublic = state != SpotState.PRIVATE,
         canPublish = false,
-        canRetry = canRetry,
         offReason = null,
         editable = emptySet(),
         hiddenReason = null,
@@ -385,9 +379,8 @@ private fun previewSpot(id: String, name: String, kind: String, state: SpotState
 private fun SpotRowsPreview(darkTheme: Boolean) {
     TripinglyTheme(darkTheme = darkTheme) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            previewSpots.forEach { SpotRow(it, isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {}) }
-            SpotRow(previewSpots[2], isRetrying = true, onClick = {}, onRetry = {}, onAppeal = {})
-            SpotRow(previewSpots[0].copy(mySpot = null, moreTrips = false), isRetrying = false, onClick = {}, onRetry = {}, onAppeal = {})
+            previewSpots.forEach { SpotRow(it, onClick = {}, onAppeal = {}) }
+            SpotRow(previewSpots[0].copy(mySpot = null, moreTrips = false), onClick = {}, onAppeal = {})
         }
     }
 }

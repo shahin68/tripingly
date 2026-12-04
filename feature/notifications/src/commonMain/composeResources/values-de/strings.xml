@@ -12,8 +12,4 @@
     <string name="notifications_delete">Löschen</string>
     <string name="notifications_error_remove">Entfernen ist fehlgeschlagen.</string>
     <string name="notifications_error_clear">Löschen ist fehlgeschlagen.</string>
-    <string name="notifications_spot_retry">Erneut versuchen</string>
-    <string name="notifications_spot_back_on_map">%1$s ist wieder auf der Karte. Flammen halten ihn dort.</string>
-    <string name="notifications_error_spot_retry">Dein Spot konnte nicht wieder auf die Karte.</string>
-    <string name="notifications_spot_cooldown_retry">Mach eine kurze Pause beim Teilen von Spots. Versuch es später noch einmal.</string>
 </resources>

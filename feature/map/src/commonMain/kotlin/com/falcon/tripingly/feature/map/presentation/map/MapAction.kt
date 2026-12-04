@@ -213,12 +213,8 @@ sealed interface MapAction {
         data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
     }
 
-    /** My own spot, in its details: Retry when it is off the map, and Edit spot with its sheets. */
+    /** My own spot, in its details: Edit spot with its sheets. */
     sealed interface Spot : MapAction {
-        data class Retry(val placeId: String) : Spot
-        /** The Retry dialog's Retry: it is sent. */
-        data object ConfirmRetry : Spot
-        data object DismissRetry : Spot
         data class Edit(val placeId: String) : Spot
         /** My hidden spot's Appeal: the appeal screen for it. */
         data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot

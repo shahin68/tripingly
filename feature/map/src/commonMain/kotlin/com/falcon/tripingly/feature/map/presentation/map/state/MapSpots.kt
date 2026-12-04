@@ -28,7 +28,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_re
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_not_editable
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_save_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait
@@ -38,7 +37,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * My own spots in their details (boards 3 and 4 of the spots flow, Shahin 2026-11-29): Retry for one off the map, and
+ * My own spots in their details (boards 3 and 4 of the spots flow, Shahin 2026-11-29):
  * Edit spot (name, kind, description, Public). Nothing is sent before Save, and Save sends only what changed. A rename
  * asks again when similar spots are nearby; Public on from a trip that isn't public first shows what goes public;
  * Public off first asks. A change of my spot on another device reloads its open details.
@@ -57,48 +56,6 @@ internal class MapSpots(
     init {
         context.scope.launch {
             spotRepository.changes.collect { placeId -> if (detailsOf(placeId) != null) reload(placeId) }
-        }
-    }
-
-    /** Retry on my spot off the map asks first, saying what it does (Shahin, 2026-11-30); only its Retry sends it. */
-    fun askRetry(placeId: String) {
-        if (placeId in context.model.value.retryingSpotIds) return
-        val details = detailsOf(placeId)?.takeIf { it.mySpot?.canRetry == true } ?: return
-        context.update { it.copy(dialog = Dialog.RetrySpot(placeId, details.name)) }
-    }
-
-    fun confirmRetry() {
-        val dialog = context.model.value.dialog as? Dialog.RetrySpot ?: return
-        context.update { it.copy(dialog = null) }
-        retry(dialog.placeId)
-    }
-
-    fun dismissRetry() = context.update { if (it.dialog is Dialog.RetrySpot) it.copy(dialog = null) else it }
-
-    /** Retry for my spot off the map: a spinner in its place until the server answers; it is new on the map again. */
-    private fun retry(placeId: String) {
-        if (placeId in context.model.value.retryingSpotIds || detailsOf(placeId)?.mySpot?.canRetry != true) return
-        context.update { it.copy(retryingSpotIds = it.retryingSpotIds + placeId) }
-        context.scope.launch {
-            val result = spotRepository.retry(placeId)
-            context.update { it.copy(retryingSpotIds = it.retryingSpotIds - placeId) }
-            when (result) {
-                is AppResult.Success -> {
-                    placeChanged(result.data)
-                    context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_on_map, result.data.name)))
-                }
-                is AppResult.Error -> {
-                    // Used meanwhile, on another device: the details lose their Retry.
-                    if (result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) reload(placeId)
-                    context.showMessage(
-                        if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
-                            UiText.Note(UiText.Resource(Res.string.map_spot_cooldown_retry))
-                        } else {
-                            result.error.spotMessage(Res.string.map_spot_retry_failed)
-                        },
-                    )
-                }
-            }
         }
     }
 

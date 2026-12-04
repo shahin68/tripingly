@@ -364,9 +364,6 @@ class MapViewModel(
 
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Retry -> spots.askRetry(action.placeId)
-            is MapAction.Spot.ConfirmRetry -> spots.confirmRetry()
-            is MapAction.Spot.DismissRetry -> spots.dismissRetry()
             is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)

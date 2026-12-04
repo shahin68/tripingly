@@ -101,10 +101,6 @@
     <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
     <string name="social_spot_in_trips">%1$s · itt: %2$s és máshol</string>
     <string name="social_spot_made">Létrehozva %1$s</string>
-    <string name="social_spot_retry">Újra</string>
-    <string name="social_spot_back_on_map">%1$s újra a térképen van. A lángok tartják ott.</string>
-    <string name="social_error_spot_retry">Nem sikerült visszatenni a helyedet a térképre.</string>
-    <string name="social_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
     <string name="social_spots_note">A hotspotok a nyilvános térképen maradnak. Hogy a térkép mindenkinek rendezett maradjon, az általad nyilvánossá tett új helyeknek több láng kell ahhoz, hogy hotspottá váljanak.</string>
     <string name="social_spots_note_close">Megjegyzés bezárása</string>

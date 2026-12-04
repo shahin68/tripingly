@@ -78,9 +78,6 @@ internal class DefaultSpotRepository(
     override suspend fun publish(placeId: String, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> =
         api.publish(placeId, PublishSpotDto(confirmed = confirmed)).map { it.toPlaceDetails(apiConfig) }
 
-    override suspend fun retry(placeId: String): AppResult<PlaceDetails, DataError.Network> =
-        api.retrial(placeId).map { it.toPlaceDetails(apiConfig) }
-
     override suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network> =
         api.update(
             placeId,

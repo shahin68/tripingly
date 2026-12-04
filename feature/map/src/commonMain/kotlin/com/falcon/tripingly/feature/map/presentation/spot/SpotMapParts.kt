@@ -343,7 +343,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             modifier = Modifier.padding(MaterialTheme.spacing.small),
         )
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            OffTheMapFact(spot.mySpot, spot.isRetrying) { onAction(SpotMapAction.RetrySpot) }
+            OffTheMapFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
             PlaceFacts(
                 addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },

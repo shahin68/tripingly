@@ -31,7 +31,6 @@ class FakeSpotRepository : SpotRepository {
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?) = similar.also { calls += "similar:$name" }
     override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
-    override suspend fun retry(placeId: String) = details.also { calls += "retry:$placeId" }
     override suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network> {
         calls += "edit:$placeId"
         lastEdits += edit

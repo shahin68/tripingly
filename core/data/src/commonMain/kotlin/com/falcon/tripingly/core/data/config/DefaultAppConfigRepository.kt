@@ -102,7 +102,6 @@ internal class DefaultAppConfigRepository(
         spotDescriptionMaxChars = spotDescriptionMaxChars?.toInt() ?: AppConfig().spotDescriptionMaxChars,
         appealMaxChars = appealMaxChars?.toInt() ?: AppConfig().appealMaxChars,
         reportNoteMaxChars = reportNoteMaxChars?.toInt() ?: AppConfig().reportNoteMaxChars,
-        spotTrialDays = spotTrialDays?.toInt() ?: AppConfig().spotTrialDays,
         tripMaxDays = tripMaxDays?.toInt() ?: AppConfig().tripMaxDays,
     )
 

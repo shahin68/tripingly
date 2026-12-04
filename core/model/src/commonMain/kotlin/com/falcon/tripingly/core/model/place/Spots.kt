@@ -16,13 +16,13 @@ enum class AppealStatus { OPEN, UPHELD, RESTORED }
 
 /**
  * What only the maker sees of their spot. Its days on the map run from its first share and never restart:
- * [daysLeft] is what is left while new or private (0 once over, when Public on is its Retry).
+ * [daysLeft] is what is left while new or private (0 once over: Public on then brings it back hot at its bar, else
+ * public but off the map until its flames reach the bar). [isPublic] is also true off the map, so Take off works there.
  */
 data class MySpot(
     val state: SpotState,
     val isPublic: Boolean,
     val canPublish: Boolean,
-    val canRetry: Boolean,
     val offReason: OffReason?,
     val editable: Set<SpotField>,
     /** A report reason key (app-config `reportReasons`) while hidden. */

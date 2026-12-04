@@ -254,7 +254,6 @@ internal class MapStateMapper(
         routes = pinRoutes(selection.place.location),
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
-        isRetryingSpot = selection.place.id in model.retryingSpotIds,
         isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
     )
 
@@ -289,7 +288,6 @@ internal class MapStateMapper(
                 photos = StopNews(stop.id, NewsKind.Photos) in model.news,
                 hot = StopNews(stop.id, NewsKind.Hot) in model.news,
             ),
-            isRetryingSpot = stop.placeId in model.retryingSpotIds,
             isSendingPublicMap = stop.placeId in model.publicMapSendingIds,
         )
     }
@@ -555,7 +553,6 @@ internal class MapStateMapper(
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
         is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
-        is Dialog.RetrySpot -> MapDialog.RetrySpot(dialog.name)
         null -> null
     }
 
