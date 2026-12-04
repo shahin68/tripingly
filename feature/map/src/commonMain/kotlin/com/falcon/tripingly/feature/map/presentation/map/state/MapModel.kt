@@ -148,12 +148,15 @@ internal val SpotEdit.isEmpty get() = name == null && category == null && descri
  * The map's filter: its pill is [isOpen]; only places of [categories] show (none picked: every kind). The trip's stops
  * always show (Shahin, 2026-11-17). While the keyboard's search key searched the map for [name], only places named so
  * show instead, as full pins also during a route, until the search's ✕ or back puts the map back (Shahin, 2026-11-17).
+ * [showsMySpots]: every spot of mine in view shows too, private ones as well, past the map's most pins and whatever
+ * kinds are picked (Shahin, 2026-12-04); remembered on the phone.
  */
 internal data class PlaceFilterModel(
     val isOpen: Boolean = false,
     val categories: Set<PlaceCategory> = emptySet(),
     val isLoading: Boolean = false,
     val name: String? = null,
+    val showsMySpots: Boolean = false,
 )
 
 /**
@@ -431,7 +434,8 @@ internal sealed interface Dialog {
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
     /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
-    data class TakeSpotOff(val placeId: String, val name: String) : Dialog
+    /** [hasMyStop]: a trip of mine keeps it, so the text needn't say where it stays. */
+    data class TakeSpotOff(val placeId: String, val name: String, val hasMyStop: Boolean) : Dialog
     /**
      * Delete spot (the spot map, or a trip map's details while it isn't a stop there): [name] goes for good once I agree,
      * with my stops in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04).

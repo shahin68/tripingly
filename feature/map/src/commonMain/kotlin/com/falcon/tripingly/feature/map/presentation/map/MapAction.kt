@@ -130,6 +130,8 @@ sealed interface MapAction {
         data object Toggle : PlaceFilter
         /** A chip: the only kind picked (tapped again, none), or the clear button ([category] null). */
         data class ToggleCategory(val category: PlaceCategory?) : PlaceFilter
+        /** "My spots": all my spots show too, private ones as well, or no longer. */
+        data object ToggleMySpots : PlaceFilter
     }
 
     /** Around a pin (Tripinly Pro): its button on a card or details, the ring on the map and the box in the plan sheet. */

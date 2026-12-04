@@ -97,7 +97,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.PublicSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
@@ -344,7 +344,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             modifier = Modifier.padding(MaterialTheme.spacing.small),
         )
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            OffTheMapFact(spot.mySpot)
+            PublicSpotFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
             PlaceFacts(
                 addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },

@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.network.model.AccountDeletionDto
 import com.falcon.tripingly.core.network.model.AppealDto
 import com.falcon.tripingly.core.network.model.AppealTokenDto
 import com.falcon.tripingly.core.network.model.CreateAppealDto
+import com.falcon.tripingly.core.network.model.MySpotPinsDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
 import com.falcon.tripingly.core.network.model.PublishSpotDto
@@ -55,6 +56,10 @@ interface SpotsApi {
     /** Every spot of mine that was ever shared, most flames first, each with its mySpot. */
     @GET("me/spots")
     suspend fun mySpots(@Query("cursor") cursor: String?, @Query("limit") limit: Int): AppResult<ProfileSpotPageDto, DataError.Network>
+
+    /** Every spot of mine in [bbox] (`minLng,minLat,maxLng,maxLat`), private too, most flames first: the "My spots" chip. */
+    @GET("me/spots/in-view")
+    suspend fun mySpotsInView(@Query("bbox") bbox: String): AppResult<MySpotPinsDto, DataError.Network>
 
     /** Someone's spots on the map. */
     @GET("users/{username}/spots")

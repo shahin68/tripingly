@@ -46,7 +46,6 @@ import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.SpotEdit
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OsmRef
 import com.falcon.tripingly.core.model.place.OsmType
@@ -92,6 +91,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_change_not_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_error_load_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_error_stop_change
 import com.falcon.tripingly.feature.map.generated.resources.map_route_my_location
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_private
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.presentation.FakeTripMapViewRepository
 import com.falcon.tripingly.feature.map.presentation.component.isClearWhileDimmed
@@ -2679,7 +2679,7 @@ class MapViewModelTest {
     }
 
     private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, editable: Set<SpotField> = SpotField.entries.toSet()) =
-        MySpot(state, isPublic, canPublish, offReason = if (state == SpotState.OFF) OffReason.TRIAL_ENDED else null, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+        MySpot(state, isPublic, canPublish, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
 
     /** The Louvre's details as the server answers a spot change, my spot now in [state]. */
     private fun louvreAnswer(state: SpotState, name: String = "Louvre", isPublic: Boolean = false) = AppResult.Success(
@@ -2692,16 +2692,16 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `my spot off the map after its days is still public, so Take off asks first`() = runTest(testDispatcher) {
-        // Off the map but public (Shahin, 2026-12-04): its flames bring it back; there is no Retry.
-        val viewModel = openMySpot(SpotState.OFF, isPublic = true, canPublish = false, sharedBefore = true)
+    fun `my spot public after its days is still on the map, so Take off asks first`() = runTest(testDispatcher) {
+        // Public after its days, ranked by its flames (Shahin, 2026-12-04); a trip of mine keeps it.
+        val viewModel = openMySpot(SpotState.PUBLIC, isPublic = true, canPublish = false, sharedBefore = true, tripTitle = "Rome", myTripCount = 1)
         val details = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details
-        assertEquals(SpotState.OFF, details?.mySpot?.state)
+        assertEquals(SpotState.PUBLIC, details?.mySpot?.state)
 
         viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = true), viewModel.uiState.value.dialog)
         assertTrue(spots.calls.isEmpty())
     }
 
@@ -2747,7 +2747,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Spot.SetPublic(false))
         viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = false), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
@@ -2756,6 +2756,8 @@ class MapViewModelTest {
         assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
         assertNull(viewModel.uiState.value.dialog)
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        // No stop of mine on it: the banner says where to find it, not "It stays in your trip".
+        assertEquals(UiText.Note(UiText.Resource(Res.string.map_spot_taken_off_private, "Louvre")), viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -2917,7 +2919,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = false), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
@@ -3298,6 +3300,8 @@ class MapViewModelTest {
 
     private companion object {
         val PARIS_CENTER = GeoBounds(48.84, 2.28, 48.87, 2.35)
+        /** A private spot of mine in Paris, only on my map with "My spots" on. */
+        val MY_BENCH = MapPlace("my-bench", "Benchie", PlaceCategory("viewpoint"), GeoPoint(48.86, 2.30), isTripinly = true, hotCount = 0, prominence = 0)
         /** Where the fake's Louvre is. */
         val LOUVRE = GeoPoint(48.8606, 2.3376)
         val VIENNA = TransitArea("vienna", "Vienna", south = 48.11, west = 16.18, north = 48.33, east = 16.58)
@@ -3808,6 +3812,52 @@ class MapViewModelTest {
         assertEquals(true, viewModel.uiState.value.placeFilter?.isLoading)
         testScheduler.advanceUntilIdle()
         assertEquals(false, viewModel.uiState.value.placeFilter?.isLoading)
+    }
+
+    @Test
+    fun `My spots shows my own spots too, whatever kind is picked, and is remembered on the phone`() = runTest(testDispatcher) {
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        fun names() = viewModel.uiState.value.layers.placePins.map { it.place.name }.toSet()
+        assertEquals(setOf("Eiffel Tower", "Louvre"), names())
+        assertTrue("myPinsIn" !in spots.calls)
+        assertEquals(false, viewModel.uiState.value.placeFilter?.showsMySpots)
+
+        viewModel.onAction(MapAction.PlaceFilter.Toggle)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.placeFilter?.showsMySpots)
+        assertEquals(setOf("Eiffel Tower", "Louvre", "Benchie"), names())
+        assertTrue(mapViews.showsMySpots)
+        // Not a filter: the circle isn't lit for it.
+        assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
+
+        // A kind picked hides other places, never my spots.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleCategory(PlaceCategory("museum")))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("Louvre", "Benchie"), names())
+
+        // Off: they go at once, and the phone remembers.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("Louvre"), names())
+        assertFalse(mapViews.showsMySpots)
+    }
+
+    @Test
+    fun `My spots left on shows my spots when a map opens again`() = runTest(testDispatcher) {
+        mapViews.showsMySpots = true
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(true, viewModel.uiState.value.placeFilter?.showsMySpots)
+        assertTrue(viewModel.uiState.value.layers.placePins.any { it.place.name == "Benchie" })
     }
 
     @Test

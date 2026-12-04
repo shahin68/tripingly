@@ -1,7 +1,10 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
+import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
+import com.falcon.tripingly.core.data.trips.TripMapViewRepository
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -16,6 +19,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,10 +33,15 @@ import kotlinx.coroutines.withContext
  * open day's stops, at most as many as the server allows. A place that is a stop on another day stays a place here,
  * so it can be added to this day too (Shahin, 2026-11-14: "visit the Eiffel tower multiple times in a trip"). The map loads the squares it shows by itself; the ring
  * of squares around the view loads too (the ones not loaded yet, in one request), so a pan finds its places ready.
+ * With "My spots" on, every spot of mine in the view shows too, private ones as well, past the most pins (Shahin,
+ * 2026-12-04).
  */
 internal class MapPins(
     private val context: MapContext,
     private val placeRepository: PlaceRepository,
+    private val spotRepository: SpotRepository,
+    /** Where "My spots" is remembered on the phone. */
+    private val mapViews: TripMapViewRepository,
     private val appConfigRepository: AppConfigRepository,
     /** Where the pins are worked out, off the main thread. */
     private val computation: CoroutineDispatcher,
@@ -50,8 +59,13 @@ internal class MapPins(
     private var closestZoom: Float? = null
     /** Whether shown pins the squares no longer list stay: not once zoomed out a whole step. */
     private var keepUnlisted = false
+    /** My spots in the area, while "My spots" is on: asked for with the squares, never cached (only mine). */
+    private var mySpots: List<MapPlace> = emptyList()
 
     init {
+        context.scope.launch {
+            if (mapViews.showsMySpots()) setShowsMySpots(true, save = false)
+        }
         // Pins change when a square in view reloads with new places, and when the open day's stops come or go or another
         // day opens (a stop hides its place on its own day only).
         context.scope.launch {
@@ -136,8 +150,29 @@ internal class MapPins(
         }
     }
 
+    /**
+     * "My spots" on or off: on, my spots of the camera's last rest load and show; off, they go at once, except one that
+     * is a place the squares list anyway. [save]: remembered on the phone for every map.
+     */
+    fun setShowsMySpots(on: Boolean, save: Boolean = true) {
+        if (save) context.scope.launch { mapViews.saveShowsMySpots(on) }
+        if (on) {
+            refilter({ it.copy(showsMySpots = true) }) { true }
+            return
+        }
+        val mine = mySpots.mapTo(HashSet()) { it.id }
+        mySpots = emptyList()
+        context.update { it.copy(placeFilter = it.placeFilter.copy(showsMySpots = false)) }
+        // The squares' places stay; the rest of mine go until the camera rests again.
+        context.scope.launch {
+            val listed = context.model.value.pins.area?.let { area -> placeRepository.loadedPlacesIn(area.squares).values.flatMapTo(HashSet()) { it.places.map(MapPlace::id) } }.orEmpty()
+            update { pins -> pins.copy(pins = pins.pins.filter { it.place.id !in mine || it.place.id in listed }) }
+        }
+    }
+
     private val categories get() = context.model.value.placeFilter.categories
     private val name get() = context.model.value.placeFilter.name
+    private val showsMySpots get() = context.model.value.placeFilter.showsMySpots
 
     /** Places are hidden, or it's a visitor's map, which shows only the trip's stops (Shahin, 2026-11-22). */
     private val arePlacesOff get() = context.model.value.arePlacesHidden || context.isVisitor()
@@ -155,8 +190,11 @@ internal class MapPins(
         val squares = squaresFor(bounds, zoom)
         pinsJob?.cancel()
         pinsJob = context.scope.launch {
+            val mine = if (showsMySpots) async { spotRepository.myPinsIn(bounds) } else null
             // Loaded together with the squares already kept; null while offline, so the pins stay.
             placeRepository.placesIn(squares)
+            // Offline, my spots shown so far stay.
+            (mine?.await() as? AppResult.Success)?.let { mySpots = it.data }
             update { it.copy(area = PinArea(bounds, squares)) }
             show()
             context.update { it.copy(placeFilter = it.placeFilter.copy(isLoading = false)) }
@@ -227,7 +265,13 @@ internal class MapPins(
             // The results first: the rest fill up to the map's most pins.
             val others = placePins(all, area.bounds, hidden + foundIds, config, shown = shown.pins.filter { !it.isSearchResult }, keepUnlisted = keepUnlisted)
                 .let { if (found.isEmpty()) it else it.take((config.mapMaxPins - found.size).coerceAtLeast(0)) }
-            val pins = found + others
+            val listedIds = (found + others).mapTo(HashSet()) { it.place.id }
+            // My spots join past the most pins, whatever kinds are picked: only I see them.
+            val mine = if (!showsMySpots) emptyList() else {
+                val myIds = mySpots.mapTo(HashSet()) { it.id }
+                placePins(listOf(PlacesInView(mySpots, emptyList())), area.bounds, hidden + listedIds, config, shown = shown.pins.filter { it.place.id in myIds })
+            }
+            val pins = found + others + mine
             val clusters = placeClusters(all, area.bounds)
             if (!addOnly) return@withContext pins to clusters
             val pinIds = pins.mapTo(HashSet()) { it.place.id }

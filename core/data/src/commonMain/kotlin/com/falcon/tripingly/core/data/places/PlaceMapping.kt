@@ -12,7 +12,6 @@ import com.falcon.tripingly.core.network.model.PlaceImageDto
 import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -45,17 +44,12 @@ internal fun MySpotDto.toMySpot() = MySpot(
         MySpotDto.State.NOTICED -> SpotState.NOTICED
         MySpotDto.State.ALMOST -> SpotState.ALMOST
         MySpotDto.State.HOT -> SpotState.HOT
-        MySpotDto.State.OFF -> SpotState.OFF
+        MySpotDto.State.PUBLIC -> SpotState.PUBLIC
         MySpotDto.State.HIDDEN -> SpotState.HIDDEN
     },
     isPublic = isPublic,
     canPublish = canPublish,
     sharedBefore = sharedBefore == true,
-    offReason = when (offReason) {
-        MySpotDto.OffReason.TRIAL_ENDED -> OffReason.TRIAL_ENDED
-        MySpotDto.OffReason.LOST_FLAMES -> OffReason.LOST_FLAMES
-        null -> null
-    },
     editable = editableFields.mapTo(mutableSetOf()) {
         when (it) {
             MySpotDto.EditableFields.NAME -> SpotField.NAME

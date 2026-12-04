@@ -233,10 +233,16 @@ data class PointRouteCardState(
 /**
  * The map's filter: a circle that opens ([isOpen]) into chips of kinds of places. [isActive]: some kinds are picked, so
  * the circle is lit while closed and only those places show, in their own colours, with the trip's stops. [isLoading]:
- * the places of the kinds picked are on their way.
+ * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is on, so all my spots show too.
  */
 @Immutable
-data class PlaceFilterState(val isOpen: Boolean, val isActive: Boolean, val chips: ImmutableList<CategoryChip>, val isLoading: Boolean = false)
+data class PlaceFilterState(
+    val isOpen: Boolean,
+    val isActive: Boolean,
+    val chips: ImmutableList<CategoryChip>,
+    val isLoading: Boolean = false,
+    val showsMySpots: Boolean = false,
+)
 
 /**
  * The places around a pin, in the plan sheet: chips of kinds with how many of each, then the places, nearest of the
@@ -582,7 +588,7 @@ sealed interface MapDialog {
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
-    data class TakeSpotOff(val name: String) : MapDialog
+    data class TakeSpotOff(val name: String, val hasMyStop: Boolean) : MapDialog
     /** Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle] first)? */
     data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int) : MapDialog
 }

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.PublicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,17 +71,18 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_tr
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_made
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new_days
-import com.falcon.tripingly.feature.social.generated.resources.social_spot_off
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_private
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_public
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_why
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty_mine
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_note
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_note_close
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_hidden
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_hot
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_new
-import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_off
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_private
+import com.falcon.tripingly.feature.social.generated.resources.social_spots_section_public
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -146,21 +146,23 @@ internal fun LazyListScope.spotItems(
 }
 
 /**
- * The plain titles on my Spots, in the order the server sends them (hot, new on the map, off the map, private; most
+ * The plain titles on my Spots, in the order the server sends them (hot, new on the map, public, hidden, private; most
  * flames first in each), 20 a page. No counts: the app only knows the pages it has (Shahin, 2026-12-01).
  */
 internal enum class SpotSection(val title: StringResource) {
     HOT(Res.string.social_spots_section_hot),
     NEW(Res.string.social_spots_section_new),
-    OFF(Res.string.social_spots_section_off),
+    PUBLIC(Res.string.social_spots_section_public),
+    HIDDEN(Res.string.social_spots_section_hidden),
     PRIVATE(Res.string.social_spots_section_private),
 }
 
-/** A spot's section: a hidden one is sorted with those off the map, as it's off the map too. Null without [MySpot]. */
+/** A spot's section; null without [MySpot]. */
 internal fun ProfileSpot.section(): SpotSection? = when (mySpot?.state) {
     SpotState.HOT -> SpotSection.HOT
     SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST -> SpotSection.NEW
-    SpotState.OFF, SpotState.HIDDEN -> SpotSection.OFF
+    SpotState.PUBLIC -> SpotSection.PUBLIC
+    SpotState.HIDDEN -> SpotSection.HIDDEN
     SpotState.PRIVATE -> SpotSection.PRIVATE
     null -> null
 }
@@ -202,7 +204,7 @@ internal fun SpotRow(spot: ProfileSpot, onClick: () -> Unit, onAppeal: () -> Uni
             Column(Modifier.weight(1f).then(greyed)) {
                 Text(spot.place.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
                 // Someone else's spot is on the map, so new or hot, as its pin shows; no days left (Shahin, 2026-12-01).
-                StateLine(mine ?: spot.place.publicState())
+                StateLine(mine ?: spot.publicState())
                 val kind = spot.place.category.label()
                 DetailLine(
                     spot.tripTitle?.let {
@@ -288,8 +290,8 @@ private fun DetailLine(text: String) {
 }
 
 /**
- * Where my spot stands, in one line; a new spot's starts with a flame, a hot spot's with the globe,
- * off the map's with the crossed-out globe and a private one's with the lock (Shahin 2026-12-01), and hidden carries
+ * Where my spot stands, in one line; a new spot's starts with a flame, a hot or public one's with the globe
+ * and a private one's with the lock (Shahin 2026-12-01), and hidden carries
  * "See why", which a tap on the row opens.
  */
 @Composable
@@ -298,7 +300,7 @@ private fun StateLine(mine: MySpot) {
         SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST ->
             mine.daysLeft?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.social_spot_new_days, it, it) } ?: stringResource(Res.string.social_spot_new)
         SpotState.HOT -> stringResource(Res.string.social_spot_hot)
-        SpotState.OFF -> stringResource(Res.string.social_spot_off)
+        SpotState.PUBLIC -> stringResource(Res.string.social_spot_public)
         SpotState.PRIVATE -> stringResource(Res.string.social_spot_private)
         SpotState.HIDDEN -> null
     }
@@ -311,8 +313,7 @@ private fun StateLine(mine: MySpot) {
         // Every icon in the text's colour (Shahin, 2026-12-01).
         when (mine.state) {
             SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST -> Icons.Outlined.LocalFireDepartment
-            SpotState.HOT -> Icons.Outlined.Public
-            SpotState.OFF -> Icons.Outlined.PublicOff
+            SpotState.HOT, SpotState.PUBLIC -> Icons.Outlined.Public
             SpotState.PRIVATE -> Icons.Outlined.Lock
             SpotState.HIDDEN -> null
         }?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(StateIconSize).skeleton(CircleShape)) }
@@ -320,12 +321,15 @@ private fun StateLine(mine: MySpot) {
     }
 }
 
-/** Someone else's spot as its state line shows it: on the map, so new or hot. */
-private fun MapPlace.publicState() = MySpot(
-    state = if (isNew) SpotState.NEW else SpotState.HOT,
+/** Someone else's spot as its state line shows it: on the map, so new, hot or public. */
+private fun ProfileSpot.publicState() = MySpot(
+    state = when {
+        place.isNew -> SpotState.NEW
+        isHot -> SpotState.HOT
+        else -> SpotState.PUBLIC
+    },
     isPublic = true,
     canPublish = false,
-    offReason = null,
     editable = emptySet(),
     hiddenReason = null,
     appeal = null,
@@ -351,7 +355,7 @@ internal val placeholderSpots = listOf("Sunset bench", "Tiny café", "Graffiti w
 internal val previewSpots = listOf(
     previewSpot("s2", "Tulip corner", "garden", SpotState.HOT, hot = 27, madeDaysAgo = 31),
     previewSpot("s1", "Benchie", "bench", SpotState.NEW, hot = 3, daysLeft = 9, madeDaysAgo = 5),
-    previewSpot("s3", "Rooftop view", "viewpoint", SpotState.OFF, hot = 2, madeDaysAgo = 21),
+    previewSpot("s3", "Rooftop view", "viewpoint", SpotState.PUBLIC, hot = 2, madeDaysAgo = 21),
     previewSpot("s4", "Graffiti wall", "artwork", SpotState.HIDDEN, hot = 4, madeDaysAgo = 14),
     previewSpot("s5", "Quiet stairs", "viewpoint", SpotState.PRIVATE, hot = 12, madeDaysAgo = 40),
 )
@@ -362,7 +366,6 @@ private fun previewSpot(id: String, name: String, kind: String, state: SpotState
         state = state,
         isPublic = state != SpotState.PRIVATE,
         canPublish = false,
-        offReason = null,
         editable = emptySet(),
         hiddenReason = null,
         appeal = null,

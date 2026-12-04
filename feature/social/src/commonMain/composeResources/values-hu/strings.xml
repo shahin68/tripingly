@@ -90,11 +90,12 @@
         <item quantity="other">Új a térképen · még %1$d nap</item>
     </plurals>
     <string name="social_spot_hot">Hotspot</string>
-    <string name="social_spot_off">Lekerült a térképről</string>
+    <string name="social_spot_public">Nyilvános</string>
     <string name="social_spot_private">Privát</string>
     <string name="social_spots_section_hot">Hotspotok</string>
     <string name="social_spots_section_new">Új a térképen</string>
-    <string name="social_spots_section_off">Lekerült a térképről</string>
+    <string name="social_spots_section_public">Nyilvános</string>
+    <string name="social_spots_section_hidden">Elrejtve</string>
     <string name="social_spots_section_private">Privát</string>
     <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
     <string name="social_spot_see_why">Miért?</string>
@@ -102,7 +103,7 @@
     <string name="social_spot_in_trips">%1$s · itt: %2$s és máshol</string>
     <string name="social_spot_made">Létrehozva %1$s</string>
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
-    <string name="social_spots_note">A hotspotok a nyilvános térképen maradnak. Hogy a térkép mindenkinek rendezett maradjon, az általad nyilvánossá tett új helyeknek több láng kell ahhoz, hogy hotspottá váljanak.</string>
+    <string name="social_spots_note">A nyilvánossá tett helyeid a térképen maradnak. Eleinte újként jelennek meg, utána a több lángot kapott helyek kerülnek előre.</string>
     <string name="social_spots_note_close">Megjegyzés bezárása</string>
     <string name="social_spots_empty_mine">Még nincs helyed. Az általad létrehozott helyek itt jelennek meg, akár privátak, akár nyilvánosak.</string>
     <string name="social_spots_empty">Még nincs hely a térképen.</string>

@@ -34,6 +34,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_save_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_private
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_trips
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -133,7 +135,7 @@ internal class MapSpots(
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
             edit.goesPublicFromPrivateTrip() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
-            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName)) }
+            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName, hasMyStop(form.placeId))) }
             else -> send(sheet, edit)
         }
     }
@@ -177,8 +179,11 @@ internal class MapSpots(
     /** "Take off the public map" in my spot's details asks first, as Public off in Edit spot does. */
     fun takeOff(placeId: String, name: String) {
         if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.isPublic != true) return
-        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
+        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name, hasMyStop(placeId))) }
     }
+
+    /** A trip of mine has a stop on my spot, so taken off it still shows there; else only under Private in my Spots. */
+    private fun hasMyStop(placeId: String): Boolean = (detailsOf(placeId)?.mySpot?.myTripCount ?: 0) > 0
 
     /** Delete spot asks first, naming my trips that lose their stop on it; only my own spot, in any state. */
     fun delete(placeId: String, name: String) {
@@ -228,7 +233,7 @@ internal class MapSpots(
                 when (val result = spotRepository.edit(dialog.placeId, edit)) {
                     is AppResult.Success -> {
                         placeChanged(result.data)
-                        context.showMessage(edit.savedMessage(result.data.name))
+                        context.showMessage(edit.savedMessage(result.data))
                     }
                     is AppResult.Error -> context.showMessage(result.error.spotMessage(Res.string.map_spot_save_failed))
                 }
@@ -278,7 +283,7 @@ internal class MapSpots(
                     // A stop shows its place's kind from the trip, which the server doesn't send again for it.
                     if (edit.category != null && context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
                     replaceIfShown(saving) { saving.closed(it) }
-                    context.showMessage(edit.savedMessage(result.data.name))
+                    context.showMessage(edit.savedMessage(result.data))
                 }
                 is AppResult.Error -> when {
                     result.error.hasCode(SpotErrorCodes.SIMILAR_SPOTS_FOUND) -> showSimilar(saving, sheet.copy(form = form), edit)
@@ -358,7 +363,8 @@ internal class MapSpots(
             val selection = (model.selection as? Selection.Place)?.takeIf { it.place.id == details.id }
             model.copy(
                 // Gone from the pins shown too: a pin already shown stays while the camera rests (MapPins keeps unlisted ones).
-                pins = if (isOffMap) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
+                // With "My spots" on it stays: my private spots show there too.
+                pins = if (isOffMap && !model.placeFilter.showsMySpots) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
                 stopPlaces = if (details.id in model.stopPlaces) model.stopPlaces + (details.id to details) else model.stopPlaces,
                 selection = selection?.copy(
                     details = details,
@@ -368,10 +374,23 @@ internal class MapSpots(
         }
     }
 
-    /** The banner after Save: off the map, on the map, or saved. */
-    private fun SpotEdit.savedMessage(name: String): UiText = when (isPublic) {
-        false -> UiText.Note(UiText.Resource(Res.string.map_spot_taken_off, name))
-        true -> UiText.Note(UiText.Resource(Res.string.map_spot_on_map, name))
+    /**
+     * The banner after Save: off the map (and where it still is: my one trip with it, my trips, or only under Private in
+     * my Spots), on the map, or saved.
+     */
+    private fun SpotEdit.savedMessage(details: PlaceDetails): UiText = when (isPublic) {
+        false -> {
+            val mySpot = details.mySpot
+            val trip = mySpot?.tripTitle
+            UiText.Note(
+                when {
+                    mySpot == null || mySpot.myTripCount == 0 -> UiText.Resource(Res.string.map_spot_taken_off_private, details.name)
+                    mySpot.myTripCount == 1 && trip != null -> UiText.Resource(Res.string.map_spot_taken_off, details.name, trip)
+                    else -> UiText.Resource(Res.string.map_spot_taken_off_trips, details.name)
+                },
+            )
+        }
+        true -> UiText.Note(UiText.Resource(Res.string.map_spot_on_map, details.name))
         null -> UiText.Note(UiText.Resource(Res.string.map_spot_saved))
     }
 

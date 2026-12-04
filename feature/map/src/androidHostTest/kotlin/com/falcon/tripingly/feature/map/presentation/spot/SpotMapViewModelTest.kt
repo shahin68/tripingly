@@ -16,7 +16,6 @@ import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.SpotEdit
 import com.falcon.tripingly.core.model.place.SpotField
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.routing.FakeRouteRepository
@@ -176,16 +175,16 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my own spot off the map after its days has Edit spot and Take off in the bar`() = runTest(testDispatcher) {
-        // Off the map but still public (Shahin, 2026-12-04): its flames bring it back, and its maker can take it off.
+    fun `my own spot public after its days has Edit spot and Take off in the bar`() = runTest(testDispatcher) {
+        // Public after its days, still on the map (Shahin, 2026-12-04): its maker can take it off.
         places.mySpot = MySpot(
-            SpotState.OFF, isPublic = true, canPublish = false, offReason = OffReason.LOST_FLAMES,
+            SpotState.PUBLIC, isPublic = true, canPublish = false,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
             sharedBefore = true,
         )
         val viewModel = viewModel()
         restOnTarget(viewModel)
-        assertEquals(SpotState.OFF, viewModel.uiState.value.spot?.mySpot?.state)
+        assertEquals(SpotState.PUBLIC, viewModel.uiState.value.spot?.mySpot?.state)
 
         viewModel.onAction(SpotMapAction.EditSpot)
         testScheduler.advanceUntilIdle()
@@ -197,7 +196,8 @@ class SpotMapViewModelTest {
 
         viewModel.onAction(SpotMapAction.TakeOff)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        // No trip of mine has a stop on it: the dialog says where it stays.
+        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower", hasMyStop = false), viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.isEmpty())
     }
 
@@ -205,7 +205,7 @@ class SpotMapViewModelTest {
     fun `Delete spot asks first, sends nothing until agreed, then deletes it and goes back`() = runTest(testDispatcher) {
         // A private spot with no stop left still has Delete: only Delete removes a spot (Shahin, 2026-12-04).
         places.mySpot = MySpot(
-            SpotState.PRIVATE, isPublic = false, canPublish = true, offReason = null,
+            SpotState.PRIVATE, isPublic = false, canPublish = true,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
             sharedBefore = true,
         )
@@ -233,7 +233,7 @@ class SpotMapViewModelTest {
     @Test
     fun `a refused Delete spot keeps the spot map and says why`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
-            SpotState.HOT, isPublic = true, canPublish = false, offReason = null,
+            SpotState.HOT, isPublic = true, canPublish = false,
             editable = setOf(SpotField.DESCRIPTION), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
         )
         val viewModel = viewModel()
@@ -252,7 +252,7 @@ class SpotMapViewModelTest {
     @Test
     fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
-            SpotState.PRIVATE, isPublic = false, canPublish = true, offReason = null,
+            SpotState.PRIVATE, isPublic = false, canPublish = true,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
             sharedBefore = true,
         )
@@ -304,7 +304,7 @@ class SpotMapViewModelTest {
 
     @Test
     fun `my own spot's flame shows its count greyed, and a tap changes nothing`() = runTest(testDispatcher) {
-        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, offReason = null, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+        places.mySpot = MySpot(SpotState.NEW, isPublic = true, canPublish = true, editable = emptySet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
         val viewModel = viewModel()
         restOnTarget(viewModel)
         val spot = assertNotNull(viewModel.uiState.value.spot)

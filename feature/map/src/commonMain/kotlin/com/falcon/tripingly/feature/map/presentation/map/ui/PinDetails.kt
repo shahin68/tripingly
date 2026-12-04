@@ -37,7 +37,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Language
@@ -47,7 +46,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PublicOff
 import com.falcon.tripingly.core.model.place.MySpot
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.canPutBack
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
@@ -61,8 +59,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_public_line
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -281,8 +278,8 @@ internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: Strin
 
 /**
  * A custom spot's state line under the sheet's subtitle (board 4 F, board 8 H): only its maker sees it hidden after
- * reports (red, with Appeal or a greyed Appealed) or off the map (after its days, until its flames bring it back);
- * anyone sees "New spot. Flames keep it on the map." while it is new, and the trip's people "On the map for everyone" on
+ * reports (red, with Appeal or a greyed Appealed) or public after its days ("Public · On the map, spots with more
+ * flames show first"); anyone sees "New spot on the map." while it is new, and the trip's people "On the map for everyone" on
  * a stop of its maker's trip ([isOnMap]). Appeal is a [ToggleButton].
  */
 @Composable
@@ -312,11 +309,8 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
                 }
             }
         }
-        mySpot != null && mySpot.state == SpotState.OFF -> {
-            {
-                val line = if (mySpot.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-                IconLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet)
-            }
+        mySpot != null && mySpot.state == SpotState.PUBLIC -> {
+            { IconLine(Icons.Outlined.Public, stringResource(Res.string.map_spot_public_line), quiet) }
         }
         place.pin?.isNew == true -> {
             { SpotLineText(SpotLine.New) }
@@ -376,15 +370,11 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
     Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
 }
 
-/**
- * My spot off the map (only I see it), on the spot map's bar: why ("It didn't get enough flames", "It no longer has
- * enough flames"); its flames bring it back.
- */
+/** My spot public after its days (only I see the line), on the spot map's bar: still on the map, ranked by its flames. */
 @Composable
-internal fun OffTheMapFact(mySpot: MySpot?) {
-    Gliding(mySpot?.takeIf { it.state == SpotState.OFF }) { off ->
-        val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-        Fact(icon = Icons.Outlined.PublicOff, text = stringResource(line))
+internal fun PublicSpotFact(mySpot: MySpot?) {
+    Gliding(mySpot?.takeIf { it.state == SpotState.PUBLIC }) {
+        Fact(icon = Icons.Outlined.Public, text = stringResource(Res.string.map_spot_public_line))
     }
 }
 

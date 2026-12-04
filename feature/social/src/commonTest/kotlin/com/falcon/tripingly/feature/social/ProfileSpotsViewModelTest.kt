@@ -47,7 +47,6 @@ class ProfileSpotsViewModelTest {
         state = state,
         isPublic = state != SpotState.PRIVATE,
         canPublish = false,
-        offReason = null,
         editable = emptySet(),
         hiddenReason = null,
         appeal = null,

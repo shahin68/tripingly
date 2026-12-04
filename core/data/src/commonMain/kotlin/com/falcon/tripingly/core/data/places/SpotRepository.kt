@@ -4,6 +4,8 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.model.place.SimilarSpot
@@ -36,6 +38,9 @@ interface SpotRepository {
 
     /** Every spot of mine that was ever shared, with where it stands. */
     suspend fun mySpots(cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>
+
+    /** Pins of every spot of mine in [bounds], private ones too (only I see them), most flames first: "My spots" on the map. */
+    suspend fun myPinsIn(bounds: GeoBounds): AppResult<List<MapPlace>, DataError.Network>
 
     /** Someone's spots on the map. */
     suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>

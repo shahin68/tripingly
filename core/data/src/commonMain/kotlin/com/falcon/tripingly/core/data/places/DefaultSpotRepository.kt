@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.data.trips.toDto
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
@@ -99,6 +100,9 @@ internal class DefaultSpotRepository(
     override suspend fun mySpots(cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network> =
         api.mySpots(cursor, PAGE_SIZE).map { it.toSpots() }
 
+    override suspend fun myPinsIn(bounds: GeoBounds): AppResult<List<MapPlace>, DataError.Network> =
+        api.mySpotsInView(bounds.run { "$west,$south,$east,$north" }).map { response -> response.places.map { it.toMapPlace(apiConfig) } }
+
     override suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network> =
         api.spotsOf(username, cursor, PAGE_SIZE).map { it.toSpots() }
 
@@ -144,6 +148,7 @@ internal class DefaultSpotRepository(
                 madeAt = spot.madeAt,
                 tripTitle = spot.tripTitle,
                 moreTrips = spot.moreTrips == true,
+                isHot = spot.isHot,
             )
         },
         nextCursor = nextCursor,

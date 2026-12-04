@@ -5441,6 +5441,45 @@
           "discovery"
         ]
       }
+    },
+    "/v1/me/spots/in-view": {
+      "get": {
+        "description": "Every spot of mine in the view, any state, private ones too, the most flamed first, at most APP_MAP_MAX_PINS. The app draws them on top of in-view, past the pin cap, only for me (Shahin, 2026-12-04). Not cached; the view is used for the query only.",
+        "operationId": "Spots_mineInView",
+        "parameters": [
+          {
+            "name": "bbox",
+            "required": true,
+            "in": "query",
+            "description": "minLng,minLat,maxLng,maxLat of the visible map area",
+            "schema": {
+              "example": "16.35,48.19,16.39,48.22",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySpotPinsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My spots in the map view (My spots on)",
+        "tags": [
+          "places"
+        ]
+      }
     }
   },
   "info": {
@@ -8073,14 +8112,14 @@
               "noticed",
               "almost",
               "hot",
-              "off",
+              "public",
               "hidden"
             ],
-            "description": "The spot's state as a word, never a number: private (never shared, or Public off), new (on the map, no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot, off (left the map), hidden (after reports)"
+            "description": "The spot's state as a word, never a number: private (never shared, or Public off), new (promoted on the map for its days; no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot, public (after its days, below its bar: still on the map, ranked by flames among all places; was off, 2026-12-04), hidden (after reports)"
           },
           "isPublic": {
             "type": "boolean",
-            "description": "Public is on: the spot is on the map (new or hot), or off it until it has enough flames again (it comes back on its own). Edit spot shows the switch on"
+            "description": "Public is on: the spot is on the map, new, hot or public (2026-12-04). Edit spot shows the switch on"
           },
           "canPublish": {
             "type": "boolean",
@@ -8089,15 +8128,6 @@
           "sharedBefore": {
             "type": "boolean",
             "description": "It was on the map before (its days started). The first week of a new account (GET /me spotShareWaitDays) does not hold it back, so it can go back on the map"
-          },
-          "offReason": {
-            "type": "string",
-            "enum": [
-              "trial_ended",
-              "lost_flames"
-            ],
-            "nullable": true,
-            "description": "Off the map: \"Off the map. It didn’t get enough flames.\" (trial_ended) or \"Off the map. It no longer has enough flames.\" (lost_flames); null otherwise"
           },
           "editableFields": {
             "type": "array",
@@ -8150,7 +8180,6 @@
           "state",
           "isPublic",
           "canPublish",
-          "offReason",
           "editableFields",
           "hiddenReason",
           "appealStatus",
@@ -8751,6 +8780,10 @@
           "moreTrips": {
             "type": "boolean",
             "description": "More of those trips hold it (\"in Bb and more\"); false when tripTitle is null"
+          },
+          "isHot": {
+            "type": "boolean",
+            "description": "A hot spot (at its bar): the line on anyone's profile says \"Hot spot\"; false for new and public ones (isNew tells new apart)"
           }
         },
         "required": [
@@ -8768,7 +8801,8 @@
           "coverThumbUrl",
           "hotByMe",
           "brand",
-          "mySpot"
+          "mySpot",
+          "isHot"
         ]
       },
       "ProfileSpotPageDto": {
@@ -9834,7 +9868,7 @@
               "spot_noticed",
               "spot_almost_hot",
               "spot_hot",
-              "spot_left_map",
+              "spot_days_over",
               "spot_hidden",
               "appeal_decided"
             ]
@@ -10798,6 +10832,21 @@
           "type",
           "trip",
           "spot"
+        ]
+      },
+      "MySpotPinsDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "description": "My spots in the view, most flames first, at most APP_MAP_MAX_PINS. hotCount counts flames from others, also on a private spot.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceItemDto"
+            }
+          }
+        },
+        "required": [
+          "places"
         ]
       }
     }

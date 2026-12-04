@@ -19,12 +19,16 @@ interface TripMapViewRepository {
     suspend fun seenJoinRequesters(tripId: String): Set<String>
     suspend fun saveSeenJoinRequesters(tripId: String, userIds: Set<String>)
 
+    /** "My spots" on the map's filter, for every map: my spots show too, private ones as well. */
+    suspend fun showsMySpots(): Boolean
+    suspend fun saveShowsMySpots(on: Boolean)
+
     /** The trip was deleted or left. */
     suspend fun remove(tripId: String)
     suspend fun clear()
 }
 
-/** Four values per trip in the UI state DataStore, under `tripMap:<tripId>:…`. */
+/** Four values per trip in the UI state DataStore, under `tripMap:<tripId>:…`, and `map:mySpots` for every map. */
 internal class DataStoreTripMapViewRepository(private val store: DataStore<Preferences>) : TripMapViewRepository {
 
     override suspend fun get(tripId: String): TripMapView? {
@@ -52,6 +56,12 @@ internal class DataStoreTripMapViewRepository(private val store: DataStore<Prefe
         store.edit { it[Keys(tripId).seenJoinRequesters] = userIds }
     }
 
+    override suspend fun showsMySpots(): Boolean = store.data.first()[MySpotsKey] ?: false
+
+    override suspend fun saveShowsMySpots(on: Boolean) {
+        store.edit { it[MySpotsKey] = on }
+    }
+
     override suspend fun remove(tripId: String) {
         val keys = Keys(tripId)
         store.edit {
@@ -64,6 +74,10 @@ internal class DataStoreTripMapViewRepository(private val store: DataStore<Prefe
 
     override suspend fun clear() {
         store.edit { it.clear() }
+    }
+
+    private companion object {
+        val MySpotsKey = booleanPreferencesKey("map:mySpots")
     }
 
     private class Keys(tripId: String) {

@@ -27,7 +27,6 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_only
@@ -553,7 +552,7 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
+        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name, dialog.hasMyStop)
         is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount)
         null -> null
     }
@@ -578,7 +577,7 @@ internal class MapStateMapper(
             publicNote = when {
                 savedPublic || isPublic || canSwitchOn -> null
                 shareWaitDays != null -> shareWaitNote(shareWaitDays)
-                else -> UiText.Resource(Res.string.map_edit_spot_public_used_up)
+                else -> null
             },
             isSaving = isSaving,
         )

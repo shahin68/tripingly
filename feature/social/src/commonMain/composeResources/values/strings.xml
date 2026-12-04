@@ -90,11 +90,12 @@
         <item quantity="other">New on the map · %1$d days left</item>
     </plurals>
     <string name="social_spot_hot">Hot spot</string>
-    <string name="social_spot_off">Off the map</string>
+    <string name="social_spot_public">Public</string>
     <string name="social_spot_private">Private</string>
     <string name="social_spots_section_hot">Hot spots</string>
     <string name="social_spots_section_new">New on the map</string>
-    <string name="social_spots_section_off">Off the map</string>
+    <string name="social_spots_section_public">Public</string>
+    <string name="social_spots_section_hidden">Hidden</string>
     <string name="social_spots_section_private">Private</string>
     <string name="social_spot_hidden">Hidden after reports</string>
     <string name="social_spot_see_why">See why</string>
@@ -102,7 +103,7 @@
     <string name="social_spot_in_trips">%1$s · in %2$s and more</string>
     <string name="social_spot_made">Made %1$s</string>
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
-    <string name="social_spots_note">Hot spots stay on the public map. To keep the map clean for everyone, new spots you make public need more flames to become hot spots.</string>
+    <string name="social_spots_note">Spots you make public stay on the map. At first they show as new; after that, spots with more flames show first.</string>
     <string name="social_spots_note_close">Close the note</string>
     <string name="social_spots_empty_mine">No spots yet. Spots you create show up here, private or public.</string>
     <string name="social_spots_empty">No spots on the map yet.</string>

@@ -29,5 +29,5 @@ internal fun MapModel.placeFilterState(kinds: PlaceKinds): PlaceFilterState? {
     if (route.isActive || around != null || search != null) return null
     val picked = placeFilter.categories
     val chips = kinds.forFilters.map { CategoryChip(it.category, null, isSelected = it.category in picked) }
-    return PlaceFilterState(placeFilter.isOpen, isActive = picked.isNotEmpty(), chips.toImmutableList(), isLoading = placeFilter.isLoading)
+    return PlaceFilterState(placeFilter.isOpen, isActive = picked.isNotEmpty(), chips.toImmutableList(), isLoading = placeFilter.isLoading, showsMySpots = placeFilter.showsMySpots)
 }

@@ -52,6 +52,7 @@ import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapDialogPreviewStates
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_confirm
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text_no_stop
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -105,7 +106,7 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.TakeSpotOff -> AppDialog(
             title = stringResource(Res.string.map_take_off_title, dialog.name),
-            message = stringResource(Res.string.map_take_off_text),
+            message = stringResource(if (dialog.hasMyStop) Res.string.map_take_off_text else Res.string.map_take_off_text_no_stop),
             confirmLabel = stringResource(Res.string.map_take_off_confirm),
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
