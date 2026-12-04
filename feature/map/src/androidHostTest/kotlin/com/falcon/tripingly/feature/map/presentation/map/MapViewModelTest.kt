@@ -2864,12 +2864,13 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a private spot the server won't put on the map keeps Public off and says why`() = runTest(testDispatcher) {
+    fun `a private spot the server won't put on the map keeps Public off, with no used-up note`() = runTest(testDispatcher) {
+        // Spots are free (2026-12-04): no "its time on the map is used up" any more; only the first-week wait has a note.
         val viewModel = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
         val form = editSheet(viewModel).form
         assertFalse(form.canSwitchPublic)
-        assertNotNull(form.publicNote)
+        assertNull(form.publicNote)
 
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         assertFalse(editSheet(viewModel).form.isPublic)

@@ -129,7 +129,7 @@ class SpotRepositoryTest {
     }
 
     @Test
-    fun `my spots in view ask for the bounds as minLng,minLat,maxLng,maxLat`() = runTest {
+    fun `my spots in view ask for the bounds west south east north`() = runTest {
         val pins = assertIs<AppResult.Success<List<MapPlace>>>(repository.myPinsIn(GeoBounds(south = 48.1, west = 16.2, north = 48.3, east = 16.5))).data
 
         assertEquals("16.2,48.1,16.5,48.3", requests.single().url.parameters["bbox"])
