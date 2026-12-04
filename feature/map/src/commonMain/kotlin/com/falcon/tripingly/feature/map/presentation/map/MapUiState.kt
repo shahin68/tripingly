@@ -581,6 +581,8 @@ sealed interface MapDialog {
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
     data class TakeSpotOff(val name: String) : MapDialog
+    /** Delete spot: [name] goes for good, from everywhere? */
+    data class DeleteSpot(val name: String) : MapDialog
 }
 
 /**

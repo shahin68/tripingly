@@ -201,6 +201,52 @@ class SpotMapViewModelTest {
     }
 
     @Test
+    fun `Delete spot asks first, sends nothing until agreed, then deletes it and goes back`() = runTest(testDispatcher) {
+        // A private spot with no stop left still has Delete: only Delete removes a spot (Shahin, 2026-12-04).
+        places.mySpot = MySpot(
+            SpotState.PRIVATE, isPublic = false, canPublish = true, offReason = null,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
+            sharedBefore = true,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        viewModel.onAction(SpotMapAction.DeleteSpot)
+        assertEquals(MapDialog.DeleteSpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        viewModel.onMapAction(MapAction.Spot.DismissDelete)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.isEmpty())
+
+        viewModel.events.test {
+            viewModel.onAction(SpotMapAction.DeleteSpot)
+            viewModel.onMapAction(MapAction.Spot.ConfirmDelete)
+            testScheduler.advanceUntilIdle()
+            assertEquals(MapEvent.NavigateBack, awaitItem())
+        }
+        assertEquals(listOf("delete:$EIFFEL"), spots.calls)
+    }
+
+    @Test
+    fun `a refused Delete spot keeps the spot map and says why`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.HOT, isPublic = true, canPublish = false, offReason = null,
+            editable = setOf(SpotField.DESCRIPTION), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        spots.unit = AppResult.Error(DataError.Network.NoInternet)
+
+        viewModel.onAction(SpotMapAction.DeleteSpot)
+        viewModel.onMapAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("delete:$EIFFEL"), spots.calls)
+        assertNotNull(viewModel.uiState.value.spot)
+        assertNotNull(viewModel.uiState.value.map.message)
+    }
+
+    @Test
     fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
             SpotState.PRIVATE, isPublic = false, canPublish = true, offReason = null,

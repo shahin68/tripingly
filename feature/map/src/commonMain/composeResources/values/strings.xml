@@ -352,6 +352,11 @@
     <string name="map_take_off_text">It leaves the map for everyone. People who already added it keep their stop, and its flames stay with it if you put it back later.</string>
     <string name="map_take_off_confirm">Take it off</string>
     <string name="map_take_off_map">Take off the public map</string>
+    <string name="map_delete_spot">Delete spot</string>
+    <string name="map_delete_spot_title">Delete %1$s for good?</string>
+    <string name="map_delete_spot_text">It’s gone from everywhere, with its flames, photos and description, and so are any stops of yours on it. Anyone else who added it keeps their stop. This can’t be undone.</string>
+    <string name="map_spot_deleted">%1$s is deleted.</string>
+    <string name="map_spot_delete_failed">Couldn’t delete your spot.</string>
     <string name="map_put_back_map">Put back on the public map</string>
     <string name="map_similar_keep_mine">Keep mine</string>
     <string name="map_public_photos_these">These and any you add later</string>

@@ -98,6 +98,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
@@ -357,6 +358,8 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             PublicMapFact(spot.mySpot, spot.isSendingPublicMap, onTakeOff = { onAction(SpotMapAction.TakeOff) }, onPutBack = { onAction(SpotMapAction.PutBack) })
+            // Under Take off: the only way a spot goes (Shahin, 2026-12-04).
+            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
             GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }
     }

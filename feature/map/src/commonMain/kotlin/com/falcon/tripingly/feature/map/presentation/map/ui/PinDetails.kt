@@ -59,6 +59,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
@@ -416,6 +417,17 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
 internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
     GlidingIf(mySpot != null && mySpot.state != SpotState.HIDDEN) {
         Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+    }
+}
+
+/**
+ * "Delete spot" in red, under Take off the public map on the spot map of my own spot, in any state (Shahin, 2026-12-04:
+ * "A delete button that actually deletes the spot from everywhere"); it asks first. The trip map's details don't have it.
+ */
+@Composable
+internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
+    GlidingIf(mySpot != null) {
+        Fact(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
     }
 }
 

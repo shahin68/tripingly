@@ -143,6 +143,7 @@ class SpotMapViewModel(
             // The pin stays the one the map has when an answer comes without it.
             if (details.id == placeId) spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin)) }
         },
+        onPlaceDeleted = { id -> if (id == placeId) sendEvent(MapEvent.NavigateBack) },
     )
 
     private var loadJob: Job? = null
@@ -188,6 +189,7 @@ class SpotMapViewModel(
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
             SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
             SpotMapAction.PutBack -> spots.putBack(placeId, fromDetails = false)
+            SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, details.inMyTrips, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
@@ -294,6 +296,8 @@ class SpotMapViewModel(
             is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
+            is MapAction.Spot.DismissDelete -> spots.dismissDelete()
             is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
             is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
         }
@@ -545,6 +549,8 @@ sealed interface SpotMapAction {
     data object TakeOff : SpotMapAction
     /** "Put back on the public map" on my spot taken off it. */
     data object PutBack : SpotMapAction
+    /** My spot, in any state: Delete spot, asked first; once deleted the spot map goes back (Shahin, 2026-12-04). */
+    data object DeleteSpot : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
 

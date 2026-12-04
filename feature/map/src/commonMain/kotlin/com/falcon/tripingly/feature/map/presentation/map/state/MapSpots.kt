@@ -26,6 +26,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_faile
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_retry
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_delete_failed
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_not_editable
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_save_failed
@@ -52,6 +54,8 @@ internal class MapSpots(
     /** Details the screen keeps itself (the spot map's spot): found here too, and told when they change. */
     private val ownDetails: (placeId: String) -> PlaceDetails? = { null },
     private val onPlaceChanged: (PlaceDetails) -> Unit = {},
+    /** My spot is deleted (Delete spot): the spot map goes back, its spot gone. */
+    private val onPlaceDeleted: (placeId: String) -> Unit = {},
 ) {
     init {
         context.scope.launch {
@@ -175,6 +179,35 @@ internal class MapSpots(
         if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.isPublic != true) return
         context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
     }
+
+    /** Delete spot asks first; only my own spot, in any state. */
+    fun delete(placeId: String, name: String) {
+        if (detailsOf(placeId)?.mySpot == null) return
+        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name)) }
+    }
+
+    /**
+     * Agreed: nothing changes until the server answers (confirm-dialog rule); then the spot is gone from everywhere, with
+     * my stops on it, and the screen showing it goes back.
+     */
+    fun confirmDelete() {
+        val dialog = context.model.value.dialog as? Dialog.DeleteSpot ?: return
+        context.update { it.copy(dialog = null) }
+        context.scope.launch {
+            when (val result = spotRepository.delete(dialog.placeId)) {
+                is AppResult.Success -> {
+                    placeRepository.forget(dialog.placeId)
+                    // My stops on it are gone; other people's are plain stops now.
+                    if (context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
+                    context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_deleted, dialog.name)))
+                    onPlaceDeleted(dialog.placeId)
+                }
+                is AppResult.Error -> context.showMessage(result.error.toUiText(Res.string.map_spot_delete_failed))
+            }
+        }
+    }
+
+    fun dismissDelete() = context.update { if (it.dialog is Dialog.DeleteSpot) it.copy(dialog = null) else it }
 
     /** Public off is saved: from Edit spot with its other changes, else from the details on its own. */
     fun confirmTakeOff() {

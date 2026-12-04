@@ -553,6 +553,7 @@ internal class MapStateMapper(
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
         is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
+        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name)
         null -> null
     }
 

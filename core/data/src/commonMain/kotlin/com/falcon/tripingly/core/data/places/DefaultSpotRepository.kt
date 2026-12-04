@@ -90,6 +90,9 @@ internal class DefaultSpotRepository(
             ),
         ).map { it.toPlaceDetails(apiConfig) }
 
+    override suspend fun delete(placeId: String): AppResult<Unit, DataError.Network> =
+        api.delete(placeId).also { if (it is AppResult.Success) sentHere.tryEmit(placeId) }
+
     override suspend fun trips(placeId: String, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> =
         api.trips(placeId, cursor, PAGE_SIZE).map { page -> Page(page.items.map { it.toPublicTrip() }, page.nextCursor) }
 
