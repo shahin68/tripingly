@@ -114,10 +114,12 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         is MapDialog.DeleteSpot -> AppDialog(
             title = stringResource(Res.string.map_delete_spot_title, dialog.name),
             // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04).
-            message = when {
-                dialog.tripTitle == null || dialog.tripCount < 1 -> stringResource(Res.string.map_delete_spot_text)
-                dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, dialog.tripTitle)
-                else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, dialog.tripTitle, dialog.tripCount - 1)
+            message = dialog.tripTitle.takeIf { dialog.tripCount > 0 }.let { trip ->
+                when {
+                    trip == null -> stringResource(Res.string.map_delete_spot_text)
+                    dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, trip)
+                    else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, trip, dialog.tripCount - 1)
+                }
             },
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
