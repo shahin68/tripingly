@@ -34,6 +34,8 @@ data class MySpot(
     val tripTitle: String?,
     /** It was on the map before, so the week after my first spot doesn't hold it back. */
     val sharedBefore: Boolean = false,
+    /** How many trips have a stop of mine on it, [tripTitle] first: Delete spot takes those stops, and its dialog says so. */
+    val myTripCount: Int = 0,
 )
 
 /**

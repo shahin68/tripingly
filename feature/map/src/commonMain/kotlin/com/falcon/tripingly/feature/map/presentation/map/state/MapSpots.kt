@@ -180,10 +180,10 @@ internal class MapSpots(
         context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
     }
 
-    /** Delete spot asks first; only my own spot, in any state. */
+    /** Delete spot asks first, naming my trips that lose their stop on it; only my own spot, in any state. */
     fun delete(placeId: String, name: String) {
-        if (detailsOf(placeId)?.mySpot == null) return
-        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name)) }
+        val mySpot = detailsOf(placeId)?.mySpot ?: return
+        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, mySpot.tripTitle, mySpot.myTripCount)) }
     }
 
     /**

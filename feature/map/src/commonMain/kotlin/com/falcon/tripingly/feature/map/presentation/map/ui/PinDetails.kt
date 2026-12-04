@@ -220,6 +220,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             onTakeOff = { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.details?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
+        DeleteSpotFact(card.details?.mySpot?.takeIf { card.canDeleteSpot }) { card.details?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -421,8 +422,9 @@ internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
 }
 
 /**
- * "Delete spot" in red, under Take off the public map on the spot map of my own spot, in any state (Shahin, 2026-12-04:
- * "A delete button that actually deletes the spot from everywhere"); it asks first. The trip map's details don't have it.
+ * "Delete spot" in red, under Take off the public map, for my own spot in any state (Shahin, 2026-12-04: "A delete button
+ * that actually deletes the spot from everywhere"): on the spot map, and in a trip map's details while it isn't a stop of
+ * that trip (a stop has its own delete). It asks first.
  */
 @Composable
 internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {

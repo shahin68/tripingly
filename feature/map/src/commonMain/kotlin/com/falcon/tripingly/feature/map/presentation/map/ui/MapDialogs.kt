@@ -28,6 +28,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_messag
 import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_message
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_title
@@ -52,6 +54,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_take_off_confirm
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The map screen's dialogs, one at a time; the report is a sheet, always composed so it can slide up and away. */
@@ -110,7 +113,12 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.DeleteSpot -> AppDialog(
             title = stringResource(Res.string.map_delete_spot_title, dialog.name),
-            message = stringResource(Res.string.map_delete_spot_text),
+            // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04).
+            message = when {
+                dialog.tripTitle == null || dialog.tripCount < 1 -> stringResource(Res.string.map_delete_spot_text)
+                dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, dialog.tripTitle)
+                else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, dialog.tripTitle, dialog.tripCount - 1)
+            },
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmDelete) },

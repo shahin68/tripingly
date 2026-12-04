@@ -353,7 +353,12 @@
     <string name="map_take_off_map">Von der öffentlichen Karte nehmen</string>
     <string name="map_delete_spot">Spot löschen</string>
     <string name="map_delete_spot_title">%1$s endgültig löschen?</string>
-    <string name="map_delete_spot_text">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, und mit allen deinen Stopps dort. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
+    <string name="map_delete_spot_text">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
+    <string name="map_delete_spot_text_trip">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus deiner Reise „%1$s“. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="map_delete_spot_text_trips">
+        <item quantity="one">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus „%1$s“ und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus „%1$s“ und %2$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
     <string name="map_spot_deleted">%1$s ist gelöscht.</string>
     <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_put_back_map">Wieder auf die öffentliche Karte setzen</string>

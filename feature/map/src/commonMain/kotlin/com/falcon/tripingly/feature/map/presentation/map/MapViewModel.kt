@@ -137,7 +137,11 @@ class MapViewModel(
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
-    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository, account = { (session.value as? SessionState.SignedIn)?.account })
+    private val spots = MapSpots(
+        context, placeRepository, spotRepository, tripRepository,
+        account = { (session.value as? SessionState.SignedIn)?.account },
+        onPlaceDeleted = selection::closePlace,
+    )
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
     /** The map's layers and what they were built from, kept until one of those changes. */
@@ -374,6 +378,7 @@ class MapViewModel(
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
             // Delete spot is only on the spot map; the trip map never opens its dialog.
+            is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
             is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
             is MapAction.Spot.DismissDelete -> spots.dismissDelete()
             is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)

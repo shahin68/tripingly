@@ -73,6 +73,7 @@ internal fun MySpotDto.toMySpot() = MySpot(
     daysLeft = daysLeft?.toInt(),
     madeAt = madeAt,
     tripTitle = tripTitle,
+    myTripCount = myTripCount?.toInt() ?: 0,
 )
 
 /** A brand, its logo path made a full URL on the API. */

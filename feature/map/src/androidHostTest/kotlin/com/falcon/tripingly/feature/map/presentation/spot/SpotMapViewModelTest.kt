@@ -214,7 +214,8 @@ class SpotMapViewModelTest {
 
         viewModel.onAction(SpotMapAction.DeleteSpot)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.DeleteSpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        // No trip of mine has a stop on it: the dialog names none.
+        assertEquals(MapDialog.DeleteSpot("Eiffel Tower", null, 0), viewModel.uiState.value.map.dialog)
         viewModel.onMapAction(MapAction.Spot.DismissDelete)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.map.dialog)

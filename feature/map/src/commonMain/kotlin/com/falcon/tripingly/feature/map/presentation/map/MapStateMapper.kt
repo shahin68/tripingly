@@ -255,6 +255,7 @@ internal class MapStateMapper(
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
         isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
+        canDeleteSpot = days.none { day -> day.markers.any { it.placeId == selection.place.id } },
     )
 
     private fun stopCard(): StopCardState? {
@@ -553,7 +554,7 @@ internal class MapStateMapper(
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
         is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
-        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name)
+        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount)
         null -> null
     }
 

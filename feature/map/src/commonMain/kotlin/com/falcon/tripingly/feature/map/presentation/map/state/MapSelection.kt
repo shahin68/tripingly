@@ -114,6 +114,11 @@ internal class MapSelection(
         context.update { if (it.selection is Selection.Place) it.unselected() else it }
     }
 
+    /** Closes the place if it's [placeId] (my spot deleted from its details). */
+    fun closePlace(placeId: String) {
+        if ((context.model.value.selection as? Selection.Place)?.place?.id == placeId) closePlace()
+    }
+
     fun closeStop() = context.update { if (it.selection is Selection.Stop) it.unselected() else it }
 
     /** Closes the stop if it's [markerId]'s. */

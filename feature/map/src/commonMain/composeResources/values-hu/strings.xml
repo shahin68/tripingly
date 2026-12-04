@@ -353,7 +353,12 @@
     <string name="map_take_off_map">Levétel a nyilvános térképről</string>
     <string name="map_delete_spot">Hely törlése</string>
     <string name="map_delete_spot_title">Végleg törlöd: %1$s?</string>
-    <string name="map_delete_spot_text">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, és vele együtt minden megállód is, ami rajta van. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <string name="map_delete_spot_text">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <string name="map_delete_spot_text_trip">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <plurals name="map_delete_spot_text_trips">
+        <item quantity="one">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+        <item quantity="other">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még %2$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+    </plurals>
     <string name="map_spot_deleted">%1$s törölve.</string>
     <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_put_back_map">Visszatétel a nyilvános térképre</string>

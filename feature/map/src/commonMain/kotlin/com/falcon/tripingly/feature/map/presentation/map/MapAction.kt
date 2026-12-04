@@ -233,7 +233,9 @@ sealed interface MapAction {
         /** Take it off: Public off is saved. */
         data object ConfirmTakeOff : Spot
         data object DismissTakeOff : Spot
-        /** Delete spot's dialog (the spot map of my spot): it goes for good, from everywhere. */
+        /** "Delete spot" in my spot's details while it isn't a stop of this trip (Shahin, 2026-12-04): asks first. */
+        data class Delete(val placeId: String, val name: String) : Spot
+        /** Delete spot's dialog: it goes for good, from everywhere. */
         data object ConfirmDelete : Spot
         data object DismissDelete : Spot
         /** "Put back on the public map" in place of Take off, on my spot taken off it (Shahin, 2026-12-01). */
