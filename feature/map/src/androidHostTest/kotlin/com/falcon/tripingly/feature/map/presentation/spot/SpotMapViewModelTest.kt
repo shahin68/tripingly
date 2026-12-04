@@ -196,6 +196,7 @@ class SpotMapViewModelTest {
         testScheduler.advanceUntilIdle()
 
         viewModel.onAction(SpotMapAction.TakeOff)
+        testScheduler.advanceUntilIdle()
         assertEquals(MapDialog.TakeSpotOff("Eiffel Tower"), viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.isEmpty())
     }
@@ -212,6 +213,7 @@ class SpotMapViewModelTest {
         restOnTarget(viewModel)
 
         viewModel.onAction(SpotMapAction.DeleteSpot)
+        testScheduler.advanceUntilIdle()
         assertEquals(MapDialog.DeleteSpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
         viewModel.onMapAction(MapAction.Spot.DismissDelete)
         testScheduler.advanceUntilIdle()
