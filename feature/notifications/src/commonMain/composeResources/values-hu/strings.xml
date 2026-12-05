@@ -7,8 +7,8 @@
     <string name="notifications_unread">Olvasatlan</string>
     <string name="notifications_clear_all">Összes törlése</string>
     <string name="notifications_clear_title">Törlöd az összes értesítést?</string>
-    <string name="notifications_clear_message">Minden eszközödről eltűnnek. A hozzászólások, kedvelések és követések megmaradnak.</string>
-    <string name="notifications_clear_confirm">Törlés</string>
+    <string name="notifications_clear_message">Csak az értesítések tűnnek el. Az utazásaid, hozzászólásaid és kedveléseid maradnak, ahogy vannak.</string>
+    <string name="notifications_clear_confirm">Összes törlése</string>
     <string name="notifications_delete">Törlés</string>
     <string name="notifications_error_remove">Nem sikerült eltávolítani.</string>
     <string name="notifications_error_clear">Nem sikerült törölni az értesítéseket.</string>

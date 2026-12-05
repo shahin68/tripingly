@@ -7,8 +7,8 @@
     <string name="notifications_unread">Ungelesen</string>
     <string name="notifications_clear_all">Alle löschen</string>
     <string name="notifications_clear_title">Alle Benachrichtigungen löschen?</string>
-    <string name="notifications_clear_message">Sie verschwinden auf allen deinen Geräten. Die Kommentare, Likes und Follows bleiben.</string>
-    <string name="notifications_clear_confirm">Löschen</string>
+    <string name="notifications_clear_message">Nur die Benachrichtigungen verschwinden. Deine Reisen, Kommentare und Likes bleiben, wie sie sind.</string>
+    <string name="notifications_clear_confirm">Alle löschen</string>
     <string name="notifications_delete">Löschen</string>
     <string name="notifications_error_remove">Entfernen ist fehlgeschlagen.</string>
     <string name="notifications_error_clear">Löschen ist fehlgeschlagen.</string>
