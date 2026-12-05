@@ -59,10 +59,11 @@ import org.jetbrains.compose.resources.stringResource
  * length, where every element marked with [Modifier.skeleton] draws as a shimmering grey block of its own size and
  * shape. Everything else (cards, spacing) stays as it is, so the skeleton is true to the design and nothing jumps
  * when the real content arrives. Nothing in it can be tapped, and screen readers hear "Loading". [base] is the blocks'
- * grey: darker than the default where they sit on something as light as it (glass).
+ * grey: the Highest step, so blocks straight on the window still show in light mode (Shahin, 2026-12-05); a caller
+ * passes a darker one where they sit on something as light as it (glass).
  */
 @Composable
-fun Skeleton(modifier: Modifier = Modifier, base: Color = MaterialTheme.colorScheme.surfaceVariant, content: @Composable () -> Unit) {
+fun Skeleton(modifier: Modifier = Modifier, base: Color = MaterialTheme.colorScheme.surfaceContainerHighest, content: @Composable () -> Unit) {
     val loading = stringResource(Res.string.loading)
     val paint = SkeletonPaint(
         base = base,
@@ -103,7 +104,7 @@ fun Modifier.skeletonText(): Modifier = this then SkeletonElement(CircleShape, i
 fun SkeletonBox(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.small,
-    base: Color = MaterialTheme.colorScheme.surfaceVariant,
+    base: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
 ) {
     // The size goes on the skeleton itself, so a row's weight or a parent's minimum size reaches it; the block fills it.
     Skeleton(modifier, base = base) { Box(Modifier.fillMaxSize().skeleton(shape)) }
