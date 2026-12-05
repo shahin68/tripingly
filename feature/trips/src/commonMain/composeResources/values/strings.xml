@@ -33,6 +33,10 @@
         <item quantity="one">%1$d day</item>
         <item quantity="other">%1$d days</item>
     </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d-day trip</item>
+        <item quantity="other">%1$d-day trip</item>
+    </plurals>
     <plurals name="trip_stop_count">
         <item quantity="one">%1$d stop</item>
         <item quantity="other">%1$d stops</item>
@@ -134,7 +138,6 @@
     <string name="members_error_add">Couldn’t add them to the trip.</string>
     <string name="members_error_create_invite">Couldn’t create an invite link.</string>
     <string name="members_error_remove">Couldn’t remove them from the trip.</string>
-    <string name="trip_created">Created %1$s</string>
 
     <!-- Trips timeline (redesign) -->
     <string name="home_today">Today · %1$s</string>

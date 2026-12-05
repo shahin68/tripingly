@@ -272,16 +272,16 @@ private fun TripCard(
 
 @Composable
 private fun TripCardDetails(trip: Trip, muted: Color) {
-    val dates = DateUtils.formatRange(trip.startDate, trip.endDate) ?: stringResource(Res.string.trip_no_dates)
+    // No exact dates: the start date stands beside the card and the trip shows them once opened (Shahin, 2026-12-06).
+    val length = if (trip.startDate == null) stringResource(Res.string.trip_no_dates) else pluralStringResource(Res.plurals.trip_length, trip.dayCount, trip.dayCount)
     Text(
-        text = "$dates · ${pluralStringResource(Res.plurals.trip_day_count, trip.dayCount, trip.dayCount)}",
+        text = "$length · ${timeAgo(trip.createdAt)}",
         style = MaterialTheme.typography.bodySmall,
         color = muted,
         modifier = Modifier.skeletonText(),
     )
     Text(
-        text = pluralStringResource(Res.plurals.trip_stop_count, trip.markerCount, trip.markerCount) + " · " +
-            stringResource(Res.string.trip_created, timeAgo(trip.createdAt)),
+        text = pluralStringResource(Res.plurals.trip_stop_count, trip.markerCount, trip.markerCount),
         style = MaterialTheme.typography.bodySmall,
         color = muted,
         modifier = Modifier.skeletonText(),
