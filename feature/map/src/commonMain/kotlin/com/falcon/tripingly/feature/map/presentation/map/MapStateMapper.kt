@@ -142,6 +142,7 @@ internal class MapStateMapper(
             )
         },
         layers = layers,
+        aroundRing = model.around?.let { AroundRing(Coordinates(it.center.lat, it.center.lng), it.radiusMeters, distanceText(it.radiusMeters)) },
         camera = CameraState(model.camera.isReady, model.camera.target, model.camera.zoom, model.camera.openingBounds),
         location = model.location.let {
             val isSwitchedOff = it.isSwitchedOff && (it.isFollowing || it.isWaitingForFirst)
@@ -419,7 +420,7 @@ internal class MapStateMapper(
                 RouteEndMark(end.place.location, size, endColor)
             }.toImmutableList(),
             stopHalo = route.planMode.lineColor.takeIf { routeShows && route.isDayRouteShown && route.between == null },
-            aroundRing = model.around?.let { AroundRing(Coordinates(it.center.lat, it.center.lng), it.radiusMeters, distanceText(it.radiusMeters)) },
+            isAroundShown = model.around != null,
             // Its results stand out, like Google Maps': everything else goes see-through (Shahin, 2026-11-19).
             isSearchShown = isNamed,
             selectedStopId = (model.selection as? Selection.Stop)?.markerId,

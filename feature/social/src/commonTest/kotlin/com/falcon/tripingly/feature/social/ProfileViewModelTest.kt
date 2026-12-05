@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.core.data.users.FollowChange
 import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.NewTrip
@@ -178,7 +179,7 @@ class ProfileViewModelTest {
 
     @Test
     fun peopleList_loadsTheList() = runTest {
-        val viewModel = PeopleViewModel(PeopleList.Followers, FakeUserRepository())
+        val viewModel = PeopleViewModel(PeopleList.Followers, FakeUserRepository(), FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
 
         assertEquals(listOf("anna", "jonas.k", "lena", "julia_t"), viewModel.uiState.value.people.map { it.username })
@@ -214,7 +215,7 @@ class ProfileViewModelTest {
     @Test
     fun peopleList_dropsSomeoneBlocked_atOnce() = runTest {
         val repository = FakeUserRepository()
-        val viewModel = PeopleViewModel(PeopleList.Followers, repository)
+        val viewModel = PeopleViewModel(PeopleList.Followers, repository, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
         val anna = viewModel.uiState.value.people.first()
 
@@ -236,7 +237,7 @@ class ProfileViewModelTest {
                 return AppResult.Success(Page(listOf(UserSummary("u$call", "before$call", "Before")), nextCursor = null))
             }
         }
-        val viewModel = PeopleViewModel(PeopleList.Following, repository)
+        val viewModel = PeopleViewModel(PeopleList.Following, repository, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
 
         liveFollows.emit(FollowChange(ME, "u9", following = true))
@@ -248,7 +249,7 @@ class ProfileViewModelTest {
 
     @Test
     fun peopleList_unfollow_leavesAtOnce_andARefusalPutsThemBack() = runTest {
-        val viewModel = PeopleViewModel(PeopleList.Following, users)
+        val viewModel = PeopleViewModel(PeopleList.Following, users, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
         val anna = viewModel.uiState.value.people.first()
 
@@ -259,6 +260,52 @@ class ProfileViewModelTest {
 
         assertTrue(anna in viewModel.uiState.value.people)
         assertTrue(viewModel.uiState.value.message != null)
+    }
+
+    @Test
+    fun peopleList_followChanges_touchOnlyTheListsThatShowThem_andKeepLoadedPages() = runTest {
+        val session = FakeAccountBackend(today = { LocalDate(2026, 12, 5) }).apply {
+            signInForDevelopment("me", "Me")
+            updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+            accept((legalDocuments("en") as AppResult.Success).data)
+        }
+        assertEquals(ME, (session.session.value as SessionState.SignedIn).account.id)
+        val pages = mapOf(
+            null to Page(listOf(UserSummary("a", "anna", "Anna")), nextCursor = "2"),
+            "2" to Page(listOf(UserSummary("b", "ben", "Ben")), nextCursor = null),
+        )
+        var calls = 0
+        var newFirst: UserSummary? = null
+        val repository = object : UserRepository by FakeUserRepository() {
+            override val followChanges: Flow<FollowChange> = liveFollows
+            override suspend fun people(list: PeopleList, cursor: String?): AppResult<Page<UserSummary>, DataError.Network> {
+                calls++
+                val page = pages.getValue(cursor)
+                return AppResult.Success(if (cursor == null) page.copy(items = listOfNotNull(newFirst) + page.items) else page)
+            }
+        }
+        val viewModel = PeopleViewModel(PeopleList.Following, repository, session)
+        advanceUntilIdle()
+        viewModel.onAction(PeopleViewModel.Action.OnLoadMore)
+        advanceUntilIdle()
+        assertEquals(listOf("anna", "ben"), viewModel.uiState.value.people.map { it.username })
+
+        // Someone followed me: not a list of people I follow, so nothing loads.
+        liveFollows.emit(FollowChange("u7", ME, following = true))
+        advanceUntilIdle()
+        assertEquals(2, calls)
+
+        // I followed someone: the first page comes again in front, the second page stays.
+        newFirst = UserSummary("c", "carla", "Carla")
+        liveFollows.emit(FollowChange(ME, "c", following = true))
+        advanceUntilIdle()
+        assertEquals(listOf("carla", "anna", "ben"), viewModel.uiState.value.people.map { it.username })
+
+        // I unfollowed Ben: he leaves at once, nothing loads.
+        liveFollows.emit(FollowChange(ME, "b", following = false))
+        advanceUntilIdle()
+        assertEquals(listOf("carla", "anna"), viewModel.uiState.value.people.map { it.username })
+        assertEquals(3, calls)
     }
 
     private companion object {

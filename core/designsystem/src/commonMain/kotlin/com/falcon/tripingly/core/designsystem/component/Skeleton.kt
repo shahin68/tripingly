@@ -28,14 +28,17 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,6 +50,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
 import com.falcon.tripingly.core.designsystem.generated.resources.loading
@@ -125,7 +129,22 @@ private data class SkeletonElement(val shape: Shape, val isText: Boolean) : Modi
     }
 }
 
-private class SkeletonNode(var shape: Shape, var isText: Boolean) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+private class SkeletonNode(shape: Shape, var isText: Boolean) : Modifier.Node(), DrawModifierNode, CompositionLocalConsumerModifierNode {
+    var shape: Shape = shape
+        set(value) {
+            field = value
+            cachedSize = Size.Unspecified
+        }
+
+    // Made once per block size, not on every frame of the light: the block's outline, the same as a path that keeps the
+    // light inside it, and the light itself (a gradient band half the block wide, moved across by a translate).
+    private var cachedSize = Size.Unspecified
+    private var cachedShine = Color.Unspecified
+    private var cachedDirection: LayoutDirection? = null
+    private var outline: Outline? = null
+    private val clip = Path()
+    private var light: Brush? = null
+
     override fun ContentDrawScope.draw() {
         val paint = currentValueOf(LocalSkeleton) ?: return drawContent()
         val inset = if (isText) size.height * TEXT_LEADING else 0f
@@ -133,19 +152,23 @@ private class SkeletonNode(var shape: Shape, var isText: Boolean) : Modifier.Nod
     }
 
     private fun DrawScope.drawBlock(paint: SkeletonPaint, size: Size) {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        drawOutline(outline, paint.base)
+        if (size != cachedSize || paint.shine != cachedShine || layoutDirection != cachedDirection) {
+            val made = shape.createOutline(size, layoutDirection, this)
+            outline = made
+            clip.reset()
+            clip.addOutline(made)
+            light = Brush.horizontalGradient(listOf(Color.Transparent, paint.shine, Color.Transparent), startX = 0f, endX = size.width / 2)
+            cachedSize = size
+            cachedShine = paint.shine
+            cachedDirection = layoutDirection
+        }
+        drawOutline(outline ?: return, paint.base)
         // Read while drawing, so the light moves without recomposing anything.
         val sweep = paint.sweep?.value ?: return
-        val x = size.width * sweep
-        drawOutline(
-            outline,
-            Brush.linearGradient(
-                colors = listOf(Color.Transparent, paint.shine, Color.Transparent),
-                start = Offset(x - size.width / 2, 0f),
-                end = Offset(x, 0f),
-            ),
-        )
+        val band = light ?: return
+        clipPath(clip) {
+            translate(left = size.width * sweep - size.width / 2) { drawRect(band, size = Size(size.width / 2, size.height)) }
+        }
     }
 }
 

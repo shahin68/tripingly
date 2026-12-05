@@ -79,7 +79,6 @@ class StopCommentsViewModel(
     init {
         load(cursor = null)
         watchLikeCounts()
-        suggestMentions()
     }
 
     fun onAction(action: Action) {
@@ -167,7 +166,8 @@ class StopCommentsViewModel(
      * The `@` being typed right before the cursor suggests the people whose handle or a name starts like it: the trip's
      * people first, then my friends on a public trip.
      */
-    private fun suggestMentions() {
+    /** Only while the sheet shows: the typed `@` is watched for as long as it can be typed. */
+    private fun suggestMentions() =
         viewModelScope.launch {
             combine(snapshotFlow { mentionQuery(draft.text, draft.selection.start) }, mentionable, friends) { query, mentionable, friends ->
                 if (query != null && mentionable.withFriends && friends == null) loadFriends()
@@ -182,7 +182,6 @@ class StopCommentsViewModel(
                 }.orEmpty()
             }.collect { suggestions -> _uiState.update { it.copy(suggestions = suggestions.toImmutableList()) } }
         }
-    }
 
     /** Once; a failed load is tried again at the next `@`. */
     private fun loadFriends() {
@@ -208,17 +207,21 @@ class StopCommentsViewModel(
      */
     private var liveChanges: Job? = null
     private var wasShown = false
+    private var mentions: Job? = null
 
     private fun watchLiveChanges(isShown: Boolean) {
         liveChanges?.cancel()
         liveChanges = null
+        mentions?.cancel()
+        mentions = null
         if (!isShown) {
             // Closed: the next time it opens fresh, with nothing half typed or answered (Shahin, 2026-12-01). The trip
             // map stays composed under a profile opened from here, so that doesn't close it.
             draft.clearText()
-            _uiState.update { it.copy(replyingTo = null) }
+            _uiState.update { it.copy(replyingTo = null, suggestions = persistentListOf()) }
             return
         }
+        mentions = suggestMentions()
         if (wasShown) load(cursor = null)
         wasShown = true
         liveChanges = viewModelScope.launch {

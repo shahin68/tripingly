@@ -319,6 +319,29 @@ class StopCommentsViewModelTest {
     }
 
     @Test
+    fun `the at sign is watched only while the sheet is on screen`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        fun typed(text: String): List<String> {
+            viewModel.draft.setTextAndPlaceCursorAtEnd(text)
+            Snapshot.sendApplyNotifications()
+            testScheduler.advanceUntilIdle()
+            return viewModel.uiState.value.suggestions.map { it.username }
+        }
+        assertEquals(listOf("jonas.k"), typed("Ask @jo"))
+
+        viewModel.onAction(Action.OnHidden)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.suggestions.isEmpty())
+        assertEquals(emptyList(), typed("Ask @jo"))
+
+        // Open again: what was typed before it opened is suggested for at once.
+        viewModel.onAction(Action.OnShown)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("jonas.k"), viewModel.uiState.value.suggestions.map { it.username })
+    }
+
+    @Test
     fun `a mention is only typed after a space or at the start`() {
         assertEquals(MentionQuery(0, 3, "an"), mentionQuery("@an", 3))
         assertEquals(MentionQuery(4, 6, "a"), mentionQuery("Hi, @a", 6))

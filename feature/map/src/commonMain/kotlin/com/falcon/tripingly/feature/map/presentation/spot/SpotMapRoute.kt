@@ -51,7 +51,10 @@ fun SpotMapRoute(
     LifecycleResumeEffect(locationPermission, locationSwitches) {
         onMapAction(MapAction.Location.PermissionChecked(locationPermission.status()))
         val check = scope.launch { onMapAction(MapAction.Location.LocationSwitched(locationPermission.isLocationOn())) }
-        onPauseOrDispose { check.cancel() }
+        onPauseOrDispose {
+            check.cancel()
+            onMapAction(MapAction.Location.Paused)
+        }
     }
 
     val planSheet = rememberPlanSheetState()

@@ -4195,7 +4195,7 @@ class MapViewModelTest {
         }
         val state = viewModel.uiState.value
         assertEquals(listOf("Eiffel Tower"), state.stopsCard?.around?.places?.map { it.place.name }, "places around")
-        assertEquals(500, state.layers.aroundRing?.radiusMeters, "ring")
+        assertEquals(500, state.aroundRing?.radiusMeters, "ring")
         assertNull(state.placeFilter, "filter")
         assertNull(state.stopCard, "the card closes, so the ring can be reached")
     }
@@ -4233,7 +4233,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertNull(viewModel.uiState.value.layers.aroundRing, "ring gone")
+        assertNull(viewModel.uiState.value.aroundRing, "ring gone")
         assertEquals(false, viewModel.uiState.value.stopCard?.routes?.isAroundOn, "card stays, button off")
     }
 
@@ -4244,13 +4244,15 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         val first = places.aroundRequests.size
 
-        // Every metre of a drag only moves the ring, whatever the pauses.
+        // Every metre of a drag only moves the ring, whatever the pauses: the map's pins and lines aren't built again.
+        val layers = viewModel.uiState.value.layers
         listOf(600, 900, 1500, 2500).forEach {
             viewModel.onAction(MapAction.Around.SetRadius(it, isFinal = false))
             testScheduler.advanceTimeBy(1_000)
         }
         assertEquals(first, places.aroundRequests.size)
-        assertEquals(2500, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(2500, viewModel.uiState.value.aroundRing?.radiusMeters)
+        assertSame(layers, viewModel.uiState.value.layers)
 
         viewModel.onAction(MapAction.Around.SetRadius(2600, isFinal = true))
         testScheduler.advanceUntilIdle()
@@ -4292,7 +4294,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Around.SetRadius(4000))
         // The ring follows before the places load.
         testScheduler.runCurrent()
-        assertEquals(4000, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(4000, viewModel.uiState.value.aroundRing?.radiusMeters)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("Eiffel Tower", "Louvre"), viewModel.uiState.value.stopsCard?.around?.places?.map { it.place.name })
         viewModel.onAction(MapAction.Around.ToggleCategory(PlaceCategory("museum")))
@@ -4318,7 +4320,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Around.SetRadius(99_000))
         // The ring follows before the places load.
         testScheduler.runCurrent()
-        assertEquals(5000, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(5000, viewModel.uiState.value.aroundRing?.radiusMeters)
     }
 
     @Test
@@ -4344,7 +4346,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.ToggleRoute)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.stopsCard?.around, "Around closed")
-        assertNull(viewModel.uiState.value.layers.aroundRing, "ring gone")
+        assertNull(viewModel.uiState.value.aroundRing, "ring gone")
     }
 
     @Test
@@ -4369,14 +4371,14 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.layers.aroundRing)
+        assertNotNull(viewModel.uiState.value.aroundRing)
 
         // Route from a place on the map: the day's route was already on, Around still goes.
         viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
         restOnTarget(viewModel)
         viewModel.onAction(MapAction.PinRoute.Route)
         testScheduler.advanceUntilIdle()
-        assertNull(viewModel.uiState.value.layers.aroundRing, "Around closed")
+        assertNull(viewModel.uiState.value.aroundRing, "Around closed")
     }
 
     @Test
@@ -4416,7 +4418,7 @@ class MapViewModelTest {
         restOnTarget(viewModel)
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertEquals(Coordinates(48.8606, 2.3376), viewModel.uiState.value.layers.aroundRing?.center)
+        assertEquals(Coordinates(48.8606, 2.3376), viewModel.uiState.value.aroundRing?.center)
         assertNull(viewModel.uiState.value.placeCard, "the card closes")
         assertEquals(emptyList(), viewModel.uiState.value.stopsCard?.around?.places?.map { it.place.name })
         val louvre = viewModel.uiState.value.layers.placePins.single { it.place.name == "Louvre" }
@@ -4473,7 +4475,7 @@ class MapViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(MapEvent.OpenPaywall, awaitItem())
         }
-        assertNull(viewModel.uiState.value.layers.aroundRing)
+        assertNull(viewModel.uiState.value.aroundRing)
     }
 
     /** Pro ended on the server before the app knew: what the server says to Pro features. */
@@ -4528,7 +4530,7 @@ class MapViewModelTest {
             testScheduler.advanceUntilIdle()
             assertTrue(openedPaywall())
         }
-        assertNull(viewModel.uiState.value.layers.aroundRing)
+        assertNull(viewModel.uiState.value.aroundRing)
         assertNull(viewModel.uiState.value.message)
     }
 

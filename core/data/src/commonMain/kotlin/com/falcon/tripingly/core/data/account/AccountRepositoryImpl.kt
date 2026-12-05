@@ -3,6 +3,7 @@ package com.falcon.tripingly.core.data.account
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
+import com.falcon.tripingly.core.data.LatestToggles
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.photos.PhotoPreparer
 import com.falcon.tripingly.core.model.account.Account
@@ -26,6 +27,7 @@ import com.falcon.tripingly.core.network.model.RecordConsentDto
 import com.falcon.tripingly.core.network.model.UpdateMeDto
 import com.falcon.tripingly.core.network.model.UpdateNotificationSettingsDto
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
@@ -110,32 +112,39 @@ internal class AccountRepositoryImpl(
         return session.refreshAccount()
     }
 
-    override suspend fun setDefaultTripVisibility(visibility: TripVisibility): AppResult<Account, DataError.Network> =
-        api.updateMe(
-            UpdateMeDto(
-                defaultTripVisibility = when (visibility) {
-                    TripVisibility.PUBLIC -> UpdateMeDto.DefaultTripVisibility.PUBLIC
-                    TripVisibility.PRIVATE -> UpdateMeDto.DefaultTripVisibility.PRIVATE
-                },
-            ),
-        ).also { result ->
-            if (result is AppResult.Success) session.onAccountChanged(result.data)
-        }.map { it.toAccount() }
+    /** Per switch: the last tap wins, one request at a time (see [LatestToggles]). */
+    private val visibilityToggles = LatestToggles<Account> { it.defaultTripVisibility == TripVisibility.PUBLIC }
+    private val notificationToggles = NotificationType.entries.associateWith { type -> LatestToggles<NotificationSettings> { type in it.enabled } }
+
+    // Settings' switches are sent to their end even when Settings closes on the way, like a like (see setLiked):
+    // what the switch showed is what the server keeps.
+    override suspend fun setDefaultTripVisibility(visibility: TripVisibility): AppResult<Account, DataError.Network> = withContext(NonCancellable) {
+        visibilityToggles.set(VISIBILITY, on = visibility == TripVisibility.PUBLIC) { public ->
+            api.updateMe(
+                UpdateMeDto(defaultTripVisibility = if (public) UpdateMeDto.DefaultTripVisibility.PUBLIC else UpdateMeDto.DefaultTripVisibility.PRIVATE),
+            ).also { result ->
+                if (result is AppResult.Success) session.onAccountChanged(result.data)
+            }.map { it.toAccount() }
+        }
+    }
 
     override suspend fun notificationSettings(): AppResult<NotificationSettings, DataError.Network> =
         api.notificationSettings().map { it.toNotificationSettings() }
 
-    override suspend fun setNotification(type: NotificationType, enabled: Boolean): AppResult<NotificationSettings, DataError.Network> =
-        api.updateNotificationSettings(
-            when (type) {
-                NotificationType.COMMENTS -> UpdateNotificationSettingsDto(commentOnMarker = enabled)
-                NotificationType.ADDED_TO_TRIP -> UpdateNotificationSettingsDto(addedToTrip = enabled)
-                NotificationType.TRIP_CHANGES -> UpdateNotificationSettingsDto(tripChangedByCollaborator = enabled)
-                NotificationType.LIKES -> UpdateNotificationSettingsDto(likesGrouped = enabled)
-                NotificationType.JOIN_REQUESTS -> UpdateNotificationSettingsDto(joinRequested = enabled)
-                NotificationType.NEW_FOLLOWERS -> UpdateNotificationSettingsDto(newFollowers = enabled)
-            },
-        ).map { it.toNotificationSettings() }
+    override suspend fun setNotification(type: NotificationType, enabled: Boolean): AppResult<NotificationSettings, DataError.Network> = withContext(NonCancellable) {
+        notificationToggles.getValue(type).set(type.name, enabled) { on ->
+            api.updateNotificationSettings(
+                when (type) {
+                    NotificationType.COMMENTS -> UpdateNotificationSettingsDto(commentOnMarker = on)
+                    NotificationType.ADDED_TO_TRIP -> UpdateNotificationSettingsDto(addedToTrip = on)
+                    NotificationType.TRIP_CHANGES -> UpdateNotificationSettingsDto(tripChangedByCollaborator = on)
+                    NotificationType.LIKES -> UpdateNotificationSettingsDto(likesGrouped = on)
+                    NotificationType.JOIN_REQUESTS -> UpdateNotificationSettingsDto(joinRequested = on)
+                    NotificationType.NEW_FOLLOWERS -> UpdateNotificationSettingsDto(newFollowers = on)
+                },
+            ).map { it.toNotificationSettings() }
+        }
+    }
 
     override suspend fun dataExport(): AppResult<DataExport?, DataError.Network> =
         when (val result = api.dataExport()) {
@@ -168,6 +177,7 @@ internal class AccountRepositoryImpl(
 
     private companion object {
         const val AGE_REQUIREMENT_NOT_MET = "AGE_REQUIREMENT_NOT_MET"
+        const val VISIBILITY = "visibility"
 
         /** Waits between checks for a new profile photo; after them it shows on the next refresh. */
         val PROFILE_PHOTO_CHECKS = listOf(1.seconds, 1.seconds, 2.seconds, 3.seconds)

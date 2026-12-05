@@ -102,7 +102,9 @@ internal class ExploreFeed(
         }
     }
 
-    /** Each item changed or, for null, taken out. */
-    fun update(change: (ExploreItem) -> ExploreItem?) =
-        state.update { it.copy(feed = it.feed.copy(items = it.feed.items.mapNotNull(change).toImmutableList())) }
+    /** Each item changed or, for null, taken out. A change that touches none of them (another screen's trip) leaves the list as it is. */
+    fun update(change: (ExploreItem) -> ExploreItem?) = state.update { explore ->
+        val items = explore.feed.items.mapNotNull(change)
+        if (items == explore.feed.items) explore else explore.copy(feed = explore.feed.copy(items = items.toImmutableList()))
+    }
 }

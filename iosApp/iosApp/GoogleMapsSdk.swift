@@ -38,7 +38,8 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
     /// The pan of a pulled pin: its speed in points per second, and the display link that moves the camera each frame.
     private var panVelocity = CGVector.zero
     private var panLink: CADisplayLink?
-    private let listener: any GoogleMapListener
+    /// Nil once released: nothing is reported after that.
+    private var listener: (any GoogleMapListener)?
     private var markers: [String: GMSMarker] = [:]
     private var line: GMSPolyline?
     private var lineMarkers: [GMSMarker] = []
@@ -62,19 +63,19 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
         mapView.addGestureRecognizer(touches)
         touches.onMove = { [weak self] point in
             guard let self, self.isHoldingPin else { return }
-            self.listener.onPinHoldMove(x: Double(point.x), y: Double(point.y))
+            self.listener?.onPinHoldMove(x: Double(point.x), y: Double(point.y))
         }
         // A quick tap on a pin opens it as the finger lifts, without waiting for the map's own tap, which first waits
         // to see whether a second tap follows.
         touches.onTap = { [weak self] point in
             guard let self, !self.isHoldingPin, !self.touches.isDoubleTap, !self.touches.isTapHandled else { return }
-            self.touches.isTapHandled = self.listener.onPinTap(x: Double(point.x), y: Double(point.y))
+            self.touches.isTapHandled = self.listener?.onPinTap(x: Double(point.x), y: Double(point.y)) ?? false
         }
         touches.onEnd = { [weak self] in
             guard let self, self.isHoldingPin else { return }
             self.isHoldingPin = false
             self.mapView.settings.setAllGesturesEnabled(true)
-            self.listener.onPinHoldEnd()
+            self.listener?.onPinHoldEnd()
         }
     }
 
@@ -247,6 +248,21 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
         }
     }
 
+    /// Gone from the screen for good: the shared code's listener holds this map, so it is let go here to end the loop,
+    /// with everything drawn and the pan's display link (which holds this map too).
+    func release() {
+        listener = nil
+        mapView.delegate = nil
+        panLink?.invalidate()
+        panLink = nil
+        mapView.clear()
+        markers = [:]
+        line = nil
+        lineMarkers = []
+        lineSweep = nil
+        lineParts = []
+    }
+
     /// One display frame of a pan: the camera moves by the speed times the frame's length.
     @objc private func panStep(_ link: CADisplayLink) {
         let seconds = CGFloat(link.targetTimestamp - link.timestamp)
@@ -269,9 +285,9 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
     }
 
     func mapView(_ mapView: GMSMapView, idleAt position: GMSCameraPosition) {
-        listener.onBearingChange(bearing: position.bearing)
+        listener?.onBearingChange(bearing: position.bearing)
         let corners = viewCorners()
-        listener.onCameraIdle(
+        listener?.onCameraIdle(
             latitude: position.target.latitude,
             longitude: position.target.longitude,
             zoom: position.zoom,
@@ -283,9 +299,9 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
     }
 
     func mapView(_ mapView: GMSMapView, didChange position: GMSCameraPosition) {
-        listener.onBearingChange(bearing: position.bearing)
+        listener?.onBearingChange(bearing: position.bearing)
         let corners = viewCorners()
-        listener.onCameraChange(
+        listener?.onCameraChange(
             zoom: position.zoom,
             south: corners.map(\.latitude).min() ?? position.target.latitude,
             west: corners.map(\.longitude).min() ?? position.target.longitude,
@@ -295,20 +311,20 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
     }
 
     func mapView(_ mapView: GMSMapView, willMove gesture: Bool) {
-        if gesture { listener.onGestureStart() }
+        if gesture { listener?.onGestureStart() }
     }
 
     // The second tap of a double tap (double tap and drag zooms) is no tap or long press of its own.
     func mapView(_ mapView: GMSMapView, didTapAt coordinate: CLLocationCoordinate2D) {
         if touches.isDoubleTap || touches.isTapHandled { return }
-        listener.onTap(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        listener?.onTap(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     func mapView(_ mapView: GMSMapView, didLongPressAt coordinate: CLLocationCoordinate2D) {
         if touches.isDoubleTap { return }
         let point = touches.point ?? mapView.projection.point(for: coordinate)
         // On a pin, the shared code holds it instead of dropping a pin there: the map stops panning under the finger.
-        if listener.onLongPress(latitude: coordinate.latitude, longitude: coordinate.longitude, x: Double(point.x), y: Double(point.y)) {
+        if listener?.onLongPress(latitude: coordinate.latitude, longitude: coordinate.longitude, x: Double(point.x), y: Double(point.y)) == true {
             isHoldingPin = true
             mapView.settings.setAllGesturesEnabled(false)
         }
@@ -319,7 +335,7 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
         // Opened already as the finger lifted.
         if touches.isTapHandled { return !item.showsInfoWindow }
         touches.isTapHandled = true
-        listener.onMarkerTap(key: aimedMarker(tapped: item).key)
+        listener?.onMarkerTap(key: aimedMarker(tapped: item).key)
         // True: the map shows no info window and keeps its camera.
         return !item.showsInfoWindow
     }

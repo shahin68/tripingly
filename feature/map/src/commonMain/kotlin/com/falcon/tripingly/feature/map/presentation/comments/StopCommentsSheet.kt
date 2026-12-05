@@ -51,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -236,6 +237,8 @@ fun StopCommentsScreen(
         }
     }
     val focusRequester = remember { FocusRequester() }
+    // Only whether there is something to send, so typing doesn't redraw the whole sheet at every key.
+    val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
     LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
 
     Column(
@@ -323,7 +326,7 @@ fun StopCommentsScreen(
                 )
                 FilledIconButton(
                     onClick = { onAction(Action.OnSend) },
-                    enabled = draft.text.isNotBlank() && !state.isSending,
+                    enabled = hasDraft && !state.isSending,
                     // Centred on a one-line field: as far above the field's bottom edge as it is from the field.
                     modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
                 ) {

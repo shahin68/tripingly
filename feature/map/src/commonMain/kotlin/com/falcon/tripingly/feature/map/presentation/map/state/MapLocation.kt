@@ -40,7 +40,23 @@ internal class MapLocation(
     fun onPermissionChecked(permission: LocationPermission) {
         val before = context.model.value.location.permission
         update { it.copy(permission = permission) }
-        if (permission == LocationPermission.Granted && before != LocationPermission.Granted) startUpdates()
+        if (permission != LocationPermission.Granted) return
+        when {
+            before != LocationPermission.Granted -> startUpdates()
+            // Back in front after [pause]: the dot and following carry on from where they were.
+            updates == null -> startUpdates(isRestart = true)
+        }
+    }
+
+    /**
+     * The map is covered by another screen or the app went to the background: no GPS meanwhile (each fix every few
+     * seconds costs battery). [onPermissionChecked] on the way back starts it again.
+     */
+    fun pause() {
+        updates?.cancel()
+        updates = null
+        signalWatch?.cancel()
+        update { it.copy(isLoading = false) }
     }
 
     /** The device's location (GPS) is on or off: read on open, on return to the app and whenever it's switched. */
@@ -129,11 +145,14 @@ internal class MapLocation(
     private fun prompt(prompt: LocationPrompt) =
         context.update { it.copy(location = it.location.copy(isWaitingForFirst = true), dialog = Dialog.Location(prompt)) }
 
-    /** Listens for locations, once at a time: a new start (location switched back on) replaces the one before. */
-    private fun startUpdates() {
+    /**
+     * Listens for locations, once at a time: a new start (location switched back on) replaces the one before. A
+     * [isRestart] after [pause] shows nothing new: the last location stays until the next one comes.
+     */
+    private fun startUpdates(isRestart: Boolean = false) {
         updates?.cancel()
         updates = context.scope.launch {
-            context.update { it.copy(location = it.location.copy(isLoading = true), message = null) }
+            if (!isRestart) context.update { it.copy(location = it.location.copy(isLoading = true), message = null) }
             try {
                 getCurrentLocationUseCase().collect { result ->
                     when (result) {

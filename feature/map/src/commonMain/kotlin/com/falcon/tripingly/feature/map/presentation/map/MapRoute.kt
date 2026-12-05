@@ -79,11 +79,14 @@ fun MapRoute(
         onLocationSwitched = { locationSwitches++ },
     )
     // The permission, then whether the device's location is on: on open, on every return to the app (e.g. from
-    // Settings) and whenever the location is switched.
+    // Settings) and whenever the location is switched. Covered or in the background, the location stops.
     LifecycleResumeEffect(locationPermission, locationSwitches) {
         onAction(MapAction.Location.PermissionChecked(locationPermission.status()))
         val check = scope.launch { onAction(MapAction.Location.LocationSwitched(locationPermission.isLocationOn())) }
-        onPauseOrDispose { check.cancel() }
+        onPauseOrDispose {
+            check.cancel()
+            onAction(MapAction.Location.Paused)
+        }
     }
 
     val planSheet = rememberPlanSheetState()

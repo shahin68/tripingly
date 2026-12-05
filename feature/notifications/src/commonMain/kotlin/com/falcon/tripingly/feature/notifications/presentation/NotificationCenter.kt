@@ -29,7 +29,6 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.AppPullToRefresh
@@ -102,9 +102,10 @@ fun NotificationCenterRoute(
     viewModel: NotificationCenterViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    DisposableEffect(viewModel) {
+    // Shown only while it's really on screen: from the background or from a screen on top it reloads and counts as seen.
+    LifecycleStartEffect(viewModel) {
         viewModel.onAction(Action.OnShown)
-        onDispose { viewModel.onAction(Action.OnHidden) }
+        onStopOrDispose { viewModel.onAction(Action.OnHidden) }
     }
     NotificationCenterScreen(
         state = state,

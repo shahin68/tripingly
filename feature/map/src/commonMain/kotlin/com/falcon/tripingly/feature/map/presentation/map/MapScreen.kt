@@ -136,6 +136,8 @@ internal fun MapScreen(
     val isPlaceCardOpen by rememberUpdatedState(state.placeCard != null)
     val isStopCardOpen by rememberUpdatedState(state.stopCard != null)
     val isNewSpotCardOpen by rememberUpdatedState(state.newSpotCard != null)
+    // Read only by the ring's layer over the map, so a drag of its handle doesn't recompose the map view.
+    val aroundRing by rememberUpdatedState(state.aroundRing)
     // The trip card that grows out of the title pill, and where that pill is on the screen.
     // Where the pill is inside the header's padding, which is where the card starts too.
     var isTripCardOpen by rememberSaveable { mutableStateOf(false) }
@@ -215,6 +217,7 @@ internal fun MapScreen(
                 // pulls the camera near the free map's edges instead (Shahin, 2026-11-14; portrait too since 2026-11-30).
                 freePadding = covered,
                 layers = state.layers,
+                aroundRing = { aroundRing },
                 onCameraMove = { coords, zoom, bounds -> onAction(MapAction.MapView.CameraRest(coords, zoom, bounds)) },
                 onCameraMoving = { bounds, zoom -> onAction(MapAction.MapView.CameraMoving(bounds, zoom)) },
                 onBearingChange = { bearing = it },

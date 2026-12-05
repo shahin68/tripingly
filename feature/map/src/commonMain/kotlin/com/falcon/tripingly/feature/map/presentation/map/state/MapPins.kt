@@ -20,8 +20,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -74,13 +76,15 @@ internal class MapPins(
         }
         // Pins change when a square in view reloads with new places, and when the open day's stops come or go or another
         // day opens (a stop hides its place on its own day only).
+        // A reload changes many squares at once: one pass covers all the ones that came meanwhile.
         context.scope.launch {
-            placeRepository.changedSquares.collect { square ->
-                if (context.model.value.pins.area?.squares?.contains(square) == true) show()
-            }
+            placeRepository.changedSquares
+                .filter { square -> context.model.value.pins.area?.squares?.contains(square) == true }
+                .conflate()
+                .collect { show() }
         }
         context.scope.launch {
-            combine(context.trip, context.model.map { it.activeDayIndex }) { trip, _ -> trip }
+            combine(context.trip, context.model.map { it.activeDayIndex }.distinctUntilChanged()) { trip, _ -> trip }
                 .map { trip -> context.activeDay().let { day -> stopPlaceIds(day) to tripStopPlaces(trip?.days.orEmpty(), day) } }
                 .distinctUntilChanged().drop(1).collect { show() }
         }
@@ -298,6 +302,8 @@ internal class MapPins(
             (pins + shown.pins.filter { it.place.id !in pinIds && it.place.id !in hidden }) to
                 (clusters + shown.clusters.filter { it.location !in clusterSpots })
         }
+        // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old.
+        if (context.model.value.pins.area != area) return
         update { it.copy(pins = pins, clusters = clusters) }
     }
 

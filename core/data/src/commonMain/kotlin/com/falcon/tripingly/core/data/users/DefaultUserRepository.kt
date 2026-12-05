@@ -20,10 +20,12 @@ import com.falcon.tripingly.core.network.model.PersonDto
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.realtime.RealtimeEvent
 import com.falcon.tripingly.core.network.users.UsersApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.withContext
 
 class DefaultUserRepository(private val api: UsersApi, realtime: RealtimeClient) : UserRepository {
 
@@ -77,8 +79,10 @@ class DefaultUserRepository(private val api: UsersApi, realtime: RealtimeClient)
     private val _blocks = MutableSharedFlow<String>(extraBufferCapacity = BLOCKS_BUFFER)
     override val blocks: Flow<String> = _blocks.asSharedFlow()
 
-    override suspend fun setBlocked(userId: String, blocked: Boolean): AppResult<Unit, DataError.Network> =
+    // Sent to its end even when the screen closes on the way (unblock, then straight back): the row is already gone.
+    override suspend fun setBlocked(userId: String, blocked: Boolean): AppResult<Unit, DataError.Network> = withContext(NonCancellable) {
         (if (blocked) api.block(userId) else api.unblock(userId)).onSuccess { if (blocked) _blocks.emit(userId) }
+    }
 
     private companion object {
         const val PEOPLE_PAGE_SIZE = 50

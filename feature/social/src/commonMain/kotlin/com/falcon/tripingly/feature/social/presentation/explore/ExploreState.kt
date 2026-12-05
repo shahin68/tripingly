@@ -62,8 +62,21 @@ data class FeedState(
     /** The user pulled to refresh: its spinner shows until the answer. Only a pull shows it. */
     val isRefreshing: Boolean = false,
 ) {
-    /** The rows the list draws ([arrange]), built with the state, not while drawing. */
-    internal val blocks: List<FeedBlock> = arrange(items)
+    /**
+     * The rows the list draws ([arrange]), built with the state, not while drawing. A copy that keeps the same items (the
+     * pull's spinner) keeps their rows too.
+     */
+    internal val blocks: List<FeedBlock> = LastArranged.of(items)
+}
+
+/** The rows of the last items arranged: every copy of a feed state with the same items list gets them without arranging again. */
+private object LastArranged {
+    private var last: Pair<List<ExploreItem>, List<FeedBlock>>? = null
+
+    fun of(items: List<ExploreItem>): List<FeedBlock> {
+        last?.let { (arranged, blocks) -> if (arranged === items) return blocks }
+        return arrange(items).also { last = items to it }
+    }
 }
 
 /** The people a search found, in the rows and the sheet, with how many there are in all (up to 999, "999+"). */

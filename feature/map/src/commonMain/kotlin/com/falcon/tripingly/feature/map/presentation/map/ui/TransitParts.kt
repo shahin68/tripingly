@@ -1,16 +1,13 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -57,6 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -257,14 +259,29 @@ internal fun TransitStepsSheet(sheet: MapSheet.TransitSteps, onClose: () -> Unit
     }
 }
 
-/** One row of the timeline: the time, the mark with the line down to the next row, then the place and what happens. */
+/**
+ * One row of the timeline: the time, the mark with the line down to the next row, then the place and what happens. The
+ * line is drawn behind the row, from under the mark to the row's foot, so the row is measured once (no intrinsic height).
+ */
 @Composable
 private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+    val gap = MaterialTheme.spacing.small
+    val path = row.path?.let { it to pathColor(it) }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .drawBehind {
+                val (kind, color) = path ?: return@drawBehind
+                val fromStart = (TimeWidth + gap + TrackWidth / 2).toPx()
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - fromStart else fromStart
+                val markHeight = if (row.mark == TransitMark.End) TrackWidth else MarkSize
+                drawTimelinePath(kind, color, x, top = (MarkTop + markHeight + PathGap).toPx())
+            },
+        horizontalArrangement = Arrangement.spacedBy(gap),
+    ) {
         Text(row.time, style = BoldTitle, maxLines = 1, modifier = Modifier.width(TimeWidth))
-        Column(Modifier.width(TrackWidth).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.width(TrackWidth), contentAlignment = Alignment.TopCenter) {
             TimelineMark(row.mark, Modifier.padding(top = MarkTop))
-            row.path?.let { TimelinePath(it, Modifier.weight(1f).padding(top = PathGap)) }
         }
         Column(
             modifier = Modifier.weight(1f).padding(bottom = if (row.path != null) MaterialTheme.spacing.medium else 0.dp),
@@ -353,23 +370,32 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
 
 /** The line down to the next row: dotted for walks (quiet at a change), a solid bar in the line's colour for rides. */
 @Composable
-private fun TimelinePath(path: TransitPath, modifier: Modifier = Modifier) {
+@Composable
+private fun pathColor(path: TransitPath): Color = when (path) {
+    is TransitPath.Ride -> lineColor(path.color)
+    TransitPath.Walk -> MapColors.Walk
+    TransitPath.Change -> MaterialTheme.colorScheme.outlineVariant
+}
+
+/** The line from [top] down to the row's foot at [x]: a ride a solid bar in its colour, a walk or change dotted. */
+private fun DrawScope.drawTimelinePath(path: TransitPath, color: Color, x: Float, top: Float) {
+    if (size.height <= top) return
     when (path) {
-        is TransitPath.Ride -> Box(modifier.width(BarWidth).clip(RoundedCornerShape(BarWidth / 2)).background(lineColor(path.color)))
+        is TransitPath.Ride -> {
+            val bar = BarWidth.toPx()
+            drawRoundRect(color, topLeft = Offset(x - bar / 2, top), size = Size(bar, size.height - top), cornerRadius = CornerRadius(bar / 2))
+        }
         TransitPath.Walk, TransitPath.Change -> {
-            val color = if (path == TransitPath.Walk) MapColors.Walk else MaterialTheme.colorScheme.outlineVariant
-            Canvas(modifier.width(RingWidth)) {
-                val dot = RingWidth.toPx()
-                // Round caps on dashes of no length draw dots, one dot wide and two apart.
-                drawLine(
-                    color = color,
-                    start = Offset(size.width / 2, dot / 2),
-                    end = Offset(size.width / 2, size.height),
-                    strokeWidth = dot,
-                    cap = StrokeCap.Round,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(0f, dot * 2)),
-                )
-            }
+            val dot = RingWidth.toPx()
+            // Round caps on dashes of no length draw dots, one dot wide and two apart.
+            drawLine(
+                color = color,
+                start = Offset(x, top + dot / 2),
+                end = Offset(x, size.height),
+                strokeWidth = dot,
+                cap = StrokeCap.Round,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(0f, dot * 2)),
+            )
         }
     }
 }

@@ -37,12 +37,15 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -66,7 +69,14 @@ class TripMembersViewModel(
     /** Everything but the trip itself, which comes from the cache and is filled in below. */
     private val ui = MutableStateFlow(Ui())
 
-    val uiState: StateFlow<State> = combine(tripRepository.observeTrip(tripId), ui) { details, ui ->
+    /**
+     * The sheet is open: only then is the trip watched (its cache and its live updates). Closed, it keeps showing the last
+     * trip while it slides away, and the screen keeps this view model for the next opening.
+     */
+    private val isOpen = MutableStateFlow(false)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<State> = combine(isOpen.flatMapLatest { open -> if (open) tripRepository.observeTrip(tripId) else emptyFlow() }, ui) { details, ui ->
         // As the latest tap wants them while the server catches up: one row per person however fast the taps come.
         val saved = details?.members.orEmpty().filter { ui.wanted[it.user.username]?.isOnTrip != false }
         val savedNames = saved.mapTo(HashSet()) { it.user.username }
@@ -101,10 +111,12 @@ class TripMembersViewModel(
         when (action) {
             // The sheet's view model outlives the sheet, so each opening starts fresh.
             Action.Opened -> {
+                isOpen.value = true
                 searchJob?.cancel()
                 ui.value = Ui()
                 load()
             }
+            Action.Closed -> isOpen.value = false
             is Action.RemoveMember -> {
                 // The banner can't keep offering Undo for someone who is gone.
                 ui.update { it.copy(added = it.added?.takeUnless { added -> added.username == action.user.username }) }
@@ -368,6 +380,8 @@ class TripMembersViewModel(
     sealed interface Action {
         /** The sheet was opened (not on rotation). */
         data object Opened : Action
+        /** The sheet was closed: the trip is no longer watched. */
+        data object Closed : Action
         data class RemoveMember(val user: UserSummary) : Action
         data object DismissMessage : Action
 

@@ -9,11 +9,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import coil3.Image
 import coil3.SingletonImageLoader
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import coil3.size.Precision
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.photoRequest
 import com.falcon.tripingly.core.model.place.MapPlace
@@ -72,6 +74,7 @@ private fun rememberThumbs(
     request: (PlatformContext, String, String) -> ImageRequest = { context, id, url -> photoRequest(context, id, url, PhotoSize.Thumb) },
 ): Map<String, ImageBitmap?> {
     val context = LocalPlatformContext.current
+    val pinPx = with(LocalDensity.current) { LargestPinSize.roundToPx() }
     var thumbs by remember { mutableStateOf(emptyMap<String, ImageBitmap?>()) }
     val currentCovers by rememberUpdatedState(covers)
     LaunchedEffect(Unit) {
@@ -89,7 +92,7 @@ private fun rememberThumbs(
             asked += new.keys
             launch {
                 val loaded = new.map { (id, url) ->
-                    async { id to loader.execute(request(context, id, url)).image?.toPinBitmap() }
+                    async { id to loader.execute(request(context, id, url).forPin(pinPx)).image?.toPinBitmap() }
                 }.awaitAll()
                 thumbs = thumbs + loaded
             }
@@ -98,8 +101,22 @@ private fun rememberThumbs(
     return thumbs
 }
 
+/**
+ * Decoded at the biggest pin's size (not the whole 256 px thumbnail) and in software memory, which a pin's canvas can
+ * read without a copy back from the GPU on the main thread; kept apart from the full images in the memory cache, while
+ * the downloaded file is shared.
+ */
+private fun ImageRequest.forPin(sizePx: Int): ImageRequest =
+    newBuilder().memoryCacheKey(memoryCacheKey?.let { "$it:pin" }).size(sizePx).precision(Precision.EXACT).softwareBitmap().build()
+
+/** The biggest a photo, cover or logo is drawn on the map: a cover stop and a tapped place. */
+private val LargestPinSize = maxOf(COVER_PIN_SIZE, SelectedPinSize)
+
 /** A bitmap that can be drawn into a pin's own (software) canvas. */
 internal expect fun Image.toPinBitmap(): ImageBitmap
+
+/** Asks for a bitmap in software memory where the platform would make a GPU one. */
+internal expect fun ImageRequest.Builder.softwareBitmap(): ImageRequest.Builder
 
 /** About twice the photo pins a view shows at most (APP_MAP_MAX_PHOTO_PINS defaults to 100). */
 private const val MAX_KEPT_THUMBS = 250

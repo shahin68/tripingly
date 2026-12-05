@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.data.account.SessionRepository
+import com.falcon.tripingly.core.data.users.FollowChange
 import com.falcon.tripingly.core.data.users.UserRepository
+import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
@@ -26,6 +29,7 @@ import kotlinx.coroutines.launch
 class PeopleViewModel(
     val list: PeopleList,
     private val userRepository: UserRepository,
+    private val sessionRepository: SessionRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(State())
@@ -36,8 +40,7 @@ class PeopleViewModel(
 
     init {
         load(first = true)
-        // A follow made or ended anywhere can change the list, so it loads again.
-        viewModelScope.launch { userRepository.followChanges.collect { load(first = true) } }
+        viewModelScope.launch { userRepository.followChanges.collect(::onFollowChange) }
         // Someone blocked here leaves the list at once.
         viewModelScope.launch {
             userRepository.blocks.collect { userId -> _uiState.update { state -> state.copy(people = state.people.filterNot { it.id == userId }.toImmutableList()) } }
@@ -65,16 +68,43 @@ class PeopleViewModel(
         }
     }
 
-    /** A first page replaces any load on its way (e.g. a follow changed during it); a next page waits for it. */
-    private fun load(first: Boolean) {
+    /**
+     * A follow made or ended anywhere: only a change this list shows touches it (people I follow: my own follows; my
+     * followers: theirs; friends: both). An ended follow takes the person out at once; a new one brings the first page
+     * again, put in front of the pages already loaded, so the list doesn't jump back to its top. Before the first page
+     * came, or without knowing who I am, the list loads again.
+     */
+    private fun onFollowChange(change: FollowChange) {
+        val me = (sessionRepository.session.value as? SessionState.SignedIn)?.account?.id
+        if (me == null || !_uiState.value.hasLoaded) return load(first = true)
+        val isShown = when (list) {
+            PeopleList.Following -> change.followerId == me
+            PeopleList.Followers -> change.followeeId == me
+            PeopleList.Friends -> change.followerId == me || change.followeeId == me
+        }
+        if (!isShown) return
+        if (change.following) return load(first = true, keepLoaded = true)
+        val other = if (change.followerId == me) change.followeeId else change.followerId
+        _uiState.update { state -> state.copy(people = state.people.filterNot { it.id == other }.toImmutableList()) }
+    }
+
+    /**
+     * A first page replaces any load on its way (e.g. a follow changed during it); a next page waits for it. With
+     * [keepLoaded] the first page goes in front of what's loaded, and loading more goes on where it was.
+     */
+    private fun load(first: Boolean, keepLoaded: Boolean = false) {
         if (first) loading?.cancel() else if (loading?.isActive == true) return
         loading = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, loadError = null) }
             when (val result = userRepository.people(list, if (first) null else cursor)) {
                 is AppResult.Success -> {
-                    cursor = result.data.nextCursor
+                    if (!keepLoaded) cursor = result.data.nextCursor
                     _uiState.update { state ->
-                        val people = if (first) result.data.items else state.people + result.data.items.filterNot { new -> state.people.any { it.id == new.id } }
+                        val people = when {
+                            keepLoaded -> result.data.items + state.people.filterNot { old -> result.data.items.any { it.id == old.id } }
+                            first -> result.data.items
+                            else -> state.people + result.data.items.filterNot { new -> state.people.any { it.id == new.id } }
+                        }
                         state.copy(people = people.toImmutableList(), isLoading = false, hasLoaded = true)
                     }
                 }

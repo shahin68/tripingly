@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -95,7 +96,7 @@ internal fun GoogleSdkMapView(
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
     onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
-    aroundRing: AroundRing?,
+    aroundRing: () -> AroundRing?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
     val currentMarkers by rememberUpdatedState(markers)
@@ -258,6 +259,8 @@ internal fun GoogleSdkMapView(
         map.moveCamera(center.latitude, center.longitude, zoom, bearing.toDouble(), animated)
     }
     LaunchedEffect(map) { moveCamera(initialTarget, initialZoom, animated = false) }
+    // Frees the map once it leaves the screen for good (see GoogleMap.release).
+    DisposableEffect(map) { onDispose { map.release() } }
     LaunchedEffect(cameraCommands) {
         cameraCommands.collect { command ->
             when (command) {
@@ -554,17 +557,15 @@ internal fun GoogleSdkMapView(
             // The map takes every touch at once, without waiting to see whether Compose scrolls.
             properties = UIKitInteropProperties(interactionMode = UIKitInteropInteractionMode.NonCooperative),
         )
-        aroundRing?.let { ring ->
-            AroundRingLayer(
-                ring = ring,
-                project = { point ->
-                    // Read, so the ring follows the camera.
-                    cameraFrame
-                    project(point)
-                },
-                onRadius = onAroundRadius,
-            )
-        }
+        AroundRingLayer(
+            ring = aroundRing,
+            project = { point ->
+                // Read, so the ring follows the camera.
+                cameraFrame
+                project(point)
+            },
+            onRadius = onAroundRadius,
+        )
         PinHoldLayer(
             holder = holder,
             freeArea = freeArea(viewSize, freePadding, density, LocalLayoutDirection.current),

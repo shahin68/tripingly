@@ -106,7 +106,8 @@ internal fun SpotTripsSheet(
                         items(trips, key = { it.trip.id }) { trip ->
                             SpotTripRow(trip, onClick = { onOpenTrip(trip.trip.id) }, onLike = { onLike(trip.trip.id) }, Modifier.animateItem())
                         }
-                        if (state.hasMore) item(key = "more") { LaunchedEffect(Unit) { onLoadMore() } }
+                        // Keyed on the count: a page that still leaves the end on screen asks for the next one.
+                        if (state.hasMore) item(key = "more") { LaunchedEffect(trips.size) { onLoadMore() } }
                     }
                 }
             }

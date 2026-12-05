@@ -360,7 +360,7 @@ class SpotMapViewModelTest {
         viewModel.onAction(SpotMapAction.Around)
         testScheduler.advanceUntilIdle()
         val around = viewModel.uiState.value.map
-        assertEquals(Coordinates(48.8584, 2.2945), around.layers.aroundRing?.center)
+        assertEquals(Coordinates(48.8584, 2.2945), around.aroundRing?.center)
         assertNull(around.placeCard)
         assertEquals(true, viewModel.uiState.value.spot?.routes?.isAroundOn)
 
@@ -375,7 +375,7 @@ class SpotMapViewModelTest {
         backgroundScope.launch { viewModel.cameraCommands.collect { moves += it } }
         viewModel.onMapAction(MapAction.Around.Close)
         restOnTarget(viewModel)
-        assertNull(viewModel.uiState.value.map.layers.aroundRing)
+        assertNull(viewModel.uiState.value.map.aroundRing)
         assertEquals(EIFFEL, viewModel.uiState.value.map.placeCard?.place?.id)
         // The camera waits for the map without Around's card, so the pin lands under where its card opens.
         assertTrue(moves.last() is CameraCommand.MoveAfterLayout)
@@ -430,7 +430,7 @@ class SpotMapViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(MapEvent.OpenPaywall, awaitItem())
         }
-        assertNull(viewModel.uiState.value.map.layers.aroundRing)
+        assertNull(viewModel.uiState.value.map.aroundRing)
         // The card stays as it was.
         assertEquals(EIFFEL, viewModel.uiState.value.map.placeCard?.place?.id)
     }

@@ -63,7 +63,8 @@ internal fun BlockedPeopleSheet(state: State, onAction: (Action) -> Unit, onClos
                 items(people, key = { it.id }) { user ->
                     BlockedPersonRow(user, onUnblock = { onAction(Action.Unblock(user)) }, Modifier.animateItem())
                 }
-                if (state.hasMore) item(key = "more") { LaunchedEffect(Unit) { onAction(Action.LoadMore) } }
+                // Keyed on the count: a page that still leaves the end on screen asks for the next one.
+                if (state.hasMore) item(key = "more") { LaunchedEffect(people.size) { onAction(Action.LoadMore) } }
             }
         }
     }

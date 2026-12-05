@@ -22,6 +22,7 @@ import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
+import com.falcon.tripingly.feature.map.presentation.component.AroundRing
 import com.falcon.tripingly.feature.map.presentation.component.MapLayersState
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import kotlinx.collections.immutable.ImmutableList
@@ -52,6 +53,8 @@ data class MapUiState(
     /** The card over a long-pressed point, making a new spot there, once the camera has centered it. */
     val newSpotCard: NewSpotCardState? = null,
     val layers: MapLayersState = MapLayersState(),
+    /** Around's ring, apart from [layers] so a drag of its handle doesn't build the map's layers again. */
+    val aroundRing: AroundRing? = null,
     val camera: CameraState = CameraState(),
     val location: LocationState = LocationState(),
     /** The filter circle at the map's top end; null while a route or Around shows. */

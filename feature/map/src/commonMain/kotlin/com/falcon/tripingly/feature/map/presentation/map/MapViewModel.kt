@@ -286,6 +286,7 @@ class MapViewModel(
     private fun onLocation(action: MapAction.Location) {
         when (action) {
             is MapAction.Location.PermissionChecked -> location.onPermissionChecked(action.permission)
+            MapAction.Location.Paused -> location.pause()
             is MapAction.Location.LocationSwitched -> location.onLocationSwitched(action.isOn)
             MapAction.Location.TurnOn -> location.turnOn()
             is MapAction.Location.PermissionResult -> location.onPermissionResult(action.permission)
@@ -428,8 +429,9 @@ class MapViewModel(
     private fun toUiState(details: TripDetails?, model: MapModel, isTripRead: Boolean = false): MapUiState {
         val config = appConfigRepository.config.value
         val mapper = MapStateMapper(details, model, config, myUserId, isTripRead)
-        // Most changes (a search keystroke, a message, a sheet) don't touch the map: its ~150 pins aren't built again.
-        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around, model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config)
+        // Most changes (a search keystroke, a message, a sheet, a drag of Around's ring) don't touch the map: its ~150
+        // pins aren't built again.
+        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around?.copy(radiusMeters = 0), model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config)
         val layers = layers?.takeIf { it.first == inputs }?.second ?: mapper.layers().also { layers = inputs to it }
         return mapper.map(layers)
     }
