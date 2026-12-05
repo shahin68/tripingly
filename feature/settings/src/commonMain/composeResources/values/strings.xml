@@ -6,7 +6,7 @@
     <string name="settings_new_trips">New trips</string>
     <string name="settings_visibility_public">Public</string>
     <string name="settings_visibility_private">Private</string>
-    <string name="settings_new_trips_public_hint">New trips start public. Anyone on Tripinly can see them and their plans. You can still change each trip. Ongoing trips won’t be shown in Explore, but they remain discoverable on your profile.</string>
+    <string name="settings_new_trips_public_hint">New trips start public. Anyone on Tripinly can see them and their plans. You can still change each trip. Trips happening now don’t show in Explore. People can still find them on your profile.</string>
     <string name="settings_new_trips_private_hint">New trips start private. Only you and the people you add can see them. They don’t show anywhere else. You can still change each trip.</string>
     <string name="settings_notifications">Push notifications</string>
     <string name="settings_notification_comments">Comments on my stops</string>
@@ -37,7 +37,7 @@
     <string name="settings_sign_out_confirm">Sign out</string>
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_delete_title">Delete your account?</string>
-    <string name="settings_delete_message">Your profile, trips, stops, photos, comments and likes are deleted for good. People who joined your trips lose them too. This can’t be undone.</string>
+    <string name="settings_delete_message">This can’t be undone.</string>
     <string name="settings_delete_confirm">Delete</string>
     <string name="settings_reauth_title">Confirm it’s you</string>
     <string name="settings_reauth_message">Deleting your account can’t be undone. To make sure it’s really you, sign in with the account you use for Tripinly.</string>
@@ -65,4 +65,12 @@
     <string name="settings_unblock">Unblock</string>
     <string name="settings_error_blocked">Couldn’t load the people you blocked.</string>
     <string name="settings_error_unblock">Couldn’t unblock them.</string>
+    <string name="settings_delete_gone_title">These are deleted</string>
+    <string name="settings_delete_gone_profile">Your profile</string>
+    <string name="settings_delete_gone_trips">Your trips, for everyone in them</string>
+    <string name="settings_delete_gone_content">Your photos, comments and likes</string>
+    <string name="settings_delete_gone_spots">Your spots, from the map</string>
+    <string name="settings_delete_stays_title">These stay for others</string>
+    <string name="settings_delete_stays_stops">Stops you added to their trips, without your name</string>
+    <string name="settings_delete_stays_theirs">Their stops at your spots</string>
 </resources>

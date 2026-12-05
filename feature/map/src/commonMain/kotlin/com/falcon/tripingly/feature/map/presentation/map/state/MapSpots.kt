@@ -135,7 +135,7 @@ internal class MapSpots(
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
             edit.goesPublicFromPrivateTrip() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
-            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName, hasMyStop(form.placeId))) }
+            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName, myTripCount(form.placeId))) }
             else -> send(sheet, edit)
         }
     }
@@ -179,11 +179,11 @@ internal class MapSpots(
     /** "Take off the public map" in my spot's details asks first, as Public off in Edit spot does. */
     fun takeOff(placeId: String, name: String) {
         if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.isPublic != true) return
-        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name, hasMyStop(placeId))) }
+        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name, myTripCount(placeId))) }
     }
 
-    /** A trip of mine has a stop on my spot, so taken off it still shows there; else only under Private in my Spots. */
-    private fun hasMyStop(placeId: String): Boolean = (detailsOf(placeId)?.mySpot?.myTripCount ?: 0) > 0
+    /** The trips of mine with a stop on my spot: taken off, it still shows there, and always in my Spots. */
+    private fun myTripCount(placeId: String): Int = detailsOf(placeId)?.mySpot?.myTripCount ?: 0
 
     /** Delete spot asks first, naming my trips that lose their stop on it; only my own spot, in any state. */
     fun delete(placeId: String, name: String) {

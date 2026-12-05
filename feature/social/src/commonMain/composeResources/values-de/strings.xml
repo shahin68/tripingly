@@ -85,10 +85,6 @@
     <string name="social_friend_tag">Befreundet</string>
     <string name="social_spots">Spots</string>
     <string name="social_spot_new">Neu auf der Karte</string>
-    <plurals name="social_spot_new_days">
-        <item quantity="one">Neu auf der Karte · noch %1$d Tag</item>
-        <item quantity="other">Neu auf der Karte · noch %1$d Tage</item>
-    </plurals>
     <string name="social_spot_hot">Hotspot</string>
     <string name="social_spot_public">Öffentlich</string>
     <string name="social_spot_private">Privat</string>
@@ -103,7 +99,7 @@
     <string name="social_spot_in_trips">%1$s · in %2$s und weiteren</string>
     <string name="social_spot_made">Erstellt %1$s</string>
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
-    <string name="social_spots_note">Spots, die du öffentlich machst, bleiben auf der Karte. Zuerst erscheinen sie als neu; danach erscheinen Spots mit mehr Flammen zuerst.</string>
+    <string name="social_spots_note">Spots, die du öffentlich machst, bleiben auf der Karte. In den ersten %1$d Tagen werden sie hervorgehoben. Danach erscheinen Spots mit mehr Flammen zuerst.</string>
     <string name="social_spots_note_close">Hinweis schließen</string>
     <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du erstellst, erscheinen hier, privat oder öffentlich.</string>
     <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
@@ -134,4 +130,6 @@
     <string name="social_location_open_settings">Einstellungen öffnen</string>
     <string name="social_location_turn_on">Standort einschalten</string>
     <string name="social_location_pick_place">Ort wählen</string>
+    <string name="social_spot_promoted_days">Auf der Karte hervorgehoben · noch %1$d Tage</string>
+    <string name="social_spot_promoted_last_day">Auf der Karte hervorgehoben · letzter Tag</string>
 </resources>

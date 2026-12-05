@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.tips.Tip
 import com.falcon.tripingly.core.data.tips.TipRepository
@@ -37,9 +38,10 @@ class ProfileSpotsViewModel(
     private val username: String?,
     private val spotRepository: SpotRepository,
     private val tipRepository: TipRepository,
+    appConfigRepository: AppConfigRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(State())
+    private val _uiState = MutableStateFlow(State(promotedDays = appConfigRepository.config.value.spotPromotedDays))
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
     private var cursor: String? = null
@@ -120,8 +122,9 @@ class ProfileSpotsViewModel(
         val hasLoaded: Boolean = false,
         /** Why the list couldn't load when none is shown: the error line with a retry. */
         val loadError: UiText? = null,
-        /** My note on how spots stay on the map, until I dismiss it. */
+        /** My note on how spots stay on the map, until I dismiss it; it names the [promotedDays] a new spot is promoted for. */
         val isNoteShown: Boolean = false,
+        val promotedDays: Int = 14,
         val message: UiText? = null,
     )
 

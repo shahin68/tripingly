@@ -19,11 +19,11 @@
     <string name="paywall_active">Neked már van Tripinly Pro előfizetésed.</string>
     <string name="paywall_active_hint">Az útvonalak, a menetidők és az útközbeni helyek a fiókodhoz tartoznak, minden eszközön, ahol bejelentkezel.</string>
     <string name="paywall_manage">Előfizetés kezelése</string>
-    <string name="paywall_fine_print">A fizetés az áruházi fiókodon keresztül történik. Az előfizetés automatikusan megújul, hacsak nem mondod le legalább 24 órával az aktuális időszak vége előtt; bármikor lemondhatod az áruházi fiókod beállításaiban.</string>
+    <string name="paywall_fine_print">A fizetés az áruházi fiókodon keresztül történik. Az előfizetés automatikusan megújul, hacsak nem mondod le legalább 24 órával az aktuális időszak vége előtt. Bármikor lemondhatod az áruházi fiókod beállításaiban.</string>
     <string name="paywall_terms">Felhasználási feltételek</string>
     <string name="paywall_privacy">Adatvédelmi tájékoztató</string>
     <string name="paywall_welcome">Üdv a Tripinly Pro-ban!</string>
-    <string name="paywall_confirming">Köszönjük! A vásárlásod megerősítése folyamatban van; a Pro hamarosan bekapcsol.</string>
+    <string name="paywall_confirming">Köszönjük! Megerősítjük a vásárlásod. A Pro hamarosan bekapcsol.</string>
     <string name="paywall_pending">A fizetésed jóváhagyásra vár. A Pro a fizetés után kapcsol be.</string>
     <string name="paywall_nothing_to_restore">Ezen az áruházi fiókon nem található korábbi Tripinly Pro vásárlás.</string>
     <string name="paywall_error_purchase">Nem sikerült befejezni a vásárlást.</string>

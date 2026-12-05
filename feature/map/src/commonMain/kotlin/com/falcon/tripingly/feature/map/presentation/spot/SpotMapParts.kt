@@ -309,7 +309,7 @@ internal fun SpotCard(
             spot.address?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = transition.rowMotion(row++))
             }
-            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true)?.let { SpotLineText(it, transition.rowMotion(row++)) }
+            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft)?.let { SpotLineText(it, transition.rowMotion(row++)) }
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
                 DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }

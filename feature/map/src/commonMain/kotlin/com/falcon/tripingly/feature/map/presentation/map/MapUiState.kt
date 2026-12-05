@@ -571,13 +571,18 @@ sealed interface MapSheet {
 
 @Immutable
 sealed interface MapDialog {
-    /** Leave [tripName]: I won't see or edit it any more. */
-    data class LeaveTrip(val tripName: String) : MapDialog
-    /** Clear the open day: [dayNumber] and its [stopCount] stops. */
-    data class ClearDay(val dayNumber: Int, val stopCount: Int) : MapDialog
-    data class DeleteDay(val dayNumber: Int, val stopCount: Int) : MapDialog
+    /** Leave [tripName]: I can't edit it any more, and only see it while it [isPublic]. */
+    data class LeaveTrip(val tripName: String, val isPublic: Boolean = false) : MapDialog
+    /** Clear the open day: [dayNumber] and its [stopCount] stops; [hasMySpots]: spots I made stay in my Spots. */
+    data class ClearDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
+    data class DeleteDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
     /** The owner deletes a stop someone else added: [stopName] and everything on it goes for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
+    /**
+     * My own stop at a spot I made ([spotName]): a public spot stays on the map, with its photos when [keepsPhotos]; a
+     * private one stays in my Spots ([isPrivate]: as Private) and its [deletedPhotos] go with the stop.
+     */
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int, val keepsPhotos: Boolean) : MapDialog
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
@@ -588,8 +593,8 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
-    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
-    data class TakeSpotOff(val name: String, val hasMyStop: Boolean) : MapDialog
+    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? It stays in my [myTripCount] trips. */
+    data class TakeSpotOff(val name: String, val myTripCount: Int) : MapDialog
     /** Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle] first)? */
     data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int) : MapDialog
 }

@@ -19,11 +19,11 @@
     <string name="paywall_active">Du hast Tripinly Pro.</string>
     <string name="paywall_active_hint">Routen, Fahrzeiten und Orte unterwegs sind für dein Konto auf jedem Gerät aktiv, auf dem du angemeldet bist.</string>
     <string name="paywall_manage">Abo verwalten</string>
-    <string name="paywall_fine_print">Die Zahlung erfolgt über dein Store-Konto. Abos verlängern sich automatisch, wenn sie nicht spätestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt werden; kündigen kannst du jederzeit in den Einstellungen deines Store-Kontos.</string>
+    <string name="paywall_fine_print">Die Zahlung erfolgt über dein Store-Konto. Abos verlängern sich automatisch, wenn du nicht spätestens 24 Stunden vor Ende des laufenden Zeitraums kündigst. Du kannst jederzeit in den Einstellungen deines Store-Kontos kündigen.</string>
     <string name="paywall_terms">Nutzungsbedingungen</string>
     <string name="paywall_privacy">Datenschutzerklärung</string>
     <string name="paywall_welcome">Willkommen bei Tripinly Pro!</string>
-    <string name="paywall_confirming">Danke! Dein Kauf wird bestätigt; Pro ist gleich aktiv.</string>
+    <string name="paywall_confirming">Danke! Wir bestätigen deinen Kauf. Pro ist gleich aktiv.</string>
     <string name="paywall_pending">Deine Zahlung wartet auf Freigabe. Pro wird aktiv, sobald sie bezahlt ist.</string>
     <string name="paywall_nothing_to_restore">Auf diesem Store-Konto wurde kein früherer Kauf von Tripinly Pro gefunden.</string>
     <string name="paywall_error_purchase">Der Kauf konnte nicht abgeschlossen werden.</string>

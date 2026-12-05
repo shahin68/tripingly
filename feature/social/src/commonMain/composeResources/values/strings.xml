@@ -85,10 +85,6 @@
     <string name="social_friend_tag">Friend</string>
     <string name="social_spots">Spots</string>
     <string name="social_spot_new">New on the map</string>
-    <plurals name="social_spot_new_days">
-        <item quantity="one">New on the map · %1$d day left</item>
-        <item quantity="other">New on the map · %1$d days left</item>
-    </plurals>
     <string name="social_spot_hot">Hot spot</string>
     <string name="social_spot_public">Public</string>
     <string name="social_spot_private">Private</string>
@@ -103,7 +99,7 @@
     <string name="social_spot_in_trips">%1$s · in %2$s and more</string>
     <string name="social_spot_made">Made %1$s</string>
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
-    <string name="social_spots_note">Spots you make public stay on the map. At first they show as new; after that, spots with more flames show first.</string>
+    <string name="social_spots_note">Spots you make public stay on the map. They’re promoted for their first %1$d days. After that, spots with more flames show first.</string>
     <string name="social_spots_note_close">Close the note</string>
     <string name="social_spots_empty_mine">No spots yet. Spots you create show up here, private or public.</string>
     <string name="social_spots_empty">No spots on the map yet.</string>
@@ -134,4 +130,6 @@
     <string name="social_location_open_settings">Open settings</string>
     <string name="social_location_turn_on">Turn on location</string>
     <string name="social_location_pick_place">Pick a place</string>
+    <string name="social_spot_promoted_days">Promoted on the map · %1$d more days</string>
+    <string name="social_spot_promoted_last_day">Promoted on the map · last day</string>
 </resources>

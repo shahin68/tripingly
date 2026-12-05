@@ -6,7 +6,7 @@
     <string name="settings_new_trips">Új utazások</string>
     <string name="settings_visibility_public">Nyilvános</string>
     <string name="settings_visibility_private">Privát</string>
-    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak. A Tripinlyn bárki láthatja őket és a terveiket. Minden utat külön is módosíthatsz. A folyamatban lévő utak nem jelennek meg a Felfedezésben, de a profilodon továbbra is megtalálhatók.</string>
+    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak. A Tripinlyn bárki láthatja őket és a terveiket. Minden utat külön is módosíthatsz. A most zajló utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
     <string name="settings_new_trips_private_hint">Az új utak privátan indulnak. Csak te és azok láthatják őket, akiket hozzáadsz. Máshol nem jelennek meg. Minden utat külön is módosíthatsz.</string>
     <string name="settings_notifications">Push-értesítések</string>
     <string name="settings_notification_comments">Hozzászólások a megállóimhoz</string>
@@ -37,7 +37,7 @@
     <string name="settings_sign_out_confirm">Kijelentkezés</string>
     <string name="settings_delete_account">Fiók törlése</string>
     <string name="settings_delete_title">Törlöd a fiókodat?</string>
-    <string name="settings_delete_message">A profilod, utazásaid, megállóid, fotóid, hozzászólásaid és kedveléseid végleg törlődnek. Akik csatlakoztak az utazásaidhoz, szintén elveszítik őket. Ez nem vonható vissza.</string>
+    <string name="settings_delete_message">Ez nem vonható vissza.</string>
     <string name="settings_delete_confirm">Törlés</string>
     <string name="settings_reauth_title">Erősítsd meg, hogy te vagy az</string>
     <string name="settings_reauth_message">A fiók törlése nem vonható vissza. Hogy biztosak legyünk benne, hogy te vagy az, jelentkezz be azzal a fiókkal, amelyet a Tripinlyhez használsz.</string>
@@ -65,4 +65,12 @@
     <string name="settings_unblock">Feloldás</string>
     <string name="settings_error_blocked">Nem sikerült betölteni a letiltott embereket.</string>
     <string name="settings_error_unblock">Nem sikerült feloldani a letiltást.</string>
+    <string name="settings_delete_gone_title">Ezek törlődnek</string>
+    <string name="settings_delete_gone_profile">A profilod</string>
+    <string name="settings_delete_gone_trips">Az utazásaid, mindenkinek, aki benne van</string>
+    <string name="settings_delete_gone_content">A fotóid, hozzászólásaid és kedveléseid</string>
+    <string name="settings_delete_gone_spots">A helyeid, a térképről</string>
+    <string name="settings_delete_stays_title">Ezek megmaradnak másoknak</string>
+    <string name="settings_delete_stays_stops">A megállók, amiket az ő utazásaikhoz adtál, a neved nélkül</string>
+    <string name="settings_delete_stays_theirs">Az ő megállóik a helyeidnél</string>
 </resources>

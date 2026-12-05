@@ -10,7 +10,7 @@
     <string name="home_list_empty_hint">Tap + to plan your first one.</string>
     <string name="home_list_no_matches">No matching trips</string>
     <string name="home_list_no_matches_hint">Try a different word.</string>
-    <string name="home_offline_cached">You’re offline. These are your saved trips; changes need a connection.</string>
+    <string name="home_offline_cached">You’re offline. These are your saved trips. To make changes, connect to the internet.</string>
 
     <!-- Trip list item -->
     <string name="trip_no_dates">No dates yet</string>
@@ -62,7 +62,7 @@
     <string name="create_trip_destination_placeholder">Where? (Optional)</string>
     <string name="create_trip_dates_add">Add dates*</string>
     <string name="create_trip_visibility_public">Public</string>
-    <string name="create_trip_visibility_public_hint">Anyone on Tripinly can see this trip and its plans. You can make it private anytime. Ongoing trips won’t be shown in Explore, but they remain discoverable on your profile.</string>
+    <string name="create_trip_visibility_public_hint">Anyone on Tripinly can see this trip and its plans. You can make it private anytime. Trips happening now don’t show in Explore. People can still find them on your profile.</string>
     <string name="create_trip_visibility_private_hint">Only you and the people you add can see this trip. It doesn’t show anywhere else.</string>
     <string name="make_public_title">Make this trip public?</string>
     <string name="create_trip_visibility_private">Private</string>
@@ -147,4 +147,6 @@
     <!-- Redesign: New trip sheet -->
     <string name="create_trip_name_placeholder">Trip name*</string>
     <string name="create_trip_friends_label">Add friends</string>
+    <string name="leave_trip_message_public">You can still see “%1$s” while it’s public, but can’t edit it. The owner can add you again.</string>
+    <string name="delete_trip_my_spots_stay">Spots you made stay in your Spots.</string>
 </resources>

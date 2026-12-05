@@ -20,6 +20,7 @@ import com.falcon.tripingly.feature.trips.generated.resources.make_public_title
 import com.falcon.tripingly.feature.trips.generated.resources.share_trip_text
 import com.falcon.tripingly.feature.trips.generated.resources.share_trip_text_no_dates
 import com.falcon.tripingly.feature.trips.generated.resources.trip_action_make_public
+import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.feature.trips.presentation.component.ConfirmTripDialog
 import com.falcon.tripingly.feature.trips.presentation.component.CreateTripSheet
 import com.falcon.tripingly.feature.trips.presentation.component.RenameTripDialog
@@ -116,6 +117,7 @@ private fun TripDialog(state: DialogState, onAction: (Action) -> Unit) {
             kind = TripDialogKind.Delete,
             tripName = dialog.trip.name,
             editorCount = dialog.trip.editorCount,
+            hasMySpots = dialog.trip.hasMySpots,
             isSaving = state.isSaving,
             error = error,
             onDismiss = onDismiss,
@@ -124,6 +126,7 @@ private fun TripDialog(state: DialogState, onAction: (Action) -> Unit) {
         is Dialog.ConfirmLeave -> ConfirmTripDialog(
             kind = TripDialogKind.Leave,
             tripName = dialog.trip.name,
+            isPublic = dialog.trip.visibility == TripVisibility.PUBLIC,
             isSaving = state.isSaving,
             error = error,
             onDismiss = onDismiss,

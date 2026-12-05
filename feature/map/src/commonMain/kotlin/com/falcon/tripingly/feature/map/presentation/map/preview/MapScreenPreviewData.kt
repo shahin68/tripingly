@@ -205,6 +205,10 @@ internal class MapDialogPreviewStates : PreviewParameterProvider<MapDialog> {
         MapDialog.Location(LocationPrompt.OpenSettings),
         MapDialog.BestOrder(BestOrderPreview(previewStops.reversed().toPersistentList(), byTravelTime = true, savedMinutes = 18)),
         MapDialog.BestOrder(BestOrderPreview(previewStops, byTravelTime = false, savedMinutes = null)),
-        MapDialog.TakeSpotOff("Sunset bench", hasMyStop = true),
+        MapDialog.TakeSpotOff("Sunset bench", myTripCount = 1),
+        MapDialog.DeleteMyStop("Sunset bench", isPublic = false, isPrivate = true, deletedPhotos = 3, keepsPhotos = false),
+        MapDialog.DeleteMyStop("Sunset bench", isPublic = true, isPrivate = false, deletedPhotos = 0, keepsPhotos = true),
+        MapDialog.ClearDay(dayNumber = 2, stopCount = 4, hasMySpots = true),
+        MapDialog.LeaveTrip("Summer in Lisbon", isPublic = true),
     )
 }

@@ -197,7 +197,7 @@ class SpotMapViewModelTest {
         viewModel.onAction(SpotMapAction.TakeOff)
         testScheduler.advanceUntilIdle()
         // No trip of mine has a stop on it: the dialog says where it stays.
-        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower", hasMyStop = false), viewModel.uiState.value.map.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower", myTripCount = 0), viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.isEmpty())
     }
 

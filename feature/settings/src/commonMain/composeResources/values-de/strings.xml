@@ -6,7 +6,7 @@
     <string name="settings_new_trips">Neue Reisen</string>
     <string name="settings_visibility_public">Öffentlich</string>
     <string name="settings_visibility_private">Privat</string>
-    <string name="settings_new_trips_public_hint">Neue Reisen starten öffentlich. Alle auf Tripinly können sie und ihre Pläne sehen. Du kannst jede Reise trotzdem ändern. Laufende Reisen werden unter Entdecken nicht gezeigt, bleiben aber auf deinem Profil auffindbar.</string>
+    <string name="settings_new_trips_public_hint">Neue Reisen starten öffentlich. Alle auf Tripinly können sie und ihre Pläne sehen. Du kannst jede Reise trotzdem ändern. Laufende Reisen erscheinen nicht unter Entdecken. Auf deinem Profil findet man sie trotzdem.</string>
     <string name="settings_new_trips_private_hint">Neue Reisen starten privat. Nur du und die Leute, die du hinzufügst, können sie sehen. Sie erscheinen nirgendwo sonst. Du kannst jede Reise trotzdem ändern.</string>
     <string name="settings_notifications">Push-Benachrichtigungen</string>
     <string name="settings_notification_comments">Kommentare zu meinen Stopps</string>
@@ -37,7 +37,7 @@
     <string name="settings_sign_out_confirm">Abmelden</string>
     <string name="settings_delete_account">Konto löschen</string>
     <string name="settings_delete_title">Konto löschen?</string>
-    <string name="settings_delete_message">Dein Profil, deine Reisen, Stopps, Fotos, Kommentare und Likes werden endgültig gelöscht. Wer deinen Reisen beigetreten ist, verliert sie ebenfalls. Das lässt sich nicht rückgängig machen.</string>
+    <string name="settings_delete_message">Das kann nicht rückgängig gemacht werden.</string>
     <string name="settings_delete_confirm">Löschen</string>
     <string name="settings_reauth_title">Bestätige, dass du es bist</string>
     <string name="settings_reauth_message">Das Löschen deines Kontos lässt sich nicht rückgängig machen. Damit wir sicher sind, dass du es bist, melde dich mit dem Konto an, das du für Tripinly nutzt.</string>
@@ -65,4 +65,12 @@
     <string name="settings_unblock">Blockierung aufheben</string>
     <string name="settings_error_blocked">Die blockierten Personen konnten nicht geladen werden.</string>
     <string name="settings_error_unblock">Die Blockierung konnte nicht aufgehoben werden.</string>
+    <string name="settings_delete_gone_title">Das wird gelöscht</string>
+    <string name="settings_delete_gone_profile">Dein Profil</string>
+    <string name="settings_delete_gone_trips">Deine Reisen, für alle darin</string>
+    <string name="settings_delete_gone_content">Deine Fotos, Kommentare und Likes</string>
+    <string name="settings_delete_gone_spots">Deine Spots, von der Karte</string>
+    <string name="settings_delete_stays_title">Das bleibt für andere</string>
+    <string name="settings_delete_stays_stops">Stopps, die du zu ihren Reisen hinzugefügt hast, ohne deinen Namen</string>
+    <string name="settings_delete_stays_theirs">Ihre Stopps an deinen Spots</string>
 </resources>

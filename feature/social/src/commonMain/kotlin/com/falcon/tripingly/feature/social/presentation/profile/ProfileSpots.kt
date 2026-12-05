@@ -70,7 +70,8 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_tr
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_made
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new
-import com.falcon.tripingly.feature.social.generated.resources.social_spot_new_days
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_promoted_days
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_promoted_last_day
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_private
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_public
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_why
@@ -87,7 +88,6 @@ import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -109,7 +109,7 @@ internal fun LazyListScope.spotItems(
     // It blooms out of its top end and, dismissed, goes back into its ✕, as Explore's tip does.
     if (noteBloom?.isShown == true) {
         item(key = "spots-note") {
-            Bloom(noteBloom, NoteRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SpotsNoteCard(onDismissNote) }
+            Bloom(noteBloom, NoteRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) { SpotsNoteCard((state ?: ProfileSpotsViewModel.State()).promotedDays, onDismissNote) }
         }
     }
     when {
@@ -238,7 +238,7 @@ internal fun SpotRow(spot: ProfileSpot, onClick: () -> Unit, onAppeal: () -> Uni
  * [MaterialTheme.spacing.medium] in, the ✕ glyph too (its button keeps its touch area), and the text stays clear of it.
  */
 @Composable
-internal fun SpotsNoteCard(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SpotsNoteCard(promotedDays: Int, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Box {
             Row(
@@ -247,7 +247,7 @@ internal fun SpotsNoteCard(onDismiss: () -> Unit, modifier: Modifier = Modifier)
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {
                 Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(NoteIconSize))
-                Text(stringResource(Res.string.social_spots_note), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.social_spots_note, promotedDays), style = MaterialTheme.typography.bodyMedium)
             }
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacing.extraSmall)) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.social_spots_note_close))
@@ -298,7 +298,14 @@ private fun DetailLine(text: String) {
 private fun StateLine(mine: MySpot) {
     val text = when (mine.state) {
         SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST ->
-            mine.daysLeft?.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.social_spot_new_days, it, it) } ?: stringResource(Res.string.social_spot_new)
+            // Promoted days left, as on its card (Shahin, 2026-12-05).
+            mine.daysLeft.let { days ->
+                when {
+                    days == null -> stringResource(Res.string.social_spot_new)
+                    days <= 1 -> stringResource(Res.string.social_spot_promoted_last_day)
+                    else -> stringResource(Res.string.social_spot_promoted_days, days)
+                }
+            }
         SpotState.HOT -> stringResource(Res.string.social_spot_hot)
         SpotState.PUBLIC -> stringResource(Res.string.social_spot_public)
         SpotState.PRIVATE -> stringResource(Res.string.social_spot_private)

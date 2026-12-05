@@ -1525,6 +1525,65 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `my stop at a private spot I made says the spot stays in my Spots before it goes`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, photoCount = 3) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val stop = viewModel.uiState.value.layers.stops.single()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(stop.id))
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 3, keepsPhotos = false),
+            viewModel.uiState.value.dialog,
+        )
+        assertEquals(1, viewModel.uiState.value.layers.stops.size)
+
+        viewModel.onAction(MapAction.Dialog.Confirm)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.stops.isEmpty())
+    }
+
+    @Test
+    fun `my stop at my public spot says the spot and its photos stay on the map`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(
+            shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, spotOnMap = true, spotPhotoCount = 2) }) }),
+        )
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            MapDialog.DeleteMyStop("Hello", isPublic = true, isPrivate = false, deletedPhotos = 0, keepsPhotos = true),
+            viewModel.uiState.value.dialog,
+        )
+
+        viewModel.onAction(MapAction.Dialog.DismissConfirm)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(1, viewModel.uiState.value.layers.stops.size)
+    }
+
+    @Test
+    fun `clearing a day with a stop at my spot says my spots stay`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.ClearAll)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.ClearDay(dayNumber = 1, stopCount = 1, hasMySpots = true), viewModel.uiState.value.dialog)
+    }
+
+    @Test
     fun `deleting a stop with other people's things warns first, then deletes it for everyone`() = runTest(testDispatcher) {
         val stop = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stop #1", GeoPoint(48.85, 2.35)))
         val viewModel = viewModel()
@@ -2701,7 +2760,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = true), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 1), viewModel.uiState.value.dialog)
         assertTrue(spots.calls.isEmpty())
     }
 
@@ -2747,7 +2806,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Spot.SetPublic(false))
         viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = false), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
@@ -2920,7 +2979,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre", hasMyStop = false), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)

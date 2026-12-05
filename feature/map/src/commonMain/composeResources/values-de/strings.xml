@@ -16,7 +16,7 @@
     <string name="map_clear_day_title">Tag %1$d leeren?</string>
     <string name="map_clear_day_message">Alle %1$d Stopps dieses Tages werden für alle Mitglieder der Reise gelöscht.</string>
     <string name="map_delete_day_title">Tag %1$d löschen?</string>
-    <string name="map_delete_day_message">Der Tag und seine %1$d Stopps werden für alle Mitglieder gelöscht; spätere Tage rücken nach.</string>
+    <string name="map_delete_day_message">Der Tag und seine %1$d Stopps werden für alle in der Reise gelöscht. Die Daten werden angepasst.</string>
     <string name="map_confirm_delete">Löschen</string>
 
     <!-- Location errors -->
@@ -42,8 +42,8 @@
     <string name="map_spot_by_you">Ort von dir</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Bild melden</string>
-    <string name="map_photos_commons_note">Bilder von Wikimedia Commons: Öffne eines, um Urheber und Lizenz zu sehen.</string>
-    <string name="map_photos_commons_note_some">Einige Bilder sind von Wikimedia Commons: Öffne eines, um Urheber und Lizenz zu sehen.</string>
+    <string name="map_photos_commons_note">Bilder von Wikimedia Commons. Öffne eines, um Urheber und Lizenz zu sehen.</string>
+    <string name="map_photos_commons_note_some">Einige Bilder sind von Wikimedia Commons. Öffne eines, um Urheber und Lizenz zu sehen.</string>
     <string name="map_place_images">Bilder dieses Ortes</string>
     <string name="map_search">Orte suchen</string>
     <string name="map_close_search">Suche schließen</string>
@@ -141,7 +141,7 @@
     <string name="map_place_photos">Fotos</string>
     <string name="map_error_like_photo">Dein Like für das Foto konnte nicht gespeichert werden.</string>
     <string name="map_delete_others_stop_title">Fremden Stopp löschen?</string>
-    <string name="map_delete_others_stop_message">%1$s wurde von jemand anderem hinzugefügt. Der Stopp wird für alle gelöscht, mit seinen Fotos, Kommentaren und Likes.</string>
+    <string name="map_delete_others_stop_message">%1$s wurde von jemand anderem hinzugefügt. Der Stopp wird für alle aus dieser Reise gelöscht, mit seinen Kommentaren und Likes.</string>
     <string name="map_delete_others_content_title">Für alle löschen?</string>
 
     <!-- Routes -->
@@ -202,7 +202,7 @@
     <string name="map_ordering">Wird sortiert…</string>
     <string name="map_best_order_title">Beste Reihenfolge für diesen Tag</string>
     <string name="map_best_order_saved">%1$d Min. kürzer als jetzt.</string>
-    <string name="map_best_order_hint">Nach Entfernung sortiert: Reisezeiten sind gerade nicht verfügbar.</string>
+    <string name="map_best_order_hint">Nach Entfernung sortiert, weil Reisezeiten gerade nicht verfügbar sind.</string>
     <string name="map_best_order_apply">Übernehmen</string>
     <string name="map_best_order_already">Deine Stopps sind schon in der besten Reihenfolge.</string>
     <string name="map_error_route">Die Route konnte nicht geladen werden.</string>
@@ -332,8 +332,8 @@
     <string name="map_spot_trip_row_you">Du · %1$s</string>
     <string name="map_spot_trips_error">Die Reisen konnten nicht geladen werden. Öffne sie noch einmal, um es erneut zu versuchen.</string>
     <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
-    <string name="map_spot_public_line">Öffentlich · Auf der Karte erscheinen Spots mit mehr Flammen zuerst</string>
-    <string name="map_spot_deleted_line">Der Ersteller hat diesen Spot gelöscht, deshalb ist er nicht mehr auf der öffentlichen Karte. Wenn du diesen Stopp entfernst, ist er für immer weg und du findest ihn nicht wieder.</string>
+    <string name="map_spot_public_line">Öffentlich · Mit genug Flammen wird er ein Hot Spot</string>
+    <string name="map_spot_deleted_line">Der Ersteller hat diesen Spot gelöscht, deshalb ist er nicht mehr auf der öffentlichen Karte. Wenn du diesen Stopp entfernst, kannst du ihn nicht zurückholen.</string>
     <string name="map_spot_hidden">Nach Meldungen ausgeblendet.</string>
     <string name="map_spot_hidden_for">Nach Meldungen ausgeblendet wegen „%1$s“.</string>
     <string name="map_spot_appeal">Einspruch</string>
@@ -344,18 +344,18 @@
     <string name="map_edit_spot_edit_field">Bearbeiten</string>
     <string name="map_edit_spot_cancel_field">Abbrechen</string>
     <string name="map_spot_saved">Gespeichert</string>
-    <string name="map_spot_taken_off">%1$s ist nicht mehr auf der Karte. In „%2$s“ bleibt er.</string>
-    <string name="map_spot_taken_off_trips">%1$s ist nicht mehr auf der Karte. In deinen Reisen bleibt er.</string>
-    <string name="map_spot_taken_off_private">%1$s ist nicht mehr auf der Karte. Du findest ihn unter Privat in deinen Spots.</string>
+    <string name="map_spot_taken_off">%1$s ist jetzt privat und nicht mehr auf der Karte. Er bleibt in „%2$s“.</string>
+    <string name="map_spot_taken_off_trips">%1$s ist jetzt privat und nicht mehr auf der Karte. Er bleibt in deinen Reisen.</string>
+    <string name="map_spot_taken_off_private">%1$s ist jetzt privat und nicht mehr auf der Karte. Du findest ihn in deinen Spots.</string>
     <string name="map_spot_not_editable">Dein Spot hat sich inzwischen geändert. Sieh ihn dir an und versuche es noch einmal.</string>
     <string name="map_spot_save_failed">Dein Spot konnte nicht gespeichert werden.</string>
     <string name="map_take_off_title">%1$s von der Karte nehmen?</string>
-    <string name="map_take_off_text">Er verschwindet für alle von der Karte. Wer ihn schon hinzugefügt hat, behält seinen Stopp, und seine Flammen bleiben, falls du ihn später wieder auf die Karte bringst.</string>
-    <string name="map_take_off_text_no_stop">Er verschwindet für alle von der Karte. Wer ihn schon hinzugefügt hat, behält seinen Stopp. Mit seinen Flammen bleibt er unter Privat in deinen Spots, wo du ihn wieder auf die Karte bringen oder löschen kannst.</string>
+    <string name="map_take_off_text">Er wird %1$s Privat und verschwindet von der Karte. Er bleibt in deiner Reise und in deinen Spots. Du kannst ihn jederzeit wieder auf die Karte bringen. Wer ihn schon hinzugefügt hat, behält seinen Stopp.</string>
+    <string name="map_take_off_text_no_stop">Er wird %1$s Privat und verschwindet von der Karte. Er bleibt in deinen Spots. Du kannst ihn jederzeit wieder auf die Karte bringen. Wer ihn schon hinzugefügt hat, behält seinen Stopp.</string>
     <string name="map_take_off_confirm">Von der Karte nehmen</string>
     <string name="map_take_off_map">Von der öffentlichen Karte nehmen</string>
     <string name="map_delete_spot">Spot löschen</string>
-    <string name="map_delete_spot_title">%1$s endgültig löschen?</string>
+    <string name="map_delete_spot_title">%1$s löschen?</string>
     <string name="map_delete_spot_text">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
     <string name="map_delete_spot_text_trip">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus deiner Reise „%1$s“. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
     <plurals name="map_delete_spot_text_trips">
@@ -369,4 +369,19 @@
     <string name="map_public_photos_these">Diese und alle, die du später hinzufügst</string>
     <string name="map_photos_on_map">Sie sind für alle auf der Karte zu sehen.</string>
     <string name="map_photos_public_trip">Diese Reise ist öffentlich, also können alle auf Tripinly deine Fotos sehen.</string>
+    <string name="map_my_spots_stay">Spots, die du erstellt hast, bleiben in deinen Spots.</string>
+    <string name="map_comment_delete_replies">Die Antworten bleiben unter einer Zeile „Kommentar gelöscht“.</string>
+    <string name="map_leave_trip_message_public">Solange „%1$s“ öffentlich ist, kannst du die Reise noch sehen, aber nicht bearbeiten. Die Besitzerin oder der Besitzer kann dich wieder hinzufügen.</string>
+    <string name="map_spot_promoted_days">Auf der Karte hervorgehoben · noch %1$d Tage</string>
+    <string name="map_spot_promoted_last_day">Auf der Karte hervorgehoben · letzter Tag</string>
+    <string name="map_take_off_text_trips">Er wird %1$s Privat und verschwindet von der Karte. Er bleibt in deinen Reisen und in deinen Spots. Du kannst ihn jederzeit wieder auf die Karte bringen. Wer ihn schon hinzugefügt hat, behält seinen Stopp.</string>
+    <string name="map_delete_my_stop_title">Diesen Stopp löschen?</string>
+    <plurals name="map_delete_my_stop_photos">
+        <item quantity="one">Sein Foto wird gelöscht.</item>
+        <item quantity="other">Seine %1$d Fotos werden gelöscht.</item>
+    </plurals>
+    <string name="map_delete_my_stop_private">%1$s bleibt als %2$s Privat in deinen Spots.</string>
+    <string name="map_delete_my_stop_kept">%1$s bleibt in deinen Spots.</string>
+    <string name="map_delete_my_stop_public">%1$s bleibt auf der öffentlichen Karte.</string>
+    <string name="map_delete_my_stop_public_photos">Seine Fotos bleiben bei %1$s auf der öffentlichen Karte.</string>
 </resources>

@@ -420,6 +420,8 @@ internal sealed interface Dialog {
     data object DeleteDay : Dialog
     /** The owner deletes a stop someone else added, with everything on it, once they agree. */
     data class DeleteOthersStop(val markerId: String) : Dialog
+    /** My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). */
+    data class DeleteMyStop(val markerId: String) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {
         val message: UiText
@@ -434,8 +436,8 @@ internal sealed interface Dialog {
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
     /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
-    /** [hasMyStop]: a trip of mine keeps it, so the text needn't say where it stays. */
-    data class TakeSpotOff(val placeId: String, val name: String, val hasMyStop: Boolean) : Dialog
+    /** [myTripCount]: how many trips of mine keep it, so the text says where it stays. */
+    data class TakeSpotOff(val placeId: String, val name: String, val myTripCount: Int) : Dialog
     /**
      * Delete spot (the spot map, or a trip map's details while it isn't a stop there): [name] goes for good once I agree,
      * with my stops in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04).

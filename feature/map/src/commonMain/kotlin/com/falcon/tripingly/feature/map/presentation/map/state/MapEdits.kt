@@ -221,15 +221,19 @@ internal class MapEdits(
         add(place.toNewMarker())
     }
 
-    /** My own stop goes at once; someone else's (only the owner may) only once the user agreed in a dialog. */
+    /**
+     * My own stop goes at once, unless it is at a spot I made: then a short dialog first says what stays of the spot
+     * (Shahin, 2026-12-05). Someone else's (only the owner may) only once the user agreed in a dialog.
+     */
     fun removeMarker(markerId: String) {
         if (!context.canEdit() || markerId in context.model.value.removingStopIds) return
         val marker = context.days().firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } } ?: return
-        if (marker.createdById != myUserId) {
-            context.update { it.copy(dialog = Dialog.DeleteOthersStop(markerId)) }
-            return
+        val dialog = when {
+            marker.createdById != myUserId -> Dialog.DeleteOthersStop(markerId)
+            myUserId != null && marker.spotMadeById == myUserId -> Dialog.DeleteMyStop(markerId)
+            else -> null
         }
-        deleteMarker(markerId, confirm = false)
+        if (dialog != null) context.update { it.copy(dialog = dialog) } else deleteMarker(markerId, confirm = false)
     }
 
     private fun deleteMarker(markerId: String, confirm: Boolean) {
@@ -264,6 +268,8 @@ internal class MapEdits(
             }
             Dialog.DeleteDay -> deleteDay(day.id, confirm = false)
             is Dialog.DeleteOthersStop -> deleteMarker(dialog.markerId, confirm = true)
+            // Other people's photos or comments on it still ask the server's "Delete for everyone?".
+            is Dialog.DeleteMyStop -> deleteMarker(dialog.markerId, confirm = false)
             else -> Unit
         }
     }
