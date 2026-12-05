@@ -113,7 +113,12 @@ internal fun LazyStaggeredGridScope.chipsRow(
     if (chips == null) {
         Spacer(Modifier.height(FilterChipHeight))
     } else {
-        chips(Modifier.overhang(sides, shadowRoom).graphicsLayer { alpha = if (isPinned()) 0f else 1f })
+        // Glides like the rows when the tip above goes, instead of jumping the grid's gap at the end (Shahin 2026-12-05).
+        chips(
+            Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
+                .overhang(sides, shadowRoom)
+                .graphicsLayer { alpha = if (isPinned()) 0f else 1f },
+        )
     }
 }
 

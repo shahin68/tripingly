@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -227,7 +229,12 @@ internal fun ExploreScreen(
                 when {
                     state.feed.loadError != null -> chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
                     !state.feed.hasLoaded -> chips(Modifier.stickyChips(skeletonGrid, top = pinTop, shadowRoom = spacing.small))
-                    isPinned -> chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
+                    // A vertical drag on the pinned row, on a chip or the free room beside it (landscape), scrolls the list
+                    // under it; a sideways one scrolls the chips (Shahin 2026-12-05).
+                    isPinned -> chips(
+                        Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small)
+                            .scrollable(gridState, Orientation.Vertical, reverseDirection = true),
+                    )
                 }
             }
         }
