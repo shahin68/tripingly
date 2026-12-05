@@ -227,11 +227,22 @@ class MapViewModelTest {
             return fake.placesIn(squares)
         }
 
-        override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> =
-            fake.loadedPlacesIn(squares).mapValues { (square, places) ->
+        /** Squares that loaded again with something new, as the repository says after a background reload. */
+        val changes = MutableSharedFlow<PlaceSquare>(extraBufferCapacity = 64)
+        override val changedSquares: Flow<PlaceSquare> = changes
+
+        /** How long the next reads of the kept squares take, one per read; then at once. */
+        val readDelays = ArrayDeque<Long>()
+        var reads = 0
+
+        override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> {
+            reads++
+            readDelays.removeFirstOrNull()?.let { delay(it) }
+            return fake.loadedPlacesIn(squares).mapValues { (square, places) ->
                 val cluster = cluster?.takeIf { it.location in square.bounds } ?: return@mapValues places
                 places.copy(clusters = listOf(cluster))
             }
+        }
     }
 
     /** Straight lines between the stops, counting what was asked for. */
@@ -576,6 +587,39 @@ class MapViewModelTest {
             viewModel.onAction(MapAction.Location.CenterOnUser)
             testScheduler.runCurrent()
             assertFalse(viewModel.uiState.value.location.isFollowing)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the location stops while the map is hidden and carries on following when it's back`() = runTest(testDispatcher) {
+        val fixes = MutableSharedFlow<AppResult<Coordinates, DataError.Location>>(replay = 1)
+        fakeLocationRepository.live = fixes
+        val viewModel = viewModel()
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))
+        fixes.emit(Coordinates(52.52, 13.40).asSuccess())
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Location.CenterOnUser)
+        testScheduler.runCurrent()
+        assertEquals(1, fixes.subscriptionCount.value)
+
+        // Covered or in the background: no GPS meanwhile, and no spinner left behind.
+        viewModel.onAction(MapAction.Location.Paused)
+        testScheduler.runCurrent()
+        assertEquals(0, fixes.subscriptionCount.value)
+        assertFalse(viewModel.uiState.value.location.isLoading)
+
+        viewModel.cameraCommands.test {
+            // Back in front: the same permission check starts it again, still following, with no spinner.
+            viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))
+            testScheduler.runCurrent()
+            assertEquals(1, fixes.subscriptionCount.value)
+            assertFalse(viewModel.uiState.value.location.isLoading)
+            assertTrue(viewModel.uiState.value.location.isFollowing)
+
+            fixes.emit(Coordinates(52.53, 13.41).asSuccess())
+            testScheduler.runCurrent()
+            assertEquals(CameraCommand.MoveTo(Coordinates(52.53, 13.41), 15f), expectMostRecentItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -2006,6 +2050,37 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(PlaceSquare.covering(PARIS_CENTER.withPinMargin(), 15, ring = 1), places.requests.last())
         assertEquals(3, places.requests.size)
+    }
+
+    @Test
+    fun `squares that reload together show their pins in one pass, and a pass for a view left behind is dropped`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        val paris = viewModel.uiState.value.layers.placePins
+        assertTrue(paris.isNotEmpty())
+        val inView = PlaceSquare.covering(PARIS_CENTER.withPinMargin(), 15)
+
+        // A reload brings news for every square in view: one pass while it runs, one more for all the rest.
+        places.reads = 0
+        places.readDelays += 1_000L
+        places.changes.emit(inView.first())
+        testScheduler.runCurrent()
+        inView.forEach { places.changes.emit(it) }
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, places.reads)
+
+        // A pass still on its way when the camera rests far away: its old pins don't come back over the new view's.
+        places.readDelays += 1_000L
+        places.changes.emit(inView.first())
+        testScheduler.runCurrent()
+        val elsewhere = GeoBounds(10.0, 10.0, 10.1, 10.1)
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(10.05, 10.05), 15f, elsewhere))
+        testScheduler.advanceTimeBy(500)
+        assertTrue(viewModel.uiState.value.layers.placePins.isEmpty())
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.isEmpty())
     }
 
     @Test

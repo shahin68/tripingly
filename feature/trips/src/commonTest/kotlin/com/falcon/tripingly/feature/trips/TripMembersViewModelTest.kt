@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.core.model.trip.JoinRequest
 import com.falcon.tripingly.core.model.trip.NewTrip
 import com.falcon.tripingly.core.model.trip.TripRole
+import com.falcon.tripingly.core.model.trip.TripUpdate
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.trips.generated.resources.Res
@@ -57,6 +58,24 @@ class TripMembersViewModelTest {
 
     private fun request(tripId: String, user: UserSummary, id: String = "r-${user.username}") =
         JoinRequest(id, tripId, user, Instant.parse("2026-10-16T10:00:00Z"))
+
+    @Test
+    fun theTrip_isWatchedOnlyWhileTheSheetIsOpen_andStaysShownAsItCloses() = runTest {
+        val tripId = newTrip()
+        val viewModel = viewModel(tripId)
+        advanceUntilIdle()
+        assertEquals("Paris", viewModel.uiState.value.tripName)
+
+        viewModel.onAction(Action.Closed)
+        backend.updateTrip(tripId, TripUpdate(name = "Rome"))
+        advanceUntilIdle()
+        // Closed: the sheet slides away with what it showed, and the trip isn't read meanwhile.
+        assertEquals("Paris", viewModel.uiState.value.tripName)
+
+        viewModel.onAction(Action.Opened)
+        advanceUntilIdle()
+        assertEquals("Rome", viewModel.uiState.value.tripName)
+    }
 
     @Test
     fun everything_loadsTogether_behindOneSkeleton() = runTest {

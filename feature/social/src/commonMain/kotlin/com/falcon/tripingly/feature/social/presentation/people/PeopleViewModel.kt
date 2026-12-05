@@ -37,6 +37,16 @@ class PeopleViewModel(
 
     private var cursor: String? = null
     private var loading: Job? = null
+    /** The first page asked again after a new follow, without stopping a next page on its way. */
+    private var refreshing: Job? = null
+
+    /**
+     * People whose follow ended here since the last answer that knew of it: an answer the server gave before that
+     * doesn't bring them back. A new follow takes them off again.
+     */
+    private val ended = mutableSetOf<String>()
+    /** Counts the follow changes this list showed, so an answer can tell whether one came while it was on its way. */
+    private var followChanges = 0
 
     init {
         load(first = true)
@@ -58,10 +68,13 @@ class PeopleViewModel(
 
     /** Leaves the list at once; a refusal loads it again (the person back) with a message. */
     private fun unfollow(user: UserSummary) {
+        ended += user.id
+        followChanges++
         _uiState.update { state -> state.copy(people = state.people.filterNot { it.id == user.id }.toImmutableList()) }
         viewModelScope.launch {
             val result = userRepository.setFollowing(user.id, following = false)
             if (result is AppResult.Error) {
+                ended -= user.id
                 _uiState.update { it.copy(message = result.error.toUiText(Res.string.social_error_unfollow)) }
                 load(first = true)
             }
@@ -83,28 +96,47 @@ class PeopleViewModel(
             PeopleList.Friends -> change.followerId == me || change.followeeId == me
         }
         if (!isShown) return
-        if (change.following) return load(first = true, keepLoaded = true)
+        followChanges++
         val other = if (change.followerId == me) change.followeeId else change.followerId
+        if (change.following) {
+            ended -= other
+            return refreshFirstPage()
+        }
+        ended += other
         _uiState.update { state -> state.copy(people = state.people.filterNot { it.id == other }.toImmutableList()) }
     }
 
-    /**
-     * A first page replaces any load on its way (e.g. a follow changed during it); a next page waits for it. With
-     * [keepLoaded] the first page goes in front of what's loaded, and loading more goes on where it was.
-     */
-    private fun load(first: Boolean, keepLoaded: Boolean = false) {
-        if (first) loading?.cancel() else if (loading?.isActive == true) return
+    /** The first page again, in front of the pages already loaded; a next page on its way goes on. */
+    private fun refreshFirstPage() {
+        refreshing?.cancel()
+        val changesBefore = followChanges
+        refreshing = viewModelScope.launch {
+            val result = userRepository.people(list, cursor = null) as? AppResult.Success ?: return@launch
+            val fresh = result.data.items.filterNot { it.id in ended }
+            if (changesBefore == followChanges && loading?.isActive != true) ended.clear()
+            _uiState.update { state -> state.copy(people = (fresh + state.people.filterNot { old -> fresh.any { it.id == old.id } }).toImmutableList()) }
+        }
+    }
+
+    /** A first page replaces any load on its way (e.g. a follow changed during it); a next page waits for it. */
+    private fun load(first: Boolean) {
+        if (first) {
+            loading?.cancel()
+            refreshing?.cancel()
+        } else if (loading?.isActive == true) {
+            return
+        }
+        val changesBefore = followChanges
         loading = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, loadError = null) }
             when (val result = userRepository.people(list, if (first) null else cursor)) {
                 is AppResult.Success -> {
-                    if (!keepLoaded) cursor = result.data.nextCursor
+                    cursor = result.data.nextCursor
+                    val items = result.data.items.filterNot { it.id in ended }
+                    // No follow changed while it came, and no older answer is still on its way: the server knew of every ended one.
+                    if (changesBefore == followChanges && refreshing?.isActive != true) ended.clear()
                     _uiState.update { state ->
-                        val people = when {
-                            keepLoaded -> result.data.items + state.people.filterNot { old -> result.data.items.any { it.id == old.id } }
-                            first -> result.data.items
-                            else -> state.people + result.data.items.filterNot { new -> state.people.any { it.id == new.id } }
-                        }
+                        val people = if (first) items else state.people + items.filterNot { new -> state.people.any { it.id == new.id } }
                         state.copy(people = people.toImmutableList(), isLoading = false, hasLoaded = true)
                     }
                 }

@@ -44,7 +44,10 @@ internal class MapLocation(
         when {
             before != LocationPermission.Granted -> startUpdates()
             // Back in front after [pause]: the dot and following carry on from where they were.
-            updates == null -> startUpdates(isRestart = true)
+            updates == null -> {
+                startUpdates(isRestart = true)
+                if (context.model.value.location.isFollowing) watchSignal()
+            }
         }
     }
 
