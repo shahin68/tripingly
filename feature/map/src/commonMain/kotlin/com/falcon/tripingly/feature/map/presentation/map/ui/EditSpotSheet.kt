@@ -45,6 +45,7 @@ import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
+import com.falcon.tripingly.core.designsystem.component.TextCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
@@ -110,14 +111,23 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                         inset = MaterialTheme.spacing.large,
                     )
                 }
-                SpotTextField(
-                    state = form.description,
-                    placeholder = stringResource(Res.string.map_new_spot_description),
-                    enabled = form.canEditDescription && !form.isSaving,
-                    maxLength = form.descriptionMaxChars,
-                    capitalization = KeyboardCapitalization.Sentences,
-                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
-                )
+                Column {
+                    SpotTextField(
+                        state = form.description,
+                        placeholder = stringResource(Res.string.map_new_spot_description),
+                        enabled = form.canEditDescription && !form.isSaving,
+                        maxLength = form.descriptionMaxChars,
+                        capitalization = KeyboardCapitalization.Sentences,
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
+                    )
+                    if (form.canEditDescription) {
+                        TextCount(
+                            form.description.text.length,
+                            form.descriptionMaxChars,
+                            Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.large),
+                        )
+                    }
+                }
                 PublicRow(
                     isPublic = form.isPublic,
                     line = stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_new_spot_public_line),

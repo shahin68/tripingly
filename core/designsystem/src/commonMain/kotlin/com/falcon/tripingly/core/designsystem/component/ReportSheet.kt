@@ -51,7 +51,6 @@ import com.falcon.tripingly.core.designsystem.generated.resources.report_title_p
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_place
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_trip
 import com.falcon.tripingly.core.designsystem.generated.resources.report_title_user
-import com.falcon.tripingly.core.designsystem.generated.resources.text_count
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.config.ConfigItem
@@ -140,12 +139,7 @@ internal fun ReportContent(target: ReportTarget, details: TextFieldState, name: 
                         inputTransformation = InputTransformation.maxLength(maxChars),
                     )
                     // Its count, as under an appeal's message (board 7).
-                    Text(
-                        stringResource(Res.string.text_count, details.text.length, maxChars),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.extraSmall),
-                    )
+                    TextCount(details.text.length, maxChars, Modifier.align(Alignment.End))
                 }
             }
             PrimaryButton(

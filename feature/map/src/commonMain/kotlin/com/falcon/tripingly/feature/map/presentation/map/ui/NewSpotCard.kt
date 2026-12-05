@@ -55,6 +55,7 @@ import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.TextCount
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -131,14 +132,17 @@ internal fun PinCardScope.NewSpotCard(
                 }
             }
         }
-        AppTextField(
-            state = card.description,
-            placeholder = stringResource(Res.string.map_new_spot_description),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
-            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
-        )
+        Column(Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2)) {
+            AppTextField(
+                state = card.description,
+                placeholder = stringResource(Res.string.map_new_spot_description),
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
+                inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
+            )
+            TextCount(card.description.text.length, card.descriptionMaxChars, Modifier.align(Alignment.End))
+        }
         CategoryRow(
             categories = card.categories,
             selected = card.category,
