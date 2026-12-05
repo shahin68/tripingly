@@ -11,8 +11,10 @@ import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.social.presentation.explore.FeedBlock
 import com.falcon.tripingly.feature.social.presentation.explore.arrange
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class FeedBlocksTest {
@@ -54,23 +56,27 @@ class FeedBlocksTest {
         ),
     )
 
+    private val ExploreItem.id: String get() = (this as? ExploreItem.TripItem)?.trip?.trip?.id ?: (this as ExploreItem.SpotItem).spot.id
+
     /** The items back out of the rows, in the rows' order. */
     private fun List<FeedBlock>.items(): List<String> = flatMap { block ->
         when (block) {
             is FeedBlock.Trips -> listOfNotNull(block.first.trip.id, block.second?.trip?.id)
-            is FeedBlock.Bento -> listOf(block.trip.trip.id, block.top.id, block.bottom.id)
-            is FeedBlock.Shared -> listOf(block.first, block.second).map { (it as? ExploreItem.TripItem)?.trip?.trip?.id ?: (it as ExploreItem.SpotItem).spot.id }
+            is FeedBlock.Big -> listOf(block.big.id, block.top.id, block.bottom.id)
+            is FeedBlock.Shared -> listOf(block.first.id, block.second.id)
             is FeedBlock.Spots -> listOfNotNull(block.first.id, block.second?.id)
         }
     }
 
     @Test
-    fun everyItemShowsOnce_inTheServersOrder_withAKeyOfItsOwnPerRow() {
+    fun everyItemShowsOnce_atMostTwoPlacesFromTheServersOrder_withAKeyOfItsOwnPerRow() {
         val items = listOf(trip("t1"), trip("t2"), trip("t3"), spot("s1"), spot("s2"), spot("s3"), trip("t4"), spot("s4"), spot("s5"), spot("s6"), trip("t5"))
 
         val blocks = arrange(items)
 
-        assertEquals(listOf("t1", "t2", "t3", "s1", "s2", "s3", "t4", "s4", "s5", "s6", "t5"), blocks.items())
+        val shown = blocks.items()
+        assertEquals(items.map { it.id }.sorted(), shown.sorted())
+        items.forEachIndexed { index, item -> assertTrue(abs(shown.indexOf(item.id) - index) <= 2, "${item.id} moved too far") }
         assertEquals(blocks.size, blocks.map { it.key }.toSet().size)
     }
 
@@ -82,32 +88,49 @@ class FeedBlocksTest {
     }
 
     @Test
-    fun aTripBeforeTwoSpots_standsBesideThemStacked_onAlternatingSides() {
+    fun aTripBeforeTwoSpots_standsBigBesideThemStacked_onAlternatingSides() {
         val blocks = arrange(listOf(trip("t1"), spot("s1"), spot("s2"), trip("t2"), spot("s3"), spot("s4")))
 
-        assertEquals(listOf(true, false), blocks.map { (it as FeedBlock.Bento).tripAtStart })
+        assertEquals(listOf(true, false), blocks.map { (it as FeedBlock.Big).bigAtStart })
+        assertEquals(listOf("t1", "s1", "s2", "t2", "s3", "s4"), blocks.items())
     }
 
     @Test
-    fun aTripAndOneSpot_shareARow_inEitherOrder() {
-        val blocks = arrange(listOf(trip("t1"), spot("s1"), trip("t2"), spot("s2"), trip("t3")))
+    fun aTripFindsTwoSpotsPastAnotherTrip_andTheSkippedTripComesRightAfter() {
+        val blocks = arrange(listOf(trip("t1"), trip("t2"), spot("s1"), spot("s2")))
 
-        assertEquals(listOf("t:t1", "t:t2", "t:t3"), blocks.map { it.key })
-        assertEquals(2, blocks.count { it is FeedBlock.Shared })
-        val spotFirst = arrange(listOf(spot("s1"), trip("t1")))
-        assertEquals(listOf<FeedBlock>(FeedBlock.Shared(spot("s1"), trip("t1"))), spotFirst)
+        assertEquals(listOf<FeedBlock>(FeedBlock.Big(trip("t1"), spot("s1").spot, spot("s2").spot, true), FeedBlock.Trips(trip("t2").trip, null)), blocks)
     }
 
     @Test
-    fun spotRows_goWideNarrow_thenHalves_thenNarrowWide() {
-        val blocks = arrange((1..6).map { spot("s$it") })
+    fun aSpotBeforeATrip_standsBesideTheBigTrip_whenAnotherSpotIsNear() {
+        val blocks = arrange(listOf(spot("s1"), trip("t1"), trip("t2"), spot("s2")))
 
-        assertEquals(listOf(2f to 1f, 1.5f to 1.5f, 1f to 2f), blocks.map { (it as FeedBlock.Spots).let { row -> row.firstWeight to row.secondWeight } })
+        assertEquals(FeedBlock.Big(trip("t1"), spot("s1").spot, spot("s2").spot, true), blocks.first())
+        assertEquals(listOf("t1", "s1", "s2", "t2"), blocks.items())
     }
 
     @Test
-    fun aSpotWithoutAPhoto_isNeverTheWideOne_andALastSpotTakesHalfTheRow() {
-        val blocks = arrange(listOf(spot("s1", hasPhoto = false), spot("s2"), spot("s3"), spot("s4", hasPhoto = false), spot("s5")))
+    fun aTripAndOneSpot_shareARow_inEitherOrder_whenNoSecondSpotIsNear() {
+        val blocks = arrange(listOf(trip("t1"), spot("s1"), trip("t2"), trip("t3")))
+
+        assertEquals(listOf<FeedBlock>(FeedBlock.Shared(trip("t1"), spot("s1")), FeedBlock.Trips(trip("t2").trip, trip("t3").trip)), blocks)
+        assertEquals(listOf<FeedBlock>(FeedBlock.Shared(spot("s1"), trip("t1"))), arrange(listOf(spot("s1"), trip("t1"))))
+    }
+
+    @Test
+    fun aRunOfSpots_putsABigSpotAfterEveryPlainRow_whileThePlainRowsCycleTheirWidths() {
+        val blocks = arrange((1..9).map { spot("s$it") })
+
+        assertEquals(listOf("s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"), blocks.items())
+        assertEquals(FeedBlock.Big(spot("s3"), spot("s4").spot, spot("s5").spot, true), blocks[1])
+        val rows = blocks.filterIsInstance<FeedBlock.Spots>()
+        assertEquals(listOf(2f to 1f, 1.5f to 1.5f, 1f to 2f), rows.map { it.firstWeight to it.secondWeight })
+    }
+
+    @Test
+    fun aSpotWithoutAPhoto_isNeverBigNorTheWideOne_andALastSpotTakesHalfTheRow() {
+        val blocks = arrange(listOf(spot("s1", hasPhoto = false), spot("s2"), spot("s3", hasPhoto = false), spot("s4"), spot("s5")))
 
         val rows = blocks.map { it as FeedBlock.Spots }
         assertEquals(listOf(1.5f to 1.5f, 1.5f to 1.5f, 1.5f to 1.5f), rows.map { it.firstWeight to it.secondWeight })

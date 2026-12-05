@@ -26,8 +26,9 @@ import com.falcon.tripingly.feature.social.presentation.component.placeholderNea
 import com.falcon.tripingly.feature.social.presentation.component.placeholderTrips
 
 /**
- * The list's grid: one lane on a phone, a lane more for each [LaneWidth] a wide screen (landscape) has room for, each row
- * going to the shorter lane (Shahin, 2026-12-03).
+ * The list's grid: one lane on a phone, a lane more for each [LaneWidth] a wide screen (landscape, a tablet) has room
+ * for, each row going to the shorter lane (Shahin, 2026-12-03). A lane is thus about 300 to 600 dp wide (less only on a
+ * phone under 300 dp), and every block's size comes from it ([blockSizes]).
  */
 @Composable
 internal fun ExploreGrid(
@@ -81,9 +82,12 @@ internal fun ExploreSkeleton(contentPadding: PaddingValues, gridState: LazyStagg
     }
 }
 
-/** Two trips, a trip beside two spots, a row of spots and a trip and a spot: each kind of row once. */
+/**
+ * Two trips, a big trip beside two spots, a row of spots, a trip and a spot, two trips: each kind of row (a big spot needs
+ * a photo, which placeholders don't have).
+ */
 private val SkeletonBlocks: List<FeedBlock> = run {
     val trips = placeholderTrips.map(ExploreItem::TripItem)
     val spots = placeholderNearbyPlaces.map(ExploreItem::SpotItem)
-    arrange(listOf(trips[0], trips[1], trips[2], spots[0], spots[1], spots[2], spots[3], trips[0], spots[4], trips[1], trips[2], spots[5], spots[6]))
+    arrange(listOf(trips[0], trips[1], trips[2], spots[0], spots[1], spots[2], spots[3], trips[0], spots[4], trips[1], trips[2]))
 }

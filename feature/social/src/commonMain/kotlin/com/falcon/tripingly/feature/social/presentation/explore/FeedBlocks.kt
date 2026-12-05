@@ -22,10 +22,13 @@ import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 
 /*
- * Explore's mixed list (the canvas, Shahin 2026-12-03): the server's order laid out in blocks, each one row of the list.
- * Two trips side by side; a trip beside two spots stacked (the trip's side alternating); a trip and a spot; or a row of two
- * spots, wide and narrow, half and half, narrow and wide in turn. An item never moves more than a place or two. A phone
- * shows one lane of blocks, a wider screen (landscape) two, each block going to the shorter lane.
+ * Explore's mixed list (the canvas, Shahin 2026-12-03; big tiles, Shahin 2026-12-05): the server's order laid out in
+ * blocks, each one row of the list. A trip with two spots near it stands big beside them stacked; so does, every other
+ * row of a run of spots, a spot with a photo beside the next two (the big tile's side alternating). A trip without two
+ * spots near shares its row with the next trip or spot; the other spot rows go wide and narrow, half and half, narrow
+ * and wide in turn. An item never moves more than two places. A phone shows one lane of blocks, a wider screen
+ * (landscape, a tablet) a lane more for each 300 dp, each block going to the shorter lane; every size comes from the
+ * lane's width ([blockSizes]), so the blocks look the same on every screen.
  */
 
 /** One row of Explore's list; [key] is its first item's, so a lone last item keeps its row when the next page joins it. */
@@ -38,9 +41,9 @@ internal sealed interface FeedBlock {
         override val key: String get() = "t:${first.trip.id}"
     }
 
-    /** A trip at the start or the end, beside two spots stacked. */
-    data class Bento(val trip: PublicTrip, val top: NearbyPlace, val bottom: NearbyPlace, val tripAtStart: Boolean) : FeedBlock {
-        override val key: String get() = "t:${trip.trip.id}"
+    /** A trip or a spot two columns wide and two rows high, at the start or the end, beside two spots stacked. */
+    data class Big(val big: ExploreItem, val top: NearbyPlace, val bottom: NearbyPlace, val bigAtStart: Boolean) : FeedBlock {
+        override val key: String get() = big.key
     }
 
     /** A trip and a spot, in the list's order. */
@@ -57,41 +60,55 @@ internal sealed interface FeedBlock {
 /** The spot rows' widths in turn: 2+1, 1.5+1.5, 1+2 columns. A spot without a photo is never the wide one. */
 private val SpotRows = listOf(2f to 1f, 1.5f to 1.5f, 1f to 2f)
 
+/** How far past an item a big block looks for its two spots: an item then moves two places at most. */
+private const val LOOK_AHEAD = 3
+
 /** [items] in the server's order as rows ([FeedBlock]). */
 internal fun arrange(items: List<ExploreItem>): List<FeedBlock> {
+    val rest = ArrayDeque(items)
     val blocks = mutableListOf<FeedBlock>()
     var spotRow = 0
-    var tripAtStart = true
-    var i = 0
-    fun at(index: Int) = items.getOrNull(index)
-    while (i < items.size) {
-        val item = items[i]
-        val next = at(i + 1)
+    var bigAtStart = true
+    // In a run of spots, a big spot comes after a plain row: never two big blocks of spots in a row.
+    var bigSpotNext = false
+    // Takes the first [count] spots among the next [LOOK_AHEAD] items out of the list, when there are that many.
+    fun takeSpots(count: Int): List<NearbyPlace>? {
+        val at = rest.take(LOOK_AHEAD).withIndex().filter { it.value is ExploreItem.SpotItem }.map { it.index }.take(count)
+        if (at.size < count) return null
+        return at.reversed().map { (rest.removeAt(it) as ExploreItem.SpotItem).spot }.reversed()
+    }
+    fun big(item: ExploreItem, spots: List<NearbyPlace>) {
+        blocks += FeedBlock.Big(item, spots[0], spots[1], bigAtStart)
+        bigAtStart = !bigAtStart
+    }
+    while (rest.isNotEmpty()) {
+        val item = rest.removeFirst()
+        val next = rest.firstOrNull()
         when {
-            item is ExploreItem.TripItem && next is ExploreItem.TripItem -> {
-                blocks += FeedBlock.Trips(item.trip, next.trip)
-                i += 2
-            }
-            item is ExploreItem.TripItem && next is ExploreItem.SpotItem && at(i + 2) is ExploreItem.SpotItem -> {
-                blocks += FeedBlock.Bento(item.trip, next.spot, (at(i + 2) as ExploreItem.SpotItem).spot, tripAtStart)
-                tripAtStart = !tripAtStart
-                i += 3
-            }
-            item is ExploreItem.TripItem && next != null -> {
-                blocks += FeedBlock.Shared(item, next)
-                i += 2
-            }
             item is ExploreItem.TripItem -> {
-                blocks += FeedBlock.Trips(item.trip, null)
-                i += 1
+                val spots = takeSpots(2)
+                when {
+                    spots != null -> big(item, spots)
+                    next == null -> blocks += FeedBlock.Trips(item.trip, null)
+                    next is ExploreItem.TripItem -> blocks += FeedBlock.Trips(item.trip, next.trip).also { rest.removeFirst() }
+                    else -> blocks += FeedBlock.Shared(item, rest.removeFirst())
+                }
             }
+            // A spot before a trip: the trip stands big beside it and the next spot near, else they share the row.
             next is ExploreItem.TripItem -> {
-                blocks += FeedBlock.Shared(item, next)
-                i += 2
+                rest.removeFirst()
+                val spot = takeSpots(1)?.single()
+                if (spot != null) big(next, listOf((item as ExploreItem.SpotItem).spot, spot)) else blocks += FeedBlock.Shared(item, next)
             }
             else -> {
                 val first = (item as ExploreItem.SpotItem).spot
-                val second = (next as? ExploreItem.SpotItem)?.spot
+                val pair = if (bigSpotNext && first.coverImageId != null) takeSpots(2) else null
+                if (pair != null) {
+                    big(item, pair)
+                    bigSpotNext = false
+                    continue
+                }
+                val second = (rest.removeFirstOrNull() as ExploreItem.SpotItem?)?.spot
                 var (firstWeight, secondWeight) = SpotRows[spotRow++ % SpotRows.size]
                 val wideHasNoPhoto = if (firstWeight > secondWeight) first.coverImageId == null else secondWeight > firstWeight && second?.coverImageId == null
                 if (second == null || wideHasNoPhoto) {
@@ -99,7 +116,7 @@ internal fun arrange(items: List<ExploreItem>): List<FeedBlock> {
                     secondWeight = 1.5f
                 }
                 blocks += FeedBlock.Spots(first, second, firstWeight, secondWeight)
-                i += if (second == null) 1 else 2
+                bigSpotNext = true
             }
         }
     }
@@ -111,7 +128,16 @@ internal fun arrange(items: List<ExploreItem>): List<FeedBlock> {
  * as a near-square cover over a trip's words (which grow with the system's text size).
  */
 @Immutable
-internal class BlockSizes(val gap: Dp, val spotHeight: Dp, val pairHeight: Dp)
+internal class BlockSizes(val gap: Dp, val spotHeight: Dp, val pairHeight: Dp) {
+    /**
+     * A big block's height: two spots stacked; a big trip never lower than a pair of trips, so its words keep their
+     * room under a large system text size, and its two spots grow with it.
+     */
+    fun bigHeight(big: ExploreItem): Dp {
+        val stacked = spotHeight * 2 + gap
+        return if (big is ExploreItem.TripItem) maxOf(stacked, pairHeight) else stacked
+    }
+}
 
 @Composable
 internal fun blockSizes(laneWidth: Dp): BlockSizes {
@@ -140,16 +166,16 @@ internal fun FeedBlockRow(block: FeedBlock, sizes: BlockSizes, onAction: (Action
             ItemCard(block.first, onAction)
             ItemCard(block.second, onAction)
         }
-        is FeedBlock.Bento -> Row(modifier.fillMaxWidth().height(sizes.spotHeight * 2 + sizes.gap), horizontalArrangement = gap) {
+        is FeedBlock.Big -> Row(modifier.fillMaxWidth().height(sizes.bigHeight(block.big)), horizontalArrangement = gap) {
             val spots: @Composable RowScope.() -> Unit = {
                 Column(Modifier.weight(1f), verticalArrangement = gap) {
                     SpotCard(block.top, onAction, Modifier.weight(1f))
                     SpotCard(block.bottom, onAction, Modifier.weight(1f))
                 }
             }
-            if (!block.tripAtStart) spots()
-            TripCard(block.trip, onAction, Modifier.weight(2f))
-            if (block.tripAtStart) spots()
+            if (!block.bigAtStart) spots()
+            ItemCard(block.big, onAction, weight = 2f)
+            if (block.bigAtStart) spots()
         }
         is FeedBlock.Spots -> Row(modifier.fillMaxWidth().height(sizes.spotHeight), horizontalArrangement = gap) {
             SpotCard(block.first, onAction, Modifier.weight(block.firstWeight))
@@ -159,9 +185,9 @@ internal fun FeedBlockRow(block: FeedBlock, sizes: BlockSizes, onAction: (Action
 }
 
 @Composable
-private fun RowScope.ItemCard(item: ExploreItem, onAction: (Action) -> Unit) = when (item) {
-    is ExploreItem.TripItem -> TripCard(item.trip, onAction, Modifier.weight(1f))
-    is ExploreItem.SpotItem -> SpotCard(item.spot, onAction, Modifier.weight(1f))
+private fun RowScope.ItemCard(item: ExploreItem, onAction: (Action) -> Unit, weight: Float = 1f) = when (item) {
+    is ExploreItem.TripItem -> TripCard(item.trip, onAction, Modifier.weight(weight))
+    is ExploreItem.SpotItem -> SpotCard(item.spot, onAction, Modifier.weight(weight))
 }
 
 @Composable

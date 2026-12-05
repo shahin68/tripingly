@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
+import com.falcon.tripingly.core.designsystem.component.MenuSide
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -78,8 +82,8 @@ import org.jetbrains.compose.resources.stringResource
  * Explore's filters (the canvas, Shahin 2026-12-03): glass chips, Where (opens its sheet), Kind and Time (menus); Time only
  * under Trips, sliding in and out. A chip set away from its start (Worldwide, All, the default period) is lit. While its
  * change loads, a small loader takes its icon's place; the list stays as it is until the answer. Too wide for the screen,
- * the row scrolls and fades at its edges. In the list they sit on their own row and stick under the top bar
- * ([stickyChips]).
+ * the row scrolls and fades at its edges. In the list they are a row of their own that sticks under the top bar
+ * ([chipsRow], Shahin 2026-12-05).
  */
 
 /** A chip's height, as the app's other pills: the height of the chips' row in the list. */
@@ -88,43 +92,77 @@ internal val FilterChipHeight = 40.dp
 private const val CHIPS_KEY = "chips"
 
 /**
- * The chips' row in the list (the canvas's Sticky filters, Shahin 2026-12-03): after the tip and the people a search found,
- * before the trips and spots. It holds only their room: the chips are drawn over it ([stickyChips]), so they can stay
- * once it scrolls away.
+ * The chips' row in the list (Shahin 2026-12-05: a real row of the feed, so it scrolls, flings and stretches with it):
+ * after the tip and the people a search found, before the trips and spots. [chips] are as wide as the screen, past the
+ * list's [sides], and their shadow room ([shadowRoom] above and below) hangs over the gaps around the row, so the row is
+ * as high as a chip. Once it goes under the top bar a pinned copy takes its place there ([chipsPinned]) and this one
+ * hides ([isPinned]). Without [chips] (the skeleton) the row only holds their room and the chips are drawn over it
+ * ([stickyChips]).
  */
-internal fun LazyStaggeredGridScope.chipsRow() = fullLine(CHIPS_KEY) { Spacer(Modifier.height(FilterChipHeight)) }
-
-/**
- * Places the chips on their row in [grid] ([chipsRow]), [shadowRoom] above it (the row's own padding), so they scroll with
- * the list; once the row reaches [top], under the top bar, they stay there while the list goes on behind them. Under
- * people cards filling the screen, they're below it, out of sight. With no list ([grid] null: the Allow location and error
- * screens) they stay at [top]. Read while placing: scrolling never recomposes.
- */
-internal fun Modifier.stickyChips(grid: LazyStaggeredGridState?, top: Dp, shadowRoom: Dp): Modifier = offset {
-    IntOffset(0, grid?.chipsY(top.roundToPx(), shadowRoom.roundToPx()) ?: top.roundToPx())
+internal fun LazyStaggeredGridScope.chipsRow(
+    sides: PaddingValues = PaddingValues(),
+    shadowRoom: Dp = 0.dp,
+    isPinned: () -> Boolean = { false },
+    chips: (@Composable (Modifier) -> Unit)? = null,
+) = fullLine(CHIPS_KEY) {
+    if (chips == null) {
+        Spacer(Modifier.height(FilterChipHeight))
+    } else {
+        chips(Modifier.overhang(sides, shadowRoom).graphicsLayer { alpha = if (isPinned()) 0f else 1f })
+    }
 }
 
-private fun LazyStaggeredGridState.chipsY(top: Int, shadowRoom: Int): Int {
+/** Lays the chips' row out [sides] wider and [vertical] less high on each side than it is, so its edges hang over. */
+private fun Modifier.overhang(sides: PaddingValues, vertical: Dp): Modifier = layout { measurable, constraints ->
+    val start = sides.calculateLeftPadding(layoutDirection).roundToPx()
+    val width = constraints.maxWidth + start + sides.calculateRightPadding(layoutDirection).roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    val room = vertical.roundToPx()
+    layout(constraints.maxWidth, (placeable.height - room * 2).coerceAtLeast(0)) { placeable.place(-start, -room) }
+}
+
+/**
+ * Whether the chips' row in [grid] went under the top bar ([top] from the list's top) or scrolled away above it, so the
+ * chips stay pinned there. Not while it's further down, out of sight under people cards filling the screen, nor before
+ * anything is laid out.
+ */
+internal fun LazyStaggeredGridState.chipsPinned(top: Int): Boolean {
     val info = layoutInfo
     val shown = info.visibleItemsInfo
     val row = shown.firstOrNull { it.key == CHIPS_KEY }
     return when {
         // Item offsets start after the list's top padding, where viewportStartOffset (its negative) is.
-        row != null -> maxOf(row.offset.y - info.viewportStartOffset - shadowRoom, top)
-        shown.isNotEmpty() && shown.all { isPeopleKey(it.key) } -> info.viewportSize.height
-        // Scrolled away above, or nothing laid out yet.
-        else -> top
+        row != null -> row.offset.y - info.viewportStartOffset < top
+        shown.isEmpty() || shown.all { isPeopleKey(it.key) } -> false
+        else -> true
     }
 }
 
 /**
+ * Places the chips, with their [shadowRoom] above them, on their row in [grid] ([chipsRow]) while it's below [top], under
+ * the top bar, and at [top] once it's there: the skeleton's chips, over a row that never scrolls. With no list ([grid]
+ * null: the Allow location and error screens, and the pinned chips) they stay at [top]. Read while placing: scrolling
+ * never recomposes.
+ */
+internal fun Modifier.stickyChips(grid: LazyStaggeredGridState?, top: Dp, shadowRoom: Dp): Modifier = offset {
+    val row = grid?.layoutInfo?.let { info -> info.visibleItemsInfo.firstOrNull { it.key == CHIPS_KEY }?.let { it.offset.y - info.viewportStartOffset } }
+    IntOffset(0, maxOf(row ?: 0, top.roundToPx()) - shadowRoom.roundToPx())
+}
+
+/**
  * The chips in a row as wide as the screen, [sides] in from its edges (the list's gutter) and [shadowRoom] above and below,
- * so the chips' glass shadow isn't cut by the row's scroll.
+ * so the chips' glass shadow isn't cut by the row's scroll. Two copies (the list's row and the pinned one) share [scroll],
+ * so they always match.
  */
 @Composable
-internal fun ExploreFilters(filters: FiltersState, onAction: (Action) -> Unit, sides: PaddingValues, modifier: Modifier = Modifier) {
-    val scroll = rememberScrollState()
-    val shadowRoom = MaterialTheme.spacing.small
+internal fun ExploreFilters(
+    filters: FiltersState,
+    onAction: (Action) -> Unit,
+    sides: PaddingValues,
+    modifier: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
+    shadowRoom: Dp = MaterialTheme.spacing.small,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -174,9 +212,11 @@ private fun KindChip(filters: FiltersState, onAction: (Action) -> Unit) {
             isSet = filters.kind != ExploreKind.All,
             onClick = { expanded = true },
         )
+        // Kind sits near the screen's middle and changes width: its menu always opens from its start (Shahin 2026-12-05).
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            side = MenuSide.Start,
             actions = ExploreKind.entries.map { kind ->
                 DropdownAction(
                     label = stringResource(kind.label),
@@ -204,6 +244,7 @@ private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit) {
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            side = MenuSide.End,
             actions = filters.periods.map { period ->
                 DropdownAction(period.label, icon = appIcon(period.icon), selected = period.key == picked.key) { onAction(Action.PeriodPicked(period.key)) }
             },

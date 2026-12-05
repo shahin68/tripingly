@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +20,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -150,10 +153,10 @@ fun ExploreSearchField(onClose: () -> Unit, modifier: Modifier = Modifier, viewM
 
 /**
  * The list under the bars with the filter chips on a row of their own after the tip and the people a search found; once
- * scrolled up to the top bar they stick under it while the list goes on behind them ([stickyChips], the canvas's Sticky
- * filters, Shahin 2026-12-03). The skeleton has the same rows above its own; the screens without the list (the error
- * screen, and while Near me has no location the Allow location screen, whose buttons fix it with [onFixLocation] or open
- * the Where sheet) keep the chips under the bar and start under them.
+ * scrolled up to the top bar a pinned copy of them stays under it while the list goes on behind ([chipsRow], Shahin
+ * 2026-12-05). The skeleton has the same rows above its own; the screens without the list (the error screen, and while
+ * Near me has no location the Allow location screen, whose buttons fix it with [onFixLocation] or open the Where sheet)
+ * keep the chips under the bar and start under them.
  */
 @Composable
 internal fun ExploreScreen(
@@ -170,26 +173,26 @@ internal fun ExploreScreen(
     val bottom = barsPadding.calculateBottomPadding()
     val listPadding = screenContentPadding(PaddingValues(top = chipsTop, bottom = bottom))
     val fixedPadding = screenContentPadding(PaddingValues(top = chipsTop + spacing.small + FilterChipHeight, bottom = bottom))
+    // Where the list's first row starts: the pinned chips' place.
+    val pinTop = listPadding.calculateTopPadding()
     val direction = LocalLayoutDirection.current
+    val sides = PaddingValues(start = listPadding.calculateStartPadding(direction), end = listPadding.calculateEndPadding(direction))
     val search = state.search
     val tipBloom = rememberBloomState(!search.isSearching && state.isPeopleTipShown)
     val skeletonGrid = rememberLazyStaggeredGridState()
-    // grid: the list whose chips' row the chips sit on; null keeps them under the bar.
-    val chips = @Composable { grid: LazyStaggeredGridState? ->
-        ExploreFilters(
-            filters = state.filters,
-            onAction = onAction,
-            sides = PaddingValues(start = listPadding.calculateStartPadding(direction), end = listPadding.calculateEndPadding(direction)),
-            // The row's padding above the chips is spacing.small (its shadow room).
-            modifier = Modifier.stickyChips(grid, top = chipsTop, shadowRoom = spacing.small),
-        )
+    // One scroll for the list's chips and the pinned ones, so they always match.
+    val chipScroll = rememberScrollState()
+    val chips = @Composable { chipsModifier: Modifier ->
+        ExploreFilters(filters = state.filters, onAction = onAction, sides = sides, modifier = chipsModifier, scroll = chipScroll)
     }
+    val pinTopPx = with(LocalDensity.current) { pinTop.roundToPx() }
+    val isPinned by remember(gridState, pinTopPx) { derivedStateOf { gridState.chipsPinned(pinTopPx) } }
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
             AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
-            chips(null)
+            chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
             AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = listPadding) {
@@ -205,16 +208,16 @@ internal fun ExploreScreen(
                         }
                     },
                 ) {
-                    ExploreList(state, gridState, tipBloom, onAction, onOpenProfile, listPadding)
+                    ExploreList(state, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
+                        chipsRow(sides, spacing.small, isPinned = { isPinned }, chips = chips)
+                    }
                 }
-                // In the pulled page, so the chips come down with it.
-                chips(
-                    when {
-                        state.feed.loadError != null -> null
-                        state.feed.hasLoaded -> gridState
-                        else -> skeletonGrid
-                    },
-                )
+                // In the pulled page, so the chips come down with it. The list's own row holds them until it's pinned.
+                when {
+                    state.feed.loadError != null -> chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
+                    !state.feed.hasLoaded -> chips(Modifier.stickyChips(skeletonGrid, top = pinTop, shadowRoom = spacing.small))
+                    isPinned -> chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
+                }
             }
         }
     }
@@ -222,8 +225,8 @@ internal fun ExploreScreen(
 
 /**
  * Until dismissed the people tip on top ([tipBloom]); while searching, the best people a search found; then the filter
- * chips' row, the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with spots. Every item
- * animates in, out and to its new place.
+ * chips' row ([filtersRow]), the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with
+ * spots. Every item animates in, out and to its new place.
  */
 @Composable
 private fun ExploreList(
@@ -233,6 +236,7 @@ private fun ExploreList(
     onAction: (Action) -> Unit,
     onOpenProfile: (String) -> Unit,
     contentPadding: PaddingValues,
+    filtersRow: LazyStaggeredGridScope.() -> Unit,
 ) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     val search = state.search
@@ -240,7 +244,7 @@ private fun ExploreList(
     ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
-        chipsRow()
+        filtersRow()
         if (state.feed.items.isEmpty() && !search.isLoading) {
             when {
                 !search.isSearching -> fullLine("empty") {
