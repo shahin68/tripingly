@@ -1442,7 +1442,8 @@ class MapViewModelTest {
 
             viewModel.onAction(MapAction.Header.LeaveTrip)
             testScheduler.advanceUntilIdle()
-            assertEquals(MapDialog.LeaveTrip(trip.trip.name), viewModel.uiState.value.dialog)
+            // A public trip still shows after leaving, and the dialog says so.
+            assertEquals(MapDialog.LeaveTrip(trip.trip.name, isPublic = trip.trip.visibility == TripVisibility.PUBLIC), viewModel.uiState.value.dialog)
             // Nothing changes before I agree.
             viewModel.onAction(MapAction.Dialog.DismissConfirm)
             testScheduler.advanceUntilIdle()
