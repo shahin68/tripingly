@@ -21,14 +21,6 @@ class FakeTripMapViewRepository : TripMapViewRepository {
         seenJoinRequesters[tripId] = userIds
     }
 
-    var showsMySpots = false
-
-    override suspend fun showsMySpots() = showsMySpots
-
-    override suspend fun saveShowsMySpots(on: Boolean) {
-        showsMySpots = on
-    }
-
     override suspend fun remove(tripId: String) {
         views.remove(tripId)
         seenJoinRequesters.remove(tripId)
@@ -37,6 +29,5 @@ class FakeTripMapViewRepository : TripMapViewRepository {
     override suspend fun clear() {
         views.clear()
         seenJoinRequesters.clear()
-        showsMySpots = false
     }
 }

@@ -130,7 +130,7 @@ sealed interface MapAction {
         data object Toggle : PlaceFilter
         /** A chip: the only kind picked (tapped again, none), or the clear button ([category] null). */
         data class ToggleCategory(val category: PlaceCategory?) : PlaceFilter
-        /** "My spots": all my spots show too, private ones as well, or no longer. */
+        /** "My spots": picked instead of a kind, only my own spots show, private ones too; tapped again, every place. */
         data object ToggleMySpots : PlaceFilter
     }
 

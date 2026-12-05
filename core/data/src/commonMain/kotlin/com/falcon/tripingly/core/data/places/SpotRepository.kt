@@ -39,8 +39,20 @@ interface SpotRepository {
     /** Every spot of mine that was ever shared, with where it stands. */
     suspend fun mySpots(cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>
 
-    /** Pins of every spot of mine in [bounds], private ones too (only I see them), most flames first: "My spots" on the map. */
+    /**
+     * Pins of every spot of mine in [bounds], private ones too (only I see them), most flames first: "My spots" on the map.
+     * Always asks the server; the answer is kept for [cachedMyPinsIn].
+     */
     suspend fun myPinsIn(bounds: GeoBounds): AppResult<List<MapPlace>, DataError.Network>
+
+    /**
+     * My spots in [bounds] from the answers of [myPinsIn] this session, at once and without a request, so "My spots" shows
+     * them while the server is asked again. A spot that changed is left out until the server answers again.
+     */
+    fun cachedMyPinsIn(bounds: GeoBounds): List<MapPlace>
+
+    /** Drops the kept spots: they were the signed-in user's. */
+    fun forgetMyPins()
 
     /** Someone's spots on the map. */
     suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>

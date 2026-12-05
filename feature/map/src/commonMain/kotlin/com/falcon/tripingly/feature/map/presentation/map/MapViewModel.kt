@@ -121,7 +121,7 @@ class MapViewModel(
         account = { (session.value as? SessionState.SignedIn)?.account },
         myUserId = myUserId,
     ) { sendEvent(MapEvent.StopAdded) }
-    private val pins = MapPins(context, placeRepository, spotRepository, mapViews, appConfigRepository, computation)
+    private val pins = MapPins(context, placeRepository, spotRepository, appConfigRepository, computation)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,

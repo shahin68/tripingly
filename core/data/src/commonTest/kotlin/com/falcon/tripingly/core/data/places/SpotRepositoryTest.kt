@@ -27,7 +27,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -49,6 +51,7 @@ class SpotRepositoryTest {
     private val requests = mutableListOf<HttpRequestData>()
     private val realtime = FakeRealtimeClient()
     private var appealStatus = HttpStatusCode.OK
+    private var myPinsAnswer = MY_PINS_ANSWER
 
     private val repository = DefaultSpotRepository(
         api = createKtorfit(
@@ -59,7 +62,7 @@ class SpotRepositoryTest {
                         request.url.encodedPath.endsWith("places/similar") -> SIMILAR_ANSWER
                         request.url.encodedPath.endsWith("places/p1/trips") -> TripJson.page("c2", TripJson.summary("t1", "Vienna"))
                         request.url.encodedPath.endsWith("users/anna/spots") -> PROFILE_SPOTS_ANSWER
-                        request.url.encodedPath.endsWith("me/spots/in-view") -> MY_PINS_ANSWER
+                        request.url.encodedPath.endsWith("me/spots/in-view") -> myPinsAnswer
                         request.url.encodedPath.endsWith("appeals") -> if (appealStatus == HttpStatusCode.OK) APPEAL_ANSWER else ALREADY_APPEALED_ANSWER
                         else -> error("unexpected ${request.url}")
                     }
@@ -75,6 +78,8 @@ class SpotRepositoryTest {
         ).createSpotsApi(),
         apiConfig = config,
         realtime = realtime,
+        // Spot changes reach the kept spots the moment they come.
+        scope = CoroutineScope(Dispatchers.Unconfined),
     )
 
     private fun HttpRequestData.bodyJson() = Json.parseToJsonElement((body as TextContent).text).jsonObject
@@ -130,10 +135,37 @@ class SpotRepositoryTest {
 
     @Test
     fun `my spots in view ask for the bounds west south east north`() = runTest {
-        val pins = assertIs<AppResult.Success<List<MapPlace>>>(repository.myPinsIn(GeoBounds(south = 48.1, west = 16.2, north = 48.3, east = 16.5))).data
+        val pins = assertIs<AppResult.Success<List<MapPlace>>>(repository.myPinsIn(VIENNA)).data
 
         assertEquals("16.2,48.1,16.5,48.3", requests.single().url.parameters["bbox"])
         assertEquals(listOf("s3", "s4"), pins.map { it.id })
+    }
+
+    @Test
+    fun `my spots kept from the last answer show at once, and a newer answer without one drops it`() = runTest {
+        fun kept(bounds: GeoBounds) = repository.cachedMyPinsIn(bounds).map { it.id }
+        assertEquals(emptyList(), kept(VIENNA))
+
+        repository.myPinsIn(VIENNA)
+        assertEquals(listOf("s3", "s4"), kept(VIENNA))
+        // Only the ones inside the bounds asked for.
+        assertEquals(emptyList(), kept(PARIS))
+
+        // Tulip corner was deleted or moved away: the next answer leaves it out, and so does the cache.
+        myPinsAnswer = """{"places":[$IN_TRIPS]}"""
+        repository.myPinsIn(VIENNA)
+        assertEquals(listOf("s3"), kept(VIENNA))
+    }
+
+    @Test
+    fun `a kept spot that changed waits for the next answer, and sign-out forgets them all`() = runTest {
+        repository.myPinsIn(VIENNA)
+
+        realtime.send(RealtimeEvent.SpotChanged("s3"))
+        assertEquals(listOf("s4"), repository.cachedMyPinsIn(VIENNA).map { it.id })
+
+        repository.forgetMyPins()
+        assertEquals(emptyList(), repository.cachedMyPinsIn(VIENNA))
     }
 
     @Test
@@ -194,6 +226,8 @@ class SpotRepositoryTest {
         private val IN_TRIPS = match("s3", "Benchie", """"isNew":false,"mySpot":null,"madeAt":"2026-11-26T10:00:00Z","tripTitle":"Bb","moreTrips":true,"isHot":true""")
         private val IN_NONE = match("s4", "Tulip corner", """"isNew":true,"mySpot":null,"madeAt":"2026-11-20T10:00:00Z","tripTitle":null,"isHot":false""")
         val MY_PINS_ANSWER = """{"places":[$IN_TRIPS,$IN_NONE]}"""
+        val VIENNA = GeoBounds(south = 48.1, west = 16.2, north = 48.3, east = 16.5)
+        val PARIS = GeoBounds(south = 48.8, west = 2.2, north = 48.9, east = 2.4)
         val PROFILE_SPOTS_ANSWER = """{"items":[$IN_TRIPS,$IN_NONE],"nextCursor":null,"attribution":"© OpenStreetMap contributors"}"""
 
         val SIMILAR_ANSWER = """{"matches":[$MINE,$THEIRS,$MAP_PLACE],"attribution":"© OpenStreetMap contributors"}"""

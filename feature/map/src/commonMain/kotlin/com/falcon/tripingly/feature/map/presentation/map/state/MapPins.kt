@@ -4,7 +4,6 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.places.SpotRepository
-import com.falcon.tripingly.core.data.trips.TripMapViewRepository
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -19,7 +18,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,15 +31,13 @@ import kotlinx.coroutines.withContext
  * open day's stops, at most as many as the server allows. A place that is a stop on another day stays a place here,
  * so it can be added to this day too (Shahin, 2026-11-14: "visit the Eiffel tower multiple times in a trip"). The map loads the squares it shows by itself; the ring
  * of squares around the view loads too (the ones not loaded yet, in one request), so a pan finds its places ready.
- * With "My spots" on, every spot of mine in the view shows too, private ones as well, past the most pins (Shahin,
- * 2026-12-04).
+ * "My spots" is a filter like a kind (Shahin, 2026-12-05): picked, only my own spots show, private ones too, from every
+ * trip, and other days' stops only when they are my spots; it lasts while the map is open, as a kind does.
  */
 internal class MapPins(
     private val context: MapContext,
     private val placeRepository: PlaceRepository,
     private val spotRepository: SpotRepository,
-    /** Where "My spots" is remembered on the phone. */
-    private val mapViews: TripMapViewRepository,
     private val appConfigRepository: AppConfigRepository,
     /** Where the pins are worked out, off the main thread. */
     private val computation: CoroutineDispatcher,
@@ -59,12 +55,22 @@ internal class MapPins(
     private var closestZoom: Float? = null
     /** Whether shown pins the squares no longer list stay: not once zoomed out a whole step. */
     private var keepUnlisted = false
-    /** My spots in the area, while "My spots" is on: asked for with the squares, never cached (only mine). */
+    /** My spots in the area, while "My spots" is on: the kept ones at once, then the server's answer. */
     private var mySpots: List<MapPlace> = emptyList()
+    /**
+     * The views the server answered for since "My spots" was picked, and when: a view inside one answered within the
+     * places' refresh time isn't asked again (APP_PLACES_REFRESH_SECONDS).
+     */
+    private val myAnswers = mutableListOf<Pair<GeoBounds, TimeSource.Monotonic.ValueTimeMark>>()
 
     init {
+        // A spot of mine shown changed (renamed, moved, deleted): the view asks again.
         context.scope.launch {
-            if (mapViews.showsMySpots()) setShowsMySpots(true, save = false)
+            spotRepository.changes.collect { placeId ->
+                if (!showsMySpots || mySpots.none { it.id == placeId }) return@collect
+                myAnswers.clear()
+                lastRest?.let { (view, zoom) -> onCameraRest(view, zoom) }
+            }
         }
         // Pins change when a square in view reloads with new places, and when the open day's stops come or go or another
         // day opens (a stop hides its place on its own day only).
@@ -123,14 +129,27 @@ internal class MapPins(
      * picked, the filter's circle turning meanwhile.
      */
     fun setFilter(categories: Set<PlaceCategory>) =
-        refilter({ it.copy(categories = categories) }) { place -> categories.isEmpty() || place.category in categories }
+        refilter({ it.copy(categories = categories, showsMySpots = false) }) { place -> categories.isEmpty() || place.category in categories }
+
+    /**
+     * "My spots" picked or not, one filter at a time like a kind: picked, only my spots stay, the kept ones in view show
+     * at once and the server is asked again (a spot may have changed since); off, every place loads again.
+     */
+    fun setShowsMySpots(on: Boolean) {
+        myAnswers.clear()
+        // Off: my spots go at once (private ones are in no square); the public ones come back with the squares.
+        val before = mySpots.mapTo(HashSet()) { it.id }
+        mySpots = if (on) lastRest?.let { (view, _) -> spotRepository.cachedMyPinsIn(view.withPinMargin()) }.orEmpty() else emptyList()
+        val mine = mySpots.mapTo(HashSet()) { it.id }
+        refilter({ it.copy(categories = emptySet(), showsMySpots = on) }) { place -> if (on) place.id in mine else place.id !in before }
+    }
 
     /** The filter changes: the pins shown keep what it [keeps] at once, the camera's last rest loads for the rest. */
     private fun refilter(change: (PlaceFilterModel) -> PlaceFilterModel, keeps: (MapPlace) -> Boolean) {
         val rest = lastRest
         context.update { model ->
             val filter = change(model.placeFilter)
-            val isAll = filter.name == null && filter.categories.isEmpty()
+            val isAll = filter.name == null && filter.categories.isEmpty() && !filter.showsMySpots
             model.copy(
                 placeFilter = filter.copy(isLoading = rest != null && !(model.arePlacesHidden && filter.name == null)),
                 // A cluster counts every place: it waits for the filter's own squares. The area goes until they come, so a
@@ -147,26 +166,6 @@ internal class MapPins(
             context.update { it.copy(placeFilter = it.placeFilter.copy(isLoading = false)) }
         } else {
             onCameraRest(rest.first, rest.second)
-        }
-    }
-
-    /**
-     * "My spots" on or off: on, my spots of the camera's last rest load and show; off, they go at once, except one that
-     * is a place the squares list anyway. [save]: remembered on the phone for every map.
-     */
-    fun setShowsMySpots(on: Boolean, save: Boolean = true) {
-        if (save) context.scope.launch { mapViews.saveShowsMySpots(on) }
-        if (on) {
-            refilter({ it.copy(showsMySpots = true) }) { true }
-            return
-        }
-        val mine = mySpots.mapTo(HashSet()) { it.id }
-        mySpots = emptyList()
-        context.update { it.copy(placeFilter = it.placeFilter.copy(showsMySpots = false)) }
-        // The squares' places stay; the rest of mine go until the camera rests again.
-        context.scope.launch {
-            val listed = context.model.value.pins.area?.let { area -> placeRepository.loadedPlacesIn(area.squares).values.flatMapTo(HashSet()) { it.places.map(MapPlace::id) } }.orEmpty()
-            update { pins -> pins.copy(pins = pins.pins.filter { it.place.id !in mine || it.place.id in listed }) }
         }
     }
 
@@ -190,13 +189,12 @@ internal class MapPins(
         val squares = squaresFor(bounds, zoom)
         pinsJob?.cancel()
         pinsJob = context.scope.launch {
-            val mine = if (showsMySpots) async { spotRepository.myPinsIn(bounds) } else null
-            // Loaded together with the squares already kept; null while offline, so the pins stay.
-            placeRepository.placesIn(squares)
-            // Offline, my spots shown so far stay.
-            (mine?.await() as? AppResult.Success)?.let { mySpots = it.data }
-            update { it.copy(area = PinArea(bounds, squares)) }
-            show()
+            if (showsMySpots) showMySpots(bounds, squares) else {
+                // Loaded together with the squares already kept; null while offline, so the pins stay.
+                placeRepository.placesIn(squares)
+                update { it.copy(area = PinArea(bounds, squares)) }
+                show()
+            }
             context.update { it.copy(placeFilter = it.placeFilter.copy(isLoading = false)) }
         }
         // The ring around the view only for a view the camera stays on: a pan that rests briefly on its way (a fling
@@ -205,6 +203,27 @@ internal class MapPins(
         prefetchJob = context.scope.launch {
             delay(PREFETCH_DELAY)
             placeRepository.placesIn(squaresFor(bounds, zoom, ring = 1))
+        }
+    }
+
+    /**
+     * "My spots" for the view: the kept ones at once, then the server's answer, unless a view around this one was answered
+     * within the places' refresh time. Offline, the ones shown so far stay.
+     */
+    private suspend fun showMySpots(bounds: GeoBounds, squares: List<PlaceSquare>) {
+        update { it.copy(area = PinArea(bounds, squares)) }
+        val refresh = appConfigRepository.config.value.placesRefresh
+        if (myAnswers.any { (view, at) -> bounds in view && at.elapsedNow() < refresh }) {
+            show()
+            return
+        }
+        mySpots = (mySpots + spotRepository.cachedMyPinsIn(bounds)).distinctBy { it.id }
+        show()
+        val asked = TimeSource.Monotonic.markNow()
+        (spotRepository.myPinsIn(bounds) as? AppResult.Success)?.let {
+            mySpots = it.data
+            myAnswers += bounds to asked
+            show()
         }
     }
 
@@ -235,6 +254,8 @@ internal class MapPins(
      */
     private fun squaresFor(bounds: GeoBounds, zoom: Float, ring: Int = 0): List<PlaceSquare> {
         val level = floor(zoom).toInt()
+        // "My spots": no place squares; a name search looks through my spots only.
+        if (showsMySpots) return emptyList()
         val all = if (arePlacesOff) emptyList() else PlaceSquare.covering(bounds, level, ring = ring, categories = categories)
         return all + name?.let { PlaceSquare.covering(bounds, level, ring = ring, categories = categories, name = it) }.orEmpty()
     }
@@ -246,13 +267,16 @@ internal class MapPins(
         // Other days' stops come along as places: a custom spot only on this private trip is in no square. With their
         // own kind, they follow the map's filter like any place (Shahin, 2026-11-17).
         val picked = area.squares.firstOrNull()?.categories.orEmpty()
-        val named = area.squares.firstNotNullOfOrNull { it.name }
-        val otherStops = tripStopPlaces(context.days(), day).filter { picked.isEmpty() || it.category in picked }
+        val mine = mySpots.takeIf { showsMySpots }
+        val named = if (mine != null) name else area.squares.firstNotNullOfOrNull { it.name }
+        val myIds = mine?.mapTo(HashSet()) { it.id }
+        // "My spots": my spots are the places, other days' stops only when they are mine.
+        val otherStops = tripStopPlaces(context.days(), day).filter { if (myIds != null) it.id in myIds else picked.isEmpty() || it.category in picked }
         val loaded = placeRepository.loadedPlacesIn(area.squares)
         val all = loaded.filterKeys { it.name == null }.values +
-            PlacesInView(otherStops.takeUnless { arePlacesOff }.orEmpty(), emptyList())
+            PlacesInView((mine.orEmpty() + otherStops).distinctBy { it.id }.takeUnless { arePlacesOff }.orEmpty(), emptyList())
         val results = loaded.filterKeys { it.name != null }.values +
-            PlacesInView(otherStops.filter { named != null && it.name.contains(named, ignoreCase = true) }, emptyList())
+            PlacesInView((mine.orEmpty() + otherStops).distinctBy { it.id }.filter { named != null && it.name.contains(named, ignoreCase = true) }, emptyList())
         val hidden = stopPlaceIds(day)
         val config = appConfigRepository.config.value
         val shown = context.model.value.pins
@@ -265,14 +289,9 @@ internal class MapPins(
             // The results first: the rest fill up to the map's most pins.
             val others = placePins(all, area.bounds, hidden + foundIds, config, shown = shown.pins.filter { !it.isSearchResult }, keepUnlisted = keepUnlisted)
                 .let { if (found.isEmpty()) it else it.take((config.mapMaxPins - found.size).coerceAtLeast(0)) }
-            val listedIds = (found + others).mapTo(HashSet()) { it.place.id }
-            // My spots join past the most pins, whatever kinds are picked: only I see them.
-            val mine = if (!showsMySpots) emptyList() else {
-                val myIds = mySpots.mapTo(HashSet()) { it.id }
-                placePins(listOf(PlacesInView(mySpots, emptyList())), area.bounds, hidden + listedIds, config, shown = shown.pins.filter { it.place.id in myIds })
-            }
-            val pins = found + others + mine
-            val clusters = placeClusters(all, area.bounds)
+            val pins = found + others
+            // "My spots" counts no other places, so no clusters.
+            val clusters = if (mine != null) emptyList() else placeClusters(all, area.bounds)
             if (!addOnly) return@withContext pins to clusters
             val pinIds = pins.mapTo(HashSet()) { it.place.id }
             val clusterSpots = clusters.mapTo(HashSet()) { it.location }

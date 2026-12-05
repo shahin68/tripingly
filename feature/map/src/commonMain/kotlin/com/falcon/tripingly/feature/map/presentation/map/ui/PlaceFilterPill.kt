@@ -75,7 +75,7 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     edgePadding = MaterialTheme.spacing.extraSmall,
                     chipHeight = CircleSize,
                 ) {
-                    // My own spots, private ones too, past the map's most pins (Shahin, 2026-12-04); only I see them.
+                    // My own spots, private ones too, picked like a kind (Shahin, 2026-12-05); only I see them.
                     IconPillChip(
                         label = stringResource(Res.string.map_filter_my_spots),
                         icon = Icons.Outlined.PersonPinCircle,

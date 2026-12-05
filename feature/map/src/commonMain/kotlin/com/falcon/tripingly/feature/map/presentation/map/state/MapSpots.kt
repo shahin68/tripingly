@@ -363,7 +363,7 @@ internal class MapSpots(
             val selection = (model.selection as? Selection.Place)?.takeIf { it.place.id == details.id }
             model.copy(
                 // Gone from the pins shown too: a pin already shown stays while the camera rests (MapPins keeps unlisted ones).
-                // With "My spots" on it stays: my private spots show there too.
+                // With "My spots" picked it stays: my private spots show there too.
                 pins = if (isOffMap && !model.placeFilter.showsMySpots) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
                 stopPlaces = if (details.id in model.stopPlaces) model.stopPlaces + (details.id to details) else model.stopPlaces,
                 selection = selection?.copy(

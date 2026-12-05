@@ -233,7 +233,8 @@ data class PointRouteCardState(
 /**
  * The map's filter: a circle that opens ([isOpen]) into chips of kinds of places. [isActive]: some kinds are picked, so
  * the circle is lit while closed and only those places show, in their own colours, with the trip's stops. [isLoading]:
- * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is on, so all my spots show too.
+ * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is picked instead of a kind, so
+ * only my own spots show (the circle is lit for it too).
  */
 @Immutable
 data class PlaceFilterState(

@@ -108,7 +108,7 @@ val dataModule = module {
     }
     single<PhotoRepository> { get<DefaultPhotoRepository>() }
     single<PlaceRepository> { DefaultPlaceRepository(get(), get(), get(), get(ApplicationScope)) }
-    single<SpotRepository> { DefaultSpotRepository(get(), get(), get()) }
+    single<SpotRepository> { DefaultSpotRepository(get(), get(), get(), get(ApplicationScope)) }
     single { DefaultRouteRepository(get(), get(), get()) }
     single<RouteRepository> { get<DefaultRouteRepository>() }
 
@@ -230,6 +230,12 @@ val dataModule = module {
     single(named("notificationCenter")) {
         val center = get<DefaultNotificationCenterRepository>()
         LocalDataCleaner { center.forget() }
+    }
+
+    // "My spots" on the map kept the signed-in user's spots, private ones too.
+    single(named("mySpotsCache")) {
+        val spots = get<SpotRepository>()
+        LocalDataCleaner { spots.forgetMyPins() }
     }
 
     // The cached trips belong to whoever was signed in.

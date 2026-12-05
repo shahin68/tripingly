@@ -29,16 +29,22 @@ import com.falcon.tripingly.core.network.model.UpdateSpotDto
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.realtime.RealtimeEvent
 import com.falcon.tripingly.core.network.spots.SpotsApi
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 internal class DefaultSpotRepository(
     private val api: SpotsApi,
     private val apiConfig: ApiConfig,
     realtime: RealtimeClient,
+    /** Keeps the cache in step with spot changes for as long as the app runs. */
+    scope: CoroutineScope,
 ) : SpotRepository {
 
     /**
@@ -48,6 +54,14 @@ internal class DefaultSpotRepository(
     private val sentHere = MutableSharedFlow<String>(extraBufferCapacity = 8)
 
     override val changes: Flow<String> = merge(realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }, sentHere)
+
+    /** My spots the server sent this session, by id, for [cachedMyPinsIn]. */
+    private val myPins = MutableStateFlow<Map<String, MapPlace>>(emptyMap())
+
+    init {
+        // A spot that changed (renamed, moved, deleted) isn't shown from the cache: the next answer brings it as it is now.
+        scope.launch { changes.collect { placeId -> myPins.update { it - placeId } } }
+    }
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?): AppResult<List<SimilarSpot>, DataError.Network> =
         api.similar(SimilarSpotsBodyDto(name = name.trim(), location = at.toDto(), excludePlaceId = excludePlaceId)).map { response ->
@@ -101,7 +115,18 @@ internal class DefaultSpotRepository(
         api.mySpots(cursor, PAGE_SIZE).map { it.toSpots() }
 
     override suspend fun myPinsIn(bounds: GeoBounds): AppResult<List<MapPlace>, DataError.Network> =
-        api.mySpotsInView(bounds.run { "$west,$south,$east,$north" }).map { response -> response.places.map { it.toMapPlace(apiConfig) } }
+        api.mySpotsInView(bounds.run { "$west,$south,$east,$north" })
+            .map { response -> response.places.map { it.toMapPlace(apiConfig) } }
+            .also { result ->
+                // The answer replaces what was kept in these bounds: a spot no longer there (deleted, moved away) goes.
+                if (result is AppResult.Success) myPins.update { kept -> kept.filterValues { it.location !in bounds } + result.data.associateBy { it.id } }
+            }
+
+    override fun cachedMyPinsIn(bounds: GeoBounds): List<MapPlace> = myPins.value.values.filter { it.location in bounds }
+
+    override fun forgetMyPins() {
+        myPins.value = emptyMap()
+    }
 
     override suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network> =
         api.spotsOf(username, cursor, PAGE_SIZE).map { it.toSpots() }

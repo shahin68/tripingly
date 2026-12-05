@@ -44,6 +44,12 @@ class FakeSpotRepository : SpotRepository {
     override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
     override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
     override suspend fun myPinsIn(bounds: GeoBounds) = myPins.also { calls += "myPinsIn" }
+    /** What [cachedMyPinsIn] answers, as the real one would have kept from earlier answers. */
+    var cachedMyPins: List<MapPlace> = emptyList()
+    override fun cachedMyPinsIn(bounds: GeoBounds) = cachedMyPins.filter { it.location in bounds }
+    override fun forgetMyPins() {
+        cachedMyPins = emptyList()
+    }
     override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }
     override suspend fun appeal(target: AppealTarget, message: String?) = unit.also { calls += "appeal:${target.id}:$message" }
     override suspend fun appealSuspension(appealToken: String, message: String?) = unit.also { calls += "appealSuspension:$message" }

@@ -3816,49 +3816,78 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `My spots shows my own spots too, whatever kind is picked, and is remembered on the phone`() = runTest(testDispatcher) {
+    fun `My spots is picked like a kind, so only my spots show, and a kind picked instead shows its places`() = runTest(testDispatcher) {
         spots.myPins = AppResult.Success(listOf(MY_BENCH))
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
         testScheduler.advanceUntilIdle()
         fun names() = viewModel.uiState.value.layers.placePins.map { it.place.name }.toSet()
+        fun picked() = viewModel.uiState.value.placeFilter?.chips?.filter { it.isSelected }?.map { it.category }?.toSet()
         assertEquals(setOf("Eiffel Tower", "Louvre"), names())
         assertTrue("myPinsIn" !in spots.calls)
-        assertEquals(false, viewModel.uiState.value.placeFilter?.showsMySpots)
 
         viewModel.onAction(MapAction.PlaceFilter.Toggle)
         viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
         testScheduler.advanceUntilIdle()
         assertEquals(true, viewModel.uiState.value.placeFilter?.showsMySpots)
-        assertEquals(setOf("Eiffel Tower", "Louvre", "Benchie"), names())
-        assertTrue(mapViews.showsMySpots)
-        // Not a filter: the circle isn't lit for it.
-        assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
+        assertEquals(setOf("Benchie"), names())
+        // A filter: the circle is lit for it too, and no cluster counts other places.
+        assertEquals(true, viewModel.uiState.value.placeFilter?.isActive)
+        assertTrue(viewModel.uiState.value.layers.placeClusters.isEmpty())
 
-        // A kind picked hides other places, never my spots.
+        // A kind picked instead: My spots goes, the kind's places show.
         viewModel.onAction(MapAction.PlaceFilter.ToggleCategory(PlaceCategory("museum")))
         testScheduler.advanceUntilIdle()
-        assertEquals(setOf("Louvre", "Benchie"), names())
+        assertEquals(false, viewModel.uiState.value.placeFilter?.showsMySpots)
+        assertEquals(setOf("Louvre"), names())
 
-        // Off: they go at once, and the phone remembers.
+        // My spots again: the kind goes.
         viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
         testScheduler.advanceUntilIdle()
-        assertEquals(setOf("Louvre"), names())
-        assertFalse(mapViews.showsMySpots)
+        assertEquals(emptySet(), picked())
+        assertEquals(setOf("Benchie"), names())
+
+        // Off: every place again, and my spot is gone at once (it's in no square).
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("Eiffel Tower", "Louvre"), names())
+        assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
     }
 
     @Test
-    fun `My spots left on shows my spots when a map opens again`() = runTest(testDispatcher) {
-        mapViews.showsMySpots = true
-        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+    fun `My spots shows the kept spots without a connection, asks once per view, and a map opens without it`() = runTest(testDispatcher) {
+        spots.cachedMyPins = listOf(MY_BENCH)
+        spots.myPins = AppResult.Error(DataError.Network.NoInternet)
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
-        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        val paris = MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER)
+        viewModel.onAction(paris)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(true, viewModel.uiState.value.placeFilter?.showsMySpots)
-        assertTrue(viewModel.uiState.value.layers.placePins.any { it.place.name == "Benchie" })
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("Benchie"), viewModel.uiState.value.layers.placePins.map { it.place.name })
+        assertEquals(1, spots.calls.count { it == "myPinsIn" })
+
+        // Answered: the same view rests again within the places' refresh time and isn't asked again.
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        viewModel.onAction(paris)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, spots.calls.count { it == "myPinsIn" })
+        viewModel.onAction(paris)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, spots.calls.count { it == "myPinsIn" })
+
+        // A spot of mine changed: the view asks again.
+        spots.changesFlow.emit(MY_BENCH.id)
+        testScheduler.advanceUntilIdle()
+        assertEquals(3, spots.calls.count { it == "myPinsIn" })
+
+        // Like a kind, it lasts while the map is open: another map opens with every place.
+        val again = viewModel()
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, again.uiState.value.placeFilter?.showsMySpots)
     }
 
     @Test

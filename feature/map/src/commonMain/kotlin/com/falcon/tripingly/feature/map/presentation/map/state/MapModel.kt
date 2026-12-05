@@ -148,8 +148,8 @@ internal val SpotEdit.isEmpty get() = name == null && category == null && descri
  * The map's filter: its pill is [isOpen]; only places of [categories] show (none picked: every kind). The trip's stops
  * always show (Shahin, 2026-11-17). While the keyboard's search key searched the map for [name], only places named so
  * show instead, as full pins also during a route, until the search's ✕ or back puts the map back (Shahin, 2026-11-17).
- * [showsMySpots]: every spot of mine in view shows too, private ones as well, past the map's most pins and whatever
- * kinds are picked (Shahin, 2026-12-04); remembered on the phone.
+ * [showsMySpots]: "My spots" is picked instead of a kind, so only my own spots show, private ones too, from every trip
+ * (Shahin, 2026-12-05); like a kind, it lasts while the map is open.
  */
 internal data class PlaceFilterModel(
     val isOpen: Boolean = false,
