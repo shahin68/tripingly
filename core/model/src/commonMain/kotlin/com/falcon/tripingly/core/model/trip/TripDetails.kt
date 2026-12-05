@@ -67,6 +67,10 @@ data class TripMarker(
     val spotOnMap: Boolean = false,
     /** I made this stop's spot and reports hid it. */
     val spotHidden: Boolean = false,
+    /** Who made this stop's custom spot; null for other places. Delete dialogs say what happens to my own spots. */
+    val spotMadeById: String? = null,
+    /** The custom spot's own photos (its maker's, once public): they stay with the spot when the stop goes. */
+    val spotPhotoCount: Int = 0,
 )
 
 data class GeoPoint(val lat: Double, val lng: Double)

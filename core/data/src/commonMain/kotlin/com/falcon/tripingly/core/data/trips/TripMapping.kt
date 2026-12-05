@@ -47,6 +47,7 @@ internal fun TripSummaryDto.toTrip() = Trip(
     dayCount = dayCount.toInt(),
     markerCount = markerCount.toInt(),
     editorCount = editorCount.toInt(),
+    hasMySpots = hasMySpots == true,
     savedByMe = savedByMe,
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
@@ -130,6 +131,8 @@ internal fun MarkerDto.toMarker() = TripMarker(
     createdBy = createdBy?.toUser(),
     spotOnMap = spotOnMap == true,
     spotHidden = spotHidden == true,
+    spotMadeById = spotMadeById,
+    spotPhotoCount = spotPhotoCount?.toInt() ?: 0,
 )
 
 internal fun DestinationDto.toDestination() = Destination(name = name, location = location.toGeoPoint())

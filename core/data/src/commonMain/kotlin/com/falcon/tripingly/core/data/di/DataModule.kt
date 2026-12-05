@@ -57,7 +57,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val dataModule = module {
-    single<TripLocalDataSource> { RoomTripLocalDataSource(get()) }
+    single<TripLocalDataSource> { RoomTripLocalDataSource(get(), currentUserId = { get<SessionRepository>().currentUserId() }) }
     single { PendingTripWrites() }
     single<TripRepository> {
         OfflineFirstTripRepository(

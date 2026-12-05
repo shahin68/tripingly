@@ -27,6 +27,8 @@ import kotlin.time.Instant
 
 internal class RoomTripLocalDataSource(
     private val dao: TripDao,
+    /** Who is signed in: a trip's details say whether a stop of it is at a spot I made. */
+    private val currentUserId: () -> String? = { null },
 ) : TripLocalDataSource {
 
     override fun observeMyTrips(): Flow<List<Trip>> =
@@ -42,7 +44,8 @@ internal class RoomTripLocalDataSource(
     }
 
     override suspend fun saveTrip(details: TripDetails) {
-        val trip = details.trip
+        val me = currentUserId()
+        val trip = details.trip.copy(hasMySpots = me != null && details.days.any { day -> day.markers.any { it.spotMadeById == me } })
         dao.replaceTrip(
             trip = trip.toEntity(details),
             days = details.days.map { TripDayEntity(it.id, trip.id, it.position, it.date?.toString()) },
@@ -74,7 +77,7 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveMarkers(markers: List<TripMarker>) = dao.saveMarkers(markers.map { it.toEntity() })
 
     override suspend fun savePlaceOfMarker(marker: TripMarker) = with(marker) {
-        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden)
+        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden, spotMadeById, spotPhotoCount)
     }
 
     override suspend fun tripIdOfMarker(markerId: String): String? = dao.marker(markerId)?.tripId
@@ -117,6 +120,7 @@ internal class RoomTripLocalDataSource(
         dayCount = dayCount,
         markerCount = markerCount,
         editorCount = editorCount,
+        hasMySpots = hasMySpots,
         createdAt = createdAt.toEpochMilliseconds(),
         updatedAt = updatedAt.toEpochMilliseconds(),
         savedByMe = savedByMe,
@@ -144,6 +148,7 @@ internal fun TripEntity.toTrip() = Trip(
     dayCount = dayCount,
     markerCount = markerCount,
     editorCount = editorCount,
+    hasMySpots = hasMySpots,
     savedByMe = savedByMe,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
@@ -201,6 +206,8 @@ private fun MarkerEntity.toMarker() = TripMarker(
     },
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotMadeById = spotMadeById,
+    spotPhotoCount = spotPhotoCount,
 )
 
 private fun TripMarker.toEntity() = MarkerEntity(
@@ -229,6 +236,8 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorPhotoUrl = createdBy?.photo?.thumbUrl,
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotMadeById = spotMadeById,
+    spotPhotoCount = spotPhotoCount,
 )
 
 internal val TripRole.wireName: String get() = name.lowercase()

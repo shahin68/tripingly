@@ -100,6 +100,7 @@ internal class DefaultAppConfigRepository(
         explorePeriods = explorePeriods.map { ConfigItem(it.key, it.label, it.icon, it.isDefault) },
         reportReasons = reportReasons.map { ConfigItem(it.key, it.label, targets = it.targets?.toSet()) },
         spotDescriptionMaxChars = spotDescriptionMaxChars?.toInt() ?: AppConfig().spotDescriptionMaxChars,
+        spotPromotedDays = spotPromotedDays?.toInt() ?: AppConfig().spotPromotedDays,
         appealMaxChars = appealMaxChars?.toInt() ?: AppConfig().appealMaxChars,
         reportNoteMaxChars = reportNoteMaxChars?.toInt() ?: AppConfig().reportNoteMaxChars,
         tripMaxDays = tripMaxDays?.toInt() ?: AppConfig().tripMaxDays,

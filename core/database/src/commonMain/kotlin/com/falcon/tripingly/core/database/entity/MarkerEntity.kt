@@ -45,4 +45,7 @@ data class MarkerEntity(
     val spotOnMap: Boolean = false,
     /** My spot here was hidden after reports. */
     val spotHidden: Boolean = false,
+    /** Who made this stop's custom spot. */
+    val spotMadeById: String? = null,
+    val spotPhotoCount: Int = 0,
 )
