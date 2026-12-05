@@ -57,6 +57,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_cancel_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_edit_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
+import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_settled
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
@@ -157,6 +158,13 @@ private fun SettledName(name: String, category: PlaceCategory, modifier: Modifie
     Column(modifier) {
         Text(name, style = MaterialTheme.typography.titleMedium)
         IconLine(category.icon(), category.label(), MaterialTheme.colorScheme.onSurfaceVariant)
+        // Says why they're plain text (Shahin, 2026-12-05).
+        Text(
+            stringResource(Res.string.map_edit_spot_settled),
+            Modifier.padding(top = MaterialTheme.spacing.small),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

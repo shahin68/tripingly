@@ -341,6 +341,7 @@
     <string name="map_spot_appealed">Appealed</string>
     <string name="map_edit_spot">Edit spot</string>
     <string name="map_edit_spot_save">Save</string>
+    <string name="map_edit_spot_settled">The name and kind of a hot spot can’t be edited.</string>
     <string name="map_edit_spot_edit_field">Edit</string>
     <string name="map_edit_spot_cancel_field">Cancel</string>
     <string name="map_spot_saved">Saved</string>

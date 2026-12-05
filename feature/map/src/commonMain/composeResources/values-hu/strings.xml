@@ -340,6 +340,7 @@
     <string name="map_spot_appealed">Fellebbezve</string>
     <string name="map_edit_spot">Hely szerkesztése</string>
     <string name="map_edit_spot_save">Mentés</string>
+    <string name="map_edit_spot_settled">Egy hot spot neve és fajtája nem szerkeszthető.</string>
     <string name="map_edit_spot_edit_field">Szerkesztés</string>
     <string name="map_edit_spot_cancel_field">Mégse</string>
     <string name="map_spot_saved">Mentve</string>
