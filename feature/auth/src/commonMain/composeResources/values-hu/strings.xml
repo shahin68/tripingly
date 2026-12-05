@@ -30,7 +30,7 @@
     <string name="onboarding_username_checking">Ellenőrzés…</string>
     <string name="onboarding_username_available">Szabad</string>
     <string name="onboarding_username_taken">Ez a felhasználónév foglalt.</string>
-    <string name="onboarding_username_invalid">3–30 karakter: kisbetűk, számok, pontok és aláhúzásjelek.</string>
+    <string name="onboarding_username_invalid">3–30 karakter legyen. Csak kisbetűk, számok, pontok és aláhúzásjelek.</string>
     <string name="onboarding_birth_date">Születési dátum</string>
     <string name="onboarding_birth_date_type">Dátum beírása</string>
     <string name="onboarding_birth_date_calendar">Választás a naptárból</string>
@@ -76,7 +76,7 @@
     <string name="suspended_appeal_label">Miért kapd vissza a fiókodat? (nem kötelező)</string>
     <string name="suspended_appeal_note">E-mailben válaszolunk. Minden felfüggesztés ellen egyszer lehet fellebbezni.</string>
     <string name="suspended_delete_title">Törlöd a fiókodat?</string>
-    <string name="suspended_delete_message">A profilod, utazásaid, megállóid, fotóid, hozzászólásaid és kedveléseid végleg törlődnek. Akik csatlakoztak az utazásaidhoz, azok is elveszítik őket. Ez nem vonható vissza. Egy évig ezzel a Google- vagy Apple-fiókkal nem lehet újat létrehozni.</string>
+    <string name="suspended_delete_message">Ez nem vonható vissza. Egy évig ezzel a Google- vagy Apple-fiókkal nem lehet újat létrehozni.</string>
     <string name="suspended_delete_confirm">Törlés</string>
     <string name="suspended_deleting">A fiókodat és mindent, amit létrehoztál, töröljük.</string>
     <string name="suspended_expired">Ez túl sokáig tartott. Kérlek, jelentkezz be újra.</string>
@@ -84,4 +84,12 @@
     <string name="suspended_error_delete">Nem sikerült törölni a fiókodat.</string>
     <string name="signin_error_deleted_while_suspended">Ezt a fiókot felfüggesztés alatt törölték. Egyelőre nem lehet vele újra regisztrálni.</string>
     <string name="welcome_back">Üdv újra! A fiókod ismét aktív.</string>
+    <string name="suspended_delete_gone_title">Ezek törlődnek</string>
+    <string name="suspended_delete_gone_profile">A profilod</string>
+    <string name="suspended_delete_gone_trips">Az utazásaid, mindenkinek, aki benne van</string>
+    <string name="suspended_delete_gone_content">A fotóid, hozzászólásaid és kedveléseid</string>
+    <string name="suspended_delete_gone_spots">A helyeid, a térképről</string>
+    <string name="suspended_delete_stays_title">Ezek megmaradnak másoknak</string>
+    <string name="suspended_delete_stays_stops">A megállók, amiket az ő utazásaikhoz adtál, a neved nélkül</string>
+    <string name="suspended_delete_stays_theirs">Az ő megállóik a helyeidnél</string>
 </resources>

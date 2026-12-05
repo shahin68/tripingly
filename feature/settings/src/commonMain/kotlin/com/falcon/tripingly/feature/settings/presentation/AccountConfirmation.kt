@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.settings.presentation
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -11,10 +12,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDialog
+import com.falcon.tripingly.core.designsystem.component.BulletList
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.feature.settings.generated.resources.Res
 import com.falcon.tripingly.feature.settings.generated.resources.settings_cancel
 import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_confirm
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_gone_title
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_gone_profile
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_gone_trips
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_gone_content
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_gone_spots
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_stays_title
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_stays_stops
+import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_stays_theirs
 import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_message
 import com.falcon.tripingly.feature.settings.generated.resources.settings_delete_title
 import com.falcon.tripingly.feature.settings.generated.resources.settings_reauth_apple
@@ -43,13 +53,28 @@ internal fun AccountConfirmation(state: AccountDialogState, appleAvailable: Bool
         )
         AccountDialog.Delete -> AppDialog(
             title = stringResource(Res.string.settings_delete_title),
-            message = stringResource(Res.string.settings_delete_message),
             confirmLabel = stringResource(Res.string.settings_delete_confirm),
             isDestructive = true,
             isBusy = state.isDeleting,
             onConfirm = { onAction(Action.Account.ConfirmDelete) },
             onDismiss = dismiss,
-        )
+        ) {
+            // What goes and what stays for others, as two short lists (Shahin, 2026-12-05).
+            BulletList(
+                stringResource(Res.string.settings_delete_gone_title),
+                listOf(
+                    stringResource(Res.string.settings_delete_gone_profile),
+                    stringResource(Res.string.settings_delete_gone_trips),
+                    stringResource(Res.string.settings_delete_gone_content),
+                    stringResource(Res.string.settings_delete_gone_spots),
+                ),
+            )
+            BulletList(
+                stringResource(Res.string.settings_delete_stays_title),
+                listOf(stringResource(Res.string.settings_delete_stays_stops), stringResource(Res.string.settings_delete_stays_theirs)),
+            )
+            Text(stringResource(Res.string.settings_delete_message), style = MaterialTheme.typography.bodyMedium)
+        }
         // Two ways to confirm (Google, and Apple on iOS) instead of one confirm button.
         AccountDialog.Reauth -> AlertDialog(
             onDismissRequest = dismiss,

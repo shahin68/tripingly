@@ -10,7 +10,7 @@
     <string name="home_list_empty_hint">Tippe auf +, um deine erste zu planen.</string>
     <string name="home_list_no_matches">Keine passende Reise</string>
     <string name="home_list_no_matches_hint">Versuche ein anderes Wort.</string>
-    <string name="home_offline_cached">Du bist offline. Das sind deine gespeicherten Reisen; Änderungen brauchen eine Verbindung.</string>
+    <string name="home_offline_cached">Du bist offline. Das sind deine gespeicherten Reisen. Um etwas zu ändern, verbinde dich mit dem Internet.</string>
 
     <!-- Trip list item -->
     <string name="trip_no_dates">Noch keine Daten</string>
@@ -62,7 +62,7 @@
     <string name="create_trip_destination_placeholder">Wohin? (Optional)</string>
     <string name="create_trip_dates_add">Daten hinzufügen*</string>
     <string name="create_trip_visibility_public">Öffentlich</string>
-    <string name="create_trip_visibility_public_hint">Alle auf Tripinly können diese Reise und ihre Pläne sehen. Du kannst sie jederzeit privat machen.</string>
+    <string name="create_trip_visibility_public_hint">Alle auf Tripinly können diese Reise und ihre Pläne sehen. Du kannst sie jederzeit privat machen. Laufende Reisen erscheinen nicht unter Entdecken. Auf deinem Profil findet man sie trotzdem.</string>
     <string name="create_trip_visibility_private_hint">Nur du und die Leute, die du hinzufügst, können diese Reise sehen. Sie erscheint nirgendwo sonst.</string>
     <string name="make_public_title">Reise öffentlich machen?</string>
     <string name="create_trip_visibility_private">Privat</string>
@@ -147,4 +147,6 @@
     <!-- Redesign: New trip sheet -->
     <string name="create_trip_name_placeholder">Name der Reise*</string>
     <string name="create_trip_friends_label">Freunde hinzufügen</string>
+    <string name="leave_trip_message_public">Solange „%1$s“ öffentlich ist, kannst du die Reise noch sehen, aber nicht bearbeiten. Die Besitzerin oder der Besitzer kann dich wieder hinzufügen.</string>
+    <string name="delete_trip_my_spots_stay">Spots, die du erstellt hast, bleiben in deinen Spots.</string>
 </resources>

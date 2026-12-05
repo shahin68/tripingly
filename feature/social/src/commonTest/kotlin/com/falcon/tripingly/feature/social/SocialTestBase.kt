@@ -18,6 +18,7 @@ import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
@@ -29,11 +30,12 @@ import com.falcon.tripingly.core.model.trip.Trip
 import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.model.trip.TripRole
 import com.falcon.tripingly.core.model.trip.UserSummary
-import com.falcon.tripingly.feature.social.presentation.nearme.NearMe
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -59,10 +61,10 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 abstract class SocialTestBase {
 
     protected val backend = FakeTripBackend()
-    protected var explore = emptyList<PublicTrip>()
+    protected var explore = emptyList<ExploreItem>()
 
     /** Explore's second page, after the cursor `page-2`. */
-    protected var exploreMore = emptyList<PublicTrip>()
+    protected var exploreMore = emptyList<ExploreItem>()
     protected var likeRefused = false
     protected var reportRefused = false
     protected val reported = mutableListOf<Pair<ReportTarget, String>>()
@@ -71,7 +73,7 @@ abstract class SocialTestBase {
     protected val filters = mutableListOf<ExploreFilter>()
 
     protected val social = object : SocialRepository by FakeSocialRepository() {
-        override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> {
+        override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> {
             if (cursor == null) filters += filter
             return if (cursor == null) Page(explore, nextCursor = "page-2".takeIf { exploreMore.isNotEmpty() }).asSuccess() else Page(exploreMore, null).asSuccess()
         }
@@ -111,14 +113,14 @@ abstract class SocialTestBase {
 
     protected val users = CountingUsers()
 
+    /** What the phone's location answers: Paris; null never answers (no fix). */
+    protected var locationAnswer: AppResult<Coordinates, DataError.Location>? = Coordinates.Paris.asSuccess()
+
     protected val location = GetCurrentLocationUseCase(
         object : LocationRepository {
-            override fun getLocationStream() = flowOf(Coordinates.Paris.asSuccess())
+            override fun getLocationStream(): Flow<AppResult<Coordinates, DataError.Location>> = locationAnswer?.let { flowOf(it) } ?: flow { awaitCancellation() }
         },
     )
-
-    /** The tab shell's Near me, off; on the test's Main dispatcher, so advanceUntilIdle finds the location. */
-    protected val nearMe = NearMe(location, CoroutineScope(Dispatchers.Main))
 
     protected val paris = GeoPoint(Coordinates.Paris.latitude, Coordinates.Paris.longitude)
 

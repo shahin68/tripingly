@@ -104,6 +104,9 @@ data class DropdownAction(
  * and last ripples fill its rounded corners. Popups open in their own window, where glass blur can't reach, so
  * the glass is the map's near-opaque tint. Put it in a `Box` together with the button that opens it.
  *
+ * A [side] other than [MenuSide.Auto] lines it up with that edge of the button wherever the button is: for a button
+ * that can sit near the screen's middle and change its width (Explore's filter chips), so the menu never flips sides.
+ *
  * It keeps clear of the keyboard. With [keepsFocus] it leaves the focus (and the keyboard) where it is, so a text field
  * it lists suggestions for goes on typing while it's open (New trip's destination, Shahin 2026-12-03); give it a height
  * from [dropdownMenuMaxHeight] then. A [footer] (e.g. the OSM credit under places) sits under the last row.
@@ -115,6 +118,7 @@ fun AppDropdownMenu(
     actions: List<DropdownAction>,
     modifier: Modifier = Modifier,
     keepsFocus: Boolean = false,
+    side: MenuSide = MenuSide.Auto,
     footer: (@Composable () -> Unit)? = null,
 ) {
     // While it closes it keeps the rows it was open with: the list they came from may already be empty (a place was
@@ -144,8 +148,8 @@ fun AppDropdownMenu(
     // The keyboard's top in window pixels. Android already gives the popup a window that ends there, iOS the whole
     // screen, so the provider takes whichever ends higher and never counts the keyboard twice.
     val keyboardTop by rememberUpdatedState(LocalWindowInfo.current.containerSize.height - WindowInsets.ime.getBottom(density))
-    val positionProvider = remember(density) {
-        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), placement) { keyboardTop } }
+    val positionProvider = remember(density, side) {
+        with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), side, placement) { keyboardTop } }
     }
     val tint = MaterialTheme.extendedColors.glass.copy(alpha = MENU_TINT_ALPHA)
     val edge = MaterialTheme.extendedColors.menuEdge
@@ -337,10 +341,23 @@ private data class MenuPlacement(val isRight: Boolean = true, val isAbove: Boole
  * ([keyboardTop]). [room] is the popup's padding around the card for its shadow, so the card itself is what's
  * lined up.
  */
+/** Which edge of its button an [AppDropdownMenu] lines up with. */
+enum class MenuSide {
+    /** Its end on the right half of the screen, its start on the left. */
+    Auto,
+
+    /** The button's start edge, wherever the button is. */
+    Start,
+
+    /** The button's end edge, wherever the button is. */
+    End,
+}
+
 private class MenuPositionProvider(
     private val gap: Int,
     private val room: Int,
     private val margin: Int,
+    private val side: MenuSide,
     private val placement: MutableState<MenuPlacement>,
     private val keyboardTop: () -> Int,
 ) : PopupPositionProvider {
@@ -348,7 +365,11 @@ private class MenuPositionProvider(
         val width = popupContentSize.width - 2 * room
         val height = popupContentSize.height - 2 * room
         val bottom = min(windowSize.height, keyboardTop())
-        val isRight = anchorBounds.center.x > windowSize.width / 2
+        val isRight = when (side) {
+            MenuSide.Auto -> anchorBounds.center.x > windowSize.width / 2
+            MenuSide.Start -> layoutDirection == LayoutDirection.Rtl
+            MenuSide.End -> layoutDirection == LayoutDirection.Ltr
+        }
         val left = if (isRight) anchorBounds.right - width else anchorBounds.left
         val below = anchorBounds.bottom + gap
         val roomBelow = bottom - margin - anchorBounds.bottom

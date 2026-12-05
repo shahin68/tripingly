@@ -7,10 +7,10 @@ import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeTarget
-import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlinx.coroutines.flow.Flow
@@ -31,8 +31,11 @@ class FakeSocialRepository(
     private val hotPlaces = mutableSetOf<String>()
     private var nextId = 0
 
-    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> =
-        AppResult.Success(Page(emptyList(), nextCursor = null))
+    /** What Explore lists, whatever the filter; tests set it. */
+    var exploreItems: List<ExploreItem> = emptyList()
+
+    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> =
+        AppResult.Success(Page(exploreItems, nextCursor = null))
 
     override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         AppResult.Success(Page(comments.filter { it.markerId == markerId && it.parentId == null }.reversed(), nextCursor = null))

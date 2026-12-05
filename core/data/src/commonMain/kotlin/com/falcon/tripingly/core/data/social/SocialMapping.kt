@@ -1,6 +1,11 @@
 package com.falcon.tripingly.core.data.social
 
 import com.falcon.tripingly.core.data.trips.toTrip
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.social.ExploreItem
+import com.falcon.tripingly.core.model.social.NearbyPlace
+import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
@@ -10,9 +15,37 @@ import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.network.model.CommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
+import com.falcon.tripingly.core.network.model.ExploreItemDto
 import com.falcon.tripingly.core.network.model.ProfileDto
+import com.falcon.tripingly.core.network.model.SpotDto
 import com.falcon.tripingly.core.network.model.TripSummaryDto
 import kotlin.time.Instant
+
+/** An Explore entry; null for a kind this build doesn't know yet, which the list skips (the server may add kinds). */
+internal fun ExploreItemDto.toExploreItem(): ExploreItem? = when (type) {
+    "trip" -> trip?.let { ExploreItem.TripItem(it.toPublicTrip()) }
+    "spot" -> spot?.let { ExploreItem.SpotItem(it.toNearbyPlace()) }
+    else -> null
+}
+
+internal fun SpotDto.toNearbyPlace() = NearbyPlace(
+    id = id,
+    name = name,
+    category = PlaceCategory(category),
+    location = GeoPoint(location.lat, location.lng),
+    isTripinly = isTripinly,
+    hotCount = hotCount.toInt(),
+    hotByMe = hotByMe,
+    coverImageId = coverImageId,
+    coverSource = when (coverSource) {
+        SpotDto.CoverSource.TRIP -> PlaceImageSource.Trip
+        SpotDto.CoverSource.COMMONS -> PlaceImageSource.Commons
+        null -> null
+    },
+    coverThumbUrl = coverThumbUrl,
+    distanceMeters = distanceMeters?.toInt(),
+    city = city,
+)
 
 internal fun TripSummaryDto.toPublicTrip() = PublicTrip(
     trip = toTrip(),

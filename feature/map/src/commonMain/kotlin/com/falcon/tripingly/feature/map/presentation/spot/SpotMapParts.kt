@@ -97,7 +97,8 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.PublicSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
@@ -308,7 +309,7 @@ internal fun SpotCard(
             spot.address?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = transition.rowMotion(row++))
             }
-            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true)?.let { SpotLineText(it, transition.rowMotion(row++)) }
+            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft)?.let { SpotLineText(it, transition.rowMotion(row++)) }
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
                 DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
@@ -343,7 +344,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             modifier = Modifier.padding(MaterialTheme.spacing.small),
         )
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            OffTheMapFact(spot.mySpot, spot.isRetrying) { onAction(SpotMapAction.RetrySpot) }
+            PublicSpotFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
             PlaceFacts(
                 addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
@@ -357,6 +358,8 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             PublicMapFact(spot.mySpot, spot.isSendingPublicMap, onTakeOff = { onAction(SpotMapAction.TakeOff) }, onPutBack = { onAction(SpotMapAction.PutBack) })
+            // Under Take off: the only way a spot goes (Shahin, 2026-12-04).
+            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
             GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }
     }

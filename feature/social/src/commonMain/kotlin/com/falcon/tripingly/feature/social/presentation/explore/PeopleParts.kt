@@ -1,6 +1,11 @@
-package com.falcon.tripingly.feature.social.presentation.search
+package com.falcon.tripingly.feature.social.presentation.explore
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,12 +14,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
@@ -38,7 +42,9 @@ import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.PersonRow
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
+import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.Tag
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -46,6 +52,7 @@ import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Person
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_follows_you
+import com.falcon.tripingly.feature.social.generated.resources.social_people
 import com.falcon.tripingly.feature.social.generated.resources.social_friend_tag
 import com.falcon.tripingly.feature.social.generated.resources.social_people_see_all
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_body
@@ -53,39 +60,45 @@ import com.falcon.tripingly.feature.social.generated.resources.social_people_tip
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_search
 import com.falcon.tripingly.feature.social.generated.resources.social_people_tip_title
 import com.falcon.tripingly.feature.social.presentation.component.FollowButton
+import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
 import com.falcon.tripingly.feature.social.presentation.component.previewFoundPeople
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.Action
-import com.falcon.tripingly.feature.social.presentation.search.SearchViewModel.PeopleState
+import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * People in the Search tab (the rename canvas, Shahin 2026-11-24): a search shows its best [TOP_PEOPLE] matches as rows
- * above the spots, with "See all" opening the people sheet (layout A); until dismissed, a tip card on top of the spots
- * says people can be searched too (hint 3).
+ * People in Explore (the rename canvas, Shahin 2026-11-24, kept in One Explore 2026-12-03): a search shows its best
+ * [TOP_PEOPLE] matches as cards above the list, with "See all" opening the people sheet; until dismissed, a tip card on
+ * top says people can be searched too.
  */
 
-/** How many of the people a search found show above its spots. */
+/** How many of the people a search found show above the list. */
 internal const val TOP_PEOPLE = 3
 
+/** Every key of the tip and the people cards starts so: the list's rows above the chips ([isPeopleKey]). */
+private const val PEOPLE_KEY = "people:"
+
+/** One of the tip's or the people cards' keys: the rows that sit above the filter chips in the list. */
+internal fun isPeopleKey(key: Any): Boolean = key is String && key.startsWith(PEOPLE_KEY)
+
 /**
- * The search's best [people] (null while not searching) as the grid's first items, each in a card of its own, and a See
- * all card when there are more (Shahin, 2026-11-24): grid items like the tiles, so they fade in and out and the spots
- * glide along, scrolled or not. Each card spans three columns ([PEOPLE_SPAN]): the whole width on a phone, two side by
- * side in landscape ([columns] of the grid), where See all is as high as a person's card beside it (Shahin, 2026-11-24).
+ * The search's best [people] (null while not searching) as the list's first items, each in a card of its own, and a See
+ * all card when there are more: list items like the rows, so they fade in and out and the rows glide along. Each card
+ * fills one lane: the whole width on a phone, two side by side in landscape ([lanes]), where See all is as high as a
+ * person's card beside it (Shahin, 2026-11-24).
  */
-internal fun LazyGridScope.topPeople(people: PeopleState?, columns: Int, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit) {
+internal fun LazyStaggeredGridScope.topPeople(people: PeopleState?, lanes: Int, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit) {
     if (people == null) return
     val top = people.people.take(TOP_PEOPLE)
-    items(top, key = { "person:${it.user.id}" }, span = { peopleSpan() }) { person ->
+    items(top, key = { "${PEOPLE_KEY}person:${it.user.id}" }) { person ->
         PeopleCard(onClick = { onOpenProfile(person.user.username) }, Modifier.animateItem()) {
             FoundPersonRow(person, person.user.id in people.pendingFollows, onAction, PeopleInset)
         }
     }
     if (people.total > TOP_PEOPLE && top.isNotEmpty()) {
-        item(key = "people:seeAll", span = { peopleSpan() }) {
+        item(key = "${PEOPLE_KEY}seeAll") {
             PeopleCard(onClick = { onAction(Action.OpenPeople) }, Modifier.animateItem(), padded = false) {
-                if (columns * UNITS_PER_COLUMN < 2 * PEOPLE_SPAN) {
+                if (lanes < 2) {
                     SeeAllPeople(people.total, PeopleInset)
                 } else {
                     Box {
@@ -101,10 +114,10 @@ internal fun LazyGridScope.topPeople(people: PeopleState?, columns: Int, onActio
     }
 }
 
-/** The "Travel with friends" tip on top of the spots: it blooms out of its top end and, dismissed, goes back into its ✕. */
-internal fun LazyGridScope.peopleTip(bloom: BloomState, onAction: (Action) -> Unit) {
+/** The "Travel with friends" tip on top of the list: it blooms out of its top end and, dismissed, goes back into its ✕. */
+internal fun LazyStaggeredGridScope.peopleTip(bloom: BloomState, onAction: (Action) -> Unit) {
     if (!bloom.isShown) return
-    fullWidthItem("peopleTip") {
+    item(key = "${PEOPLE_KEY}tip", span = StaggeredGridItemSpan.FullLine) {
         Bloom(bloom, CardRadius, Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)) {
             PeopleTipCard(onSearch = { onAction(Action.SearchPeople) }, onDismiss = { onAction(Action.DismissPeopleTip) })
         }
@@ -113,11 +126,6 @@ internal fun LazyGridScope.peopleTip(bloom: BloomState, onAction: (Action) -> Un
 
 /** The tip's corners, [MaterialTheme.shapes] large: the bloom keeps them while it grows. */
 private val CardRadius = 20.dp
-
-/** A people card's span: three columns, or the whole line if it is narrower. */
-private fun LazyGridItemSpanScope.peopleSpan() = GridItemSpan(minOf(PEOPLE_SPAN, maxLineSpan))
-
-private const val PEOPLE_SPAN = 3 * UNITS_PER_COLUMN
 
 /**
  * How far a person's row sits in from its card's sides: as far as the avatar is from its top (the card's 4 dp and the
@@ -192,6 +200,29 @@ private fun SeeAllPeople(total: Int, inset: Dp, modifier: Modifier = Modifier) {
 }
 
 /**
+ * Everyone the search found, a page at a time, in the same rows as the top people. A tap opens their profile; the sheet
+ * slides away under it and comes back on the way back ([listState] keeps where it was).
+ */
+@Composable
+internal fun PeopleSheet(people: PeopleState, listState: LazyListState, onAction: (Action) -> Unit, onOpenProfile: (String) -> Unit, onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        SheetHeader(title = stringResource(Res.string.social_people), onClose = onClose)
+        LoadMoreAtEnd(listState) { onAction(Action.LoadMorePeople) }
+        LazyColumn(state = listState, modifier = Modifier.verticalFadingEdge(listState), contentPadding = PaddingValues(bottom = MaterialTheme.spacing.large)) {
+            items(people.people, key = { it.user.id }) { person ->
+                FoundPersonRow(
+                    person,
+                    isFollowPending = person.user.id in people.pendingFollows,
+                    onAction = onAction,
+                    inset = MaterialTheme.spacing.large,
+                    modifier = Modifier.animateItem().clickable { onOpenProfile(person.user.username) },
+                )
+            }
+        }
+    }
+}
+
+/**
  * The tip in the Ivy container colour: title, one line on what can be found, Search people (opens the search field) and
  * ✕ at the top end. Everything sits [MaterialTheme.spacing.medium] in on every side; the ✕ button keeps its touch area,
  * and the 4 dp around it put its glyph that far in too.
@@ -233,10 +264,12 @@ private fun PeoplePartsPreviewContent() {
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
         PeopleTipCard(onSearch = {}, onDismiss = {})
-        // The cards as the grid lays them out: with See all, and two people without.
-        LazyVerticalGrid(GridCells.Fixed(1), userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) { topPeople(previewFoundPeople, columns = 3, onAction = {}, onOpenProfile = {}) }
-        LazyVerticalGrid(GridCells.Fixed(1), userScrollEnabled = false, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-            topPeople(previewFoundPeople.copy(people = previewFoundPeople.people.take(2).toImmutableList(), total = 2), columns = 3, onAction = {}, onOpenProfile = {})
+        // The cards as the list lays them out: with See all, and two people without.
+        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), userScrollEnabled = false, verticalItemSpacing = MaterialTheme.spacing.small) {
+            topPeople(previewFoundPeople, lanes = 1, onAction = {}, onOpenProfile = {})
+        }
+        LazyVerticalStaggeredGrid(StaggeredGridCells.Fixed(1), userScrollEnabled = false, verticalItemSpacing = MaterialTheme.spacing.small) {
+            topPeople(previewFoundPeople.copy(people = previewFoundPeople.people.take(2).toImmutableList(), total = 2), lanes = 1, onAction = {}, onOpenProfile = {})
         }
     }
 }

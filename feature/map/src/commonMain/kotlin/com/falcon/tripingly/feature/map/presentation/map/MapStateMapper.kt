@@ -27,7 +27,6 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_public_used_up
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_only
@@ -254,8 +253,8 @@ internal class MapStateMapper(
         routes = pinRoutes(selection.place.location),
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
-        isRetryingSpot = selection.place.id in model.retryingSpotIds,
         isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
+        canDeleteSpot = days.none { day -> day.markers.any { it.placeId == selection.place.id } },
     )
 
     private fun stopCard(): StopCardState? {
@@ -289,7 +288,6 @@ internal class MapStateMapper(
                 photos = StopNews(stop.id, NewsKind.Photos) in model.news,
                 hot = StopNews(stop.id, NewsKind.Hot) in model.news,
             ),
-            isRetryingSpot = stop.placeId in model.retryingSpotIds,
             isSendingPublicMap = stop.placeId in model.publicMapSendingIds,
         )
     }
@@ -536,11 +534,23 @@ internal class MapStateMapper(
         else -> null
     }
 
+    /** The open day has a stop at a spot I made: the spot stays in my Spots, and the day's dialogs say so. */
+    private fun dayHasMySpots(): Boolean = myUserId != null && days.getOrNull(activeIndex)?.markers.orEmpty().any { it.spotMadeById == myUserId }
+
     private fun dialog(): MapDialog? = when (val dialog = model.dialog) {
-        Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty())
-        Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size)
-        Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size)
+        Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty(), isPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
+        Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
+        Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
+        is Dialog.DeleteMyStop -> days.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == dialog.markerId } }?.let { stop ->
+            MapDialog.DeleteMyStop(
+                spotName = stop.name,
+                isPublic = stop.spotOnMap,
+                isPrivate = !stop.spotOnMap && !stop.spotHidden,
+                deletedPhotos = stop.photoCount,
+                keepsPhotos = stop.spotPhotoCount > 0,
+            )
+        }
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
         is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
@@ -554,8 +564,8 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name)
-        is Dialog.RetrySpot -> MapDialog.RetrySpot(dialog.name)
+        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name, dialog.myTripCount)
+        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount)
         null -> null
     }
 
@@ -579,7 +589,7 @@ internal class MapStateMapper(
             publicNote = when {
                 savedPublic || isPublic || canSwitchOn -> null
                 shareWaitDays != null -> shareWaitNote(shareWaitDays)
-                else -> UiText.Resource(Res.string.map_edit_spot_public_used_up)
+                else -> null
             },
             isSaving = isSaving,
         )

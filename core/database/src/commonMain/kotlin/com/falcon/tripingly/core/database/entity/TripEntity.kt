@@ -43,4 +43,6 @@ data class TripEntity(
     val likeCount: Int = 0,
     val likedByMe: Boolean = false,
     val saveCount: Int = 0,
+    /** A stop of it is at a spot I made. */
+    val hasMySpots: Boolean = false,
 )

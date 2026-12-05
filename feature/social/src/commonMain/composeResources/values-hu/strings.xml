@@ -6,8 +6,8 @@
     <string name="social_reported">Köszönjük, hogy szóltál. Megnézzük.</string>
 
     <!-- Social tab -->
-    <string name="social_explore_empty">Még nincsenek itt utazások</string>
-    <string name="social_explore_empty_hint">Próbálj másik időszakot, vagy nézz vissza kicsit később.</string>
+    <string name="social_explore_empty">Itt még nincs semmi</string>
+    <string name="social_explore_empty_hint">Próbálj más szűrőket, vagy nézz vissza kicsit később.</string>
     <string name="social_save_trip">Mentés</string>
     <string name="social_saved_trip">Mentve</string>
     <plurals name="social_trip_stop_count">
@@ -21,10 +21,6 @@
 
     <!-- Search tab -->
     <string name="social_nearby_location_unavailable">A helyzeted most nem érhető el.</string>
-    <string name="social_nearby_empty">Még nincs népszerű hely a közeledben</string>
-    <string name="social_nearby_empty_hint">A környék kedvelt helyei itt jelennek meg.</string>
-    <string name="social_popular_empty">Még nincsenek népszerű helyek</string>
-    <string name="social_popular_empty_hint">Az emberek kedvenc helyei itt jelennek meg.</string>
     <string name="social_nearby_distance_m">%1$d m</string>
     <string name="social_nearby_distance_km">%1$s km</string>
 
@@ -54,7 +50,6 @@
     <string name="social_error_save_trip">Nem sikerült elmenteni az utazást.</string>
     <string name="social_error_unsave_trip">Nem sikerült eltávolítani az utazást az utazásaid közül.</string>
     <string name="social_error_report">Nem sikerült elküldeni a bejelentést.</string>
-    <string name="social_error_load_nearby">Nem sikerült betölteni a közeli helyeket.</string>
     <string name="social_error_load_profile">Nem sikerült betölteni a profilt.</string>
     <string name="social_error_follow">Nem sikerült követni.</string>
     <string name="social_error_unfollow">Nem sikerült leállítani a követést.</string>
@@ -66,10 +61,7 @@
 
     <!-- Tabs (redesign) -->
     <string name="social_near_me">A közelemben</string>
-    <string name="social_near_me_blocked">A Tripinly nem fér hozzá a helyadatokhoz. Kapcsold be a Beállításokban, hogy lásd, mi van a közeledben.</string>
-    <string name="social_near_me_ended">A „A közelemben” kikapcsolt, mert a helyhozzáférés véget ért.</string>
     <string name="social_trips">Utazások</string>
-    <string name="social_explore_period">Időszak: %1$s</string>
     <string name="social_ask_to_join">Csatlakozás kérése</string>
     <string name="social_join_requested">Kérés elküldve. A tulajdonos dönt.</string>
     <string name="social_join_declined">A tulajdonos elutasította a csatlakozási kérésedet.</string>
@@ -81,7 +73,7 @@
     <string name="social_trip_member">Benne vagy</string>
     <string name="social_trip_own">A te utazásod</string>
     <string name="social_notifications">Értesítések</string>
-    <string name="social_search_hint">Emberek és helyek keresése…</string>
+    <string name="social_search_hint">Utazások, helyek és emberek keresése…</string>
     <string name="social_search_none">Nincs ilyen nevű találat.</string>
     <string name="social_error_search">Most nem sikerült keresni.</string>
     <string name="social_people">Emberek</string>
@@ -93,28 +85,21 @@
     <string name="social_friend_tag">Barát</string>
     <string name="social_spots">Helyek</string>
     <string name="social_spot_new">Új a térképen</string>
-    <plurals name="social_spot_new_days">
-        <item quantity="one">Új a térképen · még %1$d nap</item>
-        <item quantity="other">Új a térképen · még %1$d nap</item>
-    </plurals>
     <string name="social_spot_hot">Hotspot</string>
-    <string name="social_spot_off">Lekerült a térképről</string>
+    <string name="social_spot_public">Nyilvános</string>
     <string name="social_spot_private">Privát</string>
     <string name="social_spots_section_hot">Hotspotok</string>
     <string name="social_spots_section_new">Új a térképen</string>
-    <string name="social_spots_section_off">Lekerült a térképről</string>
+    <string name="social_spots_section_public">Nyilvános</string>
+    <string name="social_spots_section_hidden">Elrejtve</string>
     <string name="social_spots_section_private">Privát</string>
     <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
     <string name="social_spot_see_why">Miért?</string>
     <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
     <string name="social_spot_in_trips">%1$s · itt: %2$s és máshol</string>
     <string name="social_spot_made">Létrehozva %1$s</string>
-    <string name="social_spot_retry">Újra</string>
-    <string name="social_spot_back_on_map">%1$s újra a térképen van. A lángok tartják ott.</string>
-    <string name="social_error_spot_retry">Nem sikerült visszatenni a helyedet a térképre.</string>
-    <string name="social_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
-    <string name="social_spots_note">A hotspotok a nyilvános térképen maradnak. Hogy a térkép mindenkinek rendezett maradjon, az általad nyilvánossá tett új helyeknek több láng kell ahhoz, hogy hotspottá váljanak.</string>
+    <string name="social_spots_note">A nyilvánossá tett helyeid a térképen maradnak. Az első %1$d napban kiemelve látszanak. Utána a több lángot kapott helyek kerülnek előre.</string>
     <string name="social_spots_note_close">Megjegyzés bezárása</string>
     <string name="social_spots_empty_mine">Még nincs helyed. Az általad létrehozott helyek itt jelennek meg, akár privátak, akár nyilvánosak.</string>
     <string name="social_spots_empty">Még nincs hely a térképen.</string>
@@ -129,4 +114,22 @@
     <string name="social_spot_appealed">Fellebbezve</string>
     <string name="social_owner_profile">@%1$s profilja</string>
     <string name="social_your_profile">A profilod</string>
+    <!-- One Explore (Shahin, 2026-12-03): filters, Where sheet, Near me without the location. -->
+    <string name="social_kind_all">Mind</string>
+    <string name="social_kind_all_hint">Utazások és helyek vegyesen</string>
+    <string name="social_kind_trips_hint">Utána válassz időszakot</string>
+    <string name="social_kind_spots_hint">Helyek, amiket szeretnek</string>
+    <string name="social_where_title">Hol</string>
+    <string name="social_where_hint">Város, régió vagy ország keresése</string>
+    <string name="social_where_near_me_hint">Ott, ahol most vagy</string>
+    <string name="social_where_worldwide">Világszerte</string>
+    <string name="social_where_worldwide_hint">Utazások és helyek mindenhonnan</string>
+    <string name="social_location_off_title">A helymeghatározás ki van kapcsolva</string>
+    <string name="social_location_off_message">Kapcsold be, hogy lásd a közeli utazásokat és helyeket, vagy válassz egy helyet.</string>
+    <string name="social_location_allow">Hely engedélyezése</string>
+    <string name="social_location_open_settings">Beállítások megnyitása</string>
+    <string name="social_location_turn_on">Helymeghatározás bekapcsolása</string>
+    <string name="social_location_pick_place">Hely választása</string>
+    <string name="social_spot_promoted_days">Kiemelve a térképen · még %1$d nap</string>
+    <string name="social_spot_promoted_last_day">Kiemelve a térképen · utolsó nap</string>
 </resources>

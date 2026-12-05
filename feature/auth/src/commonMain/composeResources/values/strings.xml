@@ -30,7 +30,7 @@
     <string name="onboarding_username_checking">Checking…</string>
     <string name="onboarding_username_available">Available</string>
     <string name="onboarding_username_taken">This username is taken.</string>
-    <string name="onboarding_username_invalid">3–30 characters: lowercase letters, numbers, dots and underscores.</string>
+    <string name="onboarding_username_invalid">Use 3 to 30 characters. Only lowercase letters, numbers, dots and underscores.</string>
     <string name="onboarding_birth_date">Birth date</string>
     <string name="onboarding_birth_date_type">Type the date</string>
     <string name="onboarding_birth_date_calendar">Pick from the calendar</string>
@@ -76,7 +76,7 @@
     <string name="suspended_appeal_label">Why should your account come back? (optional)</string>
     <string name="suspended_appeal_note">We’ll email you the answer. Each suspension can be appealed once.</string>
     <string name="suspended_delete_title">Delete your account?</string>
-    <string name="suspended_delete_message">Your profile, trips, stops, photos, comments and likes are deleted for good. People who joined your trips lose them too. This can’t be undone. For a year, this Google or Apple account can’t make a new one.</string>
+    <string name="suspended_delete_message">This can’t be undone. For a year, this Google or Apple account can’t make a new one.</string>
     <string name="suspended_delete_confirm">Delete</string>
     <string name="suspended_deleting">Your account and everything you made are being deleted.</string>
     <string name="suspended_expired">This took too long. Please sign in again.</string>
@@ -84,4 +84,12 @@
     <string name="suspended_error_delete">Couldn’t delete your account.</string>
     <string name="signin_error_deleted_while_suspended">This account was deleted while it was suspended. For now, it can’t sign up again.</string>
     <string name="welcome_back">Welcome back. Your account is active again.</string>
+    <string name="suspended_delete_gone_title">These are deleted</string>
+    <string name="suspended_delete_gone_profile">Your profile</string>
+    <string name="suspended_delete_gone_trips">Your trips, for everyone in them</string>
+    <string name="suspended_delete_gone_content">Your photos, comments and likes</string>
+    <string name="suspended_delete_gone_spots">Your spots, from the map</string>
+    <string name="suspended_delete_stays_title">These stay for others</string>
+    <string name="suspended_delete_stays_stops">Stops you added to their trips, without your name</string>
+    <string name="suspended_delete_stays_theirs">Their stops at your spots</string>
 </resources>

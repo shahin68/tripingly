@@ -37,6 +37,8 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_new_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_promoted_days
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_promoted_last_day
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedContent
@@ -86,21 +88,33 @@ internal fun InTripsText(count: Int, other: Boolean, style: TextStyle, modifier:
     }
 }
 
-/** What a spot's state line says on its card: new on the map, or my private trip's spot on the map. */
-internal enum class SpotLine { New, OnTheMap }
+/** What a spot's state line says on its card: new on the map, my own new spot's promoted days, or my private trip's spot on the map. */
+internal sealed interface SpotLine {
+    data object New : SpotLine
+    /** Only its maker sees how many promoted days are left (Shahin, 2026-12-05). */
+    data class Promoted(val daysLeft: Int) : SpotLine
+    data object OnTheMap : SpotLine
+}
 
-/** The line for a spot [isNew] on the map, else for my stop whose spot is [isOnMap]; null for neither. */
-internal fun spotLine(isNew: Boolean, isOnMap: Boolean): SpotLine? = when {
+/** The line for a spot [isNew] on the map (its maker sees [myDaysLeft]), else for my stop whose spot is [isOnMap]; null for neither. */
+internal fun spotLine(isNew: Boolean, isOnMap: Boolean, myDaysLeft: Int? = null): SpotLine? = when {
+    isNew && myDaysLeft != null -> SpotLine.Promoted(myDaysLeft)
     isNew -> SpotLine.New
     isOnMap -> SpotLine.OnTheMap
     else -> null
 }
+
+/** "Promoted on the map · 9 more days", or "· last day" from its last day on. */
+@Composable
+internal fun promotedDaysText(daysLeft: Int): String =
+    if (daysLeft <= 1) stringResource(Res.string.map_spot_promoted_last_day) else stringResource(Res.string.map_spot_promoted_days, daysLeft)
 
 /** The state line: its icon and words, small and grey like the credit above it. */
 @Composable
 internal fun SpotLineText(line: SpotLine, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val (icon, text) = when (line) {
         SpotLine.New -> Icons.Outlined.LocalFireDepartment to stringResource(Res.string.map_spot_new_line)
+        is SpotLine.Promoted -> Icons.Outlined.LocalFireDepartment to promotedDaysText(line.daysLeft)
         SpotLine.OnTheMap -> Icons.Outlined.Public to stringResource(Res.string.map_spot_on_map_line)
     }
     IconLine(icon, text, color, modifier)
@@ -169,7 +183,7 @@ private fun SpotRowsPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-        SpotCardRows(SpotLine.New, tripCount = 12, tripCovers = listOf("a", "b", "c"), inMyTrips = true, onOpenTrips = {})
+        SpotCardRows(SpotLine.Promoted(daysLeft = 9), tripCount = 12, tripCovers = listOf("a", "b", "c"), inMyTrips = true, onOpenTrips = {})
         SpotCardRows(SpotLine.OnTheMap, tripCount = 0, tripCovers = emptyList(), inMyTrips = false, onOpenTrips = {})
     }
 }

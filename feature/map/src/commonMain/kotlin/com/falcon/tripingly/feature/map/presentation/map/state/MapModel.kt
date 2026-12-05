@@ -96,8 +96,6 @@ internal data class MapModel(
     val placeFilter: PlaceFilterModel = PlaceFilterModel(),
     /** The places around a pin, while its ring shows ([MapAround]). */
     val around: AroundModel? = null,
-    /** My spots whose Retry is on its way ([MapSpots]): a spinner shows in its place until the server answers. */
-    val retryingSpotIds: Set<String> = emptySet(),
     /**
      * My spots whose Take off / Put back is on its way ([MapSpots]): the row spins and can't be tapped until the server
      * answers (Shahin, 2026-12-01).
@@ -150,12 +148,15 @@ internal val SpotEdit.isEmpty get() = name == null && category == null && descri
  * The map's filter: its pill is [isOpen]; only places of [categories] show (none picked: every kind). The trip's stops
  * always show (Shahin, 2026-11-17). While the keyboard's search key searched the map for [name], only places named so
  * show instead, as full pins also during a route, until the search's ✕ or back puts the map back (Shahin, 2026-11-17).
+ * [showsMySpots]: "My spots" is picked instead of a kind, so only my own spots show, private ones too, from every trip
+ * (Shahin, 2026-12-05); like a kind, it lasts while the map is open.
  */
 internal data class PlaceFilterModel(
     val isOpen: Boolean = false,
     val categories: Set<PlaceCategory> = emptySet(),
     val isLoading: Boolean = false,
     val name: String? = null,
+    val showsMySpots: Boolean = false,
 )
 
 /**
@@ -419,6 +420,8 @@ internal sealed interface Dialog {
     data object DeleteDay : Dialog
     /** The owner deletes a stop someone else added, with everything on it, once they agree. */
     data class DeleteOthersStop(val markerId: String) : Dialog
+    /** My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). */
+    data class DeleteMyStop(val markerId: String) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {
         val message: UiText
@@ -433,7 +436,11 @@ internal sealed interface Dialog {
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
     /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
-    data class TakeSpotOff(val placeId: String, val name: String) : Dialog
-    /** Retry on my spot ([name]) off the map: what a Retry does, sent once I agree. */
-    data class RetrySpot(val placeId: String, val name: String) : Dialog
+    /** [myTripCount]: how many trips of mine keep it, so the text says where it stays. */
+    data class TakeSpotOff(val placeId: String, val name: String, val myTripCount: Int) : Dialog
+    /**
+     * Delete spot (the spot map, or a trip map's details while it isn't a stop there): [name] goes for good once I agree,
+     * with my stops in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04).
+     */
+    data class DeleteSpot(val placeId: String, val name: String, val tripTitle: String?, val tripCount: Int) : Dialog
 }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -142,6 +143,8 @@ internal fun CreateTripSheetContent(
                 state = form.name,
                 placeholder = stringResource(Res.string.create_trip_name_placeholder),
                 enabled = !isSaving,
+                // Like Where? and the dates, the name has its icon (Shahin, 2026-12-05).
+                leadingIcon = Icons.Outlined.Luggage,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )

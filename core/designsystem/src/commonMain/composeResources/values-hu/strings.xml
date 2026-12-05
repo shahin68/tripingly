@@ -53,12 +53,4 @@
     <string name="profile_photo_edit">Profilkép módosítása</string>
     <string name="profile_photo_choose">Fotó kiválasztása</string>
     <string name="profile_photo_remove">Fotó eltávolítása</string>
-    <string name="retry_spot_title">Adsz még egy esélyt ennek: %1$s?</string>
-    <string name="retry_spot_title_mine">Adsz még egy esélyt a helyednek?</string>
-    <plurals name="retry_spot_text">
-        <item quantity="one">Új helyként visszakerül a térképre %1$d napra. Ha elég lángot kap, hotspot lesz belőle. Egy helyet csak egyszer próbálhatsz újra.</item>
-        <item quantity="other">Új helyként visszakerül a térképre %1$d napra. Ha elég lángot kap, hotspot lesz belőle. Egy helyet csak egyszer próbálhatsz újra.</item>
-    </plurals>
-    <string name="retry_spot_confirm">Újra</string>
-    <string name="retry_spot_dismiss">Most nem</string>
 </resources>

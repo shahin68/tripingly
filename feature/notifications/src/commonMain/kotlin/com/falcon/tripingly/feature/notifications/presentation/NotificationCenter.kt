@@ -57,7 +57,6 @@ import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
-import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -81,7 +80,6 @@ import com.falcon.tripingly.feature.notifications.generated.resources.notificati
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_empty_hint
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_retry
-import com.falcon.tripingly.feature.notifications.generated.resources.notifications_spot_retry
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_title
 import com.falcon.tripingly.feature.notifications.generated.resources.notifications_unread
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterViewModel.Action
@@ -117,13 +115,6 @@ fun NotificationCenterRoute(
         },
     )
     if (state.isConfirmingClear) ClearAllDialog(viewModel::onAction)
-    if (state.retryAsk != null) {
-        RetrySpotDialog(
-            name = null,
-            onRetry = { viewModel.onAction(Action.OnConfirmRetry) },
-            onDismiss = { viewModel.onAction(Action.OnDismissRetry) },
-        )
-    }
 }
 
 @Composable
@@ -190,8 +181,6 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
                         NotificationRow(
                             entry = entry,
                             onClick = { onAction(Action.OnOpen(entry)) },
-                            isRetrying = entry.spot?.let { it.placeId in state.retrying } == true,
-                            onRetrySpot = { onAction(Action.OnRetrySpot(entry)) },
                         )
                     }
                 }
@@ -248,16 +237,13 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
 }
 
 /**
- * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot. A
- * notice that my spot is off the map has Retry while its one Retry is left, spinning while [isRetrying].
+ * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot.
  */
 @Composable
 private fun NotificationRow(
     entry: NotificationEntry,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isRetrying: Boolean = false,
-    onRetrySpot: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(onClick = onClick),
@@ -303,18 +289,12 @@ private fun NotificationRow(
                         modifier = Modifier.skeletonText(),
                     )
                 }
-                // The time, with a spot's Retry at the end of its line (board 6): one tap, filled like Follow.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = timeAgo(entry.at),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f).skeletonText(),
-                    )
-                    if (entry.spot?.canRetry == true) {
-                        ToggleButton(stringResource(Res.string.notifications_spot_retry), checked = false, onClick = onRetrySpot, isLoading = isRetrying)
-                    }
-                }
+                Text(
+                    text = timeAgo(entry.at),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.skeletonText(),
+                )
             }
             if (!entry.isRead) {
                 val unread = stringResource(Res.string.notifications_unread)

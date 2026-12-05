@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
-import com.falcon.tripingly.core.designsystem.generated.resources.text_count
 import com.falcon.tripingly.core.designsystem.generated.resources.appeal_placeholder
 import com.falcon.tripingly.core.designsystem.generated.resources.appeal_send
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -48,12 +46,7 @@ fun AppealForm(label: String, message: TextFieldState, isSending: Boolean, onSen
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
                 inputTransformation = InputTransformation.maxLength(maxChars),
             )
-            Text(
-                stringResource(Res.string.text_count, message.text.length, maxChars),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.extraSmall),
-            )
+            TextCount(message.text.length, maxChars, Modifier.align(Alignment.End))
         }
         PrimaryButton(
             text = stringResource(Res.string.appeal_send),

@@ -110,6 +110,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_cancel_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_message
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_title
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
@@ -183,10 +184,14 @@ fun StopCommentsRoute(
         isSending = state.isReporting,
     )
 
-    if (state.commentToDelete != null) {
+    state.commentToDelete?.let { comment ->
         AppDialog(
             title = stringResource(Res.string.map_comment_delete_title),
-            message = stringResource(Res.string.map_comment_delete_message),
+            // Its replies stay under its grey line (Shahin, 2026-12-05).
+            message = listOfNotNull(
+                stringResource(Res.string.map_comment_delete_message),
+                stringResource(Res.string.map_comment_delete_replies).takeIf { comment.replyCount > 0 },
+            ).joinToString(" "),
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
             onConfirm = { viewModel.onAction(Action.OnConfirmDelete) },

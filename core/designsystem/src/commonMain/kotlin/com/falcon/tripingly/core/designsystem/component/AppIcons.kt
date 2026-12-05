@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material.icons.filled.WineBar
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -94,6 +95,7 @@ private val AppIcons: Map<Int, ImageVector> = mapOf(
     40 to Icons.Default.Business, // public_office
     60 to Icons.Outlined.CalendarMonth, // a time period
     61 to Icons.Outlined.History, // all time
+    62 to Icons.Outlined.Update, // upcoming (Shahin, 2026-12-03)
 )
 
 /** Every icon ID the app has, to make one painter per icon (map pins). */
