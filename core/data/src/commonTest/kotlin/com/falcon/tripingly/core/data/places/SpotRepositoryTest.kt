@@ -142,7 +142,7 @@ class SpotRepositoryTest {
     }
 
     @Test
-    fun `my spots kept from the last answer show at once, and a newer answer without one drops it`() = runTest {
+    fun `my spots kept from the last answer show at once and a newer answer without one drops it`() = runTest {
         fun kept(bounds: GeoBounds) = repository.cachedMyPinsIn(bounds).map { it.id }
         assertEquals(emptyList(), kept(VIENNA))
 
@@ -158,7 +158,7 @@ class SpotRepositoryTest {
     }
 
     @Test
-    fun `a kept spot that changed waits for the next answer, and sign-out forgets them all`() = runTest {
+    fun `a kept spot that changed waits for the next answer and sign-out forgets them all`() = runTest {
         repository.myPinsIn(VIENNA)
 
         realtime.send(RealtimeEvent.SpotChanged("s3"))
