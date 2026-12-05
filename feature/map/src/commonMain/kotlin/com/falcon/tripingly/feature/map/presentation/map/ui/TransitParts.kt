@@ -370,7 +370,6 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
 
 /** The line down to the next row: dotted for walks (quiet at a change), a solid bar in the line's colour for rides. */
 @Composable
-@Composable
 private fun pathColor(path: TransitPath): Color = when (path) {
     is TransitPath.Ride -> lineColor(path.color)
     TransitPath.Walk -> MapColors.Walk
