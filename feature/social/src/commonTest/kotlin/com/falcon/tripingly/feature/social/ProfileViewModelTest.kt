@@ -351,10 +351,12 @@ class ProfileViewModelTest {
         advanceUntilIdle()
         assertEquals(emptyList(), viewModel.names)
 
-        // A follow from either side may make a friend: the first page comes again.
+        // A follow from either side may make a friend. Sorted by name, a new one may belong on any page: the list loads again.
+        server.firstPage = listOf(CARLA)
         liveFollows.emit(FollowChange(CARLA.id, ME, following = true))
         advanceUntilIdle()
         assertEquals(3, server.calls)
+        assertEquals(listOf("carla"), viewModel.names)
     }
 
     @Test

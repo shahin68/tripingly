@@ -84,7 +84,8 @@ class PeopleViewModel(
     /**
      * A follow made or ended anywhere: only a change this list shows touches it (people I follow: my own follows; my
      * followers: theirs; friends: both). An ended follow takes the person out at once; a new one brings the first page
-     * again, put in front of the pages already loaded, so the list doesn't jump back to its top. Before the first page
+     * again, put in front of the pages already loaded, so the list doesn't jump back to its top (friends, sorted by
+     * name, load again). Before the first page
      * came, or without knowing who I am, the list loads again.
      */
     private fun onFollowChange(change: FollowChange) {
@@ -100,7 +101,9 @@ class PeopleViewModel(
         val other = if (change.followerId == me) change.followeeId else change.followerId
         if (change.following) {
             ended -= other
-            return refreshFirstPage()
+            // Friends are sorted by name, so a new one can belong on any page: the list loads again. The others are
+            // newest first, so a new one is always on the first page.
+            return if (list == PeopleList.Friends) load(first = true) else refreshFirstPage()
         }
         ended += other
         _uiState.update { state -> state.copy(people = state.people.filterNot { it.id == other }.toImmutableList()) }
