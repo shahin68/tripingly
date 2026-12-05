@@ -16,8 +16,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -178,12 +180,21 @@ internal fun ExploreScreen(
     val direction = LocalLayoutDirection.current
     val sides = PaddingValues(start = listPadding.calculateStartPadding(direction), end = listPadding.calculateEndPadding(direction))
     val search = state.search
-    val tipBloom = rememberBloomState(!search.isSearching && state.isPeopleTipShown)
+    val people = search.people.takeIf { search.isSearching && it.hasLoaded }
+    // Unknown until the phone's saved answer is read: then it shows at once, and blooms only on later changes.
+    val tipBloom = key(state.isPeopleTipShown == null) { rememberBloomState(!search.isSearching && state.isPeopleTipShown == true) }
     val skeletonGrid = rememberLazyStaggeredGridState()
-    // One scroll for the list's chips and the pinned ones, so they always match.
+    ShowFromTopOnNewRows(
+        grids = listOf(gridState, skeletonGrid),
+        isTipShown = tipBloom.isShown,
+        peopleShown = people?.people?.take(TOP_PEOPLE)?.size ?: 0,
+        isSearchLoading = search.isLoading,
+    )
+    // One scroll for the list's chips and the pinned ones, so they always match. Only the filters, so other changes keep it.
     val chipScroll = rememberScrollState()
+    val filters = state.filters
     val chips = @Composable { chipsModifier: Modifier ->
-        ExploreFilters(filters = state.filters, onAction = onAction, sides = sides, modifier = chipsModifier, scroll = chipScroll)
+        ExploreFilters(filters = filters, onAction = onAction, sides = sides, modifier = chipsModifier, scroll = chipScroll)
     }
     val pinTopPx = with(LocalDensity.current) { pinTop.roundToPx() }
     val isPinned by remember(gridState, pinTopPx) { derivedStateOf { gridState.chipsPinned(pinTopPx) } }
@@ -208,7 +219,7 @@ internal fun ExploreScreen(
                         }
                     },
                 ) {
-                    ExploreList(state, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
+                    ExploreList(state.feed, search, people, state.isOsmCreditShown, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
                         chipsRow(sides, spacing.small, isPinned = { isPinned }, chips = chips)
                     }
                 }
@@ -224,13 +235,39 @@ internal fun ExploreScreen(
 }
 
 /**
- * Until dismissed the people tip on top ([tipBloom]); while searching, the best people a search found; then the filter
+ * Keeps new rows above the chips in sight (Shahin 2026-12-05): a lazy grid keeps the first row it shows in place when rows
+ * come above it, and at the top that's the chips' row, so the tip or the people a search found would open out of sight
+ * under the bar. So when the tip comes ([isTipShown]), more people cards come ([peopleShown]) or a search's answer comes
+ * ([isSearchLoading] ending), the [grids] show from their first row on that same layout. No scroll math; never while
+ * typing, nor on a return to the tab.
+ */
+@Composable
+private fun ShowFromTopOnNewRows(grids: List<LazyStaggeredGridState>, isTipShown: Boolean, peopleShown: Int, isSearchLoading: Boolean) {
+    val last = remember { LastTop(isTipShown, peopleShown, isSearchLoading) }
+    SideEffect {
+        val isNewRow = (isTipShown && !last.isTipShown) || peopleShown > last.peopleShown
+        if (isNewRow || (last.isSearchLoading && !isSearchLoading)) grids.forEach { it.requestScrollToItem(0) }
+        last.isTipShown = isTipShown
+        last.peopleShown = peopleShown
+        last.isSearchLoading = isSearchLoading
+    }
+}
+
+/** What [ShowFromTopOnNewRows] saw last. */
+private class LastTop(var isTipShown: Boolean, var peopleShown: Int, var isSearchLoading: Boolean)
+
+/**
+ * Until dismissed the people tip on top ([tipBloom]); while searching, the best [people] a search found; then the filter
  * chips' row ([filtersRow]), the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with
- * spots. Every item animates in, out and to its new place.
+ * spots. Every item animates in, out and to its new place. It takes only what it draws, so a menu, a chip's loader, a
+ * banner or a report doesn't recompose it.
  */
 @Composable
 private fun ExploreList(
-    state: State,
+    feed: FeedState,
+    search: SearchState,
+    people: PeopleState?,
+    isOsmCreditShown: Boolean,
     gridState: LazyStaggeredGridState,
     tipBloom: BloomState,
     onAction: (Action) -> Unit,
@@ -239,13 +276,11 @@ private fun ExploreList(
     filtersRow: LazyStaggeredGridScope.() -> Unit,
 ) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
-    val search = state.search
-    val people = search.people.takeIf { search.isSearching && it.hasLoaded }
     ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
         filtersRow()
-        if (state.feed.items.isEmpty() && !search.isLoading) {
+        if (feed.items.isEmpty() && !search.isLoading) {
             when {
                 !search.isSearching -> fullLine("empty") {
                     EmptyState(
@@ -260,8 +295,8 @@ private fun ExploreList(
                 }
             }
         }
-        items(state.feed.blocks, key = { it.key }) { block -> FeedBlockRow(block, sizes, onAction, Modifier.animateItem()) }
-        if (state.isOsmCreditShown && state.feed.items.any { it is ExploreItem.SpotItem }) {
+        items(feed.blocks, key = { it.key }) { block -> FeedBlockRow(block, sizes, onAction, Modifier.animateItem()) }
+        if (isOsmCreditShown && feed.items.any { it is ExploreItem.SpotItem }) {
             fullLine("osm") { OsmAttribution(Modifier.animateItem().padding(vertical = MaterialTheme.spacing.small)) }
         }
     }

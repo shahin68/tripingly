@@ -552,14 +552,14 @@ class ExploreViewModelTest : SocialTestBase() {
     fun thePeopleTip_showsUntilItsClose_andSearchPeopleOpensTheField() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.isPeopleTipShown)
+        assertEquals(true, viewModel.uiState.value.isPeopleTipShown)
 
         viewModel.onAction(Action.SearchPeople)
-        assertFalse(viewModel.uiState.value.isPeopleTipShown)
+        assertEquals(false, viewModel.uiState.value.isPeopleTipShown)
         assertEquals(Event.OpenSearch, viewModel.events.first())
         advanceUntilIdle()
         assertEquals(setOf(Tip.SearchPeople), tips.dismissed.value)
 
-        assertFalse(viewModel().also { advanceUntilIdle() }.uiState.value.isPeopleTipShown)
+        assertEquals(false, viewModel().also { advanceUntilIdle() }.uiState.value.isPeopleTipShown)
     }
 }

@@ -33,6 +33,7 @@ iosApp ─────┴─> shared ──> feature:trips, feature:map, (auth, 
 
 - **Lazy lists, horizontal and vertical, show data with `items(list, key = { it.id })`, one item per data entry, and that item's root takes `Modifier.animateItem()`.** Adds, removes and reorders (Best order, a deleted comment, a new photo) then animate once with the default specs. Never build items in a `forEach` loop, and never split one entry into several items (a label and its chip go in one `Row` inside one item), since separate items animate apart. Composables used as list items take a `modifier: Modifier = Modifier` and apply it to their root.
 - Single `item { }` headers, footers and empty texts, and fixed lists of enum options (filter pills), need no `animateItem()`. Short non-lazy `Column`/`Row` lists inside a dialog or form stay as they are.
+- **Rows that come above the first row a lazy list shows open out of sight**: Compose keeps that first row in place. When such rows come while the list is meant to show them (Explore's tip and the people a search found, above the chips), call `requestScrollToItem(0)` in a `SideEffect` on that change, so the list lays out from its first row on the same frame. No scroll math, and never on a return to the screen (Shahin, 2026-12-05).
 - Spacing and padding in lists use `MaterialTheme.spacing` tokens, not raw `dp`.
 
 ### Landscape (Shahin, 2026-10-11)

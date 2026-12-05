@@ -248,8 +248,11 @@ class ExploreViewModel(
         val locationNeed: LocationNeed? = null,
         val isWhereSheetOpen: Boolean = false,
         val search: SearchState = SearchState(),
-        /** The "Travel with friends" tip; false until the device says it wasn't dismissed, so it never flashes. */
-        val isPeopleTipShown: Boolean = false,
+        /**
+         * The "Travel with friends" tip: null until the phone's saved answer is read (a moment after start), so the tip shows
+         * at once then and blooms only on later changes (Shahin 2026-12-05).
+         */
+        val isPeopleTipShown: Boolean? = null,
         /** The sheet of everyone the search found; it stays open under a profile opened from it. */
         val isPeopleSheetOpen: Boolean = false,
         val report: ReportState? = null,
