@@ -79,7 +79,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.JoinRequestsPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.ViewerJoinPill
-import com.falcon.tripingly.feature.map.presentation.map.ui.ViewerJoinNote
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
@@ -325,25 +324,13 @@ internal fun MapScreen(
                         }
                         val isJoinShown = joinButton != null && !isRouteBarShown && state.search == null
                         val viewerMenu = updateTransition(state.header.viewerMenu.takeIf { isJoinShown }, label = "join button")
-                        Row {
-                            // What joining a public trip means, at the pill's start: it goes once the request is sent and
-                            // is back when it's withdrawn, so it needs no ✕ (Shahin, 2026-12-03). It takes the room left.
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = isJoinShown && joinButton == JoinButton.Ask,
-                                modifier = Modifier.weight(1f, fill = false),
-                                enter = expandHorizontally(expandFrom = Alignment.End, clip = false) + scaleIn(transformOrigin = EndMiddle) + fadeIn(),
-                                exit = shrinkHorizontally(shrinkTowards = Alignment.End, clip = false) + scaleOut(transformOrigin = EndMiddle) + fadeOut(),
-                            ) {
-                                ViewerJoinNote()
-                            }
-                            viewerMenu.AnimatedVisibility(
-                                visible = { it != null },
-                                enter = scaleIn(transformOrigin = EndMiddle) + fadeIn(),
-                                exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
-                            ) {
-                                (viewerMenu.targetState ?: viewerMenu.currentState)?.let { menu ->
-                                    menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction, isSending = menu.isSending) }
-                                }
+                        viewerMenu.AnimatedVisibility(
+                            visible = { it != null },
+                            enter = scaleIn(transformOrigin = EndMiddle) + fadeIn(),
+                            exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
+                        ) {
+                            (viewerMenu.targetState ?: viewerMenu.currentState)?.let { menu ->
+                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction, isSending = menu.isSending) }
                             }
                         }
                     }
