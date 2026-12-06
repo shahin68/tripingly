@@ -34,13 +34,15 @@ import org.jetbrains.skia.ImageInfo
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreGraphics.CGColorRenderingIntent
-import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
+import platform.CoreGraphics.CGColorSpaceCreateWithName
 import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGDataProviderCreateWithCFData
 import platform.CoreGraphics.CGDataProviderRelease
 import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageByteOrderInfo
 import platform.CoreGraphics.CGImageCreate
 import platform.CoreGraphics.CGImageRelease
+import platform.CoreGraphics.kCGColorSpaceSRGB
 import platform.Foundation.CFBridgingRetain
 import platform.UIKit.UIImageOrientation
 import kotlin.math.ceil
@@ -51,19 +53,23 @@ internal fun ImageBitmap.toUIImage(scale: Float): UIImage = asSkiaBitmap().toUII
 /**
  * The pixels as they are, handed to UIKit without a PNG encode and decode (this runs on the main thread, for every new
  * pin look of a pan). Falls back to PNG only if Skia can't give the pixels.
+ *
+ * In the iPhone's own layout (BGRA, alpha first, little-endian, sRGB), as a decoded PNG is: an RGBA image looked
+ * the same but the map panned at 30 fps with many pins on iOS (Shahin, 2026-12-06).
  */
 @OptIn(ExperimentalForeignApi::class)
 internal fun Bitmap.toUIImage(scale: Float): UIImage {
-    val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
+    val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.PREMUL)
     val pixels = readPixels(info, info.minRowBytes, 0, 0)
         ?: return UIImage(data = Image.makeFromBitmap(this).encodeToData(EncodedImageFormat.PNG)!!.bytes.toNSData(), scale = scale.toDouble())
     val data = CFBridgingRetain(pixels.toNSData()) as CFDataRef?
     val provider = CGDataProviderCreateWithCFData(data)
     CFRelease(data)
-    val space = CGColorSpaceCreateDeviceRGB()
+    val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
     val image = CGImageCreate(
         width.toULong(), height.toULong(), BITS_PER_COMPONENT, BITS_PER_PIXEL, info.minRowBytes.toULong(), space,
-        CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value, provider, null, false, CGColorRenderingIntent.kCGRenderingIntentDefault,
+        CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value or CGImageByteOrderInfo.kCGImageByteOrder32Little.value,
+        provider, null, false, CGColorRenderingIntent.kCGRenderingIntentDefault,
     )
     CGColorSpaceRelease(space)
     CGDataProviderRelease(provider)
