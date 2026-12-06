@@ -377,7 +377,7 @@ fun PhotoViewer(
                                 clip = false
                             } else {
                                 val fit = fitRect(currentAspect, screen)
-                                val target = Rect.fromCenter(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
+                                val target = rectAround(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
                                 val picture = lerp(coverRect(fit.size, from.bounds), target, p)
                                 val k = picture.width / fit.width
                                 val translation = picture.center - screen.center()
@@ -387,7 +387,7 @@ fun PhotoViewer(
                                 translationY = translation.y
                                 alpha = 1f
                                 // The window it shows through: the small photo's, opening to the whole (pulled) screen.
-                                val window = lerp(from.bounds, Rect.fromCenter(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
+                                val window = lerp(from.bounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
                                 val pivot = screen.center()
                                 fun toLocal(point: Offset) = (point - translation - pivot) / k + pivot
                                 shape = RoundRectShape(Rect(toLocal(window.topLeft), toLocal(window.bottomRight)), from.cornerPx * (1f - p) / k)
@@ -656,15 +656,19 @@ private fun Size.center() = Offset(width / 2f, height / 2f)
 private fun fitRect(aspect: Float?, box: Size): Rect {
     if (aspect == null || box.height <= 0f) return Rect(Offset.Zero, box)
     val size = if (box.width / box.height > aspect) Size(box.height * aspect, box.height) else Size(box.width, box.width / aspect)
-    return Rect.fromCenter(box.center(), size.width, size.height)
+    return rectAround(box.center(), size.width, size.height)
 }
 
 /** A picture shaped like [picture] covering [box] (cropped, as the small photo shows it), on the box's middle. */
 private fun coverRect(picture: Size, box: Rect): Rect {
     if (picture.width <= 0f || picture.height <= 0f) return box
     val k = maxOf(box.width / picture.width, box.height / picture.height)
-    return Rect.fromCenter(box.center, picture.width * k, picture.height * k)
+    return rectAround(box.center, picture.width * k, picture.height * k)
 }
+
+/** A [width] × [height] rectangle with its middle at [center]. */
+private fun rectAround(center: Offset, width: Float, height: Float) =
+    Rect(center.x - width / 2f, center.y - height / 2f, center.x + width / 2f, center.y + height / 2f)
 
 private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
     left = from.left + (to.left - from.left) * t,
