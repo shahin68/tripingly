@@ -29,6 +29,8 @@ interface SocialApi {
      * [lng] (Near me, not stored) or a picked place narrow it to a place: [country] (ISO code) matches what each stop and
      * spot saved, [area] (`region` or `city`, named by the server from [areaLat]/[areaLng]) narrows it to a region or
      * city in it, and [bbox] (`minLng,minLat,maxLng,maxLat`) to a smaller area inside the country (Shahin, 2026-12-06).
+     * [border] (`way/<id>` or `relation/<id>`, the picked place's own OSM id) goes with them: where the server has that
+     * border (the countries it imports) it decides alone, at any level, typed search too.
      * [query] (2–100 characters) searches trip titles and spot names. [cursor] continues it with the same filters.
      */
     @GET("explore")
@@ -42,6 +44,7 @@ interface SocialApi {
         @Query("areaLat") areaLat: Double?,
         @Query("areaLng") areaLng: Double?,
         @Query("bbox") bbox: String?,
+        @Query("border") border: String?,
         @Query("q") query: String?,
         @Query("cursor") cursor: String?,
     ): AppResult<ExplorePageDto, DataError.Network>

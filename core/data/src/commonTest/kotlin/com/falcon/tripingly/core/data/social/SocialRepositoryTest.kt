@@ -5,6 +5,8 @@ import com.falcon.tripingly.core.data.trips.InMemoryTripLocalDataSource
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.data.trips.toDetails
 import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.OsmRef
+import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.PlaceImageSource
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
@@ -407,6 +409,21 @@ class SocialRepositoryTest {
         assertEquals(listOf(null, "region", "city"), asked.map { it["area"] })
         assertEquals(listOf(null, "48.2", "48.2"), asked.map { it["areaLat"] })
         assertEquals(listOf(null, "16.37", "16.37"), asked.map { it["areaLng"] })
+    }
+
+    @Test
+    fun explore_sendsThePickedPlacesOwnBorder_withTheRest_neverANode() = runTest {
+        val budapest = picked(SearchResultType.City).copy(osm = OsmRef(OsmType.Relation, "1244004"))
+        val asked = listOf(budapest, budapest.copy(osm = OsmRef(OsmType.Node, "5")), picked(SearchResultType.City)).map { place ->
+            val repository = repository(EXPLORE_PAGE)
+            requests.clear()
+            repository.explore(ExploreFilter(place = place), cursor = null)
+            requests.single().url.parameters
+        }
+
+        assertEquals(listOf("relation/1244004", null, null), asked.map { it["border"] })
+        asked.forEach { assertEquals("AT", it["country"]) }
+        asked.forEach { assertEquals("city", it["area"]) }
     }
 
     @Test

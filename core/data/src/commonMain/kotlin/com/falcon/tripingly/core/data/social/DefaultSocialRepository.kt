@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.LatestToggles
 import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
@@ -55,6 +56,8 @@ internal class DefaultSocialRepository(
         }.takeIf { country != null }
         // Only a smaller area keeps its box, inside its country; a place picked by an older build has only its box.
         val box = place?.bounds.takeIf { country == null || (area == null && place?.type != SearchResultType.Country) }
+        // The picked place's own border: where the server has it (the countries it imports) it decides alone, any level.
+        val border = place?.osm?.takeIf { it.type != OsmType.Node }?.let { "${it.type.name.lowercase()}/${it.id}" }
         return api.explore(
             kind = filter.kind.key,
             period = filter.period.takeIf { filter.kind == ExploreKind.Trips },
@@ -66,6 +69,7 @@ internal class DefaultSocialRepository(
             areaLng = place?.location?.lng.takeIf { area != null },
             // minLng,minLat,maxLng,maxLat
             bbox = box?.run { "$west,$south,$east,$north" },
+            border = border,
             query = filter.query,
             cursor = cursor,
         ).map { page -> Page(page.items.mapNotNull { it.toExploreItem() }, page.nextCursor) }

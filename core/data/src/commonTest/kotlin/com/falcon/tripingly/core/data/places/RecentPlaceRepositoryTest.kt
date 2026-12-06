@@ -6,6 +6,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.OsmRef
+import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.trip.GeoPoint
@@ -25,7 +27,8 @@ class RecentPlaceRepositoryTest {
         address: String? = "Austria",
         bounds: GeoBounds? = GeoBounds(48.1, 16.2, 48.3, 16.6),
         countryCode: String? = "AT",
-    ) = PlaceSearchResult(name, address, GeoPoint(48.2, 16.37), SearchResultType.City, bounds = bounds, countryCode = countryCode)
+        osm: OsmRef? = OsmRef(OsmType.Relation, "109166"),
+    ) = PlaceSearchResult(name, address, GeoPoint(48.2, 16.37), SearchResultType.City, osm = osm, bounds = bounds, countryCode = countryCode)
 
     @Test
     fun aPickedPlace_comesBackAsItWas_newestFirst() = runTest {
@@ -64,7 +67,23 @@ class RecentPlaceRepositoryTest {
         val oldLine = listOf("Wien", "Austria", "City", "48.2", "16.37", "48.1", "16.2", "48.3", "16.6").joinToString("\u001F")
         store.updateData { preferencesOf(stringPreferencesKey("explore:recentPlaces") to oldLine) }
 
-        assertEquals(listOf(place("Wien", countryCode = null)), DataStoreRecentPlaceRepository(store).recents.first())
+        assertEquals(listOf(place("Wien", countryCode = null, osm = null)), DataStoreRecentPlaceRepository(store).recents.first())
+    }
+
+    @Test
+    fun linesSavedBeforeTheOsmFeature_stillRead() = runTest {
+        val store = MemoryStore()
+        val oldLine = listOf("Wien", "Austria", "City", "48.2", "16.37", "48.1", "16.2", "48.3", "16.6", "AT").joinToString("\u001F")
+        store.updateData { preferencesOf(stringPreferencesKey("explore:recentPlaces") to oldLine) }
+
+        assertEquals(listOf(place("Wien", osm = null)), DataStoreRecentPlaceRepository(store).recents.first())
+    }
+
+    @Test
+    fun aPlaceWithoutAnOsmFeature_comesBackWithout() = runTest {
+        repository.add(place("Lisbon", osm = null))
+
+        assertEquals(listOf(place("Lisbon", osm = null)), repository.recents.first())
     }
 
     /** DataStore in memory: what `edit` writes, `data` reads back. */
