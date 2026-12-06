@@ -22,15 +22,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
@@ -136,14 +133,13 @@ private fun PublicFact(icon: ImageVector, title: String, value: String, below: @
     }
 }
 
-/** The photos that go public: a new spot's [picked] one (read once from the phone) or the spot's [thumbUrls]. */
+/** The photos that go public: a new spot's [picked] one (its small preview) or the spot's [thumbUrls]. */
 @Composable
 private fun PublicPhotos(picked: PickedImage?, thumbUrls: List<String>) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
         val tile = Modifier.size(PhotoTileSize).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceContainerHigh)
         if (picked != null) {
-            val bytes by produceState<ByteArray?>(null, picked) { value = picked.bytes() }
-            AsyncImage(model = bytes, contentDescription = null, contentScale = ContentScale.Crop, modifier = tile)
+            PickedPhotoPreview(picked, PhotoTileSize, tile)
         }
         thumbUrls.take(MAX_PHOTOS).forEach { url ->
             PhotoImage(photoId = "public-$url", url = url, size = PhotoSize.Thumb, contentDescription = null, modifier = tile)

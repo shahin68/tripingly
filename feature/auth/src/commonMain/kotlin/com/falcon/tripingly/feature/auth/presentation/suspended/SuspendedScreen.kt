@@ -96,14 +96,16 @@ internal fun SuspendedRoute(
     viewModel: SuspendedViewModel = koinViewModel(key = "suspended:${suspension.appealToken}") { parametersOf(suspension) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // The view model outlives this screen (sign-in isn't on the back stack): leaving drops the typed appeal.
+    val close = { viewModel.onAction(Action.Leave); onClose() }
     val haptics = rememberHaptics()
     // A primary button is felt only once it worked.
     LaunchedEffect(state.appeal) { if (state.appeal == SuspensionAppeal.OPEN && suspension.appeal != SuspensionAppeal.OPEN) haptics.success() }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = { if (state.isAppealOpen) viewModel.onAction(Action.CloseAppeal) else onClose() },
+        onBackCompleted = { if (state.isAppealOpen) viewModel.onAction(Action.CloseAppeal) else close() },
     )
-    SuspendedScreen(suspension, state, viewModel.message, viewModel::onAction, onClose)
+    SuspendedScreen(suspension, state, viewModel.message, viewModel::onAction, close)
 }
 
 @Composable

@@ -13,6 +13,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,12 +58,15 @@ internal fun PlaceBanner(
     val position = imagePosition(images.orEmpty().size, pagerState.currentPage)
     val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.photoByText()
     val description = stringResource(Res.string.map_place_images)
+    // One slot while the images stay the same, so a swipe or a card update doesn't run the pager again.
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    val pager = remember(images, pagerState, description) { pagerImages(images, pagerState, description) { currentOnOpen(it) } }
     PhotoBanner(
         title = name,
         subtitle = AnnotatedString(listOfNotNull(subtitle, position, photoBy).joinToString(" · ")),
         modifier = modifier,
         // Loading, the photo's grey waits; a place without images has none to wait for.
-        image = if (images?.isEmpty() == true) null else pagerImages(images, pagerState, description, onOpen),
+        image = if (images?.isEmpty() == true) null else pager,
         onClick = onOpenPhotos.takeIf { images?.isEmpty() == true },
         mark = { PinMark(category, isStop = false) },
         trailing = {
@@ -77,7 +83,7 @@ internal fun PlaceBanner(
  * A place's flame on its photo, 0 too, on any spot or place anyone can flame (Shahin, 2026-11-30): [onToggle] gives
  * or takes mine back; null on my own spot, which shows its count only.
  */
-internal class PlaceFlame(val count: Int, val hot: Boolean, val onToggle: (() -> Unit)?)
+internal data class PlaceFlame(val count: Int, val hot: Boolean, val onToggle: (() -> Unit)?)
 
 /** [PlaceDetails]' flame, where anyone can give one; null while they load. */
 internal fun PlaceDetails?.flame(onToggle: () -> Unit): PlaceFlame? =

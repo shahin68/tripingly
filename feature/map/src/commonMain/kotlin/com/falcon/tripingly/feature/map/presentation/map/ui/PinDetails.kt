@@ -66,6 +66,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -544,9 +545,12 @@ internal fun AnnotatedString.Builder.appendCategoryIcon() {
 private fun categoryIconContent(category: PlaceCategory?): Map<String, InlineTextContent> {
     category ?: return emptyMap()
     val tint = MaterialTheme.colorScheme.onSurface
-    return mapOf(
-        CATEGORY_ICON to InlineTextContent(Placeholder(1.2.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
-            Icon(category.icon(), contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
-        },
-    )
+    // Made once per kind and colour, so the header's subtitle doesn't compose again with every live count.
+    return remember(category, tint) {
+        mapOf(
+            CATEGORY_ICON to InlineTextContent(Placeholder(1.2.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(category.icon(), contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+            },
+        )
+    }
 }

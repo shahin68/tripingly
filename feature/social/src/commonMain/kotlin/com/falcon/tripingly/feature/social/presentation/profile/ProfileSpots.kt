@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -125,21 +126,18 @@ internal fun LazyListScope.spotItems(
         spots.isEmpty() -> item(key = "spots-empty") {
             EmptyText(stringResource(if (isMine) Res.string.social_spots_empty_mine else Res.string.social_spots_empty), Modifier.animateItem())
         }
-        else -> {
-            // On mine a plain title where a section starts; the server sends them sorted, so each comes once, across pages.
-            val titles = if (isMine) sectionTitles(spots) else null
-            spots.forEachIndexed { index, spot ->
-                titles?.get(index)?.let { section ->
-                    item(key = "spots-title-${section.name}", contentType = "spots-title") {
-                        SectionLabel(
-                            stringResource(section.title),
-                            Modifier.animateItem().padding(start = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.medium),
-                        )
-                    }
+        // One item per spot, its section's title on top on mine: title and row move together. The server sends them
+        // sorted, so each title comes once, across pages.
+        else -> items(state?.rows.orEmpty(), key = { it.spot.place.id }, contentType = { if (isMine && it.title != null) "titled-spot" else "spot" }) { row ->
+            val spot = row.spot
+            Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                row.title?.takeIf { isMine }?.let { section ->
+                    SectionLabel(
+                        stringResource(section.title),
+                        Modifier.padding(start = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.medium),
+                    )
                 }
-                item(key = spot.place.id, contentType = "spot") {
-                    SpotRow(spot, onClick = { onOpen(spot) }, onAppeal = { onAppeal(spot) }, modifier = Modifier.animateItem())
-                }
+                SpotRow(spot, onClick = { onOpen(spot) }, onAppeal = { onAppeal(spot) })
             }
         }
     }
@@ -175,6 +173,13 @@ internal fun sectionTitles(spots: List<ProfileSpot>): List<SpotSection?> {
     val shown = mutableSetOf<SpotSection>()
     return spots.map { spot -> spot.section()?.takeIf { shown.add(it) } }
 }
+
+/** A spot in the list with the section [title] it starts ([sectionTitles]), if any. */
+@Immutable
+internal data class SpotListRow(val spot: ProfileSpot, val title: SpotSection?)
+
+/** The [spots] as list rows, each with the title it starts. */
+internal fun sectionRows(spots: List<ProfileSpot>): List<SpotListRow> = spots.zip(sectionTitles(spots), ::SpotListRow)
 
 /**
  * One spot on a card, like a trip's (board 8 of the custom spots canvas): its photo (or its kind's icon), the name, then

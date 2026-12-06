@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
@@ -37,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,6 +129,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_oth
  * card grows ([cardProgress], 0 to 1) it pushes back out to the start and the flame out to the end, as on the trip map.
  * [onBackPlaced] gives the back button's bounds on the screen: a touch there leaves the map with any card as it is.
  */
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun SpotHeader(
     spot: SpotState?,
@@ -176,16 +178,16 @@ internal fun SpotHeader(
         }
         // The flame comes once the spot is known, growing in place out of its right middle while the spot's pill gives it
         // room, the gap too (Shahin, 2026-11-24); known as the map opens, it is just there.
-        var shownSpot by remember { mutableStateOf(spot) }
-        spot?.let { shownSpot = it }
-        AnimatedVisibility(
-            visible = spot?.showsHot == true,
+        // Its own transition keeps the spot it had while it goes.
+        val flame = updateTransition(spot?.takeIf { it.showsHot }, label = "flame")
+        flame.AnimatedVisibility(
+            visible = { it != null },
             enter = expandHorizontally(FlameMotion, expandFrom = Alignment.End, clip = false) +
                 scaleIn(FlameScale, transformOrigin = EndMiddle) + fadeIn(FlameScale),
             exit = shrinkHorizontally(FlameMotion, shrinkTowards = Alignment.End, clip = false) +
                 scaleOut(FlameScale, transformOrigin = EndMiddle) + fadeOut(FlameScale),
         ) {
-            val flameSpot = shownSpot ?: return@AnimatedVisibility
+            val flameSpot = flame.targetState ?: flame.currentState ?: return@AnimatedVisibility
             GlassSurface(
                 modifier = Modifier
                     .padding(start = MaterialTheme.spacing.small)

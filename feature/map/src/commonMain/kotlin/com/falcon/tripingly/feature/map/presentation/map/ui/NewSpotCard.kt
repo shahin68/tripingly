@@ -41,17 +41,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
@@ -200,8 +197,6 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
                 }
             }
         } else {
-            // Read once from the phone; Coil scales it down to the button.
-            val bytes by produceState<ByteArray?>(null, shown) { value = shown.bytes() }
             Box(
                 Modifier
                     .size(RoundButtonSize)
@@ -210,7 +205,7 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
                     .clickable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
-                AsyncImage(model = bytes, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                PickedPhotoPreview(shown, RoundButtonSize, Modifier.fillMaxSize())
                 Box(Modifier.size(RemoveBadgeSize).clip(CircleShape).background(PhotoScrim), contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Default.Close,

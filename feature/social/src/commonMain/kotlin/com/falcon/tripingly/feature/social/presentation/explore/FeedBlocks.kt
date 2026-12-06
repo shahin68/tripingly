@@ -125,10 +125,11 @@ internal fun arrange(items: List<ExploreItem>): List<FeedBlock> {
 
 /**
  * The sizes of one lane [laneWidth] wide: three columns, a spot as high as [SpotHeightRatio] times a column, a pair as high
- * as a near-square cover over a trip's words (which grow with the system's text size).
+ * as a near-square cover over a trip's words (which grow with the system's text size). Equal by value, so a new
+ * one with the same sizes (each composition makes one) skips the rows.
  */
 @Immutable
-internal class BlockSizes(val gap: Dp, val spotHeight: Dp, val pairHeight: Dp) {
+internal data class BlockSizes(val gap: Dp, val spotHeight: Dp, val pairHeight: Dp) {
     /**
      * A big block's height: two spots stacked; a big trip never lower than a pair of trips, so its words keep their
      * room under a large system text size, and its two spots grow with it.

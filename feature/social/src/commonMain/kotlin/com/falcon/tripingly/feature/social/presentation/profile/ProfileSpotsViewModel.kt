@@ -126,7 +126,10 @@ class ProfileSpotsViewModel(
         val isNoteShown: Boolean = false,
         val promotedDays: Int = 14,
         val message: UiText? = null,
-    )
+    ) {
+        /** Each spot with the section title it starts on mine ([sectionRows]), built with the state, not while drawing. */
+        internal val rows: List<SpotListRow> = sectionRows(spots)
+    }
 
     private companion object {
         /** A burst of changes (flames coming in) refreshes once, this long after the last. */

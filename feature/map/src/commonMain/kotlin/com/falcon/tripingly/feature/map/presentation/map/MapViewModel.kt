@@ -431,7 +431,9 @@ class MapViewModel(
         val mapper = MapStateMapper(details, model, config, myUserId, isTripRead)
         // Most changes (a search keystroke, a message, a sheet, a drag of Around's ring) don't touch the map: its ~150
         // pins aren't built again.
-        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around?.copy(radiusMeters = 0), model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config)
+        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around?.copy(radiusMeters = 0), model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config,
+            // The stops read these too (spinning title, removing, spot on the map).
+            model.namingStopIds, model.removingStopIds, model.stopPlaces)
         val layers = layers?.takeIf { it.first == inputs }?.second ?: mapper.layers().also { layers = inputs to it }
         return mapper.map(layers)
     }

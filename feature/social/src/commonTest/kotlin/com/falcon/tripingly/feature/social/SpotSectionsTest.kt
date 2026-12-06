@@ -2,6 +2,8 @@ package com.falcon.tripingly.feature.social
 
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.model.place.SpotState
+import com.falcon.tripingly.feature.social.presentation.profile.ProfileSpotsViewModel
+import com.falcon.tripingly.feature.social.presentation.profile.SpotListRow
 import com.falcon.tripingly.feature.social.presentation.profile.SpotSection
 import com.falcon.tripingly.feature.social.presentation.profile.previewSpots
 import com.falcon.tripingly.feature.social.presentation.profile.section
@@ -9,6 +11,7 @@ import com.falcon.tripingly.feature.social.presentation.profile.sectionTitles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.collections.immutable.persistentListOf
 
 class SpotSectionsTest {
 
@@ -59,5 +62,12 @@ class SpotSectionsTest {
     fun someoneElsesSpotHasNoSection() {
         assertNull(hot.copy(mySpot = null).section())
         assertEquals(listOf(null, null), titles(listOf(hot.copy(mySpot = null), new.copy(mySpot = null))))
+    }
+
+    @Test
+    fun theStateGivesEachSpotTheTitleItStarts() {
+        // One list row per spot, title and spot together, so they move as one.
+        val state = ProfileSpotsViewModel.State(spots = persistentListOf(hot, hot, new))
+        assertEquals(listOf(SpotListRow(hot, SpotSection.HOT), SpotListRow(hot, null), SpotListRow(new, SpotSection.NEW)), state.rows)
     }
 }

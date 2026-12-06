@@ -146,6 +146,8 @@ internal fun MapHeader(
     if (header.isTripRead && !hasMenu) grows[0] = true
     val growth by animateFloatAsState(if (hasMenu) 1f else 0f, tween(SEARCH_MOTION_MILLIS, easing = Emphasized))
     val isGrowing by remember { derivedStateOf { growth > 0f } }
+    // Only whether search is still on its way in or out: the header doesn't compose again each frame of it.
+    val isSearchMoving by remember { derivedStateOf { progress > 0f } }
     // How far the pill has grown, 0 to 1; read each frame only by the layout.
     val pillGrowth = { if (grows[0]) growth else if (hasMenu) 1f else 0f }
     val gap = MaterialTheme.spacing.small
@@ -163,7 +165,7 @@ internal fun MapHeader(
         content = {
             Row(
                 // Cut while search grows over it; not while the trip card pushes the back button off the screen.
-                modifier = Modifier.graphicsLayer { alpha = 1f - progress }.then(if (search != null || progress > 0f) Modifier.clipToBounds() else Modifier),
+                modifier = Modifier.graphicsLayer { alpha = 1f - progress }.then(if (search != null || isSearchMoving) Modifier.clipToBounds() else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

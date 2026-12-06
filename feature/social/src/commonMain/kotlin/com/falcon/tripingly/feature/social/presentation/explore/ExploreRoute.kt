@@ -221,7 +221,7 @@ internal fun ExploreScreen(
                         }
                     },
                 ) {
-                    ExploreList(state.feed, search, people, state.isOsmCreditShown, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
+                    ExploreList(state.feed, search.isSearching, search.isLoading, people, state.isOsmCreditShown, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
                         chipsRow(sides, spacing.small, isPinned = { isPinned }, chips = chips)
                     }
                 }
@@ -267,12 +267,13 @@ private class LastTop(var isTipShown: Boolean, var peopleShown: Int, var isSearc
  * Until dismissed the people tip on top ([tipBloom]); while searching, the best [people] a search found; then the filter
  * chips' row ([filtersRow]), the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with
  * spots. Every item animates in, out and to its new place. It takes only what it draws, so a menu, a chip's loader, a
- * banner or a report doesn't recompose it.
+ * banner, a report or a typed key ([isSearching] and [isSearchLoading] only, not the query) doesn't recompose it.
  */
 @Composable
 private fun ExploreList(
     feed: FeedState,
-    search: SearchState,
+    isSearching: Boolean,
+    isSearchLoading: Boolean,
     people: PeopleState?,
     isOsmCreditShown: Boolean,
     gridState: LazyStaggeredGridState,
@@ -287,9 +288,9 @@ private fun ExploreList(
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
         filtersRow()
-        if (feed.items.isEmpty() && !search.isLoading) {
+        if (feed.items.isEmpty() && !isSearchLoading) {
             when {
-                !search.isSearching -> fullLine("empty") {
+                !isSearching -> fullLine("empty") {
                     EmptyState(
                         illustration = Illustration.ExploreEmpty,
                         title = stringResource(Res.string.social_explore_empty),
