@@ -8,6 +8,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_error_around
@@ -15,6 +16,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -45,7 +47,10 @@ internal class MapAround(
         }
         context.scope.launch {
             // The stop it is around is gone (removed here, or by another member): Around closes (Shahin, 2026-12-06).
-            context.model.map { model -> model.around?.pinMarkerId?.let { id -> id in model.removingStopIds || !context.hasStop(id) } == true }
+            // The trip is watched too: another member's delete changes only the trip, not the screen's model.
+            combine(context.model, context.trip) { model, trip ->
+                model.around?.pinMarkerId?.let { id -> id in model.removingStopIds || !trip.hasStop(id) } == true
+            }
                 .distinctUntilChanged()
                 .collect { gone -> if (gone) close() }
         }
@@ -56,7 +61,7 @@ internal class MapAround(
         if (context.model.value.around?.pinPlaceId == placeId) close()
     }
 
-    private fun MapContext.hasStop(markerId: String) = days().any { day -> day.markers.any { it.id == markerId } }
+    private fun TripDetails?.hasStop(markerId: String) = this?.days.orEmpty().any { day -> day.markers.any { it.id == markerId } }
 
     /**
      * The Around button on a pin's card or details: the ring opens around it (on another pin: it moves there), and the
