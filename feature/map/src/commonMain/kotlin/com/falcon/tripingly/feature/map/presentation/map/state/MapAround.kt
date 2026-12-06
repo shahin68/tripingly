@@ -43,7 +43,20 @@ internal class MapAround(
             context.model.map { Triple(it.route.isDayRouteShown, it.route.start, it.route.between) }.distinctUntilChanged().drop(1)
                 .collect { if (context.model.value.route.isActive) dismiss() }
         }
+        context.scope.launch {
+            // The stop it is around is gone (removed here, or by another member): Around closes (Shahin, 2026-12-06).
+            context.model.map { model -> model.around?.pinMarkerId?.let { id -> id in model.removingStopIds || !context.hasStop(id) } == true }
+                .distinctUntilChanged()
+                .collect { gone -> if (gone) close() }
+        }
     }
+
+    /** A place was deleted (my spot): Around closes when it is around it, a stop on it too (Shahin, 2026-12-06). */
+    fun closeAt(placeId: String) {
+        if (context.model.value.around?.pinPlaceId == placeId) close()
+    }
+
+    private fun MapContext.hasStop(markerId: String) = days().any { day -> day.markers.any { it.id == markerId } }
 
     /**
      * The Around button on a pin's card or details: the ring opens around it (on another pin: it moves there), and the
@@ -53,6 +66,7 @@ internal class MapAround(
     fun open() {
         if (!hasRoutes()) return showAroundIsPro()
         val (center, pinPlaceId, pinPlace) = selectedPin() ?: return
+        val pinMarkerId = (context.model.value.selection as? Selection.Stop)?.markerId
         if (context.model.value.around?.center == center) return close()
         context.update {
             it.copy(
@@ -60,6 +74,7 @@ internal class MapAround(
                 around = AroundModel(
                     center = center,
                     pinPlaceId = pinPlaceId,
+                    pinMarkerId = pinMarkerId,
                     pinPlace = pinPlace,
                     pinName = selectedPinName(),
                     radiusMeters = it.around?.radiusMeters ?: it.fittingRadius(),
@@ -175,10 +190,10 @@ internal class MapAround(
 
     /**
      * How big the ring first opens: [DEFAULT_RADIUS_METERS] at most, smaller when the map is zoomed in so the whole ring
-     * and its handle are on screen (a quarter of the view's shorter side, which the pins' area widens by a little).
+     * and its handle are on screen ([FIT_SHARE] of the view's shorter side), on the trip map and the spot map alike.
      */
     private fun MapModel.fittingRadius(): Int {
-        val view = pins.area?.bounds ?: return DEFAULT_RADIUS_METERS
+        val view = camera.view ?: return DEFAULT_RADIUS_METERS
         val height = (view.north - view.south) * METERS_PER_DEGREE
         val width = (view.east - view.west) * METERS_PER_DEGREE * cos((view.north + view.south) / 2 * PI / 180)
         val fits = (minOf(width, height) * FIT_SHARE).roundToInt() / ROUND_TO_METERS * ROUND_TO_METERS
@@ -193,8 +208,11 @@ internal class MapAround(
         const val MAX_RADIUS_METERS = 5000
         /** A short walk; the ring opens this big the first time. */
         const val DEFAULT_RADIUS_METERS = 500
-        /** The share of the view's shorter side the ring first spans as its radius, with room for its handle and tag. */
-        const val FIT_SHARE = 0.25
+        /**
+         * The share of the view's shorter side the ring first spans as its radius, with room for its handle and tag (the
+         * same ring as 0.25 of the pins' area, which is 20% wider than the view, gave before 2026-12-06).
+         */
+        const val FIT_SHARE = 0.3
         const val ROUND_TO_METERS = 10
         /** About how many meters one degree of latitude spans. */
         const val METERS_PER_DEGREE = 111_320.0

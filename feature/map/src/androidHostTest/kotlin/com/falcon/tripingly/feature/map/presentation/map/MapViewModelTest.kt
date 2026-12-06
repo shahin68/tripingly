@@ -3093,6 +3093,28 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `deleting my spot Around is around closes Around`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        val louvre = viewModel.pin("Louvre")
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+        // Its card again (Around stays), and Delete spot from its details.
+        viewModel.onAction(MapAction.MapView.PlacePinClick(louvre))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PlaceCard.OpenDetails)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("delete:fake-louvre"), spots.calls.filter { it.startsWith("delete") })
+        assertNull(viewModel.uiState.value.aroundRing)
+    }
+
+    @Test
     fun `my spot that is a stop on any day of this trip has no Delete spot in its place details`() = runTest(testDispatcher) {
         // A stop has its own delete (Shahin, 2026-12-04); another day's stop still shows its place on this day.
         backend.addMarker(trip.trip.id, trip.days[1].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
@@ -4273,6 +4295,49 @@ class MapViewModelTest {
         assertEquals(500, state.aroundRing?.radiusMeters, "ring")
         assertNull(state.placeFilter, "filter")
         assertNull(state.stopCard, "the card closes, so the ring can be reached")
+    }
+
+    @Test
+    fun `Around's ring first opens to fit a zoomed-in view`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        // About 1000 m tall and 1460 m wide around the stop: the ring takes 0.3 of the height.
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.8580, 2.2950), 17f, GeoBounds(48.8535, 2.2850, 48.8625, 2.3050)))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(300, viewModel.uiState.value.aroundRing?.radiusMeters)
+    }
+
+    @Test
+    fun `removing the stop Around is around closes Around, at once`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops[0].id))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.aroundRing)
+        assertNull(viewModel.uiState.value.stopsCard?.around)
+    }
+
+    @Test
+    fun `the stop Around is around deleted by another member closes Around, another stop deleted leaves it`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        val (aroundStop, otherStop) = viewModel.uiState.value.layers.stops
+
+        backend.deleteMarker(otherStop.id, confirm = false)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing, "another stop: Around stays")
+
+        backend.deleteMarker(aroundStop.id, confirm = false)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.aroundRing, "its stop: Around closes")
     }
 
     @Test

@@ -167,6 +167,8 @@ internal data class AroundModel(
     val center: GeoPoint,
     /** The pin's own place, left out of what is around it and never a dot (Shahin, 2026-11-17). */
     val pinPlaceId: String?,
+    /** The stop it is around, when it is one: Around closes once that stop is gone (Shahin, 2026-12-06). */
+    val pinMarkerId: String? = null,
     /**
      * The pin when it is a place (a stop draws itself): drawn as a plain pin while Around shows, also when the map's own
      * pins don't list it (a place along the way, found around another pin, from search).
@@ -189,6 +191,8 @@ internal data class CameraModel(
     val zoom: Float = 13f,
     /** The area a new map opens fitted to, until the map first rests. */
     val openingBounds: GeoBounds? = null,
+    /** What the map shows, as it last rested: Around's ring first opens to fit in it. */
+    val view: GeoBounds? = null,
 )
 
 /** The tapped stop or place, or a spot being made. Its card shows once the camera has centered it ([isCardShown]). */

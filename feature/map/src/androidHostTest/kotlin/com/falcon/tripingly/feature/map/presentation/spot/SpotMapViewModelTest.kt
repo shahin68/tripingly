@@ -29,6 +29,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.config.AppConfig
+import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
@@ -350,6 +351,21 @@ class SpotMapViewModelTest {
         viewModel.onMapAction(MapAction.Days.FitDay)
         restOnTarget(viewModel)
         assertEquals(EIFFEL, viewModel.uiState.value.map.placeCard?.place?.id)
+    }
+
+    @Test
+    fun `Around's ring first opens to fit the view, as on the trip map`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        // Zoomed in on the spot: about 1000 m tall and 1470 m wide, so 0.3 of the height (not the 500 m it opened at before).
+        val view = GeoBounds(south = 48.8539, west = 2.2850, north = 48.8629, east = 2.3050)
+        viewModel.onMapAction(MapAction.MapView.CameraRest(Coordinates(48.8584, 2.2945), 17f, view))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(SpotMapAction.Around)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(300, viewModel.uiState.value.map.aroundRing?.radiusMeters)
     }
 
     @Test

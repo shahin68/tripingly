@@ -143,7 +143,7 @@ class SpotMapViewModel(
             // The pin stays the one the map has when an answer comes without it.
             if (details.id == placeId) spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin)) }
         },
-        onPlaceDeleted = { id -> if (id == placeId) sendEvent(MapEvent.NavigateBack) },
+        onPlaceDeleted = { id -> if (id == placeId) sendEvent(MapEvent.NavigateBack) else around.closeAt(id) },
     )
 
     private var loadJob: Job? = null
@@ -230,7 +230,7 @@ class SpotMapViewModel(
             // The spot's own pin brings its card back; a place around it opens its view-only card.
             is MapAction.MapView.PlacePinClick -> if (action.place.id == placeId) openSpot() else selection.openPlace(action.place)
             is MapAction.MapView.CameraRest -> {
-                camera.onRest(action.coordinates, action.zoom)
+                camera.onRest(action.coordinates, action.zoom, action.bounds)
                 selection.onCameraRest()
             }
             is MapAction.MapView.ScreenTouch -> selection.onScreenTouch()

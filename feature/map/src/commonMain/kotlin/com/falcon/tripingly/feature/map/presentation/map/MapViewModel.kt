@@ -140,7 +140,10 @@ class MapViewModel(
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (session.value as? SessionState.SignedIn)?.account },
-        onPlaceDeleted = selection::closePlace,
+        onPlaceDeleted = { id ->
+            selection.closePlace(id)
+            around.closeAt(id)
+        },
     )
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
@@ -439,7 +442,7 @@ class MapViewModel(
     }
 
     private fun onCameraRest(action: MapAction.MapView.CameraRest) {
-        camera.onRest(action.coordinates, action.zoom)
+        camera.onRest(action.coordinates, action.zoom, action.bounds)
         selection.onCameraRest()
         action.bounds?.let { pins.onCameraRest(it, action.zoom) }
     }
