@@ -92,6 +92,7 @@ internal val previewPickedPlace = PlaceSearchResult(
     location = GeoPoint(48.2082, 16.3738),
     type = SearchResultType.City,
     bounds = GeoBounds(south = 48.1182, west = 16.1826, north = 48.3231, east = 16.5775),
+    countryCode = "AT",
 )
 
 /**

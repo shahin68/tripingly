@@ -34,8 +34,11 @@ class WhereViewModelTest {
     private val wienAgain = wien.copy(location = GeoPoint(48.21, 16.38))
     private val wienStreet = PlaceSearchResult("Wiener Straße", "Graz, Austria", GeoPoint(47.07, 15.43), SearchResultType.Street)
 
+    /** A country Photon gives no box for: picked by its country code. */
+    private val austria = PlaceSearchResult("Österreich", null, GeoPoint(47.6, 14.1), SearchResultType.Country, countryCode = "AT")
+
     /** What the destination search answers; null refuses it. */
-    private var found: List<PlaceSearchResult>? = listOf(wien, wienAgain, wienStreet)
+    private var found: List<PlaceSearchResult>? = listOf(wien, wienAgain, wienStreet, austria)
 
     private val places = object : PlaceRepository by FakePlaceRepository() {
         override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> =
@@ -52,7 +55,7 @@ class WhereViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun typing_spinsUntilTheAnswer_thenListsOnlyPlacesWithABox_oncePerNameAndAddress() = runTest {
+    fun typing_spinsUntilTheAnswer_thenListsOnlyPlacesWithACountryOrABox_oncePerNameAndAddress() = runTest {
         val viewModel = viewModel()
 
         viewModel.onAction(Action.QueryChanged("Wi"))
@@ -61,7 +64,7 @@ class WhereViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isSearching)
-        assertEquals(listOf(wien), viewModel.uiState.value.results)
+        assertEquals(listOf(wien, austria), viewModel.uiState.value.results)
     }
 
     @Test

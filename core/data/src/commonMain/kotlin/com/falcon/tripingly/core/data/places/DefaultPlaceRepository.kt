@@ -89,6 +89,7 @@ internal class DefaultPlaceRepository(
                         },
                         osm = item.osmId?.let { osmId -> item.osmType?.let { OsmRef(it.toOsmType(), osmId) } },
                         bounds = item.bounds?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
+                        countryCode = item.countryCode,
                     )
                 },
             )

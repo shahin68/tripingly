@@ -26,8 +26,10 @@ interface SocialApi {
     /**
      * Explore's one list (Shahin, 2026-12-03): public trips and spots ([kind] `all`, `trips` or `spots`), best first, the
      * ranking frozen from the first page on. [period] (trips only) is a key from app-config `explorePeriods`. [lat] and
-     * [lng] (Near me, not stored) or [bbox] (`minLng,minLat,maxLng,maxLat`, a picked place) narrow it to a place; [query]
-     * (2–100 characters) searches trip titles and spot names. [cursor] continues it with the same filters.
+     * [lng] (Near me, not stored) or a picked place narrow it to a place: [country] (ISO code) matches what each stop and
+     * spot saved, [area] (`region` or `city`, named by the server from [areaLat]/[areaLng]) narrows it to a region or
+     * city in it, and [bbox] (`minLng,minLat,maxLng,maxLat`) to a smaller area inside the country (Shahin, 2026-12-06).
+     * [query] (2–100 characters) searches trip titles and spot names. [cursor] continues it with the same filters.
      */
     @GET("explore")
     suspend fun explore(
@@ -35,6 +37,10 @@ interface SocialApi {
         @Query("period") period: String?,
         @Query("lat") lat: Double?,
         @Query("lng") lng: Double?,
+        @Query("country") country: String?,
+        @Query("area") area: String?,
+        @Query("areaLat") areaLat: Double?,
+        @Query("areaLng") areaLng: Double?,
         @Query("bbox") bbox: String?,
         @Query("q") query: String?,
         @Query("cursor") cursor: String?,

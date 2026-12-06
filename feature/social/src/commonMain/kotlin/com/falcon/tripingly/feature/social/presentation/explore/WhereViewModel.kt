@@ -66,8 +66,10 @@ class WhereViewModel(
         searching = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE)
             val result = placeRepository.searchDestinations(query)
-            // Only what Explore can filter by, and one row per name and address (the rows' keys).
-            val places = (result as? AppResult.Success)?.data.orEmpty().filter { it.bounds != null }.distinctBy { it.name to it.address }
+            // Only what Explore can filter by (a country, or a box), and one row per name and address (the rows' keys).
+            val places = (result as? AppResult.Success)?.data.orEmpty()
+                .filter { it.countryCode != null || it.bounds != null }
+                .distinctBy { it.name to it.address }
             _uiState.update { it.copy(results = places.toImmutableList(), isSearching = false, hasFailed = result is AppResult.Error) }
         }
     }

@@ -23,8 +23,13 @@ data class PlaceSearchResult(
     val place: MapPlace? = null,
     /** The OpenStreetMap feature of an address or city. */
     val osm: OsmRef? = null,
-    /** A city's, region's or country's box, which Explore filters by once it's picked; null for anything else. */
+    /** An area's box: Explore filters a picked district, county or village by it, inside [countryCode]; null for anything else. */
     val bounds: GeoBounds? = null,
+    /**
+     * ISO code of the country an address or area is in; null for our own places. A picked country, region or city
+     * matches what each stop and spot saved, never a box (Shahin, 2026-12-06: no country mixups).
+     */
+    val countryCode: String? = null,
 )
 
 enum class SearchResultType { Place, House, Street, Locality, District, City, County, State, Country, Other }

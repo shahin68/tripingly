@@ -3,6 +3,8 @@ package com.falcon.tripingly.core.data.places
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
@@ -18,8 +20,12 @@ class RecentPlaceRepositoryTest {
 
     private val repository = DataStoreRecentPlaceRepository(MemoryStore())
 
-    private fun place(name: String, address: String? = "Austria", bounds: GeoBounds? = GeoBounds(48.1, 16.2, 48.3, 16.6)) =
-        PlaceSearchResult(name, address, GeoPoint(48.2, 16.37), SearchResultType.City, bounds = bounds)
+    private fun place(
+        name: String,
+        address: String? = "Austria",
+        bounds: GeoBounds? = GeoBounds(48.1, 16.2, 48.3, 16.6),
+        countryCode: String? = "AT",
+    ) = PlaceSearchResult(name, address, GeoPoint(48.2, 16.37), SearchResultType.City, bounds = bounds, countryCode = countryCode)
 
     @Test
     fun aPickedPlace_comesBackAsItWas_newestFirst() = runTest {
@@ -38,11 +44,27 @@ class RecentPlaceRepositoryTest {
     }
 
     @Test
-    fun aPlaceWithoutBounds_isNotKept_andNamesWithLineBreaksStayOneEntry() = runTest {
-        repository.add(place("Stephansdom", bounds = null))
+    fun aPlaceWithNeitherCountryNorBounds_isNotKept_andNamesWithLineBreaksStayOneEntry() = runTest {
+        repository.add(place("Stephansdom", bounds = null, countryCode = null))
         repository.add(place("New\nYork"))
 
         assertEquals(listOf("New York"), repository.recents.first().map { it.name })
+    }
+
+    @Test
+    fun aCountryWithoutBounds_isKept() = runTest {
+        repository.add(place("Austria", address = null, bounds = null))
+
+        assertEquals(listOf(place("Austria", address = null, bounds = null)), repository.recents.first())
+    }
+
+    @Test
+    fun linesSavedBeforeTheCountry_stillRead() = runTest {
+        val store = MemoryStore()
+        val oldLine = listOf("Wien", "Austria", "City", "48.2", "16.37", "48.1", "16.2", "48.3", "16.6").joinToString("\u001F")
+        store.updateData { preferencesOf(stringPreferencesKey("explore:recentPlaces") to oldLine) }
+
+        assertEquals(listOf(place("Wien", countryCode = null)), DataStoreRecentPlaceRepository(store).recents.first())
     }
 
     /** DataStore in memory: what `edit` writes, `data` reads back. */

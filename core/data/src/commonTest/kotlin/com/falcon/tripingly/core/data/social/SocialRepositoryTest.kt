@@ -6,6 +6,8 @@ import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.data.trips.toDetails
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.place.PlaceSearchResult
+import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ExploreFilter
@@ -352,7 +354,7 @@ class SocialRepositoryTest {
 
         val page = (
             repository.explore(
-                ExploreFilter(kind = ExploreKind.Trips, period = "upcoming", bounds = GeoBounds(south = 48.12, west = 16.18, north = 48.32, east = 16.58), query = "wien"),
+                ExploreFilter(kind = ExploreKind.Trips, period = "upcoming", place = picked(SearchResultType.District), query = "wien"),
                 cursor = "c1",
             ) as AppResult.Success
             ).data
@@ -361,7 +363,10 @@ class SocialRepositoryTest {
         assertEquals("/v1/explore", asked.encodedPath)
         assertEquals("trips", asked.parameters["kind"])
         assertEquals("upcoming", asked.parameters["period"])
+        // A district: its box, inside its country.
+        assertEquals("AT", asked.parameters["country"])
         assertEquals("16.18,48.12,16.58,48.32", asked.parameters["bbox"])
+        assertNull(asked.parameters["area"])
         assertEquals("wien", asked.parameters["q"])
         assertEquals("c1", asked.parameters["cursor"])
         assertNull(asked.parameters["lat"])
@@ -387,6 +392,43 @@ class SocialRepositoryTest {
         assertNull(asked["bbox"])
         assertNull(asked["q"])
     }
+
+    @Test
+    fun explore_matchesAPickedCountryRegionOrCity_byWhatPlacesSaved_neverByTheirBox() = runTest {
+        val asked = listOf(SearchResultType.Country, SearchResultType.State, SearchResultType.City).map { type ->
+            val repository = repository(EXPLORE_PAGE)
+            requests.clear()
+            repository.explore(ExploreFilter(place = picked(type)), cursor = null)
+            requests.single().url.parameters
+        }
+
+        asked.forEach { assertEquals("AT", it["country"]) }
+        asked.forEach { assertNull(it["bbox"]) }
+        assertEquals(listOf(null, "region", "city"), asked.map { it["area"] })
+        assertEquals(listOf(null, "48.2", "48.2"), asked.map { it["areaLat"] })
+        assertEquals(listOf(null, "16.37", "16.37"), asked.map { it["areaLng"] })
+    }
+
+    @Test
+    fun explore_sendsOnlyTheBox_forAPlacePickedBeforeCountries() = runTest {
+        val repository = repository(EXPLORE_PAGE)
+
+        repository.explore(ExploreFilter(place = picked(SearchResultType.City).copy(countryCode = null)), cursor = null)
+
+        val asked = requests.single().url.parameters
+        assertEquals("16.18,48.12,16.58,48.32", asked["bbox"])
+        assertNull(asked["country"])
+        assertNull(asked["area"])
+    }
+
+    private fun picked(type: SearchResultType) = PlaceSearchResult(
+        name = "Wien",
+        address = "Austria",
+        location = GeoPoint(48.2, 16.37),
+        type = type,
+        bounds = GeoBounds(south = 48.12, west = 16.18, north = 48.32, east = 16.58),
+        countryCode = "AT",
+    )
 
     private fun comment(author: String, canDelete: Boolean = false) =
         """{"id":"c1","markerId":"m0","body":"Lovely","author":{"id":"$author","username":"u","displayName":"U"},

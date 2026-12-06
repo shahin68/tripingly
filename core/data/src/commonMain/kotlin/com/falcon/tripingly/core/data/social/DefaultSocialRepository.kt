@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.LatestToggles
 import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
@@ -43,17 +44,32 @@ internal class DefaultSocialRepository(
     private val currentUserId: () -> String?,
 ) : SocialRepository {
 
-    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> =
-        api.explore(
+    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> {
+        val place = filter.place
+        // A country, region or city matches what each stop and spot saved, never a box (Shahin, 2026-12-06).
+        val country = place?.countryCode
+        val area = when (place?.type) {
+            SearchResultType.State -> "region"
+            SearchResultType.City -> "city"
+            else -> null
+        }.takeIf { country != null }
+        // Only a smaller area keeps its box, inside its country; a place picked by an older build has only its box.
+        val box = place?.bounds.takeIf { country == null || (area == null && place?.type != SearchResultType.Country) }
+        return api.explore(
             kind = filter.kind.key,
             period = filter.period.takeIf { filter.kind == ExploreKind.Trips },
             lat = filter.near?.lat,
             lng = filter.near?.lng,
+            country = country,
+            area = area,
+            areaLat = place?.location?.lat.takeIf { area != null },
+            areaLng = place?.location?.lng.takeIf { area != null },
             // minLng,minLat,maxLng,maxLat
-            bbox = filter.bounds?.run { "$west,$south,$east,$north" },
+            bbox = box?.run { "$west,$south,$east,$north" },
             query = filter.query,
             cursor = cursor,
         ).map { page -> Page(page.items.mapNotNull { it.toExploreItem() }, page.nextCursor) }
+    }
 
     override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         api.comments(markerId, cursor, COMMENTS_PAGE_SIZE).map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }

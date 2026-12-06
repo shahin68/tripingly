@@ -186,7 +186,7 @@ class ExploreViewModel(
                 kind = filters.kind,
                 period = filters.period,
                 near = point.takeIf { filters.where == Where.NearMe },
-                bounds = (filters.where as? Where.Place)?.place?.bounds,
+                place = (filters.where as? Where.Place)?.place,
                 query = phrase,
             ),
         )

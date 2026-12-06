@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.map
 interface RecentPlaceRepository {
     val recents: Flow<List<PlaceSearchResult>>
 
-    /** Puts [place] first; a place without bounds isn't kept, as Explore can't filter by it. */
+    /** Puts [place] first; a place with neither a country nor bounds isn't kept, as Explore can't filter by it. */
     suspend fun add(place: PlaceSearchResult)
 
     companion object {
@@ -33,38 +33,47 @@ internal class DataStoreRecentPlaceRepository(private val store: DataStore<Prefe
     override val recents: Flow<List<PlaceSearchResult>> = store.data.map { decode(it[KEY]) }.distinctUntilChanged()
 
     override suspend fun add(place: PlaceSearchResult) {
-        if (place.bounds == null) return
+        if (place.countryCode == null && place.bounds == null) return
         store.edit { values ->
             val others = decode(values[KEY]).filterNot { it.name == place.name && it.address == place.address }
             values[KEY] = (listOf(place) + others).take(RecentPlaceRepository.MAX).joinToString("\n") { encode(it) }
         }
     }
 
+    /** Name, address, type, lat, lng, then the box (south, west, north, east; empty without one) and the country. */
     private fun encode(place: PlaceSearchResult): String {
-        val bounds = place.bounds ?: return ""
+        val bounds = place.bounds
         return listOf(
             place.name.clean(),
             place.address.orEmpty().clean(),
             place.type.name,
             place.location.lat,
             place.location.lng,
-            bounds.south,
-            bounds.west,
-            bounds.north,
-            bounds.east,
+            bounds?.south ?: "",
+            bounds?.west ?: "",
+            bounds?.north ?: "",
+            bounds?.east ?: "",
+            place.countryCode.orEmpty(),
         ).joinToString(SEPARATOR)
     }
 
+    /** Lines saved before the country (2026-12-06) have nine parts and always a box; they still read. */
     private fun decode(value: String?): List<PlaceSearchResult> = value.orEmpty().lines().mapNotNull { line ->
         val parts = line.split(SEPARATOR)
-        val numbers = parts.drop(3).mapNotNull { it.toDoubleOrNull() }
-        if (parts.size != 9 || numbers.size != 6) return@mapNotNull null
+        if (parts.size != 9 && parts.size != 10) return@mapNotNull null
+        val lat = parts[3].toDoubleOrNull() ?: return@mapNotNull null
+        val lng = parts[4].toDoubleOrNull() ?: return@mapNotNull null
+        val box = parts.subList(5, 9).mapNotNull { it.toDoubleOrNull() }
+        val bounds = box.takeIf { it.size == 4 }?.let { GeoBounds(south = it[0], west = it[1], north = it[2], east = it[3]) }
+        val countryCode = parts.getOrNull(9)?.ifEmpty { null }
+        if (bounds == null && countryCode == null) return@mapNotNull null
         PlaceSearchResult(
             name = parts[0],
             address = parts[1].ifEmpty { null },
-            location = GeoPoint(numbers[0], numbers[1]),
+            location = GeoPoint(lat, lng),
             type = SearchResultType.entries.firstOrNull { it.name == parts[2] } ?: SearchResultType.Other,
-            bounds = GeoBounds(south = numbers[2], west = numbers[3], north = numbers[4], east = numbers[5]),
+            bounds = bounds,
+            countryCode = countryCode,
         )
     }
 

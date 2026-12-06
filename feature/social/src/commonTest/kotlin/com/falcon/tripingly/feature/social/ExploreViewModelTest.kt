@@ -146,7 +146,7 @@ class ExploreViewModelTest : SocialTestBase() {
     }
 
     @Test
-    fun aPickedPlace_sendsItsBox_andWorldwideSendsNone() = runTest {
+    fun aPickedPlace_isSentWhole_andWorldwideSendsNone() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
@@ -154,7 +154,7 @@ class ExploreViewModelTest : SocialTestBase() {
         viewModel.onAction(Action.WherePicked(Where.Place(wien)))
         assertFalse(viewModel.uiState.value.isWhereSheetOpen, "the sheet closes on a pick")
         advanceUntilIdle()
-        assertEquals(atStart.copy(bounds = wien.bounds), filters.last())
+        assertEquals(atStart.copy(place = wien), filters.last())
 
         viewModel.onAction(Action.WherePicked(Where.Worldwide))
         advanceUntilIdle()

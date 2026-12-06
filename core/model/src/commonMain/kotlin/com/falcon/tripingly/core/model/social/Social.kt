@@ -1,8 +1,8 @@
 package com.falcon.tripingly.core.model.social
 
-import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.Trip
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -23,14 +23,14 @@ enum class ExploreKind(val key: String) { All("all"), Trips("trips"), Spots("spo
 /**
  * Explore's filters, sent together with every request (Shahin, 2026-12-03: the app never changes them on its own).
  * [period] is a key from the server's list (`GET /app-config` `explorePeriods`), sent only with [ExploreKind.Trips];
- * [near] (Near me, used for the request only, never stored) or [bounds] (a picked city, region or country) narrows it to
- * that place; [query] is a search phrase of two characters or more.
+ * [near] (Near me, used for the request only, never stored) or [place] (a picked country, region, city or smaller area)
+ * narrows it to that place; [query] is a search phrase of two characters or more.
  */
 data class ExploreFilter(
     val kind: ExploreKind = ExploreKind.All,
     val period: String? = null,
     val near: GeoPoint? = null,
-    val bounds: GeoBounds? = null,
+    val place: PlaceSearchResult? = null,
     val query: String? = null,
 )
 
