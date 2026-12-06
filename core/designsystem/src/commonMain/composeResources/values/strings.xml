@@ -10,6 +10,10 @@
     <string name="like">Like</string>
     <string name="mark_hot">Mark as hot</string>
     <string name="photo_viewer_close">Close</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Photo %1$d of %2$d</string>
+    <string name="photo_viewer_error_title">Couldn’t load this photo</string>
+    <string name="photo_viewer_error_message">Check your connection and try again.</string>
     <string name="photo_viewer_uploaded_by">Photo by @%1$s</string>
     <string name="photo_by_you">Photo by you</string>
     <string name="you">You</string>

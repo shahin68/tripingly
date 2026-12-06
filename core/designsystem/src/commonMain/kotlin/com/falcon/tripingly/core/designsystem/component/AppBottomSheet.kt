@@ -84,8 +84,13 @@ fun <T : Any> AppBottomSheet(
     // The arrow or the system back started this close, not ✕, a swipe or a tap outside.
     val goingBack = remember { BooleanArray(1) }
     // A sheet is a window over everything: shown under another screen (e.g. the screen a back swipe goes back to), it
-    // would cover that screen and take its back gesture.
-    val visible = value.takeIf { LocalScreenOnTop.current }
+    // would cover that screen and take its back gesture. It would cover the full-screen photo viewer too, which is drawn
+    // in the app's own window: a sheet open when the viewer opens slides down and comes back once it has closed, while
+    // one opened from the viewer (Report) shows over it.
+    val viewerLayer = LocalPhotoViewerLayer.current
+    val openedAt = remember(value != null) { viewerLayer.generation }
+    val isUnderViewer = viewerLayer.isOpen && openedAt < viewerLayer.generation
+    val visible = value.takeIf { LocalScreenOnTop.current && !isUnderViewer }
     // A new sheet window, once, when the one opening never got its size (see below).
     var window by remember { mutableIntStateOf(0) }
     var reopened by remember { mutableStateOf(false) }

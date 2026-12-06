@@ -5,6 +5,7 @@ import coil3.PlatformContext
 import com.falcon.tripingly.core.data.account.LocalDataCleaner
 import com.falcon.tripingly.core.data.billing.StorePurchases
 import com.falcon.tripingly.core.data.push.PushMessaging
+import com.falcon.tripingly.core.designsystem.component.IosSystemBars
 import com.falcon.tripingly.di.initKoin
 import com.falcon.tripingly.core.data.account.SocialSignIn
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapsSdk
@@ -21,7 +22,9 @@ fun MainViewController(
     googleMaps: GoogleMapsSdk,
     push: NativePush,
     purchases: NativePurchases,
+    systemBars: NativeSystemBars,
 ): UIViewController {
+    IosSystemBars.onHiddenChange = systemBars::setHidden
     if (!isKoinStarted) {
         // Without the key the map is Apple's.
         val hasGoogleMaps = googleMaps.start(AppBuildConfig.MAPS_API_KEY_IOS)

@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImage
@@ -98,12 +100,15 @@ internal fun pagerImages(images: List<PlaceImage>?, pagerState: PagerState, desc
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { images[it].id }) { page ->
             // The display size: a thumbnail is too small for the card, and the viewer opens from cache.
             val image = images[page]
+            val url = image.displayUrl ?: image.thumbUrl
+            val size = if (image.displayUrl != null) PhotoSize.Display else PhotoSize.Thumb
             PhotoImage(
                 photoId = image.id,
-                url = image.displayUrl ?: image.thumbUrl,
-                size = if (image.displayUrl != null) PhotoSize.Display else PhotoSize.Thumb,
+                url = url,
+                size = size,
                 contentDescription = description,
-                modifier = Modifier.fillMaxSize().clickable { onOpen(page) },
+                // The viewer grows out of it, and shrinks back into it.
+                modifier = Modifier.fillMaxSize().photoOrigin(image.id, url, size, MaterialTheme.shapes.large).clickable { onOpen(page) },
             )
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -65,9 +66,7 @@ fun PhotoStripRoute(
         onShowAll()
     }
     PhotoStrip(state, onShowAll = onShowAll, onAction = viewModel::onAction, onAddFirst = pickPhotos.takeIf { canAdd }, modifier = modifier)
-    state.openPhotoIndex?.let { index ->
-        GalleryViewer(state = state, initialIndex = index, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, onAction = viewModel::onAction)
-    }
+    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport)
 }
 
 /**
@@ -97,6 +96,7 @@ internal fun PhotoStrip(state: State, onShowAll: () -> Unit, onAction: (Action) 
                     Modifier
                         .weight(1f)
                         .height(TileHeight)
+                        .photoOrigin(photo.id, photo.thumbUrl, PhotoSize.Thumb, MaterialTheme.shapes.small)
                         .clip(MaterialTheme.shapes.small)
                         .clickable { if (isMore) onShowAll() else onAction(Action.OnOpenPhoto(photo.id)) },
                 ) {

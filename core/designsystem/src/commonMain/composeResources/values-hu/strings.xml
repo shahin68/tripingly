@@ -10,6 +10,10 @@
     <string name="like">Tetszik</string>
     <string name="mark_hot">Megjelölés hotspotként</string>
     <string name="photo_viewer_close">Bezárás</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Fotó: %1$d / %2$d</string>
+    <string name="photo_viewer_error_title">Nem sikerült betölteni a fotót</string>
+    <string name="photo_viewer_error_message">Ellenőrizd a kapcsolatot, és próbáld újra.</string>
     <string name="photo_viewer_uploaded_by">Fotó: @%1$s</string>
     <string name="photo_by_you">A te fotód</string>
     <string name="you">Te</string>
