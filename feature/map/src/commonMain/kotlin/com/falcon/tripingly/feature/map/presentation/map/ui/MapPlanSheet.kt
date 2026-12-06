@@ -1,6 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.snapshotFlow
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.animation.AnimatedContent
@@ -68,23 +68,6 @@ internal enum class PlanSheetValue { Collapsed, Expanded }
 internal fun rememberPlanSheetState(): AnchoredDraggableState<PlanSheetValue> =
     rememberSaveable(saver = AnchoredDraggableState.Saver()) { AnchoredDraggableState(PlanSheetValue.Expanded) }
 
-private enum class SheetEdge { Top, Bottom, Between }
-
-/** Where the sheet is now: at its top, at its bottom or between; null before it's laid out. */
-private fun AnchoredDraggableState<PlanSheetValue>.edge(): SheetEdge? {
-    val top = anchors.minPosition()
-    val bottom = anchors.maxPosition()
-    if (!offset.isFinite() || !top.isFinite() || !bottom.isFinite()) return null
-    return when {
-        offset <= top + EDGE_SLOP_PX -> SheetEdge.Top
-        offset >= bottom - EDGE_SLOP_PX -> SheetEdge.Bottom
-        else -> SheetEdge.Between
-    }
-}
-
-/** How close, in px, to an end counts as there (the offset can stop a fraction short). */
-private const val EDGE_SLOP_PX = 0.5f
-
 /** How far, in px, the sheet is pulled up above its peek right now; 0 before it's laid out. */
 internal fun AnchoredDraggableState<PlanSheetValue>.pulledUp(): Float =
     (anchors.maxPosition() - offset).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
@@ -106,14 +89,8 @@ internal fun <T : Any> PlanSheet(
 ) {
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
-    // A buzz the moment the sheet reaches its top or bottom, while dragging too (like the Around ring's ends).
-    LaunchedEffect(state) {
-        var before: SheetEdge? = null
-        snapshotFlow { state.edge() }.distinctUntilChanged().collect { now ->
-            if (before == SheetEdge.Between && (now == SheetEdge.Top || now == SheetEdge.Bottom)) haptics.end()
-            before = now
-        }
-    }
+    // A tick as the sheet settles up or down.
+    LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { haptics.tick() } }
     val handleLabel = stringResource(Res.string.map_plan_handle)
     AnimatedContent(
         targetState = plan,
