@@ -70,6 +70,10 @@ fun Route.isSameScreen(other: Route): Boolean = when (this) {
     else -> other == this
 }
 
+/** Whether [other] is the same kind of map or profile: trip maps, spot maps and profiles swap with their own kind. */
+fun Route.isSameKind(other: Route): Boolean =
+    (this is TripMap || this is SpotMap || this is Profile) && this::class == other::class
+
 /**
  * Opens [route] with each screen at most once in the back stack (Shahin, 2026-11-30): maps open maps (a trip's map,
  * its spot's map, that spot's trips, the maker's profile, their spots), so the same trip could sit in the stack twice,
@@ -77,6 +81,11 @@ fun Route.isSameScreen(other: Route): Boolean = when (this) {
  * that screen, as back pressed until it shows would: the screens over it close, so going round in a circle never
  * builds up and back always leads out (Shahin's second test, 2026-11-30). Opened on something else there (a trip on a
  * stop from a push) it then starts again on that. On top already, nothing happens (a double tap opens it once).
+ *
+ * Swap, don't stack (Shahin, 2026-12-06): a new trip map, spot map or profile takes the place of the one of its kind
+ * already open above the first screen (the one opened from the tabs stays), so the stack holds at most one of each
+ * kind over it and back is never more than a few taps, however long the chain of maps. The swapped screen closes
+ * (its ViewModel and saved state go with it) and the new one goes on top.
  */
 fun MutableList<NavKey>.openOnce(route: Route) {
     if (lastOrNull() == route) return
@@ -85,6 +94,12 @@ fun MutableList<NavKey>.openOnce(route: Route) {
         while (lastIndex > index) removeAt(lastIndex)
         if (this[index] == route) return
         removeAt(index)
+    } else {
+        val swap = indexOfLast { it is Route && it.isSameKind(route) }
+        if (swap > FIRST_SCREEN) removeAt(swap)
     }
     add(route)
 }
+
+/** The first screen over Home (opened from the tabs): it never swaps out. */
+private const val FIRST_SCREEN = 1
