@@ -71,8 +71,9 @@ class PhotoViewerStateTest {
         val zoom = zoomState()
         zoom.transform(centroid = Offset(200f, 500f), pan = Offset.Zero, zoom = 2f)
         zoom.pan(Offset(10_000f, -10_000f))
-        // 400 × 300 at 2× is 800 × 600 in a 400 × 1000 page: 200 px of room sideways, none up or down.
-        assertEquals(Offset(200f, 0f), zoom.offset)
+        // 400 × 300 at 2× is 800 × 600 in a 400 × 1000 page: 200 px of room sideways, none up or down (-0 counts as 0).
+        assertEquals(200f, zoom.offset.x, absoluteTolerance = 0.001f)
+        assertEquals(0f, zoom.offset.y, absoluteTolerance = 0.001f)
     }
 
     @Test
