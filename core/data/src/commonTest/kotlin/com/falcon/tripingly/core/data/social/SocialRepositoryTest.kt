@@ -4,10 +4,20 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.trips.InMemoryTripLocalDataSource
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.data.trips.toDetails
+import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.OsmRef
+import com.falcon.tripingly.core.model.place.OsmType
+import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.place.PlaceSearchResult
+import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
+import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.NetworkJson
 import com.falcon.tripingly.core.network.auth.InMemoryTokenStore
@@ -38,6 +48,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SocialRepositoryTest {
@@ -339,6 +350,103 @@ class SocialRepositoryTest {
         assertEquals(listOf(LikeCount(LikeTarget.Comment, "c1", 3)), counts)
     }
 
+    @Test
+    fun explore_sendsEveryFilterTogether_andMapsTripsAndSpotsInTheServersOrder() = runTest {
+        val repository = repository(EXPLORE_PAGE)
+
+        val page = (
+            repository.explore(
+                ExploreFilter(kind = ExploreKind.Trips, period = "upcoming", place = picked(SearchResultType.District), query = "wien"),
+                cursor = "c1",
+            ) as AppResult.Success
+            ).data
+
+        val asked = requests.single().url
+        assertEquals("/v1/explore", asked.encodedPath)
+        assertEquals("trips", asked.parameters["kind"])
+        assertEquals("upcoming", asked.parameters["period"])
+        // A district: its box, inside its country.
+        assertEquals("AT", asked.parameters["country"])
+        assertEquals("16.18,48.12,16.58,48.32", asked.parameters["bbox"])
+        assertNull(asked.parameters["area"])
+        assertEquals("wien", asked.parameters["q"])
+        assertEquals("c1", asked.parameters["cursor"])
+        assertNull(asked.parameters["lat"])
+        // A kind this build doesn't know is skipped.
+        assertEquals(listOf("t:t1", "s:p1"), page.items.map { it.key })
+        assertEquals("c2", page.nextCursor)
+        val spot = (page.items[1] as ExploreItem.SpotItem).spot
+        assertEquals("Wien", spot.city)
+        assertEquals(PlaceImageSource.Commons, spot.coverSource)
+    }
+
+    @Test
+    fun explore_sendsThePeriodOnlyForTrips_andNearMeAsAPoint() = runTest {
+        val repository = repository(EXPLORE_PAGE)
+
+        repository.explore(ExploreFilter(kind = ExploreKind.All, period = "week", near = GeoPoint(48.2, 16.37)), cursor = null)
+
+        val asked = requests.single().url.parameters
+        assertEquals("all", asked["kind"])
+        assertNull(asked["period"])
+        assertEquals("48.2", asked["lat"])
+        assertEquals("16.37", asked["lng"])
+        assertNull(asked["bbox"])
+        assertNull(asked["q"])
+    }
+
+    @Test
+    fun explore_matchesAPickedCountryRegionOrCity_byWhatPlacesSaved_neverByTheirBox() = runTest {
+        val asked = listOf(SearchResultType.Country, SearchResultType.State, SearchResultType.City).map { type ->
+            val repository = repository(EXPLORE_PAGE)
+            requests.clear()
+            repository.explore(ExploreFilter(place = picked(type)), cursor = null)
+            requests.single().url.parameters
+        }
+
+        asked.forEach { assertEquals("AT", it["country"]) }
+        asked.forEach { assertNull(it["bbox"]) }
+        assertEquals(listOf(null, "region", "city"), asked.map { it["area"] })
+        assertEquals(listOf(null, "48.2", "48.2"), asked.map { it["areaLat"] })
+        assertEquals(listOf(null, "16.37", "16.37"), asked.map { it["areaLng"] })
+    }
+
+    @Test
+    fun explore_sendsThePickedPlacesOwnBorder_withTheRest_neverANode() = runTest {
+        val budapest = picked(SearchResultType.City).copy(osm = OsmRef(OsmType.Relation, "1244004"))
+        val asked = listOf(budapest, budapest.copy(osm = OsmRef(OsmType.Node, "5")), picked(SearchResultType.City)).map { place ->
+            val repository = repository(EXPLORE_PAGE)
+            requests.clear()
+            repository.explore(ExploreFilter(place = place), cursor = null)
+            requests.single().url.parameters
+        }
+
+        assertEquals(listOf("relation/1244004", null, null), asked.map { it["border"] })
+        asked.forEach { assertEquals("AT", it["country"]) }
+        asked.forEach { assertEquals("city", it["area"]) }
+    }
+
+    @Test
+    fun explore_sendsOnlyTheBox_forAPlacePickedBeforeCountries() = runTest {
+        val repository = repository(EXPLORE_PAGE)
+
+        repository.explore(ExploreFilter(place = picked(SearchResultType.City).copy(countryCode = null)), cursor = null)
+
+        val asked = requests.single().url.parameters
+        assertEquals("16.18,48.12,16.58,48.32", asked["bbox"])
+        assertNull(asked["country"])
+        assertNull(asked["area"])
+    }
+
+    private fun picked(type: SearchResultType) = PlaceSearchResult(
+        name = "Wien",
+        address = "Austria",
+        location = GeoPoint(48.2, 16.37),
+        type = type,
+        bounds = GeoBounds(south = 48.12, west = 16.18, north = 48.32, east = 16.58),
+        countryCode = "AT",
+    )
+
     private fun comment(author: String, canDelete: Boolean = false) =
         """{"id":"c1","markerId":"m0","body":"Lovely","author":{"id":"$author","username":"u","displayName":"U"},
             "likeCount":0,"likedByMe":false,"canDelete":$canDelete,"replyCount":0,"mentions":[],"createdAt":"2026-10-11T10:00:00Z"}"""
@@ -349,5 +457,16 @@ class SocialRepositoryTest {
 
         /** The place of the cached trip's first stop (see [TripJson.marker]). */
         const val PLACE = "99999999-9999-4999-8999-999999999990"
+
+        const val EXPLORE_PAGE = """{"items":[
+            {"type":"trip","spot":null,"trip":{"id":"t1","title":"Vienna","startDate":"2026-12-20","endDate":"2026-12-22","visibility":"public",
+              "owner":{"id":"$OTHER","username":"anna","displayName":"Anna"},"role":"viewer","coverPhotoId":null,"coverThumbUrl":null,
+              "dayCount":3,"markerCount":2,"editorCount":0,"likeCount":4,"likedByMe":false,"saveCount":1,"savedByMe":false,
+              "createdAt":"2026-10-11T09:00:00Z","updatedAt":"2026-10-11T10:00:00Z"}},
+            {"type":"story","trip":null,"spot":null},
+            {"type":"spot","trip":null,"spot":{"id":"p1","name":"Stephansdom","category":"attraction","location":{"lat":48.2085,"lng":16.3731},
+              "isTripinly":true,"hotCount":3,"prominence":90,"hotByMe":true,"coverPhotoId":null,"coverImageId":"pi1","coverSource":"commons",
+              "coverThumbUrl":"https://r2/pi1/thumb","brand":null,"distanceMeters":null,"city":"Wien"}}
+          ],"nextCursor":"c2","attribution":"© OpenStreetMap contributors"}"""
     }
 }

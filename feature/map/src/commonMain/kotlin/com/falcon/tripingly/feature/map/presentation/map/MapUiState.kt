@@ -22,6 +22,7 @@ import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.core.ui.UiText
+import com.falcon.tripingly.feature.map.presentation.component.AroundRing
 import com.falcon.tripingly.feature.map.presentation.component.MapLayersState
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import kotlinx.collections.immutable.ImmutableList
@@ -52,6 +53,8 @@ data class MapUiState(
     /** The card over a long-pressed point, making a new spot there, once the camera has centered it. */
     val newSpotCard: NewSpotCardState? = null,
     val layers: MapLayersState = MapLayersState(),
+    /** Around's ring, apart from [layers] so a drag of its handle doesn't build the map's layers again. */
+    val aroundRing: AroundRing? = null,
     val camera: CameraState = CameraState(),
     val location: LocationState = LocationState(),
     /** The filter circle at the map's top end; null while a route or Around shows. */
@@ -233,10 +236,17 @@ data class PointRouteCardState(
 /**
  * The map's filter: a circle that opens ([isOpen]) into chips of kinds of places. [isActive]: some kinds are picked, so
  * the circle is lit while closed and only those places show, in their own colours, with the trip's stops. [isLoading]:
- * the places of the kinds picked are on their way.
+ * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is picked instead of a kind, so
+ * only my own spots show (the circle is lit for it too).
  */
 @Immutable
-data class PlaceFilterState(val isOpen: Boolean, val isActive: Boolean, val chips: ImmutableList<CategoryChip>, val isLoading: Boolean = false)
+data class PlaceFilterState(
+    val isOpen: Boolean,
+    val isActive: Boolean,
+    val chips: ImmutableList<CategoryChip>,
+    val isLoading: Boolean = false,
+    val showsMySpots: Boolean = false,
+)
 
 /**
  * The places around a pin, in the plan sheet: chips of kinds with how many of each, then the places, nearest of the
@@ -416,8 +426,6 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
-    /** My spot's Retry is on its way: a spinner in its place. */
-    val isRetryingSpot: Boolean = false,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
 )
@@ -457,8 +465,6 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
-    /** My spot's Retry is on its way: a spinner in its place. */
-    val isRetryingSpot: Boolean = false,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
 ) {
@@ -566,13 +572,18 @@ sealed interface MapSheet {
 
 @Immutable
 sealed interface MapDialog {
-    /** Leave [tripName]: I won't see or edit it any more. */
-    data class LeaveTrip(val tripName: String) : MapDialog
-    /** Clear the open day: [dayNumber] and its [stopCount] stops. */
-    data class ClearDay(val dayNumber: Int, val stopCount: Int) : MapDialog
-    data class DeleteDay(val dayNumber: Int, val stopCount: Int) : MapDialog
+    /** Leave [tripName]: I can't edit it any more, and only see it while it [isPublic]. */
+    data class LeaveTrip(val tripName: String, val isPublic: Boolean = false) : MapDialog
+    /** Clear the open day: [dayNumber] and its [stopCount] stops; [hasMySpots]: spots I made stay in my Spots. */
+    data class ClearDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
+    data class DeleteDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
     /** The owner deletes a stop someone else added: [stopName] and everything on it goes for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
+    /**
+     * My own stop at a spot I made ([spotName]): a public spot stays on the map, with its photos when [keepsPhotos]; a
+     * private one stays in my Spots ([isPrivate]: as Private) and its [deletedPhotos] go with the stop.
+     */
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int, val keepsPhotos: Boolean) : MapDialog
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
@@ -583,10 +594,13 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
-    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? */
-    data class TakeSpotOff(val name: String) : MapDialog
-    /** Retry on my spot off the map: what a Retry does for [name]. */
-    data class RetrySpot(val name: String) : MapDialog
+    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? It stays in my [myTripCount] trips. */
+    data class TakeSpotOff(val name: String, val myTripCount: Int) : MapDialog
+    /**
+     * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
+     * first, or "this trip" when [isInThisTrip])?
+     */
+    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : MapDialog
 }
 
 /**

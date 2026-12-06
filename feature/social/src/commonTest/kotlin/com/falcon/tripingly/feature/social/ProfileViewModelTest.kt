@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.core.data.users.FollowChange
 import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.NewTrip
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -178,7 +180,7 @@ class ProfileViewModelTest {
 
     @Test
     fun peopleList_loadsTheList() = runTest {
-        val viewModel = PeopleViewModel(PeopleList.Followers, FakeUserRepository())
+        val viewModel = PeopleViewModel(PeopleList.Followers, FakeUserRepository(), FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
 
         assertEquals(listOf("anna", "jonas.k", "lena", "julia_t"), viewModel.uiState.value.people.map { it.username })
@@ -214,7 +216,7 @@ class ProfileViewModelTest {
     @Test
     fun peopleList_dropsSomeoneBlocked_atOnce() = runTest {
         val repository = FakeUserRepository()
-        val viewModel = PeopleViewModel(PeopleList.Followers, repository)
+        val viewModel = PeopleViewModel(PeopleList.Followers, repository, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
         val anna = viewModel.uiState.value.people.first()
 
@@ -236,7 +238,7 @@ class ProfileViewModelTest {
                 return AppResult.Success(Page(listOf(UserSummary("u$call", "before$call", "Before")), nextCursor = null))
             }
         }
-        val viewModel = PeopleViewModel(PeopleList.Following, repository)
+        val viewModel = PeopleViewModel(PeopleList.Following, repository, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
 
         liveFollows.emit(FollowChange(ME, "u9", following = true))
@@ -248,7 +250,7 @@ class ProfileViewModelTest {
 
     @Test
     fun peopleList_unfollow_leavesAtOnce_andARefusalPutsThemBack() = runTest {
-        val viewModel = PeopleViewModel(PeopleList.Following, users)
+        val viewModel = PeopleViewModel(PeopleList.Following, users, FakeAccountBackend(today = { LocalDate(2026, 12, 5) }))
         advanceUntilIdle()
         val anna = viewModel.uiState.value.people.first()
 
@@ -261,7 +263,127 @@ class ProfileViewModelTest {
         assertTrue(viewModel.uiState.value.message != null)
     }
 
+    /** Signed in as [ME], as the people lists need to tell my follows from others'. */
+    private suspend fun signedIn() = FakeAccountBackend(today = { LocalDate(2026, 12, 5) }).apply {
+        signInForDevelopment("me", "Me")
+        updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+        accept((legalDocuments("en") as AppResult.Success).data)
+    }
+
+    /**
+     * A people list's server: [firstPage] then Ben on a second page. A call waits while [gate] is set, so a test can
+     * hold an answer on its way.
+     */
+    private class PeopleServer(var firstPage: List<UserSummary>, follows: Flow<FollowChange>) : UserRepository by FakeUserRepository() {
+        var calls = 0
+        var gate: CompletableDeferred<Unit>? = null
+        override val followChanges: Flow<FollowChange> = follows
+        override suspend fun people(list: PeopleList, cursor: String?): AppResult<Page<UserSummary>, DataError.Network> {
+            calls++
+            val items = if (cursor == null) firstPage else listOf(BEN)
+            gate?.await()
+            return AppResult.Success(Page(items, nextCursor = if (cursor == null) "2" else null))
+        }
+    }
+
+    private fun TestScope.peopleList(list: PeopleList, server: PeopleServer, session: FakeAccountBackend): PeopleViewModel {
+        val viewModel = PeopleViewModel(list, server, session)
+        advanceUntilIdle()
+        viewModel.onAction(PeopleViewModel.Action.OnLoadMore)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private val PeopleViewModel.names get() = uiState.value.people.map { it.username }
+
+    @Test
+    fun peopleList_followChanges_touchOnlyTheListsThatShowThem_andKeepLoadedPages() = runTest {
+        val server = PeopleServer(listOf(ANNA), liveFollows)
+        val viewModel = peopleList(PeopleList.Following, server, signedIn())
+        assertEquals(listOf("anna", "ben"), viewModel.names)
+
+        // Someone followed me: not a list of people I follow, so nothing loads.
+        liveFollows.emit(FollowChange("u7", ME, following = true))
+        advanceUntilIdle()
+        assertEquals(2, server.calls)
+
+        // I followed someone: the first page comes again in front, the second page stays.
+        server.firstPage = listOf(CARLA, ANNA)
+        liveFollows.emit(FollowChange(ME, CARLA.id, following = true))
+        advanceUntilIdle()
+        assertEquals(listOf("carla", "anna", "ben"), viewModel.names)
+
+        // I unfollowed Ben: he leaves at once, nothing loads.
+        liveFollows.emit(FollowChange(ME, BEN.id, following = false))
+        advanceUntilIdle()
+        assertEquals(listOf("carla", "anna"), viewModel.names)
+        assertEquals(3, server.calls)
+    }
+
+    @Test
+    fun followersList_followChanges_onlyTheirFollowsOfMe() = runTest {
+        val server = PeopleServer(listOf(ANNA), liveFollows)
+        val viewModel = peopleList(PeopleList.Followers, server, signedIn())
+
+        // My own follow isn't about my followers.
+        liveFollows.emit(FollowChange(ME, "u7", following = true))
+        liveFollows.emit(FollowChange(ME, ANNA.id, following = false))
+        advanceUntilIdle()
+        assertEquals(listOf("anna", "ben"), viewModel.names)
+        assertEquals(2, server.calls)
+
+        // Ben stopped following me: he leaves; Carla started: she comes in front.
+        liveFollows.emit(FollowChange(BEN.id, ME, following = false))
+        server.firstPage = listOf(CARLA, ANNA)
+        liveFollows.emit(FollowChange(CARLA.id, ME, following = true))
+        advanceUntilIdle()
+        assertEquals(listOf("carla", "anna"), viewModel.names)
+    }
+
+    @Test
+    fun friendsList_followChanges_eitherWay() = runTest {
+        val server = PeopleServer(listOf(ANNA), liveFollows)
+        val viewModel = peopleList(PeopleList.Friends, server, signedIn())
+
+        // Anna stopped following me, and I stopped following Ben: neither is a friend now.
+        liveFollows.emit(FollowChange(ANNA.id, ME, following = false))
+        liveFollows.emit(FollowChange(ME, BEN.id, following = false))
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.names)
+
+        // A follow from either side may make a friend. Sorted by name, a new one may belong on any page: the list loads again.
+        server.firstPage = listOf(CARLA)
+        liveFollows.emit(FollowChange(CARLA.id, ME, following = true))
+        advanceUntilIdle()
+        assertEquals(3, server.calls)
+        assertEquals(listOf("carla"), viewModel.names)
+    }
+
+    @Test
+    fun peopleList_anOlderAnswer_doesNotBringBackSomeoneUnfollowed_norStopLoadingMore() = runTest {
+        val server = PeopleServer(listOf(ANNA), liveFollows)
+        val viewModel = PeopleViewModel(PeopleList.Following, server, signedIn())
+        advanceUntilIdle()
+
+        // A next page and a refresh are both on their way when I unfollow Anna.
+        server.gate = CompletableDeferred()
+        viewModel.onAction(PeopleViewModel.Action.OnLoadMore)
+        liveFollows.emit(FollowChange(ME, CARLA.id, following = true))
+        advanceUntilIdle()
+        liveFollows.emit(FollowChange(ME, ANNA.id, following = false))
+        advanceUntilIdle()
+        assertEquals(emptyList(), viewModel.names)
+
+        server.gate!!.complete(Unit)
+        advanceUntilIdle()
+        // The answers were read before the unfollow: Anna stays out, and the second page still came.
+        assertEquals(listOf("ben"), viewModel.names)
+    }
+
     private companion object {
         const val ME = "00000000-0000-4000-8000-000000000001"
+        val ANNA = UserSummary("a", "anna", "Anna")
+        val BEN = UserSummary("b", "ben", "Ben")
+        val CARLA = UserSummary("c", "carla", "Carla")
     }
 }

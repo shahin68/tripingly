@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -66,11 +67,12 @@ import com.falcon.tripingly.feature.social.presentation.component.publicTripActi
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A public trip in Explore's staggered grid (Shahin's final pick, 2026-12-02: canvas "Final · P1"): a card in My Trips'
- * surface colour with the cover inset as a rounded box, then the name (at most three lines, then "…") with ⋮ beside it,
- * the small line (dates · "Your trip" / "You're in it" or when), and a footer: the owner's face and username (one tap
- * target, opens their profile) at the start, the count and heart at the end. ⋮ or a long press opens the trip's menu
- * (save, ask to join, report); trips I own or am in have none. Cards differ in height with their names.
+ * A public trip in Explore's list (Shahin's final pick, 2026-12-02: canvas "Final · P1"): a card in My Trips' surface colour
+ * with the cover inset as a rounded box, then the name (at most two lines, then "…") with ⋮ beside it, the small line (dates ·
+ * "Your trip" / "You're in it" or when), and a footer: the owner's face and username (one tap target, opens their profile)
+ * at the start, the count and heart at the end. It fills the height its row gives it, the cover taking what the words
+ * leave (Shahin, 2026-12-03). ⋮ or a long press opens the trip's menu (save, ask to join, report); trips I own or am in
+ * have none.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -97,11 +99,11 @@ internal fun ExploreTripCard(
             .clip(MaterialTheme.shapes.large)
             .combinedClickable(onClick = onOpen, onLongClick = { if (!isMember) menuOpen = true }),
     ) {
-        Column(Modifier.padding(ContentInset)) {
+        Column(Modifier.fillMaxHeight().padding(ContentInset)) {
             // The photo's corners follow the card's at [ContentInset] in: large (20 dp) minus 8 dp is small (12 dp).
-            Cover(trip.trip, Modifier.fillMaxWidth().height(PhotoHeight).clip(MaterialTheme.shapes.small))
+            Cover(trip.trip, Modifier.fillMaxWidth().weight(1f).clip(MaterialTheme.shapes.small))
             Row(Modifier.padding(top = ContentInset), verticalAlignment = Alignment.Top) {
-                // The only text on the card that is ever cut (Shahin, 2026-12-02): three lines, then "…".
+                // The only text on the card that is ever cut: two lines, then "…" (Shahin, 2026-12-03).
                 Text(
                     trip.trip.name,
                     style = MaterialTheme.typography.titleMedium,
@@ -202,8 +204,6 @@ private fun OwnerByline(owner: UserSummary, onClick: () -> Unit, modifier: Modif
     }
 }
 
-/** The cover above the words; the card grows below it with the name. */
-private val PhotoHeight = 150.dp
 /** The same gap on every side: the cover, the ⋮ and the footer from the card's edges. */
 private val ContentInset = 8.dp
 /** The words sit this much further in than the cover, so the name, the small line and the face line up. */
@@ -211,22 +211,24 @@ private val TextInset = 4.dp
 private val LineGap = 2.dp
 private val PlaceholderIcon = 40.dp
 private val MenuIconSize = 20.dp
-private const val NAME_MAX_LINES = 3
+private const val NAME_MAX_LINES = 2
 private const val SEPARATOR = " · "
 
 @Composable
 private fun ExploreTripCardPreviewContent() {
     Row(
-        Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium),
+        Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium).height(PreviewHeight),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
         verticalAlignment = Alignment.Top,
     ) {
-        // Someone's, one I'm in (likeable, no ⋮) and my own with the longest name (count only, the name cut after three lines).
+        // Someone's, one I'm in (likeable, no ⋮) and my own with the longest name (count only, the name cut after two lines).
         ExploreTripCard(previewTrip, {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
         ExploreTripCard(previewTrip.copy(likeCount = 0, likedByMe = false, trip = previewTrip.trip.copy(role = TripRole.EDITOR)), {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
         ExploreTripCard(previewTrip.copy(trip = previewTrip.trip.copy(role = TripRole.OWNER, name = "Three weeks along the Danube from Passau to Budapest with friends, bikes, wine stops and old bridges")), {}, {}, {}, {}, {}, {}, Modifier.weight(1f))
     }
 }
+
+private val PreviewHeight = 300.dp
 
 @Preview
 @Composable

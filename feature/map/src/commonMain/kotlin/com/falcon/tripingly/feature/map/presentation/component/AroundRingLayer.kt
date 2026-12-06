@@ -1,10 +1,10 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -48,8 +49,9 @@ import kotlin.math.sin
  * [onRadius] gets the new size in metres while the handle is dragged, and once more as final when it is let go.
  */
 @Composable
-internal fun AroundRingLayer(ring: AroundRing, project: (Coordinates) -> Offset?, onRadius: (meters: Int, isFinal: Boolean) -> Unit) {
-    val currentRing by rememberUpdatedState(ring)
+internal fun AroundRingLayer(ring: () -> AroundRing?, project: (Coordinates) -> Offset?, onRadius: (meters: Int, isFinal: Boolean) -> Unit) {
+    val shownRing = ring() ?: return
+    val currentRing by rememberUpdatedState(shownRing)
     val currentOnRadius by rememberUpdatedState(onRadius)
     val currentProject by rememberUpdatedState(project)
     val haptics = rememberHaptics()
@@ -72,18 +74,24 @@ internal fun AroundRingLayer(ring: AroundRing, project: (Coordinates) -> Offset?
     }
     fun handleCenter(center: Offset, radius: Float) = center + Offset(cos(angle), sin(angle)) * radius
 
-    Canvas(Modifier.fillMaxSize()) {
-        val (center, radius) = geometry() ?: return@Canvas
-        drawCircle(color.copy(alpha = DISC_ALPHA), radius, center)
-        val dash = DashLength.toPx()
-        drawCircle(color, radius, center, style = Stroke(EdgeWidth.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, DashGap.toPx()))))
-    }
+    // The dashed edge is made once per size of the layer; each frame only draws it where the camera puts the ring.
+    Spacer(
+        Modifier.fillMaxSize().drawWithCache {
+            val edge = Stroke(EdgeWidth.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())))
+            val disc = color.copy(alpha = DISC_ALPHA)
+            onDrawBehind {
+                val (center, radius) = geometry() ?: return@onDrawBehind
+                drawCircle(disc, radius, center)
+                drawCircle(color, radius, center, style = edge)
+            }
+        },
+    )
     // The handle and its tag sit on the ring where the handle is, laid out in px each frame the camera or finger moves.
     Layout(
         content = {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface, shadowElevation = 2.dp) {
                 Text(
-                    text = ring.label.asString(),
+                    text = shownRing.label.asString(),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall),
                 )

@@ -26,19 +26,22 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_faile
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_retry
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown_saved
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_delete_failed
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_not_editable
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_save_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_private
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_trips
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * My own spots in their details (boards 3 and 4 of the spots flow, Shahin 2026-11-29): Retry for one off the map, and
+ * My own spots in their details (boards 3 and 4 of the spots flow, Shahin 2026-11-29):
  * Edit spot (name, kind, description, Public). Nothing is sent before Save, and Save sends only what changed. A rename
  * asks again when similar spots are nearby; Public on from a trip that isn't public first shows what goes public;
  * Public off first asks. A change of my spot on another device reloads its open details.
@@ -53,52 +56,12 @@ internal class MapSpots(
     /** Details the screen keeps itself (the spot map's spot): found here too, and told when they change. */
     private val ownDetails: (placeId: String) -> PlaceDetails? = { null },
     private val onPlaceChanged: (PlaceDetails) -> Unit = {},
+    /** My spot is deleted (Delete spot): the spot map goes back, its spot gone. */
+    private val onPlaceDeleted: (placeId: String) -> Unit = {},
 ) {
     init {
         context.scope.launch {
             spotRepository.changes.collect { placeId -> if (detailsOf(placeId) != null) reload(placeId) }
-        }
-    }
-
-    /** Retry on my spot off the map asks first, saying what it does (Shahin, 2026-11-30); only its Retry sends it. */
-    fun askRetry(placeId: String) {
-        if (placeId in context.model.value.retryingSpotIds) return
-        val details = detailsOf(placeId)?.takeIf { it.mySpot?.canRetry == true } ?: return
-        context.update { it.copy(dialog = Dialog.RetrySpot(placeId, details.name)) }
-    }
-
-    fun confirmRetry() {
-        val dialog = context.model.value.dialog as? Dialog.RetrySpot ?: return
-        context.update { it.copy(dialog = null) }
-        retry(dialog.placeId)
-    }
-
-    fun dismissRetry() = context.update { if (it.dialog is Dialog.RetrySpot) it.copy(dialog = null) else it }
-
-    /** Retry for my spot off the map: a spinner in its place until the server answers; it is new on the map again. */
-    private fun retry(placeId: String) {
-        if (placeId in context.model.value.retryingSpotIds || detailsOf(placeId)?.mySpot?.canRetry != true) return
-        context.update { it.copy(retryingSpotIds = it.retryingSpotIds + placeId) }
-        context.scope.launch {
-            val result = spotRepository.retry(placeId)
-            context.update { it.copy(retryingSpotIds = it.retryingSpotIds - placeId) }
-            when (result) {
-                is AppResult.Success -> {
-                    placeChanged(result.data)
-                    context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_on_map, result.data.name)))
-                }
-                is AppResult.Error -> {
-                    // Used meanwhile, on another device: the details lose their Retry.
-                    if (result.error.hasCode(SpotErrorCodes.RETRIAL_USED)) reload(placeId)
-                    context.showMessage(
-                        if (result.error.hasCode(SpotErrorCodes.SPOT_MAP_COOLDOWN)) {
-                            UiText.Note(UiText.Resource(Res.string.map_spot_cooldown_retry))
-                        } else {
-                            result.error.spotMessage(Res.string.map_spot_retry_failed)
-                        },
-                    )
-                }
-            }
         }
     }
 
@@ -172,7 +135,7 @@ internal class MapSpots(
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
             edit.goesPublicFromPrivateTrip() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
-            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName)) }
+            edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName, myTripCount(form.placeId))) }
             else -> send(sheet, edit)
         }
     }
@@ -216,8 +179,45 @@ internal class MapSpots(
     /** "Take off the public map" in my spot's details asks first, as Public off in Edit spot does. */
     fun takeOff(placeId: String, name: String) {
         if (placeId in context.model.value.publicMapSendingIds || detailsOf(placeId)?.mySpot?.isPublic != true) return
-        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name)) }
+        context.update { it.copy(dialog = Dialog.TakeSpotOff(placeId, name, myTripCount(placeId))) }
     }
+
+    /** The trips of mine with a stop on my spot: taken off, it still shows there, and always in my Spots. */
+    private fun myTripCount(placeId: String): Int = detailsOf(placeId)?.mySpot?.myTripCount ?: 0
+
+    /**
+     * Delete spot asks first, naming my trips that lose their stop on it, this one as "this trip" when I have a stop on
+     * it here (on any day); only my own spot, in any state, also when it's a stop in this trip (Shahin, 2026-12-06).
+     */
+    fun delete(placeId: String, name: String) {
+        val mySpot = detailsOf(placeId)?.mySpot ?: return
+        val myId = account()?.id
+        val isInThisTrip = myId != null && context.days().any { day -> day.markers.any { it.placeId == placeId && it.createdById == myId } }
+        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, mySpot.tripTitle, mySpot.myTripCount, isInThisTrip)) }
+    }
+
+    /**
+     * Agreed: nothing changes until the server answers (confirm-dialog rule); then the spot is gone from everywhere, with
+     * my stops on it, and the screen showing it goes back.
+     */
+    fun confirmDelete() {
+        val dialog = context.model.value.dialog as? Dialog.DeleteSpot ?: return
+        context.update { it.copy(dialog = null) }
+        context.scope.launch {
+            when (val result = spotRepository.delete(dialog.placeId)) {
+                is AppResult.Success -> {
+                    placeRepository.forget(dialog.placeId)
+                    // My stops on it are gone; other people's are plain stops now.
+                    if (context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
+                    context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_deleted, dialog.name)))
+                    onPlaceDeleted(dialog.placeId)
+                }
+                is AppResult.Error -> context.showMessage(result.error.toUiText(Res.string.map_spot_delete_failed))
+            }
+        }
+    }
+
+    fun dismissDelete() = context.update { if (it.dialog is Dialog.DeleteSpot) it.copy(dialog = null) else it }
 
     /** Public off is saved: from Edit spot with its other changes, else from the details on its own. */
     fun confirmTakeOff() {
@@ -238,7 +238,7 @@ internal class MapSpots(
                 when (val result = spotRepository.edit(dialog.placeId, edit)) {
                     is AppResult.Success -> {
                         placeChanged(result.data)
-                        context.showMessage(edit.savedMessage(result.data.name))
+                        context.showMessage(edit.savedMessage(result.data))
                     }
                     is AppResult.Error -> context.showMessage(result.error.spotMessage(Res.string.map_spot_save_failed))
                 }
@@ -288,7 +288,7 @@ internal class MapSpots(
                     // A stop shows its place's kind from the trip, which the server doesn't send again for it.
                     if (edit.category != null && context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
                     replaceIfShown(saving) { saving.closed(it) }
-                    context.showMessage(edit.savedMessage(result.data.name))
+                    context.showMessage(edit.savedMessage(result.data))
                 }
                 is AppResult.Error -> when {
                     result.error.hasCode(SpotErrorCodes.SIMILAR_SPOTS_FOUND) -> showSimilar(saving, sheet.copy(form = form), edit)
@@ -368,7 +368,8 @@ internal class MapSpots(
             val selection = (model.selection as? Selection.Place)?.takeIf { it.place.id == details.id }
             model.copy(
                 // Gone from the pins shown too: a pin already shown stays while the camera rests (MapPins keeps unlisted ones).
-                pins = if (isOffMap) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
+                // With "My spots" picked it stays: my private spots show there too.
+                pins = if (isOffMap && !model.placeFilter.showsMySpots) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
                 stopPlaces = if (details.id in model.stopPlaces) model.stopPlaces + (details.id to details) else model.stopPlaces,
                 selection = selection?.copy(
                     details = details,
@@ -378,10 +379,23 @@ internal class MapSpots(
         }
     }
 
-    /** The banner after Save: off the map, on the map, or saved. */
-    private fun SpotEdit.savedMessage(name: String): UiText = when (isPublic) {
-        false -> UiText.Note(UiText.Resource(Res.string.map_spot_taken_off, name))
-        true -> UiText.Note(UiText.Resource(Res.string.map_spot_on_map, name))
+    /**
+     * The banner after Save: off the map (and where it still is: my one trip with it, my trips, or only under Private in
+     * my Spots), on the map, or saved.
+     */
+    private fun SpotEdit.savedMessage(details: PlaceDetails): UiText = when (isPublic) {
+        false -> {
+            val mySpot = details.mySpot
+            val trip = mySpot?.tripTitle
+            UiText.Note(
+                when {
+                    mySpot == null || mySpot.myTripCount == 0 -> UiText.Resource(Res.string.map_spot_taken_off_private, details.name)
+                    mySpot.myTripCount == 1 && trip != null -> UiText.Resource(Res.string.map_spot_taken_off, details.name, trip)
+                    else -> UiText.Resource(Res.string.map_spot_taken_off_trips, details.name)
+                },
+            )
+        }
+        true -> UiText.Note(UiText.Resource(Res.string.map_spot_on_map, details.name))
         null -> UiText.Note(UiText.Resource(Res.string.map_spot_saved))
     }
 

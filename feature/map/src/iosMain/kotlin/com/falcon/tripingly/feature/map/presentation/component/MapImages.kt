@@ -27,13 +27,51 @@ import org.jetbrains.skia.Surface
 import platform.Foundation.NSData
 import platform.Foundation.create
 import platform.UIKit.UIImage
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.ImageInfo
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreGraphics.CGColorRenderingIntent
+import platform.CoreGraphics.CGColorSpaceCreateDeviceRGB
+import platform.CoreGraphics.CGColorSpaceRelease
+import platform.CoreGraphics.CGDataProviderCreateWithCFData
+import platform.CoreGraphics.CGDataProviderRelease
+import platform.CoreGraphics.CGImageAlphaInfo
+import platform.CoreGraphics.CGImageCreate
+import platform.CoreGraphics.CGImageRelease
+import platform.Foundation.CFBridgingRetain
+import platform.UIKit.UIImageOrientation
 import kotlin.math.ceil
 
-/** The Google map takes images, so pins drawn by Compose or Skia go to it as PNG. */
-internal fun ImageBitmap.toUIImage(scale: Float): UIImage =
-    UIImage(data = Image.makeFromBitmap(asSkiaBitmap()).png(), scale = scale.toDouble())
+/** The Google map takes images, so pins drawn by Compose or Skia go to it as one (see [Bitmap.toUIImage]). */
+internal fun ImageBitmap.toUIImage(scale: Float): UIImage = asSkiaBitmap().toUIImage(scale)
 
-internal fun Image.png(): NSData = encodeToData(EncodedImageFormat.PNG)!!.bytes.toNSData()
+/**
+ * The pixels as they are, handed to UIKit without a PNG encode and decode (this runs on the main thread, for every new
+ * pin look of a pan). Falls back to PNG only if Skia can't give the pixels.
+ */
+@OptIn(ExperimentalForeignApi::class)
+internal fun Bitmap.toUIImage(scale: Float): UIImage {
+    val info = ImageInfo(width, height, ColorType.RGBA_8888, ColorAlphaType.PREMUL)
+    val pixels = readPixels(info, info.minRowBytes, 0, 0)
+        ?: return UIImage(data = Image.makeFromBitmap(this).encodeToData(EncodedImageFormat.PNG)!!.bytes.toNSData(), scale = scale.toDouble())
+    val data = CFBridgingRetain(pixels.toNSData()) as CFDataRef?
+    val provider = CGDataProviderCreateWithCFData(data)
+    CFRelease(data)
+    val space = CGColorSpaceCreateDeviceRGB()
+    val image = CGImageCreate(
+        width.toULong(), height.toULong(), BITS_PER_COMPONENT, BITS_PER_PIXEL, info.minRowBytes.toULong(), space,
+        CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value, provider, null, false, CGColorRenderingIntent.kCGRenderingIntentDefault,
+    )
+    CGColorSpaceRelease(space)
+    CGDataProviderRelease(provider)
+    return UIImage.imageWithCGImage(image, scale.toDouble(), UIImageOrientation.UIImageOrientationUp).also { CGImageRelease(image) }
+}
+
+private const val BITS_PER_COMPONENT = 8uL
+private const val BITS_PER_PIXEL = 32uL
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ByteArray.toNSData(): NSData =
@@ -122,7 +160,7 @@ private fun drawStopPin(
         restore()
         if (isNew) drawNewDot(centerX, centerY, ringCorner(hasCover).value * density, density)
     }
-    return UIImage(data = surface.makeImageSnapshot().png(), scale = density.toDouble())
+    return Bitmap.makeFromImage(surface.makeImageSnapshot()).toUIImage(density)
 }
 
 /**

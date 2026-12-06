@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.outlined.PersonPinCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_filter_close
+import com.falcon.tripingly.feature.map.generated.resources.map_filter_my_spots
 import com.falcon.tripingly.feature.map.generated.resources.map_filter_open
 import com.falcon.tripingly.feature.map.presentation.map.CategoryChip
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
@@ -49,7 +51,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The map's filter at the top end, mirroring the join pill at the start: a glass circle that grows toward the start
- * into a pill of chips (All and every kind), its circle staying at the end as the close button (the canvas, Shahin
+ * into a pill of chips ("My spots", then every kind), its circle staying at the end as the close button (the canvas, Shahin
  * 2026-11-17). While kinds are picked the closed circle is lit, so a filtered map is never a surprise. Open, it is as tall
  * as closed, its chips as big as the lit disc, and it grows fast (Shahin, 2026-11-17).
  */
@@ -72,7 +74,16 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     // disc, so the pill keeps the circle's height.
                     edgePadding = MaterialTheme.spacing.extraSmall,
                     chipHeight = CircleSize,
-                )
+                ) {
+                    // My own spots, private ones too, picked like a kind (Shahin, 2026-12-05); only I see them.
+                    IconPillChip(
+                        label = stringResource(Res.string.map_filter_my_spots),
+                        icon = Icons.Outlined.PersonPinCircle,
+                        selected = filter.showsMySpots,
+                        onClick = { onAction(MapAction.PlaceFilter.ToggleMySpots) },
+                        chipHeight = CircleSize,
+                    )
+                }
             }
             val label = stringResource(if (filter.isOpen) Res.string.map_filter_close else Res.string.map_filter_open)
             // The whole 40 dp circle is the button, as tall as the join pill; the lit disc sits 4 dp inside it.
@@ -129,7 +140,7 @@ private fun PlaceFilterPreviewContent() {
     Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), horizontalAlignment = Alignment.End) {
         PlaceFilterPill(PlaceFilterState(isOpen = false, isActive = false, chips), onAction = {})
         PlaceFilterPill(PlaceFilterState(isOpen = false, isActive = true, chips), onAction = {})
-        PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips), onAction = {})
+        PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips, showsMySpots = true), onAction = {})
         PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips, isLoading = true), onAction = {})
     }
 }

@@ -160,8 +160,9 @@ fun PhotosScreen(
     // A click when one of my photos finishes uploading: it leaves the uploads without having failed.
     val haptics = rememberHaptics()
     var sending by remember { mutableStateOf(emptySet<String>()) }
-    LaunchedEffect(state.uploads) {
-        val now = state.uploads.filter { it.state !is PhotoUpload.State.Failed }.mapTo(mutableSetOf()) { it.key }
+    // Keyed on which uploads are on their way, not on their progress, so it runs once per upload that comes or goes.
+    val now = state.uploads.filter { it.state !is PhotoUpload.State.Failed }.mapTo(mutableSetOf()) { it.key }
+    LaunchedEffect(now) {
         if (sending.any { key -> state.uploads.none { it.key == key } }) haptics.success()
         sending = now
     }

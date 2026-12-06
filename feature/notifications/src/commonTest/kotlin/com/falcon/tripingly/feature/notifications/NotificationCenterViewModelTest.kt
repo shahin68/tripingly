@@ -1,15 +1,11 @@
 package com.falcon.tripingly.feature.notifications
 
 import com.falcon.tripingly.core.common.error.DataError
-import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.data.places.FakeSpotRepository
-import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.push.CenterChange
 import com.falcon.tripingly.core.data.push.FakeNotificationCenterRepository
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.notification.NotificationEntry
-import com.falcon.tripingly.core.model.notification.SpotNotice
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterViewModel
 import com.falcon.tripingly.feature.notifications.presentation.NotificationCenterViewModel.Action
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -34,7 +29,6 @@ import kotlin.time.Instant
 class NotificationCenterViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
-    private val spots = FakeSpotRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -60,7 +54,7 @@ class NotificationCenterViewModelTest {
                 "c1" to Page(listOf(entry("n2"), entry("n1")), nextCursor = null),
             ),
         )
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
         viewModel.onAction(Action.OnLoadMore)
         advanceUntilIdle()
@@ -77,7 +71,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `being shown marks it seen and arrivals come in on top`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n2"), entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnShown)
@@ -102,7 +96,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `opening an entry marks it read`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnOpen(viewModel.uiState.value.entries.single()))
@@ -114,7 +108,7 @@ class NotificationCenterViewModelTest {
     fun `a failed load says why and retries`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n1")), nextCursor = null)))
         center.failure = DataError.Network.NoInternet
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.loadError)
         assertTrue(viewModel.uiState.value.entries.isEmpty())
@@ -134,7 +128,7 @@ class NotificationCenterViewModelTest {
                 "c1" to Page(listOf(entry("n1")), nextCursor = null),
             ),
         )
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.isRefreshing)
 
@@ -152,7 +146,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `entries read or removed elsewhere change here too`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n3"), entry("n2"), entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
 
         center.change(CenterChange.Read(setOf("n2")))
@@ -168,7 +162,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `a removed entry goes at once and comes back in its place when the server refuses`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n3"), entry("n2"), entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnRemove(viewModel.uiState.value.entries[0]))
@@ -187,7 +181,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `clearing all asks first and empties the center`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n2"), entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
 
         viewModel.onAction(Action.OnClearAll)
@@ -206,7 +200,7 @@ class NotificationCenterViewModelTest {
     @Test
     fun `a failed clear brings the entries back`() = runTest(dispatcher) {
         val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(entry("n2"), entry("n1")), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
+        val viewModel = NotificationCenterViewModel(center)
         advanceUntilIdle()
         center.failure = DataError.Network.NoInternet
 
@@ -214,67 +208,6 @@ class NotificationCenterViewModelTest {
         viewModel.onAction(Action.OnConfirm)
         advanceUntilIdle()
         assertEquals(listOf("n2", "n1"), viewModel.uiState.value.entries.map { it.id })
-        assertNotNull(viewModel.uiState.value.message)
-    }
-    @Test
-    fun `Retry on my spot's notices spins once on each and goes once it worked`() = runTest(dispatcher) {
-        val off = entry("n2").copy(spot = SpotNotice("p1", canRetry = true))
-        val earlier = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
-        val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off, earlier), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
-        advanceUntilIdle()
-
-        viewModel.onAction(Action.OnRetrySpot(off))
-        viewModel.onAction(Action.OnConfirmRetry)
-        viewModel.onAction(Action.OnRetrySpot(earlier))
-        viewModel.onAction(Action.OnConfirmRetry)
-        // Both notices about the spot spin while the server answers.
-        assertEquals(setOf("p1"), viewModel.uiState.value.retrying)
-        assertTrue(viewModel.uiState.value.entries.all { it.spot?.canRetry == true })
-        advanceUntilIdle()
-
-        assertEquals(listOf("retry:p1"), spots.calls)
-        assertTrue(viewModel.uiState.value.retrying.isEmpty())
-        assertTrue(viewModel.uiState.value.entries.none { it.spot?.canRetry == true })
-        assertNotNull(viewModel.uiState.value.message)
-    }
-
-    @Test
-    fun `Retry asks first and sends nothing until it is confirmed`() = runTest(dispatcher) {
-        val off = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
-        val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
-        advanceUntilIdle()
-
-        viewModel.onAction(Action.OnRetrySpot(off))
-        assertEquals("n1", viewModel.uiState.value.retryAsk?.id)
-        viewModel.onAction(Action.OnDismissRetry)
-        advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.retryAsk)
-        assertTrue(spots.calls.isEmpty())
-        assertTrue(viewModel.uiState.value.retrying.isEmpty())
-    }
-
-    @Test
-    fun `a refused Retry comes back unless it was already used`() = runTest(dispatcher) {
-        val off = entry("n1").copy(spot = SpotNotice("p1", canRetry = true))
-        val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(off), nextCursor = null)))
-        val viewModel = NotificationCenterViewModel(center, spots)
-        advanceUntilIdle()
-
-        spots.details = AppResult.Error(DataError.Network.NoInternet)
-        viewModel.onAction(Action.OnRetrySpot(off))
-        viewModel.onAction(Action.OnConfirmRetry)
-        advanceUntilIdle()
-        assertEquals(true, viewModel.uiState.value.entries.single().spot?.canRetry)
-        assertTrue(viewModel.uiState.value.retrying.isEmpty())
-
-        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
-        viewModel.onAction(Action.OnRetrySpot(viewModel.uiState.value.entries.single()))
-        viewModel.onAction(Action.OnConfirmRetry)
-        advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.entries.single().spot?.canRetry)
         assertNotNull(viewModel.uiState.value.message)
     }
 }

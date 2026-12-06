@@ -10,9 +10,11 @@ import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.delete_trip_button
 import com.falcon.tripingly.feature.trips.generated.resources.delete_trip_editors_warning
 import com.falcon.tripingly.feature.trips.generated.resources.delete_trip_message
+import com.falcon.tripingly.feature.trips.generated.resources.delete_trip_my_spots_stay
 import com.falcon.tripingly.feature.trips.generated.resources.delete_trip_title
 import com.falcon.tripingly.feature.trips.generated.resources.leave_trip_button
 import com.falcon.tripingly.feature.trips.generated.resources.leave_trip_message
+import com.falcon.tripingly.feature.trips.generated.resources.leave_trip_message_public
 import com.falcon.tripingly.feature.trips.generated.resources.leave_trip_title
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -30,14 +32,21 @@ fun ConfirmTripDialog(
     error: String? = null,
     /** People who edit the trip with its owner; deleting it takes it away from them too. */
     editorCount: Int = 0,
+    /** Leaving a public trip: I can still see it, only not edit it. */
+    isPublic: Boolean = false,
+    /** Deleting a trip with stops at spots I made: those spots stay in my Spots (Shahin, 2026-12-05). */
+    hasMySpots: Boolean = false,
 ) {
     val title = when (kind) {
         TripDialogKind.Delete -> Res.string.delete_trip_title
         TripDialogKind.Leave -> Res.string.leave_trip_title
     }
     val message = when (kind) {
-        TripDialogKind.Delete -> Res.string.delete_trip_message
-        TripDialogKind.Leave -> Res.string.leave_trip_message
+        TripDialogKind.Delete -> listOfNotNull(
+            stringResource(Res.string.delete_trip_message, tripName),
+            stringResource(Res.string.delete_trip_my_spots_stay).takeIf { hasMySpots },
+        ).joinToString(" ")
+        TripDialogKind.Leave -> stringResource(if (isPublic) Res.string.leave_trip_message_public else Res.string.leave_trip_message, tripName)
     }
     val button = when (kind) {
         TripDialogKind.Delete -> Res.string.delete_trip_button
@@ -45,7 +54,7 @@ fun ConfirmTripDialog(
     }
     AppDialog(
         title = stringResource(title),
-        message = stringResource(message, tripName),
+        message = message,
         confirmLabel = stringResource(button),
         onConfirm = onConfirm,
         onDismiss = onDismiss,
@@ -67,7 +76,7 @@ fun ConfirmTripDialog(
 @Composable
 private fun ConfirmTripDialogPreview() {
     TripinglyTheme {
-        ConfirmTripDialog(TripDialogKind.Delete, "Summer Vacation in Paris", onDismiss = {}, onConfirm = {})
+        ConfirmTripDialog(TripDialogKind.Delete, "Summer Vacation in Paris", onDismiss = {}, onConfirm = {}, hasMySpots = true)
     }
 }
 
@@ -75,6 +84,6 @@ private fun ConfirmTripDialogPreview() {
 @Composable
 private fun ConfirmTripDialogDarkPreview() {
     TripinglyTheme(darkTheme = true) {
-        ConfirmTripDialog(TripDialogKind.Leave, "Summer Vacation in Paris", onDismiss = {}, onConfirm = {}, isSaving = true)
+        ConfirmTripDialog(TripDialogKind.Leave, "Summer Vacation in Paris", onDismiss = {}, onConfirm = {}, isSaving = true, isPublic = true)
     }
 }

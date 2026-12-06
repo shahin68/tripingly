@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import kotlin.math.PI
@@ -114,9 +115,9 @@ internal class MapCamera(private val context: MapContext) {
     /** The map opens where it is: it has nothing to show first. */
     fun showAsItIs() = context.update { it.copy(camera = it.camera.copy(isReady = true)) }
 
-    /** Where the map came to rest. */
-    fun onRest(target: Coordinates, zoom: Float) =
-        context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, openingBounds = null)) }
+    /** Where the map came to rest, and what it shows ([view], kept from before when the map doesn't say). */
+    fun onRest(target: Coordinates, zoom: Float, view: GeoBounds?) =
+        context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, view = view ?: it.camera.view, openingBounds = null)) }
 
     /** The camera already rests on [location] at [zoom], so it won't move. */
     fun isAt(location: GeoPoint, zoom: Float): Boolean =

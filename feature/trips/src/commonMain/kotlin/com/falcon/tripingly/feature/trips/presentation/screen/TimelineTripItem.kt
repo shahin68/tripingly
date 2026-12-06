@@ -9,12 +9,9 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,7 +48,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -94,25 +94,27 @@ internal fun TimelineTripItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val railColor = if (past) colors.outline else colors.primary
-    Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+    val markFill = when (mark.kind) {
+        TimelineMark.Kind.Coming -> railColor
+        TimelineMark.Kind.Ongoing -> colors.primary
+        TimelineMark.Kind.StartsToday -> colors.background
+    }
+    val markEdge = if (mark.isNow) colors.primary else colors.background
+    Row(
+        // The rail and mark are drawn behind the row, in the rail's column, as tall as the card makes the row: the row
+        // is measured once (no intrinsic height).
+        modifier = modifier.fillMaxWidth().drawBehind {
+            val railWidth = TimelineDefaults.RailWidth.toPx()
+            val start = TimelineDefaults.DateWidth.toPx()
+            translate(left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - railWidth else start) {
+                drawRail(railWidth, railColor, dashed = past, fromMark = railFromMark)
+                drawMark(railWidth, mark, markFill, markEdge)
+            }
+        },
+    ) {
         // Trips starting the same day share the first one's date.
         DateColumn(trip.startDate.takeIf { mark.isFirst }, Modifier.padding(top = CardTopToDate))
-        Box(
-            modifier = Modifier
-                .width(TimelineDefaults.RailWidth)
-                .fillMaxHeight()
-                .rail(railColor, dashed = past, fromMark = railFromMark)
-                .mark(
-                    mark,
-                    fill = when (mark.kind) {
-                        TimelineMark.Kind.Coming -> railColor
-                        TimelineMark.Kind.Ongoing -> colors.primary
-                        TimelineMark.Kind.StartsToday -> colors.background
-                    },
-                    edge = if (mark.isNow) colors.primary else colors.background,
-                ),
-        )
-        Spacer(Modifier.width(TimelineDefaults.CardGap))
+        Spacer(Modifier.width(TimelineDefaults.RailWidth + TimelineDefaults.CardGap))
         TripCard(
             trip = trip,
             whenLabel = today?.let { tripWhen(trip.startDate, trip.endDate, it) }?.label(),
@@ -178,25 +180,25 @@ private fun DateColumn(date: LocalDate?, modifier: Modifier = Modifier) {
  * The trip's dot, [fill]ed and ringed with [edge]: a circle, or for trips starting the same day one rounded bar from
  * the first trip's dot to the last one's, each row drawing its part of it.
  */
-private fun Modifier.mark(mark: TimelineMark, fill: Color, edge: Color) = drawBehind {
+private fun DrawScope.drawMark(width: Float, mark: TimelineMark, fill: Color, edge: Color) {
     val radius = TimelineDefaults.Dot.toPx() / 2
     val stroke = TimelineDefaults.DotRing.toPx()
     val center = CardTopToDate.toPx() + radius
     // A bar that goes on past the row's edge is cut there, where the next row's part carries on.
     val top = if (mark.isFirst) center - radius else -size.height
     val bottom = if (mark.isLast) center + radius else size.height * 2
-    val topLeft = Offset(size.width / 2 - radius + stroke / 2, top + stroke / 2)
+    val topLeft = Offset(width / 2 - radius + stroke / 2, top + stroke / 2)
     val barSize = Size(radius * 2 - stroke, bottom - top - stroke)
     val corner = CornerRadius(radius - stroke / 2)
-    clipRect {
+    clipRect(right = width) {
         drawRoundRect(fill, topLeft, barSize, corner)
         drawRoundRect(edge, topLeft, barSize, corner, style = Stroke(stroke))
     }
 }
 
 /** The rail through the whole row, so rows join into one line; [fromMark] starts it at the row's mark. */
-private fun Modifier.rail(color: Color, dashed: Boolean, fromMark: Boolean) = drawBehind {
-    val x = size.width / 2
+private fun DrawScope.drawRail(width: Float, color: Color, dashed: Boolean, fromMark: Boolean) {
+    val x = width / 2
     drawLine(
         color = color.copy(alpha = RAIL_ALPHA),
         start = Offset(x, if (fromMark) (CardTopToDate + TimelineDefaults.Dot / 2).toPx() else 0f),
@@ -270,16 +272,16 @@ private fun TripCard(
 
 @Composable
 private fun TripCardDetails(trip: Trip, muted: Color) {
-    val dates = DateUtils.formatRange(trip.startDate, trip.endDate) ?: stringResource(Res.string.trip_no_dates)
+    // No exact dates: the start date stands beside the card and the trip shows them once opened (Shahin, 2026-12-06).
+    val length = if (trip.startDate == null) stringResource(Res.string.trip_no_dates) else pluralStringResource(Res.plurals.trip_length, trip.dayCount, trip.dayCount)
     Text(
-        text = "$dates · ${pluralStringResource(Res.plurals.trip_day_count, trip.dayCount, trip.dayCount)}",
+        text = "$length · ${timeAgo(trip.createdAt)}",
         style = MaterialTheme.typography.bodySmall,
         color = muted,
         modifier = Modifier.skeletonText(),
     )
     Text(
-        text = pluralStringResource(Res.plurals.trip_stop_count, trip.markerCount, trip.markerCount) + " · " +
-            stringResource(Res.string.trip_created, timeAgo(trip.createdAt)),
+        text = pluralStringResource(Res.plurals.trip_stop_count, trip.markerCount, trip.markerCount),
         style = MaterialTheme.typography.bodySmall,
         color = muted,
         modifier = Modifier.skeletonText(),

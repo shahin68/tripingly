@@ -44,6 +44,11 @@ expect fun GoogleMapView(
      */
     freePadding: PaddingValues,
     layers: MapLayersState,
+    /**
+     * Around's ring (Tripinly Pro), null while Around is closed. Read only by the ring's own layer, so a drag of its
+     * handle redraws the ring alone, not the map's pins and lines.
+     */
+    aroundRing: () -> AroundRing?,
     /** The camera's center, zoom and visible area (null while the map can't tell yet). */
     onCameraMove: (Coordinates, Float, GeoBounds?) -> Unit,
     /** The area the whole view shows and the zoom, every frame while the camera moves: keep it cheap. */
@@ -93,8 +98,8 @@ data class MapLayersState(
     val routeEnds: ImmutableList<RouteEndMark> = persistentListOf(),
     /** The day's route shows: each stop stands in a soft halo of the route's colour; null for none. */
     val stopHalo: Color? = null,
-    /** Around a pin (Tripinly Pro): its ring with a handle; null while Around is closed. */
-    val aroundRing: AroundRing? = null,
+    /** Around a pin shows (Tripinly Pro): its ring is drawn from the map view's own `aroundRing`. */
+    val isAroundShown: Boolean = false,
     /**
      * The map searched by name: its results ([PlacePin.isSearchResult]) red and clear, everything else (stops, the line,
      * other pins) see-through at [SearchDimAlpha] until the search closes (Shahin, 2026-11-19). Around dims the same way.
@@ -113,7 +118,7 @@ internal fun MapLayersState.stopAlpha(stop: MapMarker): Float = if (stop.id == s
 internal fun PlacePin.isClearWhileDimmed(aroundIds: Set<String>): Boolean = isSearchResult || place.id in aroundIds
 
 /** How much of what isn't a search result or Around's shows: see-through while the map is searched by name or Around shows. */
-internal val MapLayersState.dimAlpha: Float get() = if (isSearchShown || aroundRing != null) SearchDimAlpha else 1f
+internal val MapLayersState.dimAlpha: Float get() = if (isSearchShown || isAroundShown) SearchDimAlpha else 1f
 
 /** Room kept free around the points of a fit, inside the content padding. */
 internal val FitMargin = 48.dp

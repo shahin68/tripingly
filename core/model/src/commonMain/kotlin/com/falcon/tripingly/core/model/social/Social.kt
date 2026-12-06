@@ -2,6 +2,7 @@ package com.falcon.tripingly.core.model.social
 
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.Trip
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -16,11 +17,35 @@ data class PublicTrip(
     val saveCount: Int,
 )
 
+/** What Explore lists (Shahin, 2026-12-03): trips and spots mixed, or one of them. [key] is the server's `kind`. */
+enum class ExploreKind(val key: String) { All("all"), Trips("trips"), Spots("spots") }
+
 /**
- * Explore's filters: [period] is a key from the server's list (`GET /app-config` `explorePeriods`), null for the
- * server's own default; [near] keeps trips with a stop around that point (used for the request only, never stored).
+ * Explore's filters, sent together with every request (Shahin, 2026-12-03: the app never changes them on its own).
+ * [period] is a key from the server's list (`GET /app-config` `explorePeriods`), sent only with [ExploreKind.Trips];
+ * [near] (Near me, used for the request only, never stored) or [place] (a picked country, region, city or smaller area)
+ * narrows it to that place; [query] is a search phrase of two characters or more.
  */
-data class ExploreFilter(val period: String? = null, val near: GeoPoint? = null)
+data class ExploreFilter(
+    val kind: ExploreKind = ExploreKind.All,
+    val period: String? = null,
+    val near: GeoPoint? = null,
+    val place: PlaceSearchResult? = null,
+    val query: String? = null,
+)
+
+/** One entry of Explore's list, in the server's order; [key] tells a trip and a spot with the same id apart. */
+sealed interface ExploreItem {
+    val key: String
+
+    data class TripItem(val trip: PublicTrip) : ExploreItem {
+        override val key: String get() = "t:${trip.trip.id}"
+    }
+
+    data class SpotItem(val spot: NearbyPlace) : ExploreItem {
+        override val key: String get() = "s:${spot.id}"
+    }
+}
 
 /** A person's profile (`GET /users/{username}`) with the first page of their public trips. */
 data class Profile(
@@ -88,7 +113,7 @@ enum class ReportTarget(val key: String) {
     User("user"), Trip("trip"), Marker("marker"), Photo("photo"), Comment("comment"), PlaceImage("place_image"), Place("place"),
 }
 
-/** A popular place around the user (`GET /places/nearby`), or a spot found by name (`GET /places/spots`). */
+/** A spot in Explore (`GET /explore`): around the user (with its distance), in a picked place, or found by name. */
 data class NearbyPlace(
     val id: String,
     val name: String,

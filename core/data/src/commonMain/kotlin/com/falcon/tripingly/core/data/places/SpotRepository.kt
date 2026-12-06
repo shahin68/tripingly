@@ -4,6 +4,8 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.model.place.SimilarSpot
@@ -26,16 +28,31 @@ interface SpotRepository {
     /** Public on for my spot; [confirmed] is "Mine is new". */
     suspend fun publish(placeId: String, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
 
-    /** Retry for my spot off the map. */
-    suspend fun retry(placeId: String): AppResult<PlaceDetails, DataError.Network>
-
     suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network>
+
+    /** Deletes my spot for good, in any state (Shahin, 2026-12-04): my stops on it go, other people keep theirs. */
+    suspend fun delete(placeId: String): AppResult<Unit, DataError.Network>
 
     /** Public trips with the spot, most liked first. */
     suspend fun trips(placeId: String, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network>
 
     /** Every spot of mine that was ever shared, with where it stands. */
     suspend fun mySpots(cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>
+
+    /**
+     * Pins of every spot of mine in [bounds], private ones too (only I see them), most flames first: "My spots" on the map.
+     * Always asks the server; the answer is kept for [cachedMyPinsIn].
+     */
+    suspend fun myPinsIn(bounds: GeoBounds): AppResult<List<MapPlace>, DataError.Network>
+
+    /**
+     * My spots in [bounds] from the answers of [myPinsIn] this session, at once and without a request, so "My spots" shows
+     * them while the server is asked again. A spot that changed is left out until the server answers again.
+     */
+    fun cachedMyPinsIn(bounds: GeoBounds): List<MapPlace>
+
+    /** Drops the kept spots: they were the signed-in user's. */
+    fun forgetMyPins()
 
     /** Someone's spots on the map. */
     suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>
@@ -60,8 +77,6 @@ object SpotErrorCodes {
     const val SPOT_MAP_COOLDOWN = "SPOT_MAP_COOLDOWN"
     /** A field its state doesn't let me change any more. */
     const val SPOT_NOT_EDITABLE = "SPOT_NOT_EDITABLE"
-    /** Its Retry is used. */
-    const val RETRIAL_USED = "RETRIAL_USED"
     /** It was appealed already. */
     const val ALREADY_APPEALED = "ALREADY_APPEALED"
     /** The suspended sign-in's appeal token expired, or the account is no longer suspended. */

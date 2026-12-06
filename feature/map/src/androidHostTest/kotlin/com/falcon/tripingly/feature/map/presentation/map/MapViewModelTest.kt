@@ -46,7 +46,6 @@ import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.SpotField
 import com.falcon.tripingly.core.model.place.SpotEdit
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.OsmRef
 import com.falcon.tripingly.core.model.place.OsmType
@@ -92,6 +91,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_change_not_saved
 import com.falcon.tripingly.feature.map.generated.resources.map_error_load_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_error_stop_change
 import com.falcon.tripingly.feature.map.generated.resources.map_route_my_location
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_taken_off_private
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_more
 import com.falcon.tripingly.feature.map.presentation.FakeTripMapViewRepository
 import com.falcon.tripingly.feature.map.presentation.component.isClearWhileDimmed
@@ -227,11 +227,22 @@ class MapViewModelTest {
             return fake.placesIn(squares)
         }
 
-        override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> =
-            fake.loadedPlacesIn(squares).mapValues { (square, places) ->
+        /** Squares that loaded again with something new, as the repository says after a background reload. */
+        val changes = MutableSharedFlow<PlaceSquare>(extraBufferCapacity = 64)
+        override val changedSquares: Flow<PlaceSquare> = changes
+
+        /** How long the next reads of the kept squares take, one per read; then at once. */
+        val readDelays = ArrayDeque<Long>()
+        var reads = 0
+
+        override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> {
+            reads++
+            readDelays.removeFirstOrNull()?.let { delay(it) }
+            return fake.loadedPlacesIn(squares).mapValues { (square, places) ->
                 val cluster = cluster?.takeIf { it.location in square.bounds } ?: return@mapValues places
                 places.copy(clusters = listOf(cluster))
             }
+        }
     }
 
     /** Straight lines between the stops, counting what was asked for. */
@@ -576,6 +587,39 @@ class MapViewModelTest {
             viewModel.onAction(MapAction.Location.CenterOnUser)
             testScheduler.runCurrent()
             assertFalse(viewModel.uiState.value.location.isFollowing)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `the location stops while the map is hidden and carries on following when it's back`() = runTest(testDispatcher) {
+        val fixes = MutableSharedFlow<AppResult<Coordinates, DataError.Location>>(replay = 1)
+        fakeLocationRepository.live = fixes
+        val viewModel = viewModel()
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))
+        fixes.emit(Coordinates(52.52, 13.40).asSuccess())
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Location.CenterOnUser)
+        testScheduler.runCurrent()
+        assertEquals(1, fixes.subscriptionCount.value)
+
+        // Covered or in the background: no GPS meanwhile, and no spinner left behind.
+        viewModel.onAction(MapAction.Location.Paused)
+        testScheduler.runCurrent()
+        assertEquals(0, fixes.subscriptionCount.value)
+        assertFalse(viewModel.uiState.value.location.isLoading)
+
+        viewModel.cameraCommands.test {
+            // Back in front: the same permission check starts it again, still following, with no spinner.
+            viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))
+            testScheduler.runCurrent()
+            assertEquals(1, fixes.subscriptionCount.value)
+            assertFalse(viewModel.uiState.value.location.isLoading)
+            assertTrue(viewModel.uiState.value.location.isFollowing)
+
+            fixes.emit(Coordinates(52.53, 13.41).asSuccess())
+            testScheduler.runCurrent()
+            assertEquals(CameraCommand.MoveTo(Coordinates(52.53, 13.41), 15f), expectMostRecentItem())
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -1442,7 +1486,8 @@ class MapViewModelTest {
 
             viewModel.onAction(MapAction.Header.LeaveTrip)
             testScheduler.advanceUntilIdle()
-            assertEquals(MapDialog.LeaveTrip(trip.trip.name), viewModel.uiState.value.dialog)
+            // A public trip still shows after leaving, and the dialog says so.
+            assertEquals(MapDialog.LeaveTrip(trip.trip.name, isPublic = trip.trip.visibility == TripVisibility.PUBLIC), viewModel.uiState.value.dialog)
             // Nothing changes before I agree.
             viewModel.onAction(MapAction.Dialog.DismissConfirm)
             testScheduler.advanceUntilIdle()
@@ -1522,6 +1567,65 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)
         assertTrue(viewModel.uiState.value.layers.stops.isEmpty())
+    }
+
+    @Test
+    fun `my stop at a private spot I made says the spot stays in my Spots before it goes`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, photoCount = 3) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val stop = viewModel.uiState.value.layers.stops.single()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(stop.id))
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 3, keepsPhotos = false),
+            viewModel.uiState.value.dialog,
+        )
+        assertEquals(1, viewModel.uiState.value.layers.stops.size)
+
+        viewModel.onAction(MapAction.Dialog.Confirm)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.stops.isEmpty())
+    }
+
+    @Test
+    fun `my stop at my public spot says the spot and its photos stay on the map`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(
+            shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, spotOnMap = true, spotPhotoCount = 2) }) }),
+        )
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            MapDialog.DeleteMyStop("Hello", isPublic = true, isPrivate = false, deletedPhotos = 0, keepsPhotos = true),
+            viewModel.uiState.value.dialog,
+        )
+
+        viewModel.onAction(MapAction.Dialog.DismissConfirm)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(1, viewModel.uiState.value.layers.stops.size)
+    }
+
+    @Test
+    fun `clearing a day with a stop at my spot says my spots stay`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.ClearAll)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.ClearDay(dayNumber = 1, stopCount = 1, hasMySpots = true), viewModel.uiState.value.dialog)
     }
 
     @Test
@@ -1946,6 +2050,37 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(PlaceSquare.covering(PARIS_CENTER.withPinMargin(), 15, ring = 1), places.requests.last())
         assertEquals(3, places.requests.size)
+    }
+
+    @Test
+    fun `squares that reload together show their pins in one pass, and a pass for a view left behind is dropped`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        val paris = viewModel.uiState.value.layers.placePins
+        assertTrue(paris.isNotEmpty())
+        val inView = PlaceSquare.covering(PARIS_CENTER.withPinMargin(), 15)
+
+        // A reload brings news for every square in view: one pass while it runs, one more for all the rest.
+        places.reads = 0
+        places.readDelays += 1_000L
+        places.changes.emit(inView.first())
+        testScheduler.runCurrent()
+        inView.forEach { places.changes.emit(it) }
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, places.reads)
+
+        // A pass still on its way when the camera rests far away: its old pins don't come back over the new view's.
+        places.readDelays += 1_000L
+        places.changes.emit(inView.first())
+        testScheduler.runCurrent()
+        val elsewhere = GeoBounds(10.0, 10.0, 10.1, 10.1)
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(10.05, 10.05), 15f, elsewhere))
+        testScheduler.advanceTimeBy(500)
+        assertTrue(viewModel.uiState.value.layers.placePins.isEmpty())
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.isEmpty())
     }
 
     @Test
@@ -2661,11 +2796,12 @@ class MapViewModelTest {
         state: SpotState,
         isPublic: Boolean = false,
         canPublish: Boolean = true,
-        canRetry: Boolean = false,
         editable: Set<SpotField> = SpotField.entries.toSet(),
         sharedBefore: Boolean = false,
+        tripTitle: String? = null,
+        myTripCount: Int = 0,
     ): MapViewModel {
-        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, canRetry, editable).copy(sharedBefore = sharedBefore)
+        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, editable).copy(sharedBefore = sharedBefore, tripTitle = tripTitle, myTripCount = myTripCount)
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
@@ -2677,8 +2813,8 @@ class MapViewModelTest {
         return viewModel
     }
 
-    private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, canRetry: Boolean = false, editable: Set<SpotField> = SpotField.entries.toSet()) =
-        MySpot(state, isPublic, canPublish, canRetry, offReason = if (state == SpotState.OFF) OffReason.TRIAL_ENDED else null, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
+    private fun mySpot(state: SpotState, isPublic: Boolean = false, canPublish: Boolean = true, editable: Set<SpotField> = SpotField.entries.toSet()) =
+        MySpot(state, isPublic, canPublish, editable, hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null)
 
     /** The Louvre's details as the server answers a spot change, my spot now in [state]. */
     private fun louvreAnswer(state: SpotState, name: String = "Louvre", isPublic: Boolean = false) = AppResult.Success(
@@ -2691,52 +2827,17 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `my spot off the map says why and Retry puts it back on the map`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
+    fun `my spot public after its days is still on the map, so Take off asks first`() = runTest(testDispatcher) {
+        // Public after its days, ranked by its flames (Shahin, 2026-12-04); a trip of mine keeps it.
+        val viewModel = openMySpot(SpotState.PUBLIC, isPublic = true, canPublish = false, sharedBefore = true, tripTitle = "Rome", myTripCount = 1)
         val details = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details
-        assertEquals(SpotState.OFF, details?.mySpot?.state)
-        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+        assertEquals(SpotState.PUBLIC, details?.mySpot?.state)
 
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        testScheduler.advanceUntilIdle()
-        // Retry asks first, naming the spot; nothing is sent until its Retry.
-        assertEquals(MapDialog.RetrySpot("Louvre"), viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.none { it.startsWith("retry") })
-        viewModel.onAction(MapAction.Spot.ConfirmRetry)
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf("retry:fake-louvre"), spots.calls)
-        val card = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
-        assertEquals(SpotState.NEW, card.details?.mySpot?.state)
-        assertFalse(card.isRetryingSpot)
-        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
-    }
-
-    @Test
-    fun `Not now in the Retry dialog sends nothing`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
-
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        viewModel.onAction(MapAction.Spot.DismissRetry)
-        testScheduler.advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.none { it.startsWith("retry") })
-    }
-
-    @Test
-    fun `a Retry used on another device reloads the details and says so`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canRetry = true)
-        val asked = places.detailRequests.size
-        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.RETRIAL_USED, "Its Retry is used."))
-
-        viewModel.onAction(MapAction.Spot.Retry("fake-louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmRetry)
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(asked + 1, places.detailRequests.size)
-        assertNotNull(viewModel.uiState.value.message)
-        assertFalse(assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.isRetryingSpot)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 1), viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.isEmpty())
     }
 
     @Test
@@ -2781,7 +2882,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Spot.SetPublic(false))
         viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
@@ -2790,6 +2891,8 @@ class MapViewModelTest {
         assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
         assertNull(viewModel.uiState.value.dialog)
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        // No stop of mine on it: the banner says where to find it, not "It stays in your trip".
+        assertEquals(UiText.Note(UiText.Resource(Res.string.map_spot_taken_off_private, "Louvre")), viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -2896,12 +2999,13 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a spot whose time on the map is used up keeps Public off and says why`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.OFF, canPublish = false)
+    fun `a private spot the server won't put on the map keeps Public off, with no used-up note`() = runTest(testDispatcher) {
+        // Spots are free (2026-12-04): no "its time on the map is used up" any more; only the first-week wait has a note.
+        val viewModel = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
         viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
         val form = editSheet(viewModel).form
         assertFalse(form.canSwitchPublic)
-        assertNotNull(form.publicNote)
+        assertNull(form.publicNote)
 
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         assertFalse(editSheet(viewModel).form.isPublic)
@@ -2951,7 +3055,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
         assertTrue(spots.lastEdits.isEmpty())
 
         viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
@@ -2961,6 +3065,63 @@ class MapViewModelTest {
         assertNull(viewModel.uiState.value.dialog)
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `Delete spot in my spot's details asks first, naming my trips, then deletes it and closes the card`() = runTest(testDispatcher) {
+        // Not a stop of this trip (Shahin, 2026-12-04): Delete spot names my other trips losing it.
+        val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.DeleteSpot("Louvre", "Rome", 3), viewModel.uiState.value.dialog)
+        viewModel.onAction(MapAction.Spot.DismissDelete)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("delete") })
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("delete:fake-louvre"), spots.calls.filter { it.startsWith("delete") })
+        assertNull(viewModel.uiState.value.dialog)
+        assertFalse(viewModel.uiState.value.sheet is MapSheet.PlaceDetails)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `deleting my spot Around is around closes Around`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        val louvre = viewModel.pin("Louvre")
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+        // Its card again (Around stays), and Delete spot from its details.
+        viewModel.onAction(MapAction.MapView.PlacePinClick(louvre))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PlaceCard.OpenDetails)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("delete:fake-louvre"), spots.calls.filter { it.startsWith("delete") })
+        assertNull(viewModel.uiState.value.aroundRing)
+    }
+
+    @Test
+    fun `Delete spot on my spot that is my stop on another day of this trip names this trip`() = runTest(testDispatcher) {
+        // Delete spot also while it's a stop here (Shahin, 2026-12-06); the dialog says "this trip" and counts the rest.
+        backend.addMarker(trip.trip.id, trip.days[1].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(MapDialog.DeleteSpot("Louvre", "Rome", 3, isInThisTrip = true), viewModel.uiState.value.dialog)
     }
 
     @Test
@@ -3108,8 +3269,8 @@ class MapViewModelTest {
         neverShared.onAction(MapAction.Spot.PutBack("fake-louvre"))
         val onMap = openMySpot(SpotState.HOT, isPublic = true, sharedBefore = true)
         onMap.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        val noRetryLeft = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
-        noRetryLeft.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        val notAllowed = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
+        notAllowed.onAction(MapAction.Spot.PutBack("fake-louvre"))
         testScheduler.advanceUntilIdle()
 
         assertTrue(spots.lastEdits.isEmpty())
@@ -3298,6 +3459,8 @@ class MapViewModelTest {
 
     private companion object {
         val PARIS_CENTER = GeoBounds(48.84, 2.28, 48.87, 2.35)
+        /** A private spot of mine in Paris, only on my map with "My spots" on. */
+        val MY_BENCH = MapPlace("my-bench", "Benchie", PlaceCategory("viewpoint"), GeoPoint(48.86, 2.30), isTripinly = true, hotCount = 0, prominence = 0)
         /** Where the fake's Louvre is. */
         val LOUVRE = GeoPoint(48.8606, 2.3376)
         val VIENNA = TransitArea("vienna", "Vienna", south = 48.11, west = 16.18, north = 48.33, east = 16.58)
@@ -3811,6 +3974,81 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `My spots is picked like a kind, so only my spots show, and a kind picked instead shows its places`() = runTest(testDispatcher) {
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        fun names() = viewModel.uiState.value.layers.placePins.map { it.place.name }.toSet()
+        fun picked() = viewModel.uiState.value.placeFilter?.chips?.filter { it.isSelected }?.map { it.category }?.toSet()
+        assertEquals(setOf("Eiffel Tower", "Louvre"), names())
+        assertTrue("myPinsIn" !in spots.calls)
+
+        viewModel.onAction(MapAction.PlaceFilter.Toggle)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, viewModel.uiState.value.placeFilter?.showsMySpots)
+        assertEquals(setOf("Benchie"), names())
+        // A filter: the circle is lit for it too, and no cluster counts other places.
+        assertEquals(true, viewModel.uiState.value.placeFilter?.isActive)
+        assertTrue(viewModel.uiState.value.layers.placeClusters.isEmpty())
+
+        // A kind picked instead: My spots goes, the kind's places show.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleCategory(PlaceCategory("museum")))
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, viewModel.uiState.value.placeFilter?.showsMySpots)
+        assertEquals(setOf("Louvre"), names())
+
+        // My spots again: the kind goes.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), picked())
+        assertEquals(setOf("Benchie"), names())
+
+        // Off: every place again, and my spot is gone at once (it's in no square).
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("Eiffel Tower", "Louvre"), names())
+        assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
+    }
+
+    @Test
+    fun `My spots shows the kept spots without a connection, asks once per view, and a map opens without it`() = runTest(testDispatcher) {
+        spots.cachedMyPins = listOf(MY_BENCH)
+        spots.myPins = AppResult.Error(DataError.Network.NoInternet)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val paris = MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER)
+        viewModel.onAction(paris)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("Benchie"), viewModel.uiState.value.layers.placePins.map { it.place.name })
+        assertEquals(1, spots.calls.count { it == "myPinsIn" })
+
+        // Answered: the same view rests again within the places' refresh time and isn't asked again.
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        viewModel.onAction(paris)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, spots.calls.count { it == "myPinsIn" })
+        viewModel.onAction(paris)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, spots.calls.count { it == "myPinsIn" })
+
+        // A spot of mine changed: the view asks again.
+        spots.changesFlow.emit(MY_BENCH.id)
+        testScheduler.advanceUntilIdle()
+        assertEquals(3, spots.calls.count { it == "myPinsIn" })
+
+        // Like a kind, it lasts while the map is open: another map opens with every place.
+        val again = viewModel()
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, again.uiState.value.placeFilter?.showsMySpots)
+    }
+
+    @Test
     fun `the keyboard's search shows the places named so as red full pins over the other pins, dimmed, until the search closes`() = runTest(testDispatcher) {
         addStops(GeoPoint(48.85, 2.30), GeoPoint(48.86, 2.31))
         val viewModel = viewModel()
@@ -4055,9 +4293,52 @@ class MapViewModelTest {
         }
         val state = viewModel.uiState.value
         assertEquals(listOf("Eiffel Tower"), state.stopsCard?.around?.places?.map { it.place.name }, "places around")
-        assertEquals(500, state.layers.aroundRing?.radiusMeters, "ring")
+        assertEquals(500, state.aroundRing?.radiusMeters, "ring")
         assertNull(state.placeFilter, "filter")
         assertNull(state.stopCard, "the card closes, so the ring can be reached")
+    }
+
+    @Test
+    fun `Around's ring first opens to fit a zoomed-in view`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        // About 1000 m tall and 1460 m wide around the stop: the ring takes 0.3 of the height.
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.8580, 2.2950), 17f, GeoBounds(48.8535, 2.2850, 48.8625, 2.3050)))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(300, viewModel.uiState.value.aroundRing?.radiusMeters)
+    }
+
+    @Test
+    fun `removing the stop Around is around closes Around, at once`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing)
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops[0].id))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.aroundRing)
+        assertNull(viewModel.uiState.value.stopsCard?.around)
+    }
+
+    @Test
+    fun `the stop Around is around deleted by another member closes Around, another stop deleted leaves it`() = runTest(testDispatcher) {
+        val viewModel = openFirstStopCard()
+        viewModel.onAction(MapAction.Around.Open)
+        testScheduler.advanceUntilIdle()
+        val (aroundStop, otherStop) = viewModel.uiState.value.layers.stops
+
+        backend.deleteMarker(otherStop.id, confirm = false)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.aroundRing, "another stop: Around stays")
+
+        backend.deleteMarker(aroundStop.id, confirm = false)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.aroundRing, "its stop: Around closes")
     }
 
     @Test
@@ -4093,7 +4374,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertNull(viewModel.uiState.value.layers.aroundRing, "ring gone")
+        assertNull(viewModel.uiState.value.aroundRing, "ring gone")
         assertEquals(false, viewModel.uiState.value.stopCard?.routes?.isAroundOn, "card stays, button off")
     }
 
@@ -4104,13 +4385,15 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         val first = places.aroundRequests.size
 
-        // Every metre of a drag only moves the ring, whatever the pauses.
+        // Every metre of a drag only moves the ring, whatever the pauses: the map's pins and lines aren't built again.
+        val layers = viewModel.uiState.value.layers
         listOf(600, 900, 1500, 2500).forEach {
             viewModel.onAction(MapAction.Around.SetRadius(it, isFinal = false))
             testScheduler.advanceTimeBy(1_000)
         }
         assertEquals(first, places.aroundRequests.size)
-        assertEquals(2500, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(2500, viewModel.uiState.value.aroundRing?.radiusMeters)
+        assertSame(layers, viewModel.uiState.value.layers)
 
         viewModel.onAction(MapAction.Around.SetRadius(2600, isFinal = true))
         testScheduler.advanceUntilIdle()
@@ -4152,7 +4435,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Around.SetRadius(4000))
         // The ring follows before the places load.
         testScheduler.runCurrent()
-        assertEquals(4000, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(4000, viewModel.uiState.value.aroundRing?.radiusMeters)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("Eiffel Tower", "Louvre"), viewModel.uiState.value.stopsCard?.around?.places?.map { it.place.name })
         viewModel.onAction(MapAction.Around.ToggleCategory(PlaceCategory("museum")))
@@ -4178,7 +4461,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Around.SetRadius(99_000))
         // The ring follows before the places load.
         testScheduler.runCurrent()
-        assertEquals(5000, viewModel.uiState.value.layers.aroundRing?.radiusMeters)
+        assertEquals(5000, viewModel.uiState.value.aroundRing?.radiusMeters)
     }
 
     @Test
@@ -4204,7 +4487,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.ToggleRoute)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.stopsCard?.around, "Around closed")
-        assertNull(viewModel.uiState.value.layers.aroundRing, "ring gone")
+        assertNull(viewModel.uiState.value.aroundRing, "ring gone")
     }
 
     @Test
@@ -4229,14 +4512,14 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.layers.aroundRing)
+        assertNotNull(viewModel.uiState.value.aroundRing)
 
         // Route from a place on the map: the day's route was already on, Around still goes.
         viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
         restOnTarget(viewModel)
         viewModel.onAction(MapAction.PinRoute.Route)
         testScheduler.advanceUntilIdle()
-        assertNull(viewModel.uiState.value.layers.aroundRing, "Around closed")
+        assertNull(viewModel.uiState.value.aroundRing, "Around closed")
     }
 
     @Test
@@ -4276,7 +4559,7 @@ class MapViewModelTest {
         restOnTarget(viewModel)
         viewModel.onAction(MapAction.Around.Open)
         testScheduler.advanceUntilIdle()
-        assertEquals(Coordinates(48.8606, 2.3376), viewModel.uiState.value.layers.aroundRing?.center)
+        assertEquals(Coordinates(48.8606, 2.3376), viewModel.uiState.value.aroundRing?.center)
         assertNull(viewModel.uiState.value.placeCard, "the card closes")
         assertEquals(emptyList(), viewModel.uiState.value.stopsCard?.around?.places?.map { it.place.name })
         val louvre = viewModel.uiState.value.layers.placePins.single { it.place.name == "Louvre" }
@@ -4333,7 +4616,7 @@ class MapViewModelTest {
             testScheduler.advanceUntilIdle()
             assertEquals(MapEvent.OpenPaywall, awaitItem())
         }
-        assertNull(viewModel.uiState.value.layers.aroundRing)
+        assertNull(viewModel.uiState.value.aroundRing)
     }
 
     /** Pro ended on the server before the app knew: what the server says to Pro features. */
@@ -4388,7 +4671,7 @@ class MapViewModelTest {
             testScheduler.advanceUntilIdle()
             assertTrue(openedPaywall())
         }
-        assertNull(viewModel.uiState.value.layers.aroundRing)
+        assertNull(viewModel.uiState.value.aroundRing)
         assertNull(viewModel.uiState.value.message)
     }
 

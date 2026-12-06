@@ -121,7 +121,7 @@ class MapViewModel(
         account = { (session.value as? SessionState.SignedIn)?.account },
         myUserId = myUserId,
     ) { sendEvent(MapEvent.StopAdded) }
-    private val pins = MapPins(context, placeRepository, appConfigRepository, computation)
+    private val pins = MapPins(context, placeRepository, spotRepository, appConfigRepository, computation)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
@@ -137,7 +137,14 @@ class MapViewModel(
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
-    private val spots = MapSpots(context, placeRepository, spotRepository, tripRepository, account = { (session.value as? SessionState.SignedIn)?.account })
+    private val spots = MapSpots(
+        context, placeRepository, spotRepository, tripRepository,
+        account = { (session.value as? SessionState.SignedIn)?.account },
+        onPlaceDeleted = { id ->
+            selection.closePlace(id)
+            around.closeAt(id)
+        },
+    )
     private val newActivity = MapNewActivity(context, newActivityRepository, pushedStopId = stopId, pushedAboutComments = showComments)
 
     /** The map's layers and what they were built from, kept until one of those changes. */
@@ -282,6 +289,7 @@ class MapViewModel(
     private fun onLocation(action: MapAction.Location) {
         when (action) {
             is MapAction.Location.PermissionChecked -> location.onPermissionChecked(action.permission)
+            MapAction.Location.Paused -> location.pause()
             is MapAction.Location.LocationSwitched -> location.onLocationSwitched(action.isOn)
             MapAction.Location.TurnOn -> location.turnOn()
             is MapAction.Location.PermissionResult -> location.onPermissionResult(action.permission)
@@ -305,6 +313,7 @@ class MapViewModel(
             is MapAction.PlaceFilter.ToggleCategory -> pins.setFilter(
                 action.category?.let { model.placeFilter.categories.pickedAlone(it) }.orEmpty(),
             )
+            is MapAction.PlaceFilter.ToggleMySpots -> pins.setShowsMySpots(!model.placeFilter.showsMySpots)
         }
     }
 
@@ -364,9 +373,6 @@ class MapViewModel(
 
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Retry -> spots.askRetry(action.placeId)
-            is MapAction.Spot.ConfirmRetry -> spots.confirmRetry()
-            is MapAction.Spot.DismissRetry -> spots.dismissRetry()
             is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
@@ -376,6 +382,10 @@ class MapViewModel(
             is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
             is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            // Delete spot is only on the spot map; the trip map never opens its dialog.
+            is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
+            is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
+            is MapAction.Spot.DismissDelete -> spots.dismissDelete()
             is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
             is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
         }
@@ -422,14 +432,17 @@ class MapViewModel(
     private fun toUiState(details: TripDetails?, model: MapModel, isTripRead: Boolean = false): MapUiState {
         val config = appConfigRepository.config.value
         val mapper = MapStateMapper(details, model, config, myUserId, isTripRead)
-        // Most changes (a search keystroke, a message, a sheet) don't touch the map: its ~150 pins aren't built again.
-        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around, model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config)
+        // Most changes (a search keystroke, a message, a sheet, a drag of Around's ring) don't touch the map: its ~150
+        // pins aren't built again.
+        val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around?.copy(radiusMeters = 0), model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config,
+            // The stops read these too (spinning title, removing, spot on the map).
+            model.namingStopIds, model.removingStopIds, model.stopPlaces)
         val layers = layers?.takeIf { it.first == inputs }?.second ?: mapper.layers().also { layers = inputs to it }
         return mapper.map(layers)
     }
 
     private fun onCameraRest(action: MapAction.MapView.CameraRest) {
-        camera.onRest(action.coordinates, action.zoom)
+        camera.onRest(action.coordinates, action.zoom, action.bounds)
         selection.onCameraRest()
         action.bounds?.let { pins.onCameraRest(it, action.zoom) }
     }

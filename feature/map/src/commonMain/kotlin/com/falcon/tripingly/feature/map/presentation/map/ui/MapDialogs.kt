@@ -1,6 +1,19 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import com.falcon.tripingly.core.designsystem.component.INLINE_ICON
+import com.falcon.tripingly.core.designsystem.component.IconText
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_kept
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_photos
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_private
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public_photos
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_title
+import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_message_public
+import com.falcon.tripingly.feature.map.generated.resources.map_my_spots_stay
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text_trips
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +30,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
-import com.falcon.tripingly.core.designsystem.component.RetrySpotDialog
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -28,6 +40,12 @@ import com.falcon.tripingly.feature.map.generated.resources.map_best_order_title
 import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_message
 import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trips
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip_more
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_message
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_others_content_title
@@ -49,8 +67,10 @@ import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapDialogPreviewStates
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_confirm
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text
+import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text_no_stop
 import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The map screen's dialogs, one at a time; the report is a sheet, always composed so it can slide up and away. */
@@ -69,19 +89,20 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         null, is MapDialog.Report -> Unit
         is MapDialog.LeaveTrip -> ConfirmDialog(
             title = stringResource(Res.string.map_leave_trip_title),
-            text = stringResource(Res.string.map_leave_trip_message, dialog.tripName),
+            // A public trip still shows to everyone, so "won't see it" would not be true (Shahin, 2026-12-05).
+            text = stringResource(if (dialog.isPublic) Res.string.map_leave_trip_message_public else Res.string.map_leave_trip_message, dialog.tripName),
             confirm = Res.string.map_leave_trip_button,
             onAction = onAction,
         )
         is MapDialog.ClearDay -> ConfirmDialog(
             title = stringResource(Res.string.map_clear_day_title, dialog.dayNumber),
-            text = stringResource(Res.string.map_clear_day_message, dialog.stopCount),
+            text = withMySpotsLine(stringResource(Res.string.map_clear_day_message, dialog.stopCount), dialog.hasMySpots),
             confirm = Res.string.map_confirm_delete,
             onAction = onAction,
         )
         is MapDialog.DeleteDay -> ConfirmDialog(
             title = stringResource(Res.string.map_delete_day_title, dialog.dayNumber),
-            text = stringResource(Res.string.map_delete_day_message, dialog.stopCount),
+            text = withMySpotsLine(stringResource(Res.string.map_delete_day_message, dialog.stopCount), dialog.hasMySpots),
             confirm = Res.string.map_confirm_delete,
             onAction = onAction,
         )
@@ -91,6 +112,7 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
             confirm = Res.string.map_confirm_delete,
             onAction = onAction,
         )
+        is MapDialog.DeleteMyStop -> DeleteMyStopDialog(dialog, onAction)
         is MapDialog.DeleteOthersContent -> AppDialog(
             title = stringResource(Res.string.map_delete_others_content_title),
             message = dialog.message.asString(),
@@ -101,16 +123,37 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.TakeSpotOff -> AppDialog(
             title = stringResource(Res.string.map_take_off_title, dialog.name),
-            message = stringResource(Res.string.map_take_off_text),
             confirmLabel = stringResource(Res.string.map_take_off_confirm),
             isDestructive = true,
             onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
             onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
-        )
-        is MapDialog.RetrySpot -> RetrySpotDialog(
-            name = dialog.name,
-            onRetry = { onAction(MapAction.Spot.ConfirmRetry) },
-            onDismiss = { onAction(MapAction.Spot.DismissRetry) },
+        ) {
+            // It turns Private: where it stays depends on my trips with a stop on it (Shahin, 2026-12-05).
+            val text = when (dialog.myTripCount) {
+                0 -> Res.string.map_take_off_text_no_stop
+                1 -> Res.string.map_take_off_text
+                else -> Res.string.map_take_off_text_trips
+            }
+            IconText(stringResource(text, INLINE_ICON), Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
+        }
+        is MapDialog.DeleteSpot -> AppDialog(
+            title = stringResource(Res.string.map_delete_spot_title, dialog.name),
+            // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04), this one named
+            // "this trip" (Shahin, 2026-12-06).
+            message = dialog.tripTitle.takeIf { dialog.tripCount > 0 }.let { trip ->
+                val more = (dialog.tripCount - 1).coerceAtLeast(0)
+                when {
+                    dialog.isInThisTrip && more == 0 -> stringResource(Res.string.map_delete_spot_text_this_trip)
+                    dialog.isInThisTrip -> pluralStringResource(Res.plurals.map_delete_spot_text_this_trip_more, more, more)
+                    trip == null -> stringResource(Res.string.map_delete_spot_text)
+                    dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, trip)
+                    else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, trip, dialog.tripCount - 1)
+                }
+            },
+            confirmLabel = stringResource(Res.string.map_confirm_delete),
+            isDestructive = true,
+            onConfirm = { onAction(MapAction.Spot.ConfirmDelete) },
+            onDismiss = { onAction(MapAction.Spot.DismissDelete) },
         )
         is MapDialog.Location -> AppDialog(
             title = stringResource(
@@ -149,6 +192,38 @@ private fun ConfirmDialog(title: String, text: String, confirm: StringResource, 
     onConfirm = { onAction(MapAction.Dialog.Confirm) },
     onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
 )
+
+/** A day's dialog text, with "Spots you made stay in your Spots." when the day has a stop at one of my spots. */
+@Composable
+private fun withMySpotsLine(text: String, hasMySpots: Boolean): String =
+    if (hasMySpots) "$text ${stringResource(Res.string.map_my_spots_stay)}" else text
+
+/**
+ * Deleting my own stop at a spot I made: what stays of the spot. A public one stays on the map, with its photos; a
+ * private one stays in my Spots, and the stop's photos go (Shahin, 2026-12-05).
+ */
+@Composable
+private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAction) -> Unit) = AppDialog(
+    title = stringResource(Res.string.map_delete_my_stop_title),
+    confirmLabel = stringResource(Res.string.map_confirm_delete),
+    isDestructive = true,
+    onConfirm = { onAction(MapAction.Dialog.Confirm) },
+    onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
+) {
+    val text = when {
+        dialog.isPublic && dialog.keepsPhotos -> stringResource(Res.string.map_delete_my_stop_public_photos, dialog.spotName)
+        dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
+        else -> listOfNotNull(
+            dialog.deletedPhotos.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.map_delete_my_stop_photos, it, it) },
+            if (dialog.isPrivate) {
+                stringResource(Res.string.map_delete_my_stop_private, dialog.spotName, INLINE_ICON)
+            } else {
+                stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
+            },
+        ).joinToString(" ")
+    }
+    IconText(text, Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
+}
 
 /** The best order, for the user to look at before it's saved. */
 @Composable

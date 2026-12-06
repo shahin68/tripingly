@@ -127,8 +127,11 @@ internal fun DayTabs(
     }
     val pillColor = MaterialTheme.colorScheme.primary
     val pillShape = MaterialTheme.shapes.large
-    // Keeps the open day in view, e.g. after adding one at the end.
-    LaunchedEffect(tabs.activeIndex) { listState.reveal(tabs.activeIndex) }
+    // Keeps the open day in view, e.g. after adding one at the end. Not while the pill is dragged: the row would scroll
+    // under the finger and open the next day, and the next; the day it was let go on comes into view then.
+    LaunchedEffect(tabs.activeIndex, isDragging) {
+        if (!isDragging) listState.reveal(tabs.activeIndex)
+    }
     Row(
         modifier = modifier.fillMaxWidth().padding(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,

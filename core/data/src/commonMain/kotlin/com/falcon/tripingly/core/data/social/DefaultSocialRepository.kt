@@ -7,13 +7,16 @@ import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.LatestToggles
 import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.place.OsmType
+import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.ExploreFilter
+import com.falcon.tripingly.core.model.social.ExploreItem
+import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
-import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.network.model.CreateCommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
@@ -42,9 +45,35 @@ internal class DefaultSocialRepository(
     private val currentUserId: () -> String?,
 ) : SocialRepository {
 
-    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<PublicTrip>, DataError.Network> =
-        api.explore(cursor, EXPLORE_PAGE_SIZE, filter.period, filter.near?.lat, filter.near?.lng)
-            .map { page -> Page(page.items.map { it.toPublicTrip() }, page.nextCursor) }
+    override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> {
+        val place = filter.place
+        // A country, region or city matches what each stop and spot saved, never a box (Shahin, 2026-12-06).
+        val country = place?.countryCode
+        val area = when (place?.type) {
+            SearchResultType.State -> "region"
+            SearchResultType.City -> "city"
+            else -> null
+        }.takeIf { country != null }
+        // Only a smaller area keeps its box, inside its country; a place picked by an older build has only its box.
+        val box = place?.bounds.takeIf { country == null || (area == null && place?.type != SearchResultType.Country) }
+        // The picked place's own border: where the server has it (the countries it imports) it decides alone, any level.
+        val border = place?.osm?.takeIf { it.type != OsmType.Node }?.let { "${it.type.name.lowercase()}/${it.id}" }
+        return api.explore(
+            kind = filter.kind.key,
+            period = filter.period.takeIf { filter.kind == ExploreKind.Trips },
+            lat = filter.near?.lat,
+            lng = filter.near?.lng,
+            country = country,
+            area = area,
+            areaLat = place?.location?.lat.takeIf { area != null },
+            areaLng = place?.location?.lng.takeIf { area != null },
+            // minLng,minLat,maxLng,maxLat
+            bbox = box?.run { "$west,$south,$east,$north" },
+            border = border,
+            query = filter.query,
+            cursor = cursor,
+        ).map { page -> Page(page.items.mapNotNull { it.toExploreItem() }, page.nextCursor) }
+    }
 
     override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         api.comments(markerId, cursor, COMMENTS_PAGE_SIZE).map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }
@@ -164,7 +193,6 @@ internal class DefaultSocialRepository(
     private fun RealtimeEvent.InTrip.byMe() = actorId != null && actorId == currentUserId()
 
     private companion object {
-        const val EXPLORE_PAGE_SIZE = 20
         const val LIKE_BUFFER = 16
         // The API's largest page.
         const val COMMENTS_PAGE_SIZE = 50

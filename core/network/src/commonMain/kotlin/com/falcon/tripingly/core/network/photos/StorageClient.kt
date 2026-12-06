@@ -38,7 +38,16 @@ class StorageClient(engine: HttpClientEngine) {
             headers.filterKeys { !it.equals(HttpHeaders.ContentLength, ignoreCase = true) }
                 .forEach { (name, value) -> header(name, value) }
             setBody(bytes)
-            onUpload { sent, total -> if (total != null && total > 0) onProgress(sent.toFloat() / total) }
+            // Whole percents, each once: the body goes out a few KB at a time, and every report rebuilds what shows it.
+            var shownPercent = -1
+            onUpload { sent, total ->
+                if (total == null || total <= 0) return@onUpload
+                val percent = (sent * 100 / total).toInt()
+                if (percent != shownPercent) {
+                    shownPercent = percent
+                    onProgress(percent / 100f)
+                }
+            }
         }
     }
 

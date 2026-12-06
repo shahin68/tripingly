@@ -16,7 +16,7 @@
     <string name="map_clear_day_title">Kiüríted a(z) %1$d. napot?</string>
     <string name="map_clear_day_message">A nap mind a(z) %1$d megállója törlődik az utazás minden tagja számára.</string>
     <string name="map_delete_day_title">Törlöd a(z) %1$d. napot?</string>
-    <string name="map_delete_day_message">A nap és a(z) %1$d megállója mindenki számára törlődik; a későbbi napok előrébb kerülnek.</string>
+    <string name="map_delete_day_message">A nap és a(z) %1$d megállója mindenki számára törlődik az utazásban. A dátumok módosulnak.</string>
     <string name="map_confirm_delete">Törlés</string>
 
     <!-- Location errors -->
@@ -42,8 +42,8 @@
     <string name="map_spot_by_you">Te hoztad létre</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Kép jelentése</string>
-    <string name="map_photos_commons_note">Képek a Wikimedia Commonsról: nyiss meg egyet a szerző és a licenc megtekintéséhez.</string>
-    <string name="map_photos_commons_note_some">Néhány kép a Wikimedia Commonsról származik: nyiss meg egyet a szerző és a licenc megtekintéséhez.</string>
+    <string name="map_photos_commons_note">Képek a Wikimedia Commonsról. Nyiss meg egyet, hogy lásd a szerzőt és a licencet.</string>
+    <string name="map_photos_commons_note_some">Néhány kép a Wikimedia Commonsról származik. Nyiss meg egyet, hogy lásd a szerzőt és a licencet.</string>
     <string name="map_place_images">A hely képei</string>
     <string name="map_search">Helyek keresése</string>
     <string name="map_close_search">Keresés bezárása</string>
@@ -81,7 +81,6 @@
     <string name="map_unsave_trip">Eltávolítás az utazásaimból</string>
     <string name="map_join_trip">Csatlakozás kérése</string>
     <string name="map_join_sent">Kérés elküldve</string>
-    <string name="map_join_public_note">Ez az út nyilvános. A Tripinlyn bárki láthatja, és a fotóidat is.</string>
     <string name="map_cancel_join">Kérés visszavonása</string>
     <string name="map_trip_saved">Elmentve az utazásaid közé.</string>
     <string name="map_trip_unsaved">Eltávolítva az utazásaid közül.</string>
@@ -141,7 +140,7 @@
     <string name="map_place_photos">Fotók</string>
     <string name="map_error_like_photo">Nem sikerült menteni a fotó kedvelését.</string>
     <string name="map_delete_others_stop_title">Törlöd valaki más megállóját?</string>
-    <string name="map_delete_others_stop_message">A(z) %1$s megállót más adta hozzá. Mindenkinél törlődik, a fotóival, hozzászólásaival és kedveléseivel együtt.</string>
+    <string name="map_delete_others_stop_message">A(z) %1$s megállót más adta hozzá. Mindenkinél törlődik ebből az utazásból, a hozzászólásaival és kedveléseivel együtt.</string>
     <string name="map_delete_others_content_title">Törlöd mindenkinek?</string>
 
     <!-- Routes -->
@@ -202,7 +201,7 @@
     <string name="map_ordering">Rendezés…</string>
     <string name="map_best_order_title">A nap legjobb sorrendje</string>
     <string name="map_best_order_saved">%1$d perccel rövidebb, mint most.</string>
-    <string name="map_best_order_hint">Távolság szerint rendezve: a menetidők most nem érhetők el.</string>
+    <string name="map_best_order_hint">Távolság szerint rendezve, mert a menetidők most nem érhetők el.</string>
     <string name="map_best_order_apply">Alkalmaz</string>
     <string name="map_best_order_already">A megállóid már a legjobb sorrendben vannak.</string>
     <string name="map_error_route">Nem sikerült betölteni az útvonalat.</string>
@@ -254,6 +253,7 @@
     <string name="map_category_count">%1$s %2$d</string>
     <string name="map_filter_open">Helyek szűrése</string>
     <string name="map_filter_close">Szűrő bezárása</string>
+    <string name="map_filter_my_spots">Helyeim</string>
     <string name="map_around">A környéken</string>
     <string name="map_around_named">%1$s környékén</string>
     <string name="map_around_close">Környék bezárása</string>
@@ -296,7 +296,7 @@
     <string name="map_spot_cooldown">Tarts egy kis szünetet a helyek megosztásában. A tiéd el van mentve az utazásodban.</string>
     <string name="map_spot_cooldown_saved">Tarts egy kis szünetet a helyek megosztásában. A módosításaid el vannak mentve.</string>
     <string name="map_spot_cooldown_retry">Tarts egy kis szünetet a helyek megosztásában. Próbáld újra később.</string>
-    <string name="map_spot_on_map">%1$s fent van a térképen. A lángok tartják ott.</string>
+    <string name="map_spot_on_map">%1$s fent van a térképen. A lángokkal előrébb kerül.</string>
     <string name="map_spot_check_failed">Nem sikerült megnézni a közeli helyeket.</string>
     <string name="map_similar_title">Nézd meg, hogy megvan-e már a helyed</string>
     <string name="map_similar_line">Hasonló helyeket találtunk a közelben.</string>
@@ -324,38 +324,68 @@
     <string name="map_public_trip_private">Az utazásod, a többi megállója, a dátumok és a tagok privátak maradnak.</string>
     <string name="map_public_not_now">Most nem</string>
     <string name="map_public_put_on_map">Fel a térképre</string>
-    <string name="map_spot_new_line">Új hely. A lángok tartják a térképen.</string>
+    <string name="map_spot_new_line">Új hely a térképen.</string>
     <string name="map_spot_on_map_line">A térképen mindenkinek</string>
     <string name="map_report_spot">Hely jelentése</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trip_row_you">Te · %1$s</string>
     <string name="map_spot_trips_error">Nem sikerült betölteni az utakat. Nyisd meg újra a próbálkozáshoz.</string>
     <string name="map_spot_trips_empty">Most nincs nyilvános út ezzel a hellyel.</string>
-    <string name="map_spot_off_trial_ended">Lekerült a térképről. Nem kapott elég lángot.</string>
-    <string name="map_spot_off_lost_flames">Lekerült a térképről. Már nincs elég lángja.</string>
-    <string name="map_spot_deleted_line">A készítője törölte ezt a helyet, ezért már nincs a nyilvános térképen. Ha eltávolítod ezt a megállót, végleg eltűnik, és többé nem találod meg.</string>
-    <string name="map_spot_retry">Újra</string>
-    <string name="map_spot_retry_failed">Nem sikerült visszatenni a helyedet a térképre.</string>
+    <string name="map_spot_public_line">Nyilvános · Elég lánggal hot spot lesz belőle</string>
+    <string name="map_spot_deleted_line">A készítője törölte ezt a helyet, ezért már nincs a nyilvános térképen. Ha eltávolítod ezt a megállót, nem tudod visszahozni.</string>
     <string name="map_spot_hidden">Bejelentések után elrejtve.</string>
     <string name="map_spot_hidden_for">Bejelentések után elrejtve: „%1$s”.</string>
     <string name="map_spot_appeal">Fellebbezés</string>
     <string name="map_spot_appealed">Fellebbezve</string>
     <string name="map_edit_spot">Hely szerkesztése</string>
     <string name="map_edit_spot_save">Mentés</string>
+    <string name="map_edit_spot_settled">Egy hot spot neve és fajtája nem szerkeszthető.</string>
     <string name="map_edit_spot_edit_field">Szerkesztés</string>
     <string name="map_edit_spot_cancel_field">Mégse</string>
-    <string name="map_edit_spot_public_used_up">Lejárt az ideje a térképen.</string>
     <string name="map_spot_saved">Mentve</string>
-    <string name="map_spot_taken_off">%1$s lekerült a térképről. Az utazásodban megmarad.</string>
+    <string name="map_spot_taken_off">%1$s mostantól privát, és lekerült a térképről. A(z) „%2$s” utazásban megmarad.</string>
+    <string name="map_spot_taken_off_trips">%1$s mostantól privát, és lekerült a térképről. Az utazásaidban megmarad.</string>
+    <string name="map_spot_taken_off_private">%1$s mostantól privát, és lekerült a térképről. A Helyeid között találod.</string>
     <string name="map_spot_not_editable">A helyed közben megváltozott. Nézd meg, és próbáld újra.</string>
     <string name="map_spot_save_failed">Nem sikerült menteni a helyedet.</string>
     <string name="map_take_off_title">Leveszed a térképről: %1$s?</string>
-    <string name="map_take_off_text">Mindenki számára lekerül a térképről. Akik már hozzáadták, megtartják a megállójukat, és a lángjai megmaradnak, ha később visszateszed.</string>
+    <string name="map_take_off_text">Mostantól %1$s Privát lesz, és lekerül a térképről. Megmarad az utazásodban és a Helyeid között, így bármikor visszateheted. Akik már hozzáadták, megtartják a megállójukat.</string>
+    <string name="map_take_off_text_no_stop">Mostantól %1$s Privát lesz, és lekerül a térképről. Megmarad a Helyeid között, így bármikor visszateheted. Akik már hozzáadták, megtartják a megállójukat.</string>
     <string name="map_take_off_confirm">Levétel</string>
     <string name="map_take_off_map">Levétel a nyilvános térképről</string>
+    <string name="map_delete_spot">Hely törlése</string>
+    <string name="map_delete_spot_title">Törlöd a(z) %1$s helyet?</string>
+    <string name="map_delete_spot_text">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <string name="map_delete_spot_text_trip">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <plurals name="map_delete_spot_text_trips">
+        <item quantity="one">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+        <item quantity="other">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még %2$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+    </plurals>
+    <string name="map_delete_spot_text_this_trip">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből az útból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <plurals name="map_delete_spot_text_this_trip_more">
+        <item quantity="one">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+        <item quantity="other">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből és még %1$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+    </plurals>
+    <string name="map_spot_deleted">%1$s törölve.</string>
+    <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_put_back_map">Visszatétel a nyilvános térképre</string>
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
     <string name="map_public_photos_these">Ezek és amiket később hozzáadsz</string>
     <string name="map_photos_on_map">Ezek mindenki számára látszanak a térképen.</string>
     <string name="map_photos_public_trip">Ez az út nyilvános, így a Tripinlyn bárki láthatja a fotóidat.</string>
+    <string name="map_my_spots_stay">Az általad létrehozott helyek megmaradnak a Helyeid között.</string>
+    <string name="map_comment_delete_replies">A válaszai egy „Törölt hozzászólás” sor alatt maradnak.</string>
+    <string name="map_leave_trip_message_public">Amíg a(z) „%1$s” nyilvános, továbbra is látod, de nem szerkesztheted. A tulajdonos újra hozzáadhat.</string>
+    <string name="map_spot_promoted_days">Kiemelve a térképen · még %1$d nap</string>
+    <string name="map_spot_promoted_last_day">Kiemelve a térképen · utolsó nap</string>
+    <string name="map_take_off_text_trips">Mostantól %1$s Privát lesz, és lekerül a térképről. Megmarad az utazásaidban és a Helyeid között, így bármikor visszateheted. Akik már hozzáadták, megtartják a megállójukat.</string>
+    <string name="map_delete_my_stop_title">Törlöd ezt a megállót?</string>
+    <plurals name="map_delete_my_stop_photos">
+        <item quantity="one">A fotója törlődik.</item>
+        <item quantity="other">A(z) %1$d fotója törlődik.</item>
+    </plurals>
+    <string name="map_delete_my_stop_private">%1$s %2$s Privátként megmarad a Helyeid között.</string>
+    <string name="map_delete_my_stop_kept">%1$s megmarad a Helyeid között.</string>
+    <string name="map_delete_my_stop_public">%1$s a nyilvános térképen marad.</string>
+    <string name="map_delete_my_stop_public_photos">A fotói a(z) %1$s hellyel együtt a nyilvános térképen maradnak.</string>
 </resources>

@@ -22,6 +22,8 @@ data class Trip(
     val markerCount: Int,
     /** People the trip is shared with as editors; the owner isn't counted. */
     val editorCount: Int = 0,
+    /** A stop of it is at a spot I made: deleting the trip says my spots stay in my Spots. */
+    val hasMySpots: Boolean = false,
     /** Someone else's public trip I saved: it shows in My Trips, read-only, as the live original. */
     val savedByMe: Boolean = false,
     /** Shown on trip cards ("3 days ago") and as a date on the trip screen; Explore's time chips filter by it. */

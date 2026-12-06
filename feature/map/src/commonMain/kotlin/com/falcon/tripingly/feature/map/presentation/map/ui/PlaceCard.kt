@@ -89,7 +89,7 @@ internal fun PinCardScope.PlaceCard(
                 PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy)
                 // A new spot's line and "In N trips" (board 4, A).
                 SpotCardRows(
-                    line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true),
+                    line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true, myDaysLeft = details?.mySpot?.daysLeft),
                     tripCount = details?.tripCount ?: 0,
                     tripCovers = details?.tripCovers.orEmpty(),
                     inMyTrips = details?.inMyTrips == true,
@@ -143,7 +143,7 @@ internal fun PinCardScope.PlaceViewCard(
                 PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy)
                 // The spot map's own card: the new spot's line; "In N trips" is in its fact rows (board 9).
                 SpotCardRows(
-                    line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true),
+                    line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true, myDaysLeft = card.details?.mySpot?.daysLeft),
                     tripCount = 0,
                     tripCovers = emptyList(),
                     inMyTrips = false,

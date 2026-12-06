@@ -99,6 +99,8 @@ internal fun SpotMapScreen(
     // Where the open card is, so a touch on it doesn't close it.
     var cardBounds by remember { mutableStateOf(Rect.Zero) }
     val isCardOpen by rememberUpdatedState(map.placeCard != null)
+    // Read only by the ring's layer over the map, so a drag of its handle doesn't recompose the map view.
+    val aroundRing by rememberUpdatedState(map.aroundRing)
     // The spot's card that grows out of its pill, as the trip card does out of the trip's.
     var isSpotCardOpen by rememberSaveable { mutableStateOf(false) }
     var titleBounds by remember { mutableStateOf(Rect.Zero) }
@@ -152,6 +154,7 @@ internal fun SpotMapScreen(
                 contentPadding = layout.cameraPadding,
                 freePadding = layout.covered,
                 layers = map.layers,
+                aroundRing = { aroundRing },
                 onCameraMove = { coords, zoom, bounds -> onMapAction(MapAction.MapView.CameraRest(coords, zoom, bounds)) },
                 onCameraMoving = { _, _ -> },
                 onBearingChange = { bearing = it },

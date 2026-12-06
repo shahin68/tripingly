@@ -33,6 +33,8 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -488,6 +490,21 @@ class SessionRepositoryTest {
         assertEquals(listOf("/v1/auth/logout"), harness.paths(HttpMethod.Post))
         // Push stops before the session does.
         assertEquals(0, harness.pushUnregisteredAfterRequests)
+        assertNull(harness.tokenStore.get())
+        assertEquals(1, harness.cleared)
+        assertEquals(SessionState.SignedOut(), harness.session.session.value)
+    }
+
+    @Test
+    fun signOut_finishes_evenWhenTheScreenThatAskedCloses() = runTest {
+        val harness = Harness(this) { respond("", HttpStatusCode.NoContent) }
+        harness.tokenStore.save(AuthTokens("access-1", "refresh-1"))
+
+        // Settings closes while the logout request is on its way: its scope ends, sign-out doesn't.
+        val settings = launch(start = CoroutineStart.UNDISPATCHED) { harness.session.signOut() }
+        settings.cancel()
+        settings.join()
+
         assertNull(harness.tokenStore.get())
         assertEquals(1, harness.cleared)
         assertEquals(SessionState.SignedOut(), harness.session.session.value)

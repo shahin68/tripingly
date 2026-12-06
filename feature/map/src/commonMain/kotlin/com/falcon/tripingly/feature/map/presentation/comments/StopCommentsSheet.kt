@@ -51,6 +51,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +111,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_cancel_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_message
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_title
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
@@ -183,10 +185,14 @@ fun StopCommentsRoute(
         isSending = state.isReporting,
     )
 
-    if (state.commentToDelete != null) {
+    state.commentToDelete?.let { comment ->
         AppDialog(
             title = stringResource(Res.string.map_comment_delete_title),
-            message = stringResource(Res.string.map_comment_delete_message),
+            // Its replies stay under its grey line (Shahin, 2026-12-05).
+            message = listOfNotNull(
+                stringResource(Res.string.map_comment_delete_message),
+                stringResource(Res.string.map_comment_delete_replies).takeIf { comment.replyCount > 0 },
+            ).joinToString(" "),
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
             onConfirm = { viewModel.onAction(Action.OnConfirmDelete) },
@@ -231,6 +237,8 @@ fun StopCommentsScreen(
         }
     }
     val focusRequester = remember { FocusRequester() }
+    // Only whether there is something to send, so typing doesn't redraw the whole sheet at every key.
+    val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
     LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
 
     Column(
@@ -318,7 +326,7 @@ fun StopCommentsScreen(
                 )
                 FilledIconButton(
                     onClick = { onAction(Action.OnSend) },
-                    enabled = draft.text.isNotBlank() && !state.isSending,
+                    enabled = hasDraft && !state.isSending,
                     // Centred on a one-line field: as far above the field's bottom edge as it is from the field.
                     modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
                 ) {

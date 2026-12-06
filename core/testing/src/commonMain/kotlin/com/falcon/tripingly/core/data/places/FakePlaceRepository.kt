@@ -3,7 +3,6 @@ package com.falcon.tripingly.core.data.places
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
-import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.CategoryCount
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceAround
@@ -15,7 +14,6 @@ import com.falcon.tripingly.core.model.place.PlaceSquare
 import com.falcon.tripingly.core.model.place.PlacesAround
 import com.falcon.tripingly.core.model.place.PlacesInView
 import com.falcon.tripingly.core.model.place.SearchResultType
-import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -86,55 +84,6 @@ class FakePlaceRepository : PlaceRepository {
         val counts = inCircle.groupingBy { it.place.category }.eachCount().map { (category, count) -> CategoryCount(category, count) }.sortedByDescending { it.count }
         val shown = inCircle.filter { categories.isEmpty() || it.place.category in categories }.sortedBy { it.distanceMeters }
         return AppResult.Success(PlacesAround(shown, counts))
-    }
-
-    /** With [near], the sights by distance as the crow flies; without it, the hottest first, with no distance. */
-    override suspend fun popularSpots(near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> =
-        AppResult.Success(
-            Page(
-                sights.map { place ->
-                    NearbyPlace(
-                        id = place.id,
-                        name = place.name,
-                        category = place.category,
-                        location = place.location,
-                        isTripinly = place.isTripinly,
-                        hotCount = place.hotCount,
-                        hotByMe = false,
-                        coverImageId = null,
-                        coverSource = null,
-                        coverThumbUrl = null,
-                        distanceMeters = near?.let { distanceMeters(it, place.location) },
-                    )
-                }.let { places -> if (near != null) places.sortedBy { it.distanceMeters } else places.sortedByDescending { it.hotCount } },
-                nextCursor = null,
-            ),
-        )
-
-    /** The sights named like [query], hot ones first; with [near], each with its distance. */
-    override suspend fun spots(query: String, near: GeoPoint?, cursor: String?): AppResult<Page<NearbyPlace>, DataError.Network> {
-        val trimmed = query.trim()
-        if (trimmed.length < 2) return AppResult.Success(Page(emptyList(), nextCursor = null))
-        return AppResult.Success(
-            Page(
-                sights.filter { it.name.contains(trimmed, ignoreCase = true) }.sortedByDescending { it.hotCount }.map { place ->
-                    NearbyPlace(
-                        id = place.id,
-                        name = place.name,
-                        category = place.category,
-                        location = place.location,
-                        isTripinly = place.isTripinly,
-                        hotCount = place.hotCount,
-                        hotByMe = false,
-                        coverImageId = null,
-                        coverSource = null,
-                        coverThumbUrl = null,
-                        distanceMeters = near?.let { distanceMeters(it, place.location) },
-                    )
-                },
-                nextCursor = null,
-            ),
-        )
     }
 
     private fun distanceMeters(a: GeoPoint, b: GeoPoint): Int {

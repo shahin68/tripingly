@@ -22,11 +22,13 @@ import com.falcon.tripingly.core.network.model.MeDto
 import com.falcon.tripingly.core.storage.SecureStore
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class SessionRepositoryImpl(
     private val authApi: AuthApi,
@@ -136,7 +138,9 @@ internal class SessionRepositoryImpl(
     override suspend fun syncPro(): AppResult<Unit, DataError.Network> =
         accountApi.syncPro().map { updatePro(it.entitlements.toSet(), it.proExpiresAt) }
 
-    override suspend fun signOut(reason: SignOutReason?) {
+    // Runs to its end even when the screen that asked for it closes on the way (back pressed during the calls):
+    // half a sign-out would keep the session with its push already gone.
+    override suspend fun signOut(reason: SignOutReason?) = withContext(NonCancellable) {
         tokenStore.get()?.let { tokens ->
             unregisterPush()
             // Best effort: the server revokes the session; offline, it simply expires.

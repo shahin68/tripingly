@@ -45,6 +45,7 @@ import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
+import com.falcon.tripingly.core.designsystem.component.TextCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
@@ -57,6 +58,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_cancel_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_edit_field
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
+import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_settled
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
@@ -109,14 +111,23 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                         inset = MaterialTheme.spacing.large,
                     )
                 }
-                SpotTextField(
-                    state = form.description,
-                    placeholder = stringResource(Res.string.map_new_spot_description),
-                    enabled = form.canEditDescription && !form.isSaving,
-                    maxLength = form.descriptionMaxChars,
-                    capitalization = KeyboardCapitalization.Sentences,
-                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
-                )
+                Column {
+                    SpotTextField(
+                        state = form.description,
+                        placeholder = stringResource(Res.string.map_new_spot_description),
+                        enabled = form.canEditDescription && !form.isSaving,
+                        maxLength = form.descriptionMaxChars,
+                        capitalization = KeyboardCapitalization.Sentences,
+                        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
+                    )
+                    if (form.canEditDescription) {
+                        TextCount(
+                            form.description.text.length,
+                            form.descriptionMaxChars,
+                            Modifier.align(Alignment.End).padding(end = MaterialTheme.spacing.large),
+                        )
+                    }
+                }
                 PublicRow(
                     isPublic = form.isPublic,
                     line = stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_new_spot_public_line),
@@ -157,6 +168,13 @@ private fun SettledName(name: String, category: PlaceCategory, modifier: Modifie
     Column(modifier) {
         Text(name, style = MaterialTheme.typography.titleMedium)
         IconLine(category.icon(), category.label(), MaterialTheme.colorScheme.onSurfaceVariant)
+        // Says why they're plain text (Shahin, 2026-12-05).
+        Text(
+            stringResource(Res.string.map_edit_spot_settled),
+            Modifier.padding(top = MaterialTheme.spacing.small),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

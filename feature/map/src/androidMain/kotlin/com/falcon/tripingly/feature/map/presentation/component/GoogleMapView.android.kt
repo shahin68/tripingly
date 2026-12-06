@@ -87,6 +87,7 @@ actual fun GoogleMapView(
     contentPadding: PaddingValues,
     freePadding: PaddingValues,
     layers: MapLayersState,
+    aroundRing: () -> AroundRing?,
     onCameraMove: (Coordinates, Float, GeoBounds?) -> Unit,
     onCameraMoving: (GeoBounds, Float) -> Unit,
     onBearingChange: (Float) -> Unit,
@@ -534,17 +535,15 @@ actual fun GoogleMapView(
                 }
             }
         }
-        layers.aroundRing?.let { ring ->
-            AroundRingLayer(
-                ring = ring,
-                project = { point ->
-                    // Read, so the ring follows the camera.
-                    cameraPositionState.position
-                    project(point)
-                },
-                onRadius = onAroundRadius,
-            )
-        }
+        AroundRingLayer(
+            ring = aroundRing,
+            project = { point ->
+                // Read, so the ring follows the camera.
+                cameraPositionState.position
+                project(point)
+            },
+            onRadius = onAroundRadius,
+        )
         PinHoldLayer(
             holder = holder,
             freeArea = freeArea(Size(mapSize.width.toFloat(), mapSize.height.toFloat()), freePadding, density, LocalLayoutDirection.current),

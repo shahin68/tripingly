@@ -3,11 +3,11 @@ package com.falcon.tripingly.core.model.place
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlin.time.Instant
 
-/** Where my custom spot stands, as a word for its line ("New on the map", "Hot spot", "Off the map"…). */
-enum class SpotState { PRIVATE, NEW, NOTICED, ALMOST, HOT, OFF, HIDDEN }
-
-/** Why my spot is off the map: its days ended below the bar, or it lost flames. */
-enum class OffReason { TRIAL_ENDED, LOST_FLAMES }
+/**
+ * Where my custom spot stands, as a word for its line ("New on the map", "Hot spot", "Public"…). [PUBLIC]: past its
+ * first days, still on the map, ranked by its flames (Shahin, 2026-12-04: nothing leaves the map by itself).
+ */
+enum class SpotState { PRIVATE, NEW, NOTICED, ALMOST, HOT, PUBLIC, HIDDEN }
 
 /** What Edit spot may change. */
 enum class SpotField { NAME, CATEGORY, DESCRIPTION }
@@ -15,15 +15,14 @@ enum class SpotField { NAME, CATEGORY, DESCRIPTION }
 enum class AppealStatus { OPEN, UPHELD, RESTORED }
 
 /**
- * What only the maker sees of their spot. Its days on the map run from its first share and never restart:
- * [daysLeft] is what is left while new or private (0 once over, when Public on is its Retry).
+ * What only the maker sees of their spot. Its days as new on the map run from its first share and never restart:
+ * [daysLeft] is what is left while new or private (0 once over: Public on then brings it back public, or hot at its
+ * bar).
  */
 data class MySpot(
     val state: SpotState,
     val isPublic: Boolean,
     val canPublish: Boolean,
-    val canRetry: Boolean,
-    val offReason: OffReason?,
     val editable: Set<SpotField>,
     /** A report reason key (app-config `reportReasons`) while hidden. */
     val hiddenReason: String?,
@@ -34,6 +33,8 @@ data class MySpot(
     val tripTitle: String?,
     /** It was on the map before, so the week after my first spot doesn't hold it back. */
     val sharedBefore: Boolean = false,
+    /** How many trips have a stop of mine on it, [tripTitle] first: Delete spot takes those stops, and its dialog says so. */
+    val myTripCount: Int = 0,
 )
 
 /**
@@ -62,6 +63,8 @@ data class ProfileSpot(
     val madeAt: Instant? = null,
     val tripTitle: String? = null,
     val moreTrips: Boolean = false,
+    /** A hot spot: someone else's spot then says "Hot spot", else new ([MapPlace.isNew]) or public. */
+    val isHot: Boolean = false,
 )
 
 /** Edit spot's changes; null fields stay unchanged. [isPublic] switches Public; [confirmed] says "Mine is new". */
@@ -81,10 +84,10 @@ sealed interface AppealTarget {
     data class Photo(override val id: String) : AppealTarget
 }
 
-/** My spot is on the public map: new (in its days) or hot. Off it once taken off, its trial ended or it was hidden. */
+/** My spot is on the public map: new, hot or public. Off it only while private (taken off) or hidden. */
 val MySpot.isOnMap: Boolean get() = state in OnMapStates
 
-private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT)
+private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT, SpotState.PUBLIC)
 
 /**
  * My spot taken off the public map can go back on with one tap ("Put back on the public map", Shahin 2026-12-01):

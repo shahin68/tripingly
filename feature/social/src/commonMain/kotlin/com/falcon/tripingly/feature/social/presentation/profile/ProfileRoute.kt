@@ -268,7 +268,6 @@ private fun PersonProfileContent(
                 state = spots,
                 isMine = false,
                 onOpen = { onOpenSpot(it.place.id) },
-                onRetry = {},
                 onAppeal = {},
                 onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
             )

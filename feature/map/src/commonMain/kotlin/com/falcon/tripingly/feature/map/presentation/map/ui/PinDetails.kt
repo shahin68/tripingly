@@ -37,7 +37,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Language
@@ -47,7 +46,6 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PublicOff
 import com.falcon.tripingly.core.model.place.MySpot
-import com.falcon.tripingly.core.model.place.OffReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.canPutBack
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
@@ -59,16 +57,16 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_lost_flames
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_off_trial_ended
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_retry
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_public_line
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -146,7 +144,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
                 JoinedButtons(group, Modifier.horizontalScroll(rememberScrollState()))
             }
         },
-        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, isRetrying = card.isRetryingSpot, onAction = onAction) },
+        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, onAction = onAction) },
         description = card.place?.description,
         photoStrip = photoStrip,
     ) {
@@ -168,6 +166,8 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
             onTakeOff = { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.place?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
+        // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
+        DeleteSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -206,7 +206,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
                 Modifier.horizontalScroll(rememberScrollState()),
             )
         },
-        stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, isRetrying = card.isRetryingSpot, onAction = onAction) },
+        stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, onAction = onAction) },
         description = card.details?.description,
         photoStrip = photoStrip,
     ) {
@@ -220,6 +220,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             onTakeOff = { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.details?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
+        DeleteSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
@@ -280,12 +281,12 @@ internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: Strin
 
 /**
  * A custom spot's state line under the sheet's subtitle (board 4 F, board 8 H): only its maker sees it hidden after
- * reports (red, with Appeal or a greyed Appealed) or off the map (with Retry while it has one); anyone sees "New spot.
- * Flames keep it on the map." while it is new, and the trip's people "On the map for everyone" on a stop of its maker's
- * trip ([isOnMap]). Retry and Appeal are [ToggleButton]s: Retry shrinks into a spinner while the server answers.
+ * reports (red, with Appeal or a greyed Appealed) or public after its days ("Public · On the map, spots with more
+ * flames show first"); anyone sees "New spot on the map." while it is new, and the trip's people "On the map for everyone" on
+ * a stop of its maker's trip ([isOnMap]). Appeal is a [ToggleButton].
  */
 @Composable
-private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Boolean, onAction: (MapAction) -> Unit) {
+private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (MapAction) -> Unit) {
     val mySpot = place?.mySpot
     val error = MaterialTheme.colorScheme.error
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,18 +312,11 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, isRetrying: Bo
                 }
             }
         }
-        mySpot != null && mySpot.state == SpotState.OFF -> {
-            {
-                val line = if (mySpot.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-                StateLine(Icons.Outlined.LocalFireDepartment, stringResource(line), quiet) {
-                    if (mySpot.canRetry || isRetrying) {
-                        ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = { onAction(MapAction.Spot.Retry(place.id)) }, isLoading = isRetrying, quietWhenChecked = true)
-                    }
-                }
-            }
+        mySpot != null && mySpot.state == SpotState.PUBLIC -> {
+            { IconLine(Icons.Outlined.Public, stringResource(Res.string.map_spot_public_line), quiet) }
         }
         place.pin?.isNew == true -> {
-            { SpotLineText(SpotLine.New) }
+            { SpotLineText(mySpot?.daysLeft?.let { SpotLine.Promoted(it) } ?: SpotLine.New) }
         }
         isOnMap -> {
             { SpotLineText(SpotLine.OnTheMap) }
@@ -379,23 +373,11 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
     Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
 }
 
-/**
- * My spot off the map (only I see it), on the spot map's bar: why ("It didn't get enough flames", "It no longer has
- * enough flames"), with Retry while it has one, shrinking into a spinner while the server answers.
- */
+/** My spot public after its days (only I see the line), on the spot map's bar: still on the map, ranked by its flames. */
 @Composable
-internal fun OffTheMapFact(mySpot: MySpot?, isRetrying: Boolean, onRetry: () -> Unit) {
-    Gliding(mySpot?.takeIf { it.state == SpotState.OFF }) { off ->
-        val line = if (off.offReason == OffReason.LOST_FLAMES) Res.string.map_spot_off_lost_flames else Res.string.map_spot_off_trial_ended
-        Fact(
-            icon = Icons.Outlined.PublicOff,
-            text = stringResource(line),
-            end = if (off.canRetry || isRetrying) {
-                { ToggleButton(stringResource(Res.string.map_spot_retry), checked = false, onClick = onRetry, isLoading = isRetrying, quietWhenChecked = true) }
-            } else {
-                null
-            },
-        )
+internal fun PublicSpotFact(mySpot: MySpot?) {
+    Gliding(mySpot?.takeIf { it.state == SpotState.PUBLIC }) {
+        Fact(icon = Icons.Outlined.Public, text = stringResource(Res.string.map_spot_public_line))
     }
 }
 
@@ -429,6 +411,18 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
 internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
     GlidingIf(mySpot != null && mySpot.state != SpotState.HIDDEN) {
         Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+    }
+}
+
+/**
+ * "Delete spot" in red, under Take off the public map, for my own spot in any state (Shahin, 2026-12-04: "A delete button
+ * that actually deletes the spot from everywhere"): on the spot map, and in a trip map's details while it isn't a stop of
+ * that trip (a stop has its own delete). It asks first.
+ */
+@Composable
+internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
+    GlidingIf(mySpot != null) {
+        Fact(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -553,9 +547,12 @@ internal fun AnnotatedString.Builder.appendCategoryIcon() {
 private fun categoryIconContent(category: PlaceCategory?): Map<String, InlineTextContent> {
     category ?: return emptyMap()
     val tint = MaterialTheme.colorScheme.onSurface
-    return mapOf(
-        CATEGORY_ICON to InlineTextContent(Placeholder(1.2.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
-            Icon(category.icon(), contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
-        },
-    )
+    // Made once per kind and colour, so the header's subtitle doesn't compose again with every live count.
+    return remember(category, tint) {
+        mapOf(
+            CATEGORY_ICON to InlineTextContent(Placeholder(1.2.em, 1.2.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(category.icon(), contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+            },
+        )
+    }
 }

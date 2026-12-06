@@ -66,6 +66,13 @@ interface GoogleMap {
      * map's own display frames so it stays smooth; zero stops it.
      */
     fun setPanVelocity(dx: Double, dy: Double)
+
+    /**
+     * The map is gone from the screen for good: it drops its listener, markers and lines and stops its pan. The
+     * listener and the Swift map hold each other, a loop the Kotlin memory manager can't free on its own. Not named
+     * release: NSObject has its own, and Swift can't tell them apart.
+     */
+    fun dispose()
 }
 
 @ObjCName("GoogleMapPoint", exact = true)

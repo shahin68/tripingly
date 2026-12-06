@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
@@ -37,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,7 +98,8 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.OffTheMapFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.PublicSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
@@ -127,6 +129,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_oth
  * card grows ([cardProgress], 0 to 1) it pushes back out to the start and the flame out to the end, as on the trip map.
  * [onBackPlaced] gives the back button's bounds on the screen: a touch there leaves the map with any card as it is.
  */
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 internal fun SpotHeader(
     spot: SpotState?,
@@ -175,16 +178,16 @@ internal fun SpotHeader(
         }
         // The flame comes once the spot is known, growing in place out of its right middle while the spot's pill gives it
         // room, the gap too (Shahin, 2026-11-24); known as the map opens, it is just there.
-        var shownSpot by remember { mutableStateOf(spot) }
-        spot?.let { shownSpot = it }
-        AnimatedVisibility(
-            visible = spot?.showsHot == true,
+        // Its own transition keeps the spot it had while it goes.
+        val flame = updateTransition(spot?.takeIf { it.showsHot }, label = "flame")
+        flame.AnimatedVisibility(
+            visible = { it != null },
             enter = expandHorizontally(FlameMotion, expandFrom = Alignment.End, clip = false) +
                 scaleIn(FlameScale, transformOrigin = EndMiddle) + fadeIn(FlameScale),
             exit = shrinkHorizontally(FlameMotion, shrinkTowards = Alignment.End, clip = false) +
                 scaleOut(FlameScale, transformOrigin = EndMiddle) + fadeOut(FlameScale),
         ) {
-            val flameSpot = shownSpot ?: return@AnimatedVisibility
+            val flameSpot = flame.targetState ?: flame.currentState ?: return@AnimatedVisibility
             GlassSurface(
                 modifier = Modifier
                     .padding(start = MaterialTheme.spacing.small)
@@ -308,7 +311,7 @@ internal fun SpotCard(
             spot.address?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = transition.rowMotion(row++))
             }
-            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true)?.let { SpotLineText(it, transition.rowMotion(row++)) }
+            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft)?.let { SpotLineText(it, transition.rowMotion(row++)) }
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
                 DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
@@ -343,7 +346,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             modifier = Modifier.padding(MaterialTheme.spacing.small),
         )
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            OffTheMapFact(spot.mySpot, spot.isRetrying) { onAction(SpotMapAction.RetrySpot) }
+            PublicSpotFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
             PlaceFacts(
                 addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
@@ -357,6 +360,8 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
             PublicMapFact(spot.mySpot, spot.isSendingPublicMap, onTakeOff = { onAction(SpotMapAction.TakeOff) }, onPutBack = { onAction(SpotMapAction.PutBack) })
+            // Under Take off: the only way a spot goes (Shahin, 2026-12-04).
+            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
             GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }
     }

@@ -116,6 +116,7 @@ private fun TripMembersRoute(
     LaunchedEffect(isOpen, tripId) {
         if (!isOpen) {
             openedTripId = null
+            onAction(Action.Closed)
         } else if (openedTripId != tripId) {
             onAction(Action.Opened)
             openedTripId = tripId

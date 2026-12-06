@@ -10,7 +10,7 @@
     <string name="home_list_empty_hint">Koppints a + gombra, és tervezd meg az elsőt.</string>
     <string name="home_list_no_matches">Nincs ilyen utazás</string>
     <string name="home_list_no_matches_hint">Próbálj egy másik szót.</string>
-    <string name="home_offline_cached">Nincs internetkapcsolat. Ezek a mentett utazásaid; a módosításokhoz kapcsolat kell.</string>
+    <string name="home_offline_cached">Nincs internetkapcsolat. Ezek a mentett utazásaid. A módosításhoz csatlakozz az internethez.</string>
 
     <!-- Trip list item -->
     <string name="trip_no_dates">Még nincs dátum</string>
@@ -32,6 +32,10 @@
     <plurals name="trip_day_count">
         <item quantity="one">%1$d nap</item>
         <item quantity="other">%1$d nap</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d napos út</item>
+        <item quantity="other">%1$d napos út</item>
     </plurals>
     <plurals name="trip_stop_count">
         <item quantity="one">%1$d megálló</item>
@@ -62,7 +66,7 @@
     <string name="create_trip_destination_placeholder">Hová? (Nem kötelező)</string>
     <string name="create_trip_dates_add">Dátumok megadása*</string>
     <string name="create_trip_visibility_public">Nyilvános</string>
-    <string name="create_trip_visibility_public_hint">A Tripinlyn bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted.</string>
+    <string name="create_trip_visibility_public_hint">A Tripinlyn bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
     <string name="create_trip_visibility_private_hint">Csak te és azok láthatják ezt az utat, akiket hozzáadsz. Máshol nem jelenik meg.</string>
     <string name="make_public_title">Nyilvánossá teszed az utat?</string>
     <string name="create_trip_visibility_private">Privát</string>
@@ -134,7 +138,6 @@
     <string name="members_error_add">Nem sikerült hozzáadni őket az utazáshoz.</string>
     <string name="members_error_create_invite">Nem sikerült meghívólinket létrehozni.</string>
     <string name="members_error_remove">Nem sikerült eltávolítani őket az utazásból.</string>
-    <string name="trip_created">Létrehozva %1$s</string>
 
     <!-- Trips timeline (redesign) -->
     <string name="home_today">Ma · %1$s</string>
@@ -147,4 +150,6 @@
     <!-- Redesign: New trip sheet -->
     <string name="create_trip_name_placeholder">Az utazás neve*</string>
     <string name="create_trip_friends_label">Barátok hozzáadása</string>
+    <string name="leave_trip_message_public">Amíg a(z) „%1$s” nyilvános, továbbra is látod, de nem szerkesztheted. A tulajdonos újra hozzáadhat.</string>
+    <string name="delete_trip_my_spots_stay">Az általad létrehozott helyek megmaradnak a Helyeid között.</string>
 </resources>

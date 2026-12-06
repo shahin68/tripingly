@@ -34,6 +34,8 @@ import com.falcon.tripingly.core.data.routing.DefaultRouteRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.DefaultSocialRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
+import com.falcon.tripingly.core.data.places.DataStoreRecentPlaceRepository
+import com.falcon.tripingly.core.data.places.RecentPlaceRepository
 import com.falcon.tripingly.core.data.tips.DataStoreTipRepository
 import com.falcon.tripingly.core.data.tips.TipRepository
 import com.falcon.tripingly.core.data.trips.DataStoreTripMapViewRepository
@@ -55,7 +57,7 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val dataModule = module {
-    single<TripLocalDataSource> { RoomTripLocalDataSource(get()) }
+    single<TripLocalDataSource> { RoomTripLocalDataSource(get(), currentUserId = { get<SessionRepository>().currentUserId() }) }
     single { PendingTripWrites() }
     single<TripRepository> {
         OfflineFirstTripRepository(
@@ -69,6 +71,7 @@ val dataModule = module {
     }
     single<TripMapViewRepository> { DataStoreTripMapViewRepository(get()) }
     single<TipRepository> { DataStoreTipRepository(get()) }
+    single<RecentPlaceRepository> { DataStoreRecentPlaceRepository(get()) }
     single<MarkerRepository> {
         DefaultMarkerRepository(
             api = get(),
@@ -105,7 +108,7 @@ val dataModule = module {
     }
     single<PhotoRepository> { get<DefaultPhotoRepository>() }
     single<PlaceRepository> { DefaultPlaceRepository(get(), get(), get(), get(ApplicationScope)) }
-    single<SpotRepository> { DefaultSpotRepository(get(), get(), get()) }
+    single<SpotRepository> { DefaultSpotRepository(get(), get(), get(), get(ApplicationScope)) }
     single { DefaultRouteRepository(get(), get(), get()) }
     single<RouteRepository> { get<DefaultRouteRepository>() }
 
@@ -210,7 +213,8 @@ val dataModule = module {
         LocalDataCleaner { sync.clear() }
     }
 
-    // How each trip's map was left belongs to whoever was signed in.
+    // How each trip's map was left belongs to whoever was signed in. Its clear() wipes the whole UI-state store, which
+    // also holds the dismissed tips and Explore's recent places (RecentPlaceRepository): they go with it.
     single(named("tripMapViews")) {
         val views = get<TripMapViewRepository>()
         LocalDataCleaner { views.clear() }
@@ -226,6 +230,12 @@ val dataModule = module {
     single(named("notificationCenter")) {
         val center = get<DefaultNotificationCenterRepository>()
         LocalDataCleaner { center.forget() }
+    }
+
+    // "My spots" on the map kept the signed-in user's spots, private ones too.
+    single(named("mySpotsCache")) {
+        val spots = get<SpotRepository>()
+        LocalDataCleaner { spots.forgetMyPins() }
     }
 
     // The cached trips belong to whoever was signed in.

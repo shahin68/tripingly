@@ -43,6 +43,18 @@ class SuspendedViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
+    fun leaving_dropsTheTypedAppeal() = runTest {
+        val viewModel = viewModel()
+        viewModel.onAction(Action.OpenAppeal)
+        viewModel.message.setTextAndPlaceCursorAtEnd("Public art")
+
+        viewModel.onAction(Action.Leave)
+
+        assertEquals("", viewModel.message.text.toString())
+        assertTrue(spots.calls.isEmpty())
+    }
+
+    @Test
     fun appealSent_showsItWaitsForTheAnswer() = runTest {
         val viewModel = viewModel()
         viewModel.onAction(Action.OpenAppeal)

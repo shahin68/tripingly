@@ -60,8 +60,8 @@ abstract class TripDao {
     abstract suspend fun deleteMarkers(markerIds: List<String>)
 
     /** The place's kind, hot marks, cover and spot marks come with it; the name only fills a marker the app added without one. */
-    @Query("UPDATE markers SET placeId = :placeId, name = CASE WHEN name = '' THEN :name ELSE name END, category = :category, coverPhotoId = :coverPhotoId, coverThumbUrl = :coverThumbUrl, hotCount = :hotCount, hotByMe = :hotByMe, showsHot = :showsHot, canMarkHot = :canMarkHot, spotOnMap = :spotOnMap, spotHidden = :spotHidden WHERE id = :markerId")
-    abstract suspend fun updateMarkerPlace(markerId: String, placeId: String, name: String, category: String?, coverPhotoId: String?, coverThumbUrl: String?, hotCount: Int, hotByMe: Boolean, showsHot: Boolean, canMarkHot: Boolean, spotOnMap: Boolean, spotHidden: Boolean)
+    @Query("UPDATE markers SET placeId = :placeId, name = CASE WHEN name = '' THEN :name ELSE name END, category = :category, coverPhotoId = :coverPhotoId, coverThumbUrl = :coverThumbUrl, hotCount = :hotCount, hotByMe = :hotByMe, showsHot = :showsHot, canMarkHot = :canMarkHot, spotOnMap = :spotOnMap, spotHidden = :spotHidden, spotMadeById = :spotMadeById, spotPhotoCount = :spotPhotoCount WHERE id = :markerId")
+    abstract suspend fun updateMarkerPlace(markerId: String, placeId: String, name: String, category: String?, coverPhotoId: String?, coverThumbUrl: String?, hotCount: Int, hotByMe: Boolean, showsHot: Boolean, canMarkHot: Boolean, spotOnMap: Boolean, spotHidden: Boolean, spotMadeById: String?, spotPhotoCount: Int)
 
     @Query("UPDATE markers SET position = :position WHERE id = :markerId")
     abstract suspend fun updateMarkerPosition(markerId: String, position: Int)

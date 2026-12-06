@@ -7,10 +7,10 @@ import com.falcon.tripingly.core.network.model.CommentDto
 import com.falcon.tripingly.core.network.model.CommentPageDto
 import com.falcon.tripingly.core.network.model.CreateCommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
+import com.falcon.tripingly.core.network.model.ExplorePageDto
 import com.falcon.tripingly.core.network.model.HotStateDto
 import com.falcon.tripingly.core.network.model.LikeStateDto
 import com.falcon.tripingly.core.network.model.ReportDto
-import com.falcon.tripingly.core.network.model.TripSummaryPageDto
 import de.jensklingenberg.ktorfit.http.Body
 import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
@@ -24,17 +24,30 @@ import de.jensklingenberg.ktorfit.http.Query
 /** Explore, comments, likes and reports. */
 interface SocialApi {
     /**
-     * Public trips, mine included, most liked first. [period]: a key from app-config `explorePeriods`, null for the server's default;
-     * [lat] and [lng] together keep trips with a stop nearby.
+     * Explore's one list (Shahin, 2026-12-03): public trips and spots ([kind] `all`, `trips` or `spots`), best first, the
+     * ranking frozen from the first page on. [period] (trips only) is a key from app-config `explorePeriods`. [lat] and
+     * [lng] (Near me, not stored) or a picked place narrow it to a place: [country] (ISO code) matches what each stop and
+     * spot saved, [area] (`region` or `city`, named by the server from [areaLat]/[areaLng]) narrows it to a region or
+     * city in it, and [bbox] (`minLng,minLat,maxLng,maxLat`) to a smaller area inside the country (Shahin, 2026-12-06).
+     * [border] (`way/<id>` or `relation/<id>`, the picked place's own OSM id) goes with them: where the server has that
+     * border (the countries it imports) it decides alone, at any level, typed search too.
+     * [query] (2–100 characters) searches trip titles and spot names. [cursor] continues it with the same filters.
      */
-    @GET("explore/trips")
+    @GET("explore")
     suspend fun explore(
-        @Query("cursor") cursor: String?,
-        @Query("limit") limit: Int,
+        @Query("kind") kind: String,
         @Query("period") period: String?,
         @Query("lat") lat: Double?,
         @Query("lng") lng: Double?,
-    ): AppResult<TripSummaryPageDto, DataError.Network>
+        @Query("country") country: String?,
+        @Query("area") area: String?,
+        @Query("areaLat") areaLat: Double?,
+        @Query("areaLng") areaLng: Double?,
+        @Query("bbox") bbox: String?,
+        @Query("border") border: String?,
+        @Query("q") query: String?,
+        @Query("cursor") cursor: String?,
+    ): AppResult<ExplorePageDto, DataError.Network>
 
     /** Main comments, most liked first, then newest first; comments by people with a block with me are left out. */
     @GET("markers/{id}/comments")

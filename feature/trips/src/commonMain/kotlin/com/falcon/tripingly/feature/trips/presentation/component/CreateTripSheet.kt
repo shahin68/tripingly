@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,20 +28,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.Modifier
@@ -78,6 +78,7 @@ import com.falcon.tripingly.feature.trips.generated.resources.create_trip_visibi
 import com.falcon.tripingly.feature.trips.generated.resources.trip_day_count
 import com.falcon.tripingly.feature.trips.presentation.screen.CreateTripForm
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeViewModel.Action
+import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.pluralStringResource
@@ -127,6 +128,8 @@ internal fun CreateTripSheetContent(
     // The fields scroll (landscape, keyboard open) while the Create button stays at the bottom; their edges fade
     // while there is more to scroll (Shahin, 2026-12-03).
     val scroll = rememberScrollState()
+    // Only blank or not blank redraws the sheet, not every letter of the name.
+    val canCreate by remember(form) { derivedStateOf { form.canCreate } }
     Column(modifier = modifier.fillMaxWidth().imePadding()) {
         SheetHeader(title = stringResource(Res.string.create_trip_title), onClose = onClose, closeEnabled = !isSaving)
         Column(
@@ -142,6 +145,8 @@ internal fun CreateTripSheetContent(
                 state = form.name,
                 placeholder = stringResource(Res.string.create_trip_name_placeholder),
                 enabled = !isSaving,
+                // Like Where? and the dates, the name has its icon (Shahin, 2026-12-05).
+                leadingIcon = Icons.Outlined.Luggage,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -198,7 +203,7 @@ internal fun CreateTripSheetContent(
         PrimaryButton(
             text = stringResource(Res.string.create_trip_button_create),
             onClick = { onAction(Action.CreateTrip.Confirm) },
-            enabled = form.canCreate,
+            enabled = canCreate,
             isLoading = isSaving,
             modifier = Modifier
                 .fillMaxWidth()
@@ -216,10 +221,10 @@ internal fun CreateTripSheetContent(
 private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: (Action) -> Unit) {
     var isFocused by remember { mutableStateOf(false) }
     var isDismissed by remember { mutableStateOf(false) }
+    // Read only while the menu lays out: it follows the field and the keyboard, and nothing redraws while it's closed.
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    val density = LocalDensity.current
-    val windowHeight = LocalWindowInfo.current.containerSize.height
-    val keyboardHeight = WindowInsets.ime.getBottom(density)
+    val windowInfo = LocalWindowInfo.current
+    val keyboard = WindowInsets.ime
     Box {
         AppTextField(
             state = form.destinationQuery,
@@ -251,10 +256,12 @@ private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: 
             },
             keepsFocus = true,
             footer = { OsmAttribution() },
-            modifier = with(density) {
-                Modifier
-                    .width(bounds.width.toDp())
-                    .heightIn(max = dropdownMenuMaxHeight(bounds.top, bounds.bottom, windowHeight, keyboardHeight))
+            modifier = Modifier.layout { measurable, constraints ->
+                val width = bounds.width.roundToInt().coerceIn(constraints.minWidth, constraints.maxWidth)
+                val maxHeight = dropdownMenuMaxHeight(bounds.top, bounds.bottom, windowInfo.containerSize.height, keyboard.getBottom(this))
+                    .roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight)
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, maxHeight = maxHeight))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
             },
         )
     }

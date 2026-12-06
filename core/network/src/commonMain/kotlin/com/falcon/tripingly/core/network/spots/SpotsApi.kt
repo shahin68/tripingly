@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.network.model.AccountDeletionDto
 import com.falcon.tripingly.core.network.model.AppealDto
 import com.falcon.tripingly.core.network.model.AppealTokenDto
 import com.falcon.tripingly.core.network.model.CreateAppealDto
+import com.falcon.tripingly.core.network.model.MySpotPinsDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
 import com.falcon.tripingly.core.network.model.PublishSpotDto
@@ -23,21 +24,17 @@ import de.jensklingenberg.ktorfit.http.POST
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
 
-/** Custom spots on the public map: the similar-spot check, sharing, Retry, editing, lists, appeals. */
+/** Custom spots on the public map: the similar-spot check, sharing, editing, lists, appeals. */
 interface SpotsApi {
     /** OSM places and spots on the map near the point with a similar name, nearest first. The point isn't stored. */
     @POST("places/similar")
     @Headers("Content-Type: application/json")
     suspend fun similar(@Body body: SimilarSpotsBodyDto): AppResult<SimilarSpotsDto, DataError.Network>
 
-    /** My private spot goes on the map: 409 SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN, 409 RETRIAL_USED. */
+    /** My private spot goes on the map: 409 SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN. */
     @POST("places/{id}/publish")
     @Headers("Content-Type: application/json")
     suspend fun publish(@Path("id") placeId: String, @Body body: PublishSpotDto): AppResult<PlaceDetailDto, DataError.Network>
-
-    /** My spot off the map, new again with fresh days (its one Retry). 409 RETRIAL_USED. */
-    @POST("places/{id}/retrial")
-    suspend fun retrial(@Path("id") placeId: String): AppResult<PlaceDetailDto, DataError.Network>
 
     /** Edit spot: only what changed; 409 SPOT_NOT_EDITABLE for a field the state doesn't allow, 409 SIMILAR_SPOTS_FOUND on a rename. */
     @PATCH("places/{id}")
@@ -59,6 +56,10 @@ interface SpotsApi {
     /** Every spot of mine that was ever shared, most flames first, each with its mySpot. */
     @GET("me/spots")
     suspend fun mySpots(@Query("cursor") cursor: String?, @Query("limit") limit: Int): AppResult<ProfileSpotPageDto, DataError.Network>
+
+    /** Every spot of mine in [bbox] (`minLng,minLat,maxLng,maxLat`), private too, most flames first: the "My spots" chip. */
+    @GET("me/spots/in-view")
+    suspend fun mySpotsInView(@Query("bbox") bbox: String): AppResult<MySpotPinsDto, DataError.Network>
 
     /** Someone's spots on the map. */
     @GET("users/{username}/spots")

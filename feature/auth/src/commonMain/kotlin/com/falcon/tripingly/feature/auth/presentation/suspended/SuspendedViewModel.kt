@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.auth.presentation.suspended
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.error.DataError
@@ -49,6 +50,8 @@ internal class SuspendedViewModel(
         data object ConfirmDelete : Action
         data object DismissDelete : Action
         data object DismissMessage : Action
+        /** Back to sign-in: the typed appeal goes, as this view model stays in the app's store (sign-out wipes everything). */
+        data object Leave : Action
     }
 
     val message = TextFieldState()
@@ -65,6 +68,7 @@ internal class SuspendedViewModel(
             Action.DismissDelete -> _uiState.update { it.copy(isConfirmingDelete = false) }
             Action.ConfirmDelete -> delete()
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
+            Action.Leave -> message.clearText()
         }
     }
 

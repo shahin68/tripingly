@@ -45,7 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -242,8 +245,9 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
  */
 @Composable
 private fun <T : Any> GlidingRow(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
-    val kept = remember { Kept(value) }
-    if (value != null) kept.value = value
+    // State, as in [Gliding]: a row that stays shown redraws with each new value (a new Leave at time).
+    var last by remember { mutableStateOf(value) }
+    if (value != null) last = value
     AnimatedVisibility(
         visible = value != null,
         modifier = modifier,
@@ -253,12 +257,9 @@ private fun <T : Any> GlidingRow(value: T?, modifier: Modifier = Modifier, conte
         exit = shrinkVertically(tween(ROUTE_GROW_MILLIS, easing = RouteGrowEasing), shrinkTowards = Alignment.Top, clip = false) +
             fadeOut(tween(ROW_EXIT_MILLIS)),
     ) {
-        kept.value?.let { content(it) }
+        last?.let { content(it) }
     }
 }
-
-/** The last value a gliding row showed, kept while it goes; not state, as the row recomposes with every new value anyway. */
-private class Kept<T>(var value: T?)
 
 /** Row [index] of the card slides down a little into place after the one before; it only fades on the way out. */
 private fun AnimatedVisibilityScope.rowMotion(index: Int, isAnimated: Boolean): Modifier {

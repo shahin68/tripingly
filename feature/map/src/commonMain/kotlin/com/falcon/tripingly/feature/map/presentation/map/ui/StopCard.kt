@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -142,6 +143,9 @@ internal fun PinCardScope.StopCard(
             val currentOnHotSeen by rememberUpdatedState(onHotSeen)
             LaunchedEffect(card.news.hot) { if (card.news.hot) currentOnHotSeen() }
             val description = stringResource(Res.string.map_stop_photos)
+            // One pager slot while the images stay the same, so a swipe or a card update doesn't run it again.
+            val currentOnOpenPhotos by rememberUpdatedState(onOpenPhotos)
+            val pager = remember(images, pagerState, description) { pagerImages(images, pagerState, description, onOpen = { currentOnOpenPhotos() }) }
             BigPinCard(
                 banner = {
                     PhotoBanner(
@@ -151,7 +155,7 @@ internal fun PinCardScope.StopCard(
                         afterSubtitle = {
                             if (stop.spotHidden) HiddenMark(Modifier.align(Alignment.CenterVertically))
                         },
-                        image = if (images.isEmpty()) null else pagerImages(images, pagerState, description, onOpen = { onOpenPhotos() }),
+                        image = if (images.isEmpty()) null else pager,
                         onClick = onOpenPhotos,
                         mark = { PinMark(card.category, isStop = true) },
                         topEnd = { BannerButton({ isExpanded = false }, Icons.Outlined.ExpandMore, stringResource(Res.string.map_stop_collapse)) },
@@ -179,7 +183,7 @@ internal fun PinCardScope.StopCard(
                         )
                         // Its spot's line and "In N trips" (board 4, B: a stop keeps both).
                         SpotCardRows(
-                            line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap),
+                            line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap, myDaysLeft = card.place?.mySpot?.daysLeft),
                             tripCount = card.place?.tripCount ?: 0,
                             tripCovers = card.place?.tripCovers.orEmpty(),
                             inMyTrips = card.place?.inMyTrips == true,

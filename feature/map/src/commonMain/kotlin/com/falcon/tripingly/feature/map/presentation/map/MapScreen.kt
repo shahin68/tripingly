@@ -10,6 +10,10 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.createChildTransition
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.EnterExitState
@@ -75,7 +79,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.JoinRequestsPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.ViewerJoinPill
-import com.falcon.tripingly.feature.map.presentation.map.ui.ViewerJoinNote
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
@@ -104,6 +107,7 @@ import org.jetbrains.compose.resources.stringResource
  * Maps (Shahin, 2026-11-14), so the camera fits the stops there; the map buttons float at its bottom end, the credits
  * at its top end.
  */
+@OptIn(ExperimentalAnimationApi::class, ExperimentalTransitionApi::class)
 @Composable
 internal fun MapScreen(
     state: MapUiState,
@@ -136,6 +140,8 @@ internal fun MapScreen(
     val isPlaceCardOpen by rememberUpdatedState(state.placeCard != null)
     val isStopCardOpen by rememberUpdatedState(state.stopCard != null)
     val isNewSpotCardOpen by rememberUpdatedState(state.newSpotCard != null)
+    // Read only by the ring's layer over the map, so a drag of its handle doesn't recompose the map view.
+    val aroundRing by rememberUpdatedState(state.aroundRing)
     // The trip card that grows out of the title pill, and where that pill is on the screen.
     // Where the pill is inside the header's padding, which is where the card starts too.
     var isTripCardOpen by rememberSaveable { mutableStateOf(false) }
@@ -148,14 +154,12 @@ internal fun MapScreen(
     val tripCardProgress by tripCard.animatePillGrowth()
     val isTripCardShown = tripCardState.currentState || tripCardState.targetState
     // Routing between two points, the route bar grows out of the title pill the same way, and back into it on close.
-    val routeBarState = remember { MutableTransitionState(state.routeBar != null) }
-    routeBarState.targetState = state.routeBar != null
-    val routeBarTransition = rememberTransition(routeBarState, label = "route bar")
+    // The bar's own transition keeps the ends it had while it shrinks back (its current state until the growth ends).
+    val routeBar = updateTransition(state.routeBar, label = "route bar")
+    val routeBarTransition = routeBar.createChildTransition(label = "route bar open") { it != null }
     val routeBarProgress by routeBarTransition.animatePillGrowth()
-    // While it shrinks back, it keeps showing the ends it had.
-    var shownRouteBar by remember { mutableStateOf(state.routeBar) }
-    state.routeBar?.let { shownRouteBar = it }
-    val isRouteBarShown = routeBarState.currentState || routeBarState.targetState
+    val shownRouteBar = routeBar.targetState ?: routeBar.currentState
+    val isRouteBarShown = shownRouteBar != null
     // Back closes the trip card, else the search (it has no back button: back does what its ✕ does). Not while
     // another screen covers the map: back closes that screen.
     NavigationBackHandler(
@@ -215,6 +219,7 @@ internal fun MapScreen(
                 // pulls the camera near the free map's edges instead (Shahin, 2026-11-14; portrait too since 2026-11-30).
                 freePadding = covered,
                 layers = state.layers,
+                aroundRing = { aroundRing },
                 onCameraMove = { coords, zoom, bounds -> onAction(MapAction.MapView.CameraRest(coords, zoom, bounds)) },
                 onCameraMoving = { bounds, zoom -> onAction(MapAction.MapView.CameraMoving(bounds, zoom)) },
                 onBearingChange = { bearing = it },
@@ -253,10 +258,9 @@ internal fun MapScreen(
                     onBackPlaced = { backBounds = it },
                     cardProgress = { maxOf(tripCardProgress, routeBarProgress) },
                 )
-                val routeBar = shownRouteBar
-                if (isRouteBarShown && routeBar != null) {
+                if (shownRouteBar != null) {
                     RouteBar(
-                        bar = routeBar,
+                        bar = shownRouteBar,
                         search = state.search,
                         transition = routeBarTransition,
                         progress = { routeBarProgress },
@@ -272,8 +276,8 @@ internal fun MapScreen(
             // (not pushed down by it), and scales and fades away under the route bar or the search (Shahin, 2026-11-16);
             // while it goes it keeps the people it had.
             Box(Modifier.fillMaxWidth()) {
-                var shownJoinRequests by remember { mutableStateOf(state.joinRequests) }
-                state.joinRequests?.let { shownJoinRequests = it }
+                // Its own transition keeps the people it had while it goes.
+                val joinRequests = updateTransition(state.joinRequests.takeUnless { isRouteBarShown }, label = "join pill")
                 // The filter circle mirrors the join pill at the end, at the same height, and opens up to the join pill
                 // with a small gap (Shahin, 2026-11-17); it scales away while a route, Around or the route bar shows,
                 // keeping its last look while it goes.
@@ -285,13 +289,13 @@ internal fun MapScreen(
                         .offset { IntOffset(0, titleHeight - with(density) { (headerHeight ?: 0.dp).roundToPx() }) }
                         .padding(horizontal = MaterialTheme.spacing.medium),
                 ) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = state.joinRequests != null && !isRouteBarShown,
+                    joinRequests.AnimatedVisibility(
+                        visible = { it != null },
                         // Grows out of and back into its left middle, by the back button (Shahin, 2026-11-24).
                         enter = expandHorizontally(expandFrom = Alignment.Start, clip = false) + scaleIn(transformOrigin = StartMiddle) + fadeIn(),
                         exit = shrinkHorizontally(shrinkTowards = Alignment.Start, clip = false) + scaleOut(transformOrigin = StartMiddle) + fadeOut(),
                     ) {
-                        shownJoinRequests?.let { requests ->
+                        (joinRequests.targetState ?: joinRequests.currentState)?.let { requests ->
                             JoinRequestsPill(
                                 requests = requests,
                                 onClick = { onAction(MapAction.Header.OpenJoinRequests) },
@@ -303,45 +307,30 @@ internal fun MapScreen(
                     }
                     // The row's weight is the most it may grow; closed it is only its circle, at the end. It scales away and
                     // back where it stands, never gliding in from the side (Shahin, 2026-11-19).
-                    val filter = state.placeFilter.takeUnless { isRouteBarShown }
-                    var shownFilter by remember { mutableStateOf(filter) }
-                    filter?.let { shownFilter = it }
+                    val filter = updateTransition(state.placeFilter.takeUnless { isRouteBarShown }, label = "filter")
                     // Someone else's trip: Ask to join at the end, where members have the filter, as high as the header
                     // (Shahin, 2026-11-22), scaling in and away where it stands as the filter does, keeping its last look
                     // while it goes (accepted or declined); away while searching or routing. The trip's heart is in the
                     // title pill (Shahin, 2026-11-30).
                     val joinButton = state.header.viewerMenu?.joinButton
-                    var shownViewerMenu by remember { mutableStateOf(state.header.viewerMenu) }
-                    if (joinButton != null) shownViewerMenu = state.header.viewerMenu
                     // Both grow out of and back into their right middle, under the header's end (Shahin, 2026-11-24).
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = filter != null,
+                        filter.AnimatedVisibility(
+                            visible = { it != null },
                             enter = scaleIn(transformOrigin = EndMiddle) + fadeIn(),
                             exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
                         ) {
-                            shownFilter?.let { PlaceFilterPill(filter = it, onAction = onAction) }
+                            (filter.targetState ?: filter.currentState)?.let { PlaceFilterPill(filter = it, onAction = onAction) }
                         }
                         val isJoinShown = joinButton != null && !isRouteBarShown && state.search == null
-                        Row {
-                            // What joining a public trip means, at the pill's start: it goes once the request is sent and
-                            // is back when it's withdrawn, so it needs no ✕ (Shahin, 2026-12-03). It takes the room left.
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = isJoinShown && joinButton == JoinButton.Ask,
-                                modifier = Modifier.weight(1f, fill = false),
-                                enter = expandHorizontally(expandFrom = Alignment.End, clip = false) + scaleIn(transformOrigin = EndMiddle) + fadeIn(),
-                                exit = shrinkHorizontally(shrinkTowards = Alignment.End, clip = false) + scaleOut(transformOrigin = EndMiddle) + fadeOut(),
-                            ) {
-                                ViewerJoinNote()
-                            }
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = isJoinShown,
-                                enter = scaleIn(transformOrigin = EndMiddle) + fadeIn(),
-                                exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
-                            ) {
-                                shownViewerMenu?.let { menu ->
-                                    menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction, isSending = menu.isSending) }
-                                }
+                        val viewerMenu = updateTransition(state.header.viewerMenu.takeIf { isJoinShown }, label = "join button")
+                        viewerMenu.AnimatedVisibility(
+                            visible = { it != null },
+                            enter = scaleIn(transformOrigin = EndMiddle) + fadeIn(),
+                            exit = scaleOut(transformOrigin = EndMiddle) + fadeOut(),
+                        ) {
+                            (viewerMenu.targetState ?: viewerMenu.currentState)?.let { menu ->
+                                menu.joinButton?.let { ViewerJoinPill(joinButton = it, onAction = onAction, isSending = menu.isSending) }
                             }
                         }
                     }
@@ -425,11 +414,10 @@ internal fun MapScreen(
         LaunchedEffect(hasResults) { if (hasResults) planSheet.animateTo(PlanSheetValue.Collapsed) }
         // Opens growing down out of its top edge and closes folding back up, like the trip card but only vertically
         // (Shahin, 2026-11-21): the glass itself grows ([SearchResults]' reveal), nothing fades or scales. While it
-        // folds up the results are gone from the state, so it keeps showing the last ones.
-        val lastResults = remember { mutableStateOf<ImmutableList<SearchResultItem>>(persistentListOf()) }
-        if (results != null) lastResults.value = results
-        AnimatedVisibility(
-            visible = results != null,
+        // folds up the results are gone from the state, so its own transition keeps showing the last ones.
+        val shownResults = updateTransition(results, label = "search results")
+        shownResults.AnimatedVisibility(
+            visible = { it != null },
             modifier = Modifier.align(Alignment.TopStart).padding(top = coveredTop).then(panel),
             // No motion of their own: they only keep the card for as long as its growth runs.
             enter = slideInVertically(SearchResultsHold) { 0 },
@@ -441,7 +429,7 @@ internal fun MapScreen(
             val belowResults = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) +
                 (if (isWide) 0.dp else buttonsHeight) + MaterialTheme.spacing.small
             SearchResults(
-                results = lastResults.value,
+                results = shownResults.targetState ?: shownResults.currentState ?: persistentListOf(),
                 isOsmCreditShown = state.isOsmCreditShown,
                 onAction = onAction,
                 maxHeight = (maxHeight - coveredTop - belowResults).coerceAtLeast(SearchResultsMinHeight),

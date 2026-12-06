@@ -2030,165 +2030,6 @@
         ]
       }
     },
-    "/v1/places/spots": {
-      "get": {
-        "description": "Only our places (no Photon addresses or cities), from anywhere: the best name match first, then the nearest (with lat/lng), then hot spots, new spots and OSM places. For the Search tab. lat/lng only rank results and give distances; they are not stored.",
-        "operationId": "Places_spots",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "description": "Part of a spot name, in any language OSM has. Debounce on the client (300 ms)",
-            "schema": {
-              "minLength": 2,
-              "maxLength": 100,
-              "example": "stephansdom",
-              "type": "string"
-            }
-          },
-          {
-            "name": "lat",
-            "required": false,
-            "in": "query",
-            "description": "With lng: nearer spots rank higher and come with distanceMeters. Not stored.",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpotPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Search our spots by name",
-        "tags": [
-          "places"
-        ]
-      }
-    },
-    "/v1/places/nearby": {
-      "get": {
-        "description": "Ranked by popularity and distance; topped up with OSM sights when fewer than 10 are in range. The location is used for this query only.",
-        "operationId": "Places_nearby",
-        "parameters": [
-          {
-            "name": "lat",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          },
-          {
-            "name": "radiusKm",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 0.1,
-              "maximum": 50,
-              "default": 5,
-              "type": "number"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NearbyPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Popular places around a point",
-        "tags": [
-          "places"
-        ],
-        "deprecated": true
-      }
-    },
     "/v1/places/around": {
       "get": {
         "description": "Every place within radiusMeters of the point: hot spots first, Tripinly spots before OSM places, then nearest; categoryCounts says how many of each kind the circle holds (for filter chips). 403 PREMIUM_REQUIRED without Tripinly Pro. The point is used for this query only.",
@@ -2749,7 +2590,7 @@
     },
     "/v1/places/{id}/publish": {
       "post": {
-        "description": "A private spot of mine goes on the map, new for APP_SPOT_TRIAL_DAYS days (hot at once with enough flames). For a spot off the map this is its Retry. 409 SIMILAR_SPOTS_FOUND (details.matches) unless confirmed; 403 SPOT_MAP_LIMIT in the week after my first spot; 429 SPOT_MAP_COOLDOWN at the hidden cap; 409 RETRIAL_USED off the map with no Retry left; 404 for a spot not mine. Answers the spot with mySpot.",
+        "description": "A private spot of mine goes public: new on the map for what is left of its APP_SPOT_TRIAL_DAYS days (counted from its first share, never restarting), hot at once with enough flames; with its days over, hot with enough flames, else off the map until it has them. 409 SIMILAR_SPOTS_FOUND (details.matches) unless confirmed; 403 SPOT_MAP_LIMIT in the first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days of a new account once its one spot was shared (not for a spot that was on the map before, mySpot.sharedBefore); 429 SPOT_MAP_COOLDOWN at the hidden cap; 404 for a spot not mine. Answers the spot with mySpot.",
         "operationId": "Spots_publish",
         "parameters": [
           {
@@ -2790,44 +2631,6 @@
           }
         ],
         "summary": "Put my spot on the map (Public on)",
-        "tags": [
-          "places"
-        ]
-      }
-    },
-    "/v1/places/{id}/retrial": {
-      "post": {
-        "description": "Only for my spot off the map with its Retry left (mySpot.canRetrial): new on the map again for APP_SPOT_TRIAL_DAYS days, flames kept, no similar-spot check, counts toward the share limits (403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN). 409 RETRIAL_USED when it was used or the spot is not off the map. Sends no \"on the map\" notice.",
-        "operationId": "Spots_retrial",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlaceDetailDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Retry: my spot back on the map, once",
         "tags": [
           "places"
         ]
@@ -4349,101 +4152,6 @@
         ]
       }
     },
-    "/v1/explore/trips": {
-      "get": {
-        "description": "Ranked by likes only (saves never count), newest on ties; period week/month/year keeps the trips created in the last 7/30/365 days, lat+lng keeps trips with a stop nearby. Includes trips the caller owns or edits (role owner or editor) unless includeMine=false: offer no Save on those. Only trips with at least one marker. Pass nextCursor (with the same filters) to continue the same ranking.",
-        "operationId": "Explore_trips",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "includeMine",
-            "required": false,
-            "in": "query",
-            "description": "false leaves out trips the caller owns or edits",
-            "schema": {
-              "default": true,
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "period",
-            "required": false,
-            "in": "query",
-            "description": "Every trip (all) or only trips created in the last 7, 30 or 365 days (week, month, year); always ranked by likes, newest first on ties. The apps take the list with its labels from app-config `explorePeriods`",
-            "schema": {
-              "default": "all",
-              "type": "string",
-              "enum": [
-                "week",
-                "month",
-                "year",
-                "all"
-              ]
-            }
-          },
-          {
-            "name": "lat",
-            "required": false,
-            "in": "query",
-            "description": "Nearby filter, with lng",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": false,
-            "in": "query",
-            "description": "Nearby filter, with lat",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TripSummaryPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Public trips, mine included, ranked by likes",
-        "tags": [
-          "discovery"
-        ]
-      }
-    },
     "/v1/routes": {
       "get": {
         "description": "Tripinly Pro (403 PREMIUM_REQUIRED otherwise). 503 ROUTING_UNAVAILABLE when openrouteservice fails; straight lines with degraded=true when it is not available (quota used up). mode=transit: public transport leaving at departAt (default now) or arriving by arriveBy, with steps per leg; 422 TRANSIT_NO_COVERAGE outside app-config `transitAreas`, 422 TRANSIT_NO_CONNECTION when nothing runs and it is too far to walk, 503 ROUTING_UNAVAILABLE when the transit service fails or its daily quota is used up.",
@@ -5610,6 +5318,221 @@
           "moderation"
         ]
       }
+    },
+    "/v1/explore": {
+      "get": {
+        "description": "One list for the Explore tab (Shahin 2026-12-03). kind all mixes trips and spots (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by scaled likes and flames; with a search phrase the best name match wins), trips or spots alone. Trips: public, dated, with a stop, the caller's own included (role owner or editor: offer no Save), never while running (a day before the start to a day after the end). Where: lat+lng (Near me, within APP_EXPLORE_NEARBY_RADIUS_KM) or bbox (a picked place), never both (400 fields.bbox = [\"notWithLocation\"]). The ranking is frozen at the first page: pass nextCursor with the same filters. 503 SERVICE_UNAVAILABLE only when every kind asked for fails.",
+        "operationId": "Explore_feed",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "all: trips and spots mixed (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by score), trips, or spots",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "trips",
+                "spots"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Trips only, used while kind=trips (ignored otherwise). all: finished and upcoming trips, most liked first. year/month/week: trips that ended in the last 365/30/7 days, most liked first. upcoming: not started yet, soonest first, then most liked. A trip from a day before its start to a day after its end is running and never shows. The apps take the list with labels and icons from app-config `explorePeriods`",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "year",
+                "month",
+                "week",
+                "upcoming"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lng: trips with a stop and spots within APP_EXPLORE_NEARBY_RADIUS_KM (default 50); spots come with distanceMeters. Not stored. Not with bbox",
+            "schema": {
+              "example": 48.2082,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lat",
+            "schema": {
+              "example": 16.3738,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bbox",
+            "required": false,
+            "in": "query",
+            "description": "A picked place, minLng,minLat,maxLng,maxLat (the `bounds` from GET /places/search): with country, a small place (district, village) inside that country; alone (older apps), trips with a stop and spots inside the box. Not with lat/lng",
+            "schema": {
+              "example": "16.18,48.12,16.58,48.32",
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "A picked place's country (`countryCode` from GET /places/search): only trips with a stop and spots saved in that country, never a box (Shahin 2026-12-06). With `area`, a region or city in it; with `bbox` (a district, village or other small place), inside the box too. Not with lat/lng",
+            "schema": {
+              "example": "AT",
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "description": "With country and areaLat/areaLng: the picked place is a region (Photon type state) or a city, matched by the region or city saved on each stop and spot. The server names it from the picked result's location",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "region",
+                "city"
+              ]
+            }
+          },
+          {
+            "name": "areaLat",
+            "required": false,
+            "in": "query",
+            "description": "With area: the picked result's `location.lat`",
+            "schema": {
+              "example": 48.2083,
+              "type": "number"
+            }
+          },
+          {
+            "name": "areaLng",
+            "required": false,
+            "in": "query",
+            "description": "With area: the picked result's `location.lng`",
+            "schema": {
+              "example": 16.3725,
+              "type": "number"
+            }
+          },
+          {
+            "name": "border",
+            "required": false,
+            "in": "query",
+            "description": "A picked place's OSM border, `<osmType>/<osmId>` from GET /places/search (a way or relation). Send it together with country, area and bbox: when the server has that border (the countries it imports), only trips with a stop and spots inside it count, at any level from a country to a district; else country, area and bbox decide (Shahin 2026-12-06). Not with lat/lng",
+            "schema": {
+              "example": "relation/1244004",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search phrase, inside the filters as set: trip titles and spot names, the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "example": "sperl",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page, sent with the same filters (another filter gives 400 fields.cursor = [\"invalidCursor\"])",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorePageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Explore: public trips and spots in one list",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/v1/me/spots/in-view": {
+      "get": {
+        "description": "Every spot of mine in the view, any state, private ones too, the most flamed first, at most APP_MAP_MAX_PINS. The app draws them on top of in-view, past the pin cap, only for me (Shahin, 2026-12-04). Not cached; the view is used for the query only.",
+        "operationId": "Spots_mineInView",
+        "parameters": [
+          {
+            "name": "bbox",
+            "required": true,
+            "in": "query",
+            "description": "minLng,minLat,maxLng,maxLat of the visible map area",
+            "schema": {
+              "example": "16.35,48.19,16.39,48.22",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySpotPinsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My spots in the map view (My spots on)",
+        "tags": [
+          "places"
+        ]
+      }
     }
   },
   "info": {
@@ -5847,7 +5770,7 @@
           "key": {
             "type": "string",
             "example": "month",
-            "description": "Sent back as `period` to GET /explore/trips"
+            "description": "Sent back as `period` to GET /explore with kind=trips"
           },
           "label": {
             "type": "string",
@@ -5977,11 +5900,6 @@
             "example": 1000,
             "description": "Longest note on a report (APP_REPORT_NOTE_MAX_CHARS)"
           },
-          "spotTrialDays": {
-            "type": "number",
-            "example": 14,
-            "description": "A new spot's days on the map, also after a Retry (APP_SPOT_TRIAL_DAYS): the Retry dialog names them"
-          },
           "tripMaxDays": {
             "type": "number",
             "example": 20,
@@ -6007,6 +5925,11 @@
             "items": {
               "$ref": "#/components/schemas/ReportReasonDto"
             }
+          },
+          "spotPromotedDays": {
+            "type": "number",
+            "example": 14,
+            "description": "Days a spot is promoted on the map after it goes public (APP_SPOT_TRIAL_DAYS): the Spots note names them (2026-12-05)"
           }
         },
         "required": [
@@ -6725,6 +6648,10 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "hasMySpots": {
+            "type": "boolean",
+            "description": "The trip has a stop at a spot the viewer made, private or public: deleting the trip says those spots stay in the viewer's Spots (2026-12-05)"
           }
         },
         "required": [
@@ -7049,6 +6976,15 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "spotMadeById": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who made the stop's custom spot (null for OSM places, a deleted spot's copy, or a maker with a block either way): the app's delete dialogs say what happens to the viewer's own spots (2026-12-05)"
+          },
+          "spotPhotoCount": {
+            "type": "number",
+            "description": "The custom spot's own photos (its maker's, once it is public); they stay with the spot when a stop at it is deleted. 0 for OSM places"
           }
         },
         "required": [
@@ -7700,6 +7636,22 @@
                 "$ref": "#/components/schemas/PlaceBrandDto"
               }
             ]
+          },
+          "bounds": {
+            "nullable": true,
+            "description": "A city's, region's or country's box from Photon, sent as Explore's `bbox` when the place is picked (Shahin 2026-12-03); null for our places and for points",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchCityDto"
+              }
+            ]
+          },
+          "countryCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "AT",
+            "description": "ISO 3166-1 alpha-2 country of a Photon result, sent as Explore's `country` when the place is picked (Shahin 2026-12-06); null for our places and when unknown"
           }
         },
         "required": [
@@ -8237,35 +8189,22 @@
               "noticed",
               "almost",
               "hot",
-              "off",
+              "public",
               "hidden"
             ],
-            "description": "The spot's state as a word, never a number: private (never shared, or Public off), new (on the map, no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot, off (left the map), hidden (after reports)"
+            "description": "The spot's state as a word, never a number: private (never shared, or Public off), new (promoted on the map for its days; no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot, public (after its days, below its bar: still on the map, ranked by flames among all places; was off, 2026-12-04), hidden (after reports)"
           },
           "isPublic": {
             "type": "boolean",
-            "description": "Public is on: the spot is on the map (new or hot). Edit spot shows the switch on"
+            "description": "Public is on: the spot is on the map, new, hot or public (2026-12-04). Edit spot shows the switch on"
           },
           "canPublish": {
             "type": "boolean",
-            "description": "Public can be switched on: a private spot with days left, or one whose days are over with its Retry left (daysLeft 0: switching it on is the Retry unless its flames make it hot), subject to GET /me spotShareWaitDays unless sharedBefore; or an off-map spot with its Retry left (switching it on is the Retry)"
-          },
-          "canRetrial": {
-            "type": "boolean",
-            "description": "Off the map with its one Retry left (APP_SPOT_MAX_RETRIALS): show Retry (POST /places/{id}/retrial)"
+            "description": "Public can be switched on: any private spot. With days left it goes on the map new (or hot with enough flames); with its days over (daysLeft 0) it goes back hot with enough flames, else public but off the map until it has them. Subject to GET /me spotShareWaitDays unless sharedBefore"
           },
           "sharedBefore": {
             "type": "boolean",
-            "description": "It was on the map before (its days started). The week after my first spot (GET /me spotShareWaitDays) does not hold it back: during that week only the first spot itself can be one, so it can go back on the map"
-          },
-          "offReason": {
-            "type": "string",
-            "enum": [
-              "trial_ended",
-              "lost_flames"
-            ],
-            "nullable": true,
-            "description": "Off the map: \"Off the map. It didn’t get enough flames.\" (trial_ended) or \"Off the map. It no longer has enough flames.\" (lost_flames); null otherwise"
+            "description": "It was on the map before (its days started). The first week of a new account (GET /me spotShareWaitDays) does not hold it back, so it can go back on the map"
           },
           "editableFields": {
             "type": "array",
@@ -8297,7 +8236,7 @@
           "daysLeft": {
             "type": "number",
             "nullable": true,
-            "description": "Whole days left of its APP_SPOT_TRIAL_DAYS, which run from its first share and never restart: new on the map at least 1 (\"New on the map · 9 days left\"); private after Public off, what is left, 0 once they are over (Public on is then its Retry); null otherwise (never shared, hot, off the map, hidden)"
+            "description": "Whole days left of its APP_SPOT_TRIAL_DAYS, which run from its first share and never restart: new on the map at least 1 (\"New on the map · 9 days left\"); private after Public off, what is left, 0 once they are over (Public on then puts it back hot with enough flames, else off the map until it has them); null otherwise (never shared, hot, off the map, hidden)"
           },
           "madeAt": {
             "type": "string",
@@ -8307,15 +8246,17 @@
           "tripTitle": {
             "type": "string",
             "nullable": true,
-            "description": "The title of my first trip with a stop on it (\"in Me3\"); null when none is left"
+            "description": "The title of my first trip with a stop of mine on it (\"in Me3\"); null when none is left"
+          },
+          "myTripCount": {
+            "type": "number",
+            "description": "How many trips have a stop of mine on it, tripTitle first: Delete spot takes those stops with it, and its dialog names them (added 2026-12-04)"
           }
         },
         "required": [
           "state",
           "isPublic",
           "canPublish",
-          "canRetrial",
-          "offReason",
           "editableFields",
           "hiddenReason",
           "appealStatus",
@@ -8916,6 +8857,10 @@
           "moreTrips": {
             "type": "boolean",
             "description": "More of those trips hold it (\"in Bb and more\"); false when tripTitle is null"
+          },
+          "isHot": {
+            "type": "boolean",
+            "description": "A hot spot (at its bar): the line on anyone's profile says \"Hot spot\"; false for new and public ones (isNew tells new apart)"
           }
         },
         "required": [
@@ -8933,7 +8878,8 @@
           "coverThumbUrl",
           "hotByMe",
           "brand",
-          "mySpot"
+          "mySpot",
+          "isHot"
         ]
       },
       "ProfileSpotPageDto": {
@@ -9957,11 +9903,8 @@
         "properties": {
           "placeId": {
             "type": "string",
-            "format": "uuid"
-          },
-          "canRetrial": {
-            "type": "boolean",
-            "description": "Off the map with its Retry left right now (as mySpot.canRetrial): show Retry on the row"
+            "format": "uuid",
+            "description": null
           },
           "coverThumbUrl": {
             "type": "string",
@@ -9971,7 +9914,6 @@
         },
         "required": [
           "placeId",
-          "canRetrial",
           "coverThumbUrl"
         ]
       },
@@ -10003,7 +9945,7 @@
               "spot_noticed",
               "spot_almost_hot",
               "spot_hot",
-              "spot_left_map",
+              "spot_days_over",
               "spot_hidden",
               "appeal_decided"
             ]
@@ -10910,6 +10852,79 @@
             "description": "Kept in the audit log."
           }
         }
+      },
+      "ExplorePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Best first. When one kind is down, the page holds the other and that kind joins again on a later page; only when every kind asked for fails is the answer an error",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Continues this list with the ranking frozen at the first page, so nothing shows twice or is skipped (apps still drop ids they already show)"
+          },
+          "attribution": {
+            "type": "string",
+            "example": "© OpenStreetMap contributors"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "attribution"
+        ]
+      },
+      "ExploreItemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added (a plain string in the app's copy, so an unknown type still decodes)"
+          },
+          "trip": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripSummaryDto"
+              }
+            ]
+          },
+          "spot": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpotDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "trip",
+          "spot"
+        ]
+      },
+      "MySpotPinsDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "description": "My spots in the view, most flames first, at most APP_MAP_MAX_PINS. hotCount counts flames from others, also on a private spot.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceItemDto"
+            }
+          }
+        },
+        "required": [
+          "places"
+        ]
       }
     }
   }

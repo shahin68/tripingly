@@ -1,7 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import platform.UIKit.UIImpactFeedbackGenerator
@@ -15,7 +14,13 @@ import platform.UIKit.UINotificationFeedbackType
 import platform.UIKit.UISelectionFeedbackGenerator
 
 @Composable
-internal actual fun platformHapticFeedback(): HapticFeedback = remember { TapticFeedback() }
+internal actual fun platformHapticFeedback(): HapticFeedback = SharedTaptic
+
+/**
+ * One for the whole app: each button used to make its own five generators, and a list of like buttons many. The
+ * generators keep no state between taps, so sharing them feels the same. Made on first use, on the main thread.
+ */
+private val SharedTaptic: HapticFeedback by lazy { TapticFeedback() }
 
 /** The Taptic Engine at the strength Android's clicks have: rigid taps for steps, firmer ones for toggles and presses. */
 private class TapticFeedback : HapticFeedback {

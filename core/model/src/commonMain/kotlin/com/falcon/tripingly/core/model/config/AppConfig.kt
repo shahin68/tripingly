@@ -45,12 +45,12 @@ data class AppConfig(
     val reportReasons: List<ConfigItem> = emptyList(),
     /** Longest description of a custom spot. */
     val spotDescriptionMaxChars: Int = 200,
+    /** Days a spot is promoted on the map after it goes public (APP_SPOT_TRIAL_DAYS): the Spots note names them. */
+    val spotPromotedDays: Int = 14,
     /** Longest appeal message. */
     val appealMaxChars: Int = 300,
     /** Longest note on a report. */
     val reportNoteMaxChars: Int = 1000,
-    /** A new spot's days on the map, also after a Retry; the Retry dialog names them. */
-    val spotTrialDays: Int = 14,
     /** Most days in one trip: the trip date picker greys out the days past it once a start is picked. */
     val tripMaxDays: Int = 20,
 )

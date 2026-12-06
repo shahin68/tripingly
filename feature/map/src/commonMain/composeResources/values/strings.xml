@@ -16,7 +16,7 @@
     <string name="map_clear_day_title">Clear day %1$d?</string>
     <string name="map_clear_day_message">All %1$d stops of this day will be deleted for everyone in the trip.</string>
     <string name="map_delete_day_title">Delete day %1$d?</string>
-    <string name="map_delete_day_message">The day and its %1$d stops will be deleted for everyone in the trip; later days move up.</string>
+    <string name="map_delete_day_message">The day and its %1$d stops will be deleted for everyone in the trip. Dates will be adjusted.</string>
     <string name="map_confirm_delete">Delete</string>
 
     <!-- Location errors -->
@@ -42,8 +42,8 @@
     <string name="map_spot_by_you">Spot by you</string>
     <string name="map_place_image_position">%1$d / %2$d</string>
     <string name="map_place_image_report">Report image</string>
-    <string name="map_photos_commons_note">Images from Wikimedia Commons: open one to see its author and licence.</string>
-    <string name="map_photos_commons_note_some">Some images are from Wikimedia Commons: open one to see its author and licence.</string>
+    <string name="map_photos_commons_note">Images from Wikimedia Commons. Open one to see who made it and its licence.</string>
+    <string name="map_photos_commons_note_some">Some images are from Wikimedia Commons. Open one to see who made it and its licence.</string>
     <string name="map_place_images">Images of this place</string>
     <string name="map_search">Search places</string>
     <string name="map_close_search">Close search</string>
@@ -81,7 +81,6 @@
     <string name="map_unsave_trip">Remove from my trips</string>
     <string name="map_join_trip">Ask to join</string>
     <string name="map_join_sent">Request sent</string>
-    <string name="map_join_public_note">This trip is public. Anyone on Tripinly can see it and the photos you add.</string>
     <string name="map_cancel_join">Withdraw join request</string>
     <string name="map_trip_saved">Saved to My Trips.</string>
     <string name="map_trip_unsaved">Removed from My Trips.</string>
@@ -141,7 +140,7 @@
     <string name="map_place_photos">Photos</string>
     <string name="map_error_like_photo">Couldn’t save your like on the photo.</string>
     <string name="map_delete_others_stop_title">Delete someone else’s stop?</string>
-    <string name="map_delete_others_stop_message">%1$s was added by someone else. It’s deleted for everyone, with its photos, comments and likes.</string>
+    <string name="map_delete_others_stop_message">%1$s was added by someone else. It’s deleted from this trip for everyone, with its comments and likes.</string>
     <string name="map_delete_others_content_title">Delete for everyone?</string>
 
     <!-- Routes -->
@@ -202,7 +201,7 @@
     <string name="map_ordering">Ordering…</string>
     <string name="map_best_order_title">Best order for this day</string>
     <string name="map_best_order_saved">%1$d min shorter than now.</string>
-    <string name="map_best_order_hint">Ordered by distance: travel times aren’t available right now.</string>
+    <string name="map_best_order_hint">Ordered by distance, because travel times aren’t available right now.</string>
     <string name="map_best_order_apply">Apply</string>
     <string name="map_best_order_already">Your stops are already in the best order.</string>
     <string name="map_error_route">Couldn’t load the route.</string>
@@ -255,6 +254,7 @@
     <string name="map_category_count">%1$s %2$d</string>
     <string name="map_filter_open">Filter places</string>
     <string name="map_filter_close">Close filter</string>
+    <string name="map_filter_my_spots">My spots</string>
     <string name="map_around">Around</string>
     <string name="map_around_named">Around %1$s</string>
     <string name="map_around_close">Close Around</string>
@@ -297,7 +297,7 @@
     <string name="map_spot_cooldown">Take a short break from sharing spots. Yours is saved in your trip.</string>
     <string name="map_spot_cooldown_saved">Take a short break from sharing spots. Your changes are saved.</string>
     <string name="map_spot_cooldown_retry">Take a short break from sharing spots. Try again later.</string>
-    <string name="map_spot_on_map">%1$s is on the map. Flames keep it there.</string>
+    <string name="map_spot_on_map">%1$s is on the map. Flames help it show first.</string>
     <string name="map_spot_check_failed">Couldn’t check for spots nearby.</string>
     <string name="map_similar_title">Please check if your spot already exists</string>
     <string name="map_similar_line">We found similar spots nearby.</string>
@@ -325,38 +325,68 @@
     <string name="map_public_trip_private">Your trip, its other stops, dates and members stay private.</string>
     <string name="map_public_not_now">Not now</string>
     <string name="map_public_put_on_map">Put on the map</string>
-    <string name="map_spot_new_line">New spot. Flames keep it on the map.</string>
+    <string name="map_spot_new_line">New spot on the map.</string>
     <string name="map_spot_on_map_line">On the map for everyone</string>
     <string name="map_report_spot">Report spot</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trip_row_you">You · %1$s</string>
     <string name="map_spot_trips_error">Couldn’t load the trips. Open them again to retry.</string>
     <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
-    <string name="map_spot_off_trial_ended">Off the map. It didn’t get enough flames.</string>
-    <string name="map_spot_off_lost_flames">Off the map. It no longer has enough flames.</string>
-    <string name="map_spot_deleted_line">The maker deleted this spot, so it’s no longer on the public map. If you remove this stop, it’s gone for good and you won’t find it again.</string>
-    <string name="map_spot_retry">Retry</string>
-    <string name="map_spot_retry_failed">Couldn’t put your spot back on the map.</string>
+    <string name="map_spot_public_line">Public · With enough flames it becomes a hot spot</string>
+    <string name="map_spot_deleted_line">The maker deleted this spot, so it’s no longer on the public map. If you remove this stop, you can’t get it back.</string>
     <string name="map_spot_hidden">Hidden after reports.</string>
     <string name="map_spot_hidden_for">Hidden after reports for “%1$s”.</string>
     <string name="map_spot_appeal">Appeal</string>
     <string name="map_spot_appealed">Appealed</string>
     <string name="map_edit_spot">Edit spot</string>
     <string name="map_edit_spot_save">Save</string>
+    <string name="map_edit_spot_settled">The name and kind of a hot spot can’t be edited.</string>
     <string name="map_edit_spot_edit_field">Edit</string>
     <string name="map_edit_spot_cancel_field">Cancel</string>
-    <string name="map_edit_spot_public_used_up">Its time on the map is used up.</string>
     <string name="map_spot_saved">Saved</string>
-    <string name="map_spot_taken_off">%1$s is off the map. It stays in your trip.</string>
+    <string name="map_spot_taken_off">%1$s is now private and off the map. It stays in “%2$s”.</string>
+    <string name="map_spot_taken_off_trips">%1$s is now private and off the map. It stays in your trips.</string>
+    <string name="map_spot_taken_off_private">%1$s is now private and off the map. Find it in your Spots.</string>
     <string name="map_spot_not_editable">Your spot changed meanwhile. Have a look and try again.</string>
     <string name="map_spot_save_failed">Couldn’t save your spot.</string>
     <string name="map_take_off_title">Take %1$s off the map?</string>
-    <string name="map_take_off_text">It leaves the map for everyone. People who already added it keep their stop, and its flames stay with it if you put it back later.</string>
+    <string name="map_take_off_text">It turns %1$s Private and leaves the map. It stays in your trip and Spots, so you can put it back anytime. Others who added it keep their stop.</string>
+    <string name="map_take_off_text_no_stop">It turns %1$s Private and leaves the map. It stays in your Spots, so you can put it back anytime. Others who added it keep their stop.</string>
     <string name="map_take_off_confirm">Take it off</string>
     <string name="map_take_off_map">Take off the public map</string>
+    <string name="map_delete_spot">Delete spot</string>
+    <string name="map_delete_spot_title">Delete %1$s?</string>
+    <string name="map_delete_spot_text">It’s gone from everywhere, with its flames, photos and description. Anyone else who added it keeps their stop. This can’t be undone.</string>
+    <string name="map_delete_spot_text_trip">It’s gone from everywhere, with its flames, photos and description. It also goes from your trip “%1$s”. Anyone else who added it keeps their stop. This can’t be undone.</string>
+    <plurals name="map_delete_spot_text_trips">
+        <item quantity="one">It’s gone from everywhere, with its flames, photos and description. It also goes from “%1$s” and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+        <item quantity="other">It’s gone from everywhere, with its flames, photos and description. It also goes from “%1$s” and %2$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+    </plurals>
+    <string name="map_delete_spot_text_this_trip">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip. Anyone else who added it keeps their stop. This can’t be undone.</string>
+    <plurals name="map_delete_spot_text_this_trip_more">
+        <item quantity="one">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+        <item quantity="other">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip and %1$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+    </plurals>
+    <string name="map_spot_deleted">%1$s is deleted.</string>
+    <string name="map_spot_delete_failed">Couldn’t delete your spot.</string>
     <string name="map_put_back_map">Put back on the public map</string>
     <string name="map_similar_keep_mine">Keep mine</string>
     <string name="map_public_photos_these">These and any you add later</string>
     <string name="map_photos_on_map">These show on the map for everyone.</string>
     <string name="map_photos_public_trip">This trip is public, so anyone on Tripinly can see the photos you add.</string>
+    <string name="map_my_spots_stay">Spots you made stay in your Spots.</string>
+    <string name="map_comment_delete_replies">Its replies stay under a “Comment deleted” line.</string>
+    <string name="map_leave_trip_message_public">You can still see “%1$s” while it’s public, but can’t edit it. The owner can add you again.</string>
+    <string name="map_spot_promoted_days">Promoted on the map · %1$d more days</string>
+    <string name="map_spot_promoted_last_day">Promoted on the map · last day</string>
+    <string name="map_take_off_text_trips">It turns %1$s Private and leaves the map. It stays in your trips and Spots, so you can put it back anytime. Others who added it keep their stop.</string>
+    <string name="map_delete_my_stop_title">Delete this stop?</string>
+    <plurals name="map_delete_my_stop_photos">
+        <item quantity="one">Its photo is deleted.</item>
+        <item quantity="other">Its %1$d photos are deleted.</item>
+    </plurals>
+    <string name="map_delete_my_stop_private">%1$s stays in your Spots as %2$s Private.</string>
+    <string name="map_delete_my_stop_kept">%1$s stays in your Spots.</string>
+    <string name="map_delete_my_stop_public">%1$s stays on the public map.</string>
+    <string name="map_delete_my_stop_public_photos">Its photos stay with %1$s on the public map.</string>
 </resources>

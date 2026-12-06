@@ -83,6 +83,8 @@ sealed interface MapAction {
     /** The location button and the permission it needs. */
     sealed interface Location : MapAction {
         data class PermissionChecked(val permission: LocationPermission) : Location
+        /** The map went behind another screen or the app to the background: the location stops until [PermissionChecked]. */
+        data object Paused : Location
         /** The device's location (GPS) is on or off, read on open, on return and whenever it's switched. */
         data class LocationSwitched(val isOn: Boolean) : Location
         /** "Turn on" on the location-off note. */
@@ -130,6 +132,8 @@ sealed interface MapAction {
         data object Toggle : PlaceFilter
         /** A chip: the only kind picked (tapped again, none), or the clear button ([category] null). */
         data class ToggleCategory(val category: PlaceCategory?) : PlaceFilter
+        /** "My spots": picked instead of a kind, only my own spots show, private ones too; tapped again, every place. */
+        data object ToggleMySpots : PlaceFilter
     }
 
     /** Around a pin (Tripinly Pro): its button on a card or details, the ring on the map and the box in the plan sheet. */
@@ -213,12 +217,8 @@ sealed interface MapAction {
         data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
     }
 
-    /** My own spot, in its details: Retry when it is off the map, and Edit spot with its sheets. */
+    /** My own spot, in its details: Edit spot with its sheets. */
     sealed interface Spot : MapAction {
-        data class Retry(val placeId: String) : Spot
-        /** The Retry dialog's Retry: it is sent. */
-        data object ConfirmRetry : Spot
-        data object DismissRetry : Spot
         data class Edit(val placeId: String) : Spot
         /** My hidden spot's Appeal: the appeal screen for it. */
         data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot
@@ -237,6 +237,11 @@ sealed interface MapAction {
         /** Take it off: Public off is saved. */
         data object ConfirmTakeOff : Spot
         data object DismissTakeOff : Spot
+        /** "Delete spot" in my spot's details while it isn't a stop of this trip (Shahin, 2026-12-04): asks first. */
+        data class Delete(val placeId: String, val name: String) : Spot
+        /** Delete spot's dialog: it goes for good, from everywhere. */
+        data object ConfirmDelete : Spot
+        data object DismissDelete : Spot
         /** "Put back on the public map" in place of Take off, on my spot taken off it (Shahin, 2026-12-01). */
         data class PutBack(val placeId: String) : Spot
     }
