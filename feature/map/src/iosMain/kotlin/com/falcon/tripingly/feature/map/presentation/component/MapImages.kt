@@ -39,7 +39,6 @@ import platform.CoreGraphics.CGColorSpaceRelease
 import platform.CoreGraphics.CGDataProviderCreateWithCFData
 import platform.CoreGraphics.CGDataProviderRelease
 import platform.CoreGraphics.CGImageAlphaInfo
-import platform.CoreGraphics.CGImageByteOrderInfo
 import platform.CoreGraphics.CGImageCreate
 import platform.CoreGraphics.CGImageRelease
 import platform.CoreGraphics.kCGColorSpaceSRGB
@@ -68,7 +67,7 @@ internal fun Bitmap.toUIImage(scale: Float): UIImage {
     val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
     val image = CGImageCreate(
         width.toULong(), height.toULong(), BITS_PER_COMPONENT, BITS_PER_PIXEL, info.minRowBytes.toULong(), space,
-        CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value or CGImageByteOrderInfo.kCGImageByteOrder32Little.value,
+        CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value or BYTE_ORDER_32_LITTLE,
         provider, null, false, CGColorRenderingIntent.kCGRenderingIntentDefault,
     )
     CGColorSpaceRelease(space)
@@ -78,6 +77,9 @@ internal fun Bitmap.toUIImage(scale: Float): UIImage {
 
 private const val BITS_PER_COMPONENT = 8uL
 private const val BITS_PER_PIXEL = 32uL
+
+/** `kCGImageByteOrder32Little` (2 << 12), which Kotlin/Native doesn't bind. */
+private const val BYTE_ORDER_32_LITTLE = 0x2000u
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal fun ByteArray.toNSData(): NSData =
