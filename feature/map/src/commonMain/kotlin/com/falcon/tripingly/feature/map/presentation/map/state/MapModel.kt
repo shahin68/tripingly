@@ -443,8 +443,9 @@ internal sealed interface Dialog {
     /** [myTripCount]: how many trips of mine keep it, so the text says where it stays. */
     data class TakeSpotOff(val placeId: String, val name: String, val myTripCount: Int) : Dialog
     /**
-     * Delete spot (the spot map, or a trip map's details while it isn't a stop there): [name] goes for good once I agree,
-     * with my stops in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04).
+     * Delete spot (the spot map, or a trip map's place or stop details): [name] goes for good once I agree, with my stops
+     * in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04). [isInThisTrip]: one of them is the open trip, which
+     * the text then names "this trip" (Shahin, 2026-12-06).
      */
-    data class DeleteSpot(val placeId: String, val name: String, val tripTitle: String?, val tripCount: Int) : Dialog
+    data class DeleteSpot(val placeId: String, val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : Dialog
 }

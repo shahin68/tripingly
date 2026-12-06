@@ -428,8 +428,6 @@ data class PlaceCardState(
     val images: List<PlaceImage>? = null,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
-    /** It's no stop in this trip, on any day: my spot's details have Delete spot (a stop has its own delete; Shahin, 2026-12-04). */
-    val canDeleteSpot: Boolean = false,
 )
 
 /**
@@ -598,8 +596,11 @@ sealed interface MapDialog {
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? It stays in my [myTripCount] trips. */
     data class TakeSpotOff(val name: String, val myTripCount: Int) : MapDialog
-    /** Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle] first)? */
-    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int) : MapDialog
+    /**
+     * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
+     * first, or "this trip" when [isInThisTrip])?
+     */
+    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : MapDialog
 }
 
 /**

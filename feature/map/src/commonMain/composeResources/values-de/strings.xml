@@ -361,6 +361,11 @@
         <item quantity="one">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus „%1$s“ und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
         <item quantity="other">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus „%1$s“ und %2$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
     </plurals>
+    <string name="map_delete_spot_text_this_trip">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus dieser Reise. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="map_delete_spot_text_this_trip_more">
+        <item quantity="one">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus dieser und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Er verschwindet überall, mit seinen Flammen, Fotos und seiner Beschreibung, auch aus dieser und %1$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
     <string name="map_spot_deleted">%1$s ist gelöscht.</string>
     <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_put_back_map">Wieder auf die öffentliche Karte setzen</string>

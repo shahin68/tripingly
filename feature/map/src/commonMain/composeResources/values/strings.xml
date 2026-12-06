@@ -362,6 +362,11 @@
         <item quantity="one">It’s gone from everywhere, with its flames, photos and description. It also goes from “%1$s” and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
         <item quantity="other">It’s gone from everywhere, with its flames, photos and description. It also goes from “%1$s” and %2$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
     </plurals>
+    <string name="map_delete_spot_text_this_trip">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip. Anyone else who added it keeps their stop. This can’t be undone.</string>
+    <plurals name="map_delete_spot_text_this_trip_more">
+        <item quantity="one">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+        <item quantity="other">It’s gone from everywhere, with its flames, photos and description. It also goes from this trip and %1$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
+    </plurals>
     <string name="map_spot_deleted">%1$s is deleted.</string>
     <string name="map_spot_delete_failed">Couldn’t delete your spot.</string>
     <string name="map_put_back_map">Put back on the public map</string>

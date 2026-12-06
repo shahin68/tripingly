@@ -185,10 +185,15 @@ internal class MapSpots(
     /** The trips of mine with a stop on my spot: taken off, it still shows there, and always in my Spots. */
     private fun myTripCount(placeId: String): Int = detailsOf(placeId)?.mySpot?.myTripCount ?: 0
 
-    /** Delete spot asks first, naming my trips that lose their stop on it; only my own spot, in any state. */
+    /**
+     * Delete spot asks first, naming my trips that lose their stop on it, this one as "this trip" when I have a stop on
+     * it here (on any day); only my own spot, in any state, also when it's a stop in this trip (Shahin, 2026-12-06).
+     */
     fun delete(placeId: String, name: String) {
         val mySpot = detailsOf(placeId)?.mySpot ?: return
-        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, mySpot.tripTitle, mySpot.myTripCount)) }
+        val myId = account()?.id
+        val isInThisTrip = myId != null && context.days().any { day -> day.markers.any { it.placeId == placeId && it.createdById == myId } }
+        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, mySpot.tripTitle, mySpot.myTripCount, isInThisTrip)) }
     }
 
     /**

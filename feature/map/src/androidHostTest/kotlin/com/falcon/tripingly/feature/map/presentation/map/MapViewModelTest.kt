@@ -3069,10 +3069,8 @@ class MapViewModelTest {
 
     @Test
     fun `Delete spot in my spot's details asks first, naming my trips, then deletes it and closes the card`() = runTest(testDispatcher) {
-        // Not a stop of this trip (Shahin, 2026-12-04): its details have Delete spot, which names my other trips losing it.
+        // Not a stop of this trip (Shahin, 2026-12-04): Delete spot names my other trips losing it.
         val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
-        fun card() = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
-        assertTrue(card().canDeleteSpot)
 
         viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
@@ -3115,12 +3113,15 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `my spot that is a stop on any day of this trip has no Delete spot in its place details`() = runTest(testDispatcher) {
-        // A stop has its own delete (Shahin, 2026-12-04); another day's stop still shows its place on this day.
+    fun `Delete spot on my spot that is my stop on another day of this trip names this trip`() = runTest(testDispatcher) {
+        // Delete spot also while it's a stop here (Shahin, 2026-12-06); the dialog says "this trip" and counts the rest.
         backend.addMarker(trip.trip.id, trip.days[1].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
-        val viewModel = openMySpot(SpotState.PRIVATE)
+        val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
 
-        assertFalse(assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.canDeleteSpot)
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(MapDialog.DeleteSpot("Louvre", "Rome", 3, isInThisTrip = true), viewModel.uiState.value.dialog)
     }
 
     @Test

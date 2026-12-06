@@ -43,6 +43,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trips
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip_more
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_message
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_title
@@ -136,9 +138,13 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         }
         is MapDialog.DeleteSpot -> AppDialog(
             title = stringResource(Res.string.map_delete_spot_title, dialog.name),
-            // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04).
+            // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04), this one named
+            // "this trip" (Shahin, 2026-12-06).
             message = dialog.tripTitle.takeIf { dialog.tripCount > 0 }.let { trip ->
+                val more = (dialog.tripCount - 1).coerceAtLeast(0)
                 when {
+                    dialog.isInThisTrip && more == 0 -> stringResource(Res.string.map_delete_spot_text_this_trip)
+                    dialog.isInThisTrip -> pluralStringResource(Res.plurals.map_delete_spot_text_this_trip_more, more, more)
                     trip == null -> stringResource(Res.string.map_delete_spot_text)
                     dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, trip)
                     else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, trip, dialog.tripCount - 1)

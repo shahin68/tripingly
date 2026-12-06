@@ -361,6 +361,11 @@
         <item quantity="one">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
         <item quantity="other">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, a(z) „%1$s” és még %2$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
     </plurals>
+    <string name="map_delete_spot_text_this_trip">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből az útból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
+    <plurals name="map_delete_spot_text_this_trip_more">
+        <item quantity="one">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+        <item quantity="other">Mindenhonnan eltűnik a lángjaival, fotóival és leírásával együtt, ebből és még %1$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
+    </plurals>
     <string name="map_spot_deleted">%1$s törölve.</string>
     <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_put_back_map">Visszatétel a nyilvános térképre</string>

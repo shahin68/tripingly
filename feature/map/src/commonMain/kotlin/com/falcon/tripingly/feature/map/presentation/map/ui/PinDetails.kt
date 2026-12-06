@@ -166,6 +166,8 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
             onTakeOff = { card.place?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.place?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
+        // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
+        DeleteSpotFact(card.place?.mySpot) { card.place?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
     }
 }
@@ -218,7 +220,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             onTakeOff = { card.details?.let { onAction(MapAction.Spot.TakeOff(it.id, it.name)) } },
             onPutBack = { card.details?.let { onAction(MapAction.Spot.PutBack(it.id)) } },
         )
-        DeleteSpotFact(card.details?.mySpot?.takeIf { card.canDeleteSpot }) { card.details?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
+        DeleteSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Delete(it.id, it.name)) } }
         CreditLine(
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,

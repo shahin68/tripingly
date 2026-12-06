@@ -114,9 +114,13 @@ internal class MapSelection(
         context.update { if (it.selection is Selection.Place) it.unselected() else it }
     }
 
-    /** Closes the place if it's [placeId] (my spot deleted from its details). */
+    /** Closes the place, or the stop on it, if it's [placeId] (my spot deleted from its details). */
     fun closePlace(placeId: String) {
-        if ((context.model.value.selection as? Selection.Place)?.place?.id == placeId) closePlace()
+        when (val shown = context.model.value.selection) {
+            is Selection.Place -> if (shown.place.id == placeId) closePlace()
+            is Selection.Stop -> if (context.days().any { day -> day.markers.any { it.id == shown.markerId && it.placeId == placeId } }) closeStop()
+            else -> Unit
+        }
     }
 
     fun closeStop() = context.update { if (it.selection is Selection.Stop) it.unselected() else it }
