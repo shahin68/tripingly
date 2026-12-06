@@ -250,7 +250,7 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
 
     /// Gone from the screen for good: the shared code's listener holds this map, so it is let go here to end the loop,
     /// with everything drawn and the pan's display link (which holds this map too).
-    func release() {
+    func dispose() {
         listener = nil
         mapView.delegate = nil
         panLink?.invalidate()

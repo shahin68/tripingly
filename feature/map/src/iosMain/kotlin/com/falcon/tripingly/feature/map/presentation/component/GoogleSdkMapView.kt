@@ -259,8 +259,8 @@ internal fun GoogleSdkMapView(
         map.moveCamera(center.latitude, center.longitude, zoom, bearing.toDouble(), animated)
     }
     LaunchedEffect(map) { moveCamera(initialTarget, initialZoom, animated = false) }
-    // Frees the map once it leaves the screen for good (see GoogleMap.release).
-    DisposableEffect(map) { onDispose { map.release() } }
+    // Frees the map once it leaves the screen for good (see GoogleMap.dispose).
+    DisposableEffect(map) { onDispose { map.dispose() } }
     LaunchedEffect(cameraCommands) {
         cameraCommands.collect { command ->
             when (command) {
