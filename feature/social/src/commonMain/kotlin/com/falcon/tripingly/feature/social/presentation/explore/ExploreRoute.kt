@@ -172,9 +172,11 @@ internal fun ExploreScreen(
     gridState: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
 ) {
     val spacing = MaterialTheme.spacing
-    val chipsTop = barsPadding.calculateTopPadding()
+    // The bar already keeps a small gap under itself, so the chips' own shadow room goes into it: one small gap from the
+    // bar to the chips, like from the chips to the list (Shahin 2026-12-07).
+    val chipsTop = barsPadding.calculateTopPadding() - spacing.small
     val bottom = barsPadding.calculateBottomPadding()
-    // The chips sit the screen's top gap under the bar; the screens start a gap under them. The list one gap less: its
+    // The screens start a gap under the chips. The list one gap less: its
     // first row ([topAnchor]) is followed by its own gap.
     val fixedPadding = screenContentPadding(PaddingValues(top = chipsTop + FilterChipHeight + spacing.small, bottom = bottom))
     val listPadding = screenContentPadding(PaddingValues(top = chipsTop + FilterChipHeight, bottom = bottom))
