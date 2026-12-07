@@ -62,7 +62,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCard
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceViewCard
-import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetPeek
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
 import com.falcon.tripingly.feature.map.presentation.map.ui.TripCardScrim
@@ -74,8 +73,8 @@ import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The spot's map, laid out like the trip map ([rememberMapPanelLayout]): the header on top, the pin with its card in
- * the middle of what's free, and the bottom card with Go here's route or Around in its sheet over the spot's bar. In
- * landscape the header and the bottom card take the left half and the map's free part is the right half, with the
+ * the middle of what's free, and the bottom card: one sheet with the spot's buttons, Go here's route or Around and
+ * its rows. In landscape the header and the bottom card take the left half and the map's free part is the right half, with the
  * credits and the map buttons on it. [onAction]: the spot map's own buttons; [onMapAction]: the parts it shares with the
  * trip map.
  */
@@ -133,11 +132,11 @@ internal fun SpotMapScreen(
             },
     ) {
         val plan = map.plan
-        // The pulled-up sheet doesn't count: only the part that always shows.
-        val coveredBottom = (barHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) + (creditsHeight ?: 0.dp)
+        // The pulled-up sheet doesn't count: only the part that always shows, its buttons.
+        val coveredBottom = (barHeight?.second ?: 0.dp) + (creditsHeight ?: 0.dp)
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom) { onMapAction(MapAction.MapView.LayoutChange) }
         val fit by rememberUpdatedState { bounds: GeoBounds ->
-            layout.fit(bounds, pulledUp = if (plan != null && !layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
+            layout.fit(bounds, pulledUp = if (!layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
         val moves = rememberCameraMoves(cameraCommands) { fit }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
@@ -217,8 +216,8 @@ internal fun SpotMapScreen(
             onCreditsHeight = { creditsHeight = with(density) { it.toDp() } },
             // Only the header limits the sheet.
             modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
-            bottomBar = if (spot != null) {
-                { SpotBar(spot, onAction) }
+            spotSheet = if (spot != null) {
+                { planCard -> SpotBar(spot, onAction, plan = planCard) }
             } else {
                 null
             },

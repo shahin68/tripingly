@@ -322,13 +322,14 @@ internal fun SpotCard(
 }
 
 /**
- * The bottom bar, in the day tabs' place: the spot's buttons as on a pin card, its photos, Go here and Around on the
- * left and the green + onto one of my trips on the right; under them what its details sheet would say (who made it,
- * its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also sees why it is off the map
- * with Retry, Edit spot and Delete spot; anyone else Report spot for a custom spot.
+ * The spot's sheet (BottomCards' spot sheet): the spot's buttons as on a pin card, its photos, Go here and Around on the
+ * left and the green + onto one of my trips on the right, which show while it's pulled down; under them the [plan]
+ * (Go here's route or Around) while one shows, then what its details sheet would say (who made it, its opening hours,
+ * its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also sees why it is off the map with Edit spot and
+ * Delete spot; anyone else Report spot for a custom spot.
  */
 @Composable
-internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifier: Modifier = Modifier, plan: @Composable () -> Unit = {}) {
     Column(modifier) {
         PinCardButtons(
             group = placeButtons(
@@ -345,6 +346,7 @@ internal fun SpotBar(spot: SpotState, onAction: (SpotMapAction) -> Unit, modifie
             addLabel = PinAdd.ToMyTrip.label(),
             modifier = Modifier.padding(MaterialTheme.spacing.small),
         )
+        plan()
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
             PublicSpotFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }

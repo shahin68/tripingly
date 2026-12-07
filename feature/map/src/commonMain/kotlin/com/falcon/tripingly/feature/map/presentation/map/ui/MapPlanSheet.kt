@@ -44,6 +44,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
@@ -56,10 +57,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** How much of the plan sheet shows while it's pulled down: its handle and its title row. */
-internal val PlanSheetPeek = 72.dp
+/** The sheet's handle: the strip on its top edge that a tap pulls up or down. */
+internal val PlanSheetHandle = 24.dp
 
-private val HandleAreaHeight = 24.dp
+/** How much of the plan sheet shows while it's pulled down: its handle and its title row. */
+internal val PlanSheetPeek = PlanSheetHandle + 48.dp
 
 internal enum class PlanSheetValue { Collapsed, Expanded }
 
@@ -74,7 +76,7 @@ internal fun AnchoredDraggableState<PlanSheetValue>.pulledUp(): Float =
 
 /**
  * The open day's [plan] in a sheet, the top part of the bottom card whose bottom part is the day tabs (BottomCards
- * draws the card's glass). A drag anywhere on it pulls it up to show all of it, or down to leave [PlanSheetPeek] of it;
+ * draws the card's glass). A drag anywhere on it pulls it up to show all of it, or down to leave its [peek];
  * a tap on its handle does the same. It isn't modal: the map stays usable around it, and the map keeps out of the peek
  * only, so pulling the sheet doesn't move the map; a fit keeps out of all that shows of it (see [pulledUp]). When a
  * plan comes the card grows up from the tabs with the sheet on its top edge; when it goes the card shrinks back and
@@ -85,8 +87,8 @@ internal fun <T : Any> PlanSheet(
     plan: T?,
     state: AnchoredDraggableState<PlanSheetValue>,
     modifier: Modifier = Modifier,
-    /** False inside a card that scrolls as one (the spot map's): the plan doesn't scroll by itself there. */
-    scrolls: Boolean = true,
+    /** How much shows while it's pulled down: the trip map's handle and title row, the spot map's handle and buttons. */
+    peek: Dp = PlanSheetPeek,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -109,18 +111,23 @@ internal fun <T : Any> PlanSheet(
         // A sheet that comes in (not one shown again after a rotation) comes in all the way up.
         val isComingIn = transition.currentState == EnterExitState.PreEnter
         LaunchedEffect(Unit) { if (isComingIn) state.snapTo(PlanSheetValue.Expanded) }
+        // Pulled down (a drag or a tap on the handle) it goes back to its top, so the peek shows its title row or buttons.
+        val scroll = rememberScrollState()
+        LaunchedEffect(state) {
+            snapshotFlow { state.targetValue }.collect { if (it == PlanSheetValue.Collapsed) scroll.animateScrollTo(0) }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 // Dragging anywhere on the sheet pulls it; the plan scrolls only once it's pulled all the way up.
                 .nestedScroll(remember(state) { state.pullFirst() })
                 .anchoredDraggable(state, Orientation.Vertical)
-                .pulledDown(state),
+                .pulledDown(state, peek),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(HandleAreaHeight)
+                    .height(PlanSheetHandle)
                     .semantics { contentDescription = handleLabel }
                     .clickable {
                         val next = if (state.settledValue == PlanSheetValue.Expanded) PlanSheetValue.Collapsed else PlanSheetValue.Expanded
@@ -135,7 +142,7 @@ internal fun <T : Any> PlanSheet(
                 )
             }
             // In a short window (landscape) the expanded plan scrolls.
-            if (scrolls) Box(modifier = Modifier.verticalScroll(rememberScrollState())) { content(shown) } else content(shown)
+            Box(modifier = Modifier.verticalScroll(scroll)) { content(shown) }
         }
     }
 }
@@ -144,12 +151,12 @@ internal fun <T : Any> PlanSheet(
  * The sheet takes only the height it shows: its full height less how far it's pulled down, so whatever sits above it
  * rides on its top. Read while laying out, so dragging moves it without recomposing anything.
  */
-private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>) = layout { measurable, constraints ->
+private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Dp) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     state.updateAnchors(
         DraggableAnchors {
             PlanSheetValue.Expanded at 0f
-            PlanSheetValue.Collapsed at (placeable.height - PlanSheetPeek.toPx()).coerceAtLeast(0f)
+            PlanSheetValue.Collapsed at (placeable.height - peek.toPx()).coerceAtLeast(0f)
         },
     )
     val shown = placeable.height - state.requireOffset().roundToInt()

@@ -24,8 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NearMe
@@ -74,8 +72,8 @@ import com.falcon.tripingly.core.designsystem.component.GlassButtonColumn
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassButtonColumnDivider
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
-import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -100,7 +98,7 @@ import org.jetbrains.compose.resources.stringResource
  * to B) in its sheet on top, the day tabs at the bottom. The card grows up from the tabs when a plan comes and shrinks
  * back when it goes, so its corners stay round (Shahin, 2026-11-14, D2a). [onTabsHeight] and [onCreditsHeight] report
  * what always covers the map; the map buttons and a pulled-up sheet only float over it. [editorMenu]: an owner's or
- * editor's day actions, in the sheet's ⋯ and the tabs' +.
+ * editor's day actions, in the sheet's ⋯ and the tabs' +. [spotSheet]: the spot map's card instead, one sheet.
  */
 @Composable
 internal fun BottomCards(
@@ -124,8 +122,11 @@ internal fun BottomCards(
     /** In portrait, the height of the row of credits and map buttons riding on the card. */
     onButtonsHeight: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
-    /** At the bottom of the card in the day tabs' place: the spot map's buttons. */
-    bottomBar: (@Composable () -> Unit)? = null,
+    /**
+     * The spot map's whole card as one sheet, with no day tabs: its buttons, the [plan] (Go here's route or Around) it's
+     * handed to show under them, and its rows.
+     */
+    spotSheet: (@Composable (plan: @Composable () -> Unit) -> Unit)? = null,
 ) {
     val dayNumber = dayTabs.days.getOrNull(dayTabs.activeIndex)?.number ?: 1
     Column(modifier = modifier.fillMaxWidth()) {
@@ -161,7 +162,7 @@ internal fun BottomCards(
         // What always covers the map: the tabs (none without days) and the gap under the card, each measured.
         val covered = remember { IntArray(2) }
         val reportCovered = { onTabsHeight(covered.sum()) }
-        val hasCard = dayTabs.days.isNotEmpty() || plan != null || bottomBar != null
+        val hasCard = dayTabs.days.isNotEmpty() || plan != null || spotSheet != null
         // Without the card nothing of it covers the map; the gap below changes then and reports this.
         if (!hasCard) covered[0] = 0
         // Once the trip has loaded, the card (the plan and the day tabs) glides up from the bottom instead of popping
@@ -182,27 +183,31 @@ internal fun BottomCards(
                     .fillMaxWidth(),
                 blur = false,
             ) {
-                // The spot map's card scrolls as one where it doesn't fit (mostly landscape): its route, its buttons and its
-                // rows together, the route still pulled up and down by itself (Shahin, 2026-12-07). The trip map's sheet
-                // scrolls by itself above day tabs that stay put.
-                val isOneScroll = bottomBar != null
-                val cardScroll = rememberScrollState()
-                Column(if (isOneScroll) Modifier.verticalFadingEdge(cardScroll).verticalScroll(cardScroll) else Modifier) {
-                    PlanSheet(
-                        plan = plan,
-                        state = planSheet,
-                        scrolls = !isOneScroll,
-                        modifier = if (isOneScroll) Modifier else Modifier.weight(1f, fill = false),
-                    ) { shown ->
-                        // A route from A to B takes the stops' place until it's closed.
-                        when (shown) {
-                            is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction)
-                            is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, isRouteOn = isDayRouteOn)
+                val planCard: @Composable (PlanCardState) -> Unit = { shown ->
+                    // A route from A to B takes the stops' place until it's closed.
+                    when (shown) {
+                        is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction)
+                        is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, isRouteOn = isDayRouteOn)
+                    }
+                }
+                if (spotSheet != null) {
+                    // The spot map's whole card is one sheet, pulled down to its buttons like the trip map's plan to its
+                    // title row, and a drag on its rows pulls it before they scroll (Shahin, 2026-12-07). The map keeps
+                    // out of that peek only.
+                    val peek = PlanSheetHandle + JoinedButtonDefaults.Height + MaterialTheme.spacing.small * 2
+                    val peekPx = with(LocalDensity.current) { peek.roundToPx() }
+                    Box(Modifier.onSizeChanged { covered[0] = minOf(it.height, peekPx); reportCovered() }) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = peek) {
+                            spotSheet { Gliding(plan) { planCard(it) } }
                         }
                     }
-                    // The day tabs stay at the bottom; the sheet opens above them.
-                    Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
-                        if (bottomBar != null) bottomBar() else if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
+                } else {
+                    Column {
+                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), content = planCard)
+                        // The day tabs stay at the bottom; the sheet opens above them.
+                        Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
+                            if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
+                        }
                     }
                 }
             }
