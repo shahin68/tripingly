@@ -213,7 +213,8 @@ internal fun BottomCards(
                             }
                         },
                     ) {
-                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }) {
+                        // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
+                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the

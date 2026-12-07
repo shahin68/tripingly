@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.snapshotFlow
+import com.falcon.tripingly.core.designsystem.component.bottomFadingEdge
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
@@ -99,6 +100,12 @@ internal suspend fun AnchoredDraggableState<PlanSheetValue>.awaitSettled(shown: 
 private const val SETTLED_FRAMES = 2
 private const val SETTLE_TIMEOUT_MILLIS = 3_000L
 
+/** How far it's pulled down: 0 all the way up, 1 at its peek (and before it's laid out). */
+private fun AnchoredDraggableState<PlanSheetValue>.pulledDownFraction(): Float {
+    val bottom = anchors.maxPosition()
+    return if (offset.isNaN() || bottom.isNaN() || bottom <= 0f) 0f else offset / bottom
+}
+
 /** How far, in px, the sheet is pulled up above its peek right now; 0 before it's laid out. */
 internal fun AnchoredDraggableState<PlanSheetValue>.pulledUp(): Float =
     (anchors.maxPosition() - offset).takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
@@ -122,6 +129,11 @@ internal fun <T : Any> PlanSheet(
      * the content (the spot map's) is right in the same frame.
      */
     peek: Density.() -> Int = { PlanSheetPeek.roundToPx() },
+    /**
+     * Pulled down, its bottom fades out, for a peek that cuts through a row (the spot map's route or Around in
+     * landscape, pulled down to the buttons' height; Shahin, 2026-12-07). It fades in as the sheet is pulled down.
+     */
+    fadesCut: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -155,6 +167,7 @@ internal fun <T : Any> PlanSheet(
                 // Dragging anywhere on the sheet pulls it; the plan scrolls only once it's pulled all the way up.
                 .nestedScroll(remember(state) { state.pullFirst() })
                 .anchoredDraggable(state, Orientation.Vertical)
+                .then(if (fadesCut) Modifier.bottomFadingEdge(amount = { state.pulledDownFraction() }) else Modifier)
                 .pulledDown(state, peek),
         ) {
             Box(
