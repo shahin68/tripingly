@@ -62,8 +62,8 @@ class PhotoViewerStateTest {
         val sheet = Any()
         layer.show("a", sheet) {}
         assertSame(sheet, layer.entry?.sheet)
-        layer.show("b") {}
-        assertSame(sheet, layer.entry?.sheet) // still the first: one viewer at a time
+        layer.show("a") {} // the same gallery's other opener, from outside the sheet
+        assertSame(sheet, layer.entry?.sheet)
     }
 
     @Test
