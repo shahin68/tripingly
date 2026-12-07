@@ -100,9 +100,7 @@ import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_e
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_error_title
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_photo
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_position
-import com.falcon.tripingly.core.designsystem.theme.LocalExtendedColors
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
@@ -326,24 +324,20 @@ fun PhotoViewer(
             val barsAlpha by animateFloatAsState(if (barsShown && !closing && !isDragging) 1f else 0f, tween(BARS_MILLIS))
             if (barsAlpha > 0f) {
                 val barsModifier = Modifier.graphicsLayer { alpha = barsAlpha * progress.value }
-                // Lighter glass than the app's, so more of the photo shows through, still blurred (Shahin, 2026-12-07).
-                val colors = MaterialTheme.extendedColors
-                CompositionLocalProvider(LocalExtendedColors provides colors.copy(glass = colors.glass.copy(alpha = VIEWER_GLASS_ALPHA))) {
-                    ViewerTopBar(
-                        position = pagerState?.let { it.currentPage + 1 },
-                        count = photos.size,
-                        onClose = close,
-                        modifier = barsModifier.align(Alignment.TopCenter),
+                ViewerTopBar(
+                    position = pagerState?.let { it.currentPage + 1 },
+                    count = photos.size,
+                    onClose = close,
+                    modifier = barsModifier.align(Alignment.TopCenter),
+                )
+                if (current != null) {
+                    val like = ViewerAction("like") { shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }
+                    ViewerBottomCard(
+                        photo = current,
+                        startButtons = listOf(like) + actions(current),
+                        endButtons = endActions(current),
+                        modifier = barsModifier.align(Alignment.BottomCenter),
                     )
-                    if (current != null) {
-                        val like = ViewerAction("like") { shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }
-                        ViewerBottomCard(
-                            photo = current,
-                            startButtons = listOf(like) + actions(current),
-                            endButtons = endActions(current),
-                            modifier = barsModifier.align(Alignment.BottomCenter),
-                        )
-                    }
                 }
             }
             // Full screen, so the viewer shows the app's messages itself, below its top bar.
@@ -505,9 +499,11 @@ private fun ViewerBottomCard(
                         )
                     }
                 }
-                // The buttons see-through too, over the lighter glass (Delete keeps its own red).
+                // The buttons are a faint shade of the text colour over the card's glass, as on the canvas, so the blurred
+                // photo shows through them while their text keeps the glass's contrast on any photo (Shahin, 2026-12-07).
+                // Delete keeps its own red.
                 val scheme = MaterialTheme.colorScheme
-                MaterialTheme(colorScheme = scheme.copy(surfaceVariant = scheme.surfaceVariant.copy(alpha = VIEWER_BUTTON_ALPHA))) {
+                MaterialTheme(colorScheme = scheme.copy(surfaceVariant = scheme.onSurface.copy(alpha = VIEWER_BUTTON_ALPHA))) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         BloomingButtons(startButtons)
                         BloomingButtons(endButtons)
@@ -635,10 +631,8 @@ private const val DRAG_SHRINK = 0.3f
 /** The bottom card's widest (landscape, tablets). */
 private val CardMaxWidth = 480.dp
 
-/** The bars' glass tint and the card buttons' grey, lighter than the app's (0.62 / 0.6 and solid). */
-private const val VIEWER_GLASS_ALPHA = 0.42f
-private const val VIEWER_BUTTON_ALPHA = 0.5f
-
+/** The card buttons' shade of the text colour over the glass (the canvas's 7 to 9 %). */
+private const val VIEWER_BUTTON_ALPHA = 0.08f
 
 private fun previewPhoto(id: String, likes: Int, liked: Boolean, credit: ImageCredit? = null, uploader: UserSummary? = null) = Photo(
     id = id,

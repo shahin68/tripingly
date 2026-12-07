@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +57,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PhotoViewer
 import com.falcon.tripingly.core.designsystem.component.ViewerAction
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.feature.map.generated.resources.*
@@ -251,11 +253,7 @@ private fun GalleryViewer(
         endActions = { photo ->
             // Only a stop's owners and editors manage, and only a stop has a cover.
             val cover = ViewerAction("cover") { shape ->
-                if (photo.id == coverPhotoId) {
-                    JoinedTextButton(stringResource(Res.string.map_photo_cover), shape, onClick = null)
-                } else {
-                    JoinedTextButton(stringResource(Res.string.map_photo_make_cover), shape, onClick = { onAction(Action.OnMakeCover(photo.id)) }, enabled = !state.isSaving)
-                }
+                CoverJoinedButton(isCover = photo.id == coverPhotoId, shape = shape, enabled = !state.isSaving) { onAction(Action.OnMakeCover(photo.id)) }
             }
             val delete = ViewerAction("delete") { shape ->
                 JoinedButton(
@@ -275,22 +273,27 @@ private fun GalleryViewer(
     if (state.photoToDelete != null) DeletePhotoDialog(onAction)
 }
 
-/** A word in a [JoinedButton]'s place (Make cover, or Cover to read only when [onClick] is null), as high as the icons. */
+/**
+ * One button for the cover, as Ask to join is one button for both its states (Shahin, 2026-12-07): "Make cover" with
+ * an empty star, and once it is the cover "Cover" with the grid's filled star, to read only (a stop always keeps a cover).
+ */
 @Composable
-private fun JoinedTextButton(label: String, shape: Shape, onClick: (() -> Unit)?, enabled: Boolean = true) {
+private fun CoverJoinedButton(isCover: Boolean, shape: Shape, enabled: Boolean, onMakeCover: () -> Unit) {
     val colors = JoinedButtonDefaults.neutral()
     val content: @Composable () -> Unit = {
-        Box(
-            Modifier.height(JoinedButtonDefaults.Height).padding(horizontal = JoinedButtonDefaults.Padding),
-            contentAlignment = Alignment.Center,
+        Row(
+            Modifier.height(JoinedButtonDefaults.Height).padding(horizontal = JoinedButtonDefaults.Padding).alpha(if (enabled || isCover) 1f else DISABLED_ALPHA),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA))
+            Icon(if (isCover) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = null, modifier = Modifier.size(JoinedButtonDefaults.IconSize))
+            Text(stringResource(if (isCover) Res.string.map_photo_cover else Res.string.map_photo_make_cover), style = MaterialTheme.typography.labelLarge)
         }
     }
-    if (onClick != null) {
-        Surface(onClick = onClick, enabled = enabled, shape = shape, color = colors.container, contentColor = colors.content, content = content)
-    } else {
+    if (isCover) {
         Surface(shape = shape, color = colors.container, contentColor = colors.content, content = content)
+    } else {
+        Surface(onClick = onMakeCover, enabled = enabled, shape = shape, color = colors.container, contentColor = colors.content, content = content)
     }
 }
 
