@@ -8,9 +8,11 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
@@ -181,9 +183,16 @@ fun <T : Any> AppBottomSheet(
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeTop).then(modifier),
                 // At the bottom it keeps Android's navigation bar's place even while the photo viewer hides the bar: the
                 // Photos sheet stays open under the viewer, and grew back up as the bar came back (Shahin, 2026-12-07).
+                // Without [followsKeyboard] it leaves the keyboard out altogether: Material's insets less the keyboard
+                // dropped the navigation bar's room while the keyboard showed, so a sheet a share of its room high (the
+                // comments) still moved a little as the keyboard came and went (Shahin, 2026-12-07).
                 contentWindowInsets = {
-                    val insets = BottomSheetDefaults.windowInsets.union(WindowInsets.bottomSystemBar)
-                    if (followsKeyboard) insets else insets.exclude(WindowInsets.ime)
+                    val insets = if (followsKeyboard) {
+                        BottomSheetDefaults.windowInsets
+                    } else {
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical)
+                    }
+                    insets.union(WindowInsets.bottomSystemBar)
                 },
                 dragHandle = {
                     BottomSheetDefaults.DragHandle(
