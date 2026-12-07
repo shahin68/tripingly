@@ -148,6 +148,8 @@ internal fun fittedCamera(bounds: GeoBounds, width: Dp, height: Dp, raise: Dp = 
 
 /** The point [by] south of this one on a map at [zoom] (north for a negative [by]), along Web Mercator as the SDKs draw. */
 internal fun Coordinates.shiftedSouth(by: Dp, zoom: Float): Coordinates {
+    // No shift is the point itself: the projection there and back would leave a rounding error in the last digits.
+    if (by == 0.dp) return this
     val y = ln(tan(PI / 4 + latitude * PI / 360)) - by.value / (WORLD_DP * 2.0.pow(zoom.toDouble())) * 2 * PI
     return Coordinates(latitude = atan(sinh(y)) * 180 / PI, longitude = longitude)
 }
