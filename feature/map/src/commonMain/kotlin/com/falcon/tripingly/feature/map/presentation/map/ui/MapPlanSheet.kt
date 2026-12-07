@@ -85,6 +85,8 @@ internal fun <T : Any> PlanSheet(
     plan: T?,
     state: AnchoredDraggableState<PlanSheetValue>,
     modifier: Modifier = Modifier,
+    /** False inside a card that scrolls as one (the spot map's): the plan doesn't scroll by itself there. */
+    scrolls: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -133,7 +135,7 @@ internal fun <T : Any> PlanSheet(
                 )
             }
             // In a short window (landscape) the expanded plan scrolls.
-            Box(modifier = Modifier.verticalScroll(rememberScrollState())) { content(shown) }
+            if (scrolls) Box(modifier = Modifier.verticalScroll(rememberScrollState())) { content(shown) } else content(shown)
         }
     }
 }

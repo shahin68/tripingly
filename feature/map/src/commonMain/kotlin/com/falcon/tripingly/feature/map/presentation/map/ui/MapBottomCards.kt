@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NearMe
@@ -73,6 +75,7 @@ import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassButtonColumnDivider
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -179,8 +182,18 @@ internal fun BottomCards(
                     .fillMaxWidth(),
                 blur = false,
             ) {
-                Column {
-                    PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false)) { shown ->
+                // The spot map's card scrolls as one where it doesn't fit (mostly landscape): its route, its buttons and its
+                // rows together, the route still pulled up and down by itself (Shahin, 2026-12-07). The trip map's sheet
+                // scrolls by itself above day tabs that stay put.
+                val isOneScroll = bottomBar != null
+                val cardScroll = rememberScrollState()
+                Column(if (isOneScroll) Modifier.verticalFadingEdge(cardScroll).verticalScroll(cardScroll) else Modifier) {
+                    PlanSheet(
+                        plan = plan,
+                        state = planSheet,
+                        scrolls = !isOneScroll,
+                        modifier = if (isOneScroll) Modifier else Modifier.weight(1f, fill = false),
+                    ) { shown ->
                         // A route from A to B takes the stops' place until it's closed.
                         when (shown) {
                             is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction)
