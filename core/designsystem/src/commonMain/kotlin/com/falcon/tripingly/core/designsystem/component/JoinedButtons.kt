@@ -81,10 +81,10 @@ fun JoinedButtons(buttons: List<JoinedButtonSlot>, modifier: Modifier = Modifier
 
 /**
  * The shape of the [index]th of [count] joined buttons: round outer ends (half the height, at any height: the map's
- * Ask to join is taller, Shahin 2026-11-22), small inner corners. A part that grows taller (the comment field joined
- * with its send button) passes a fixed [outer] corner instead, so it stays a rounded box.
+ * Ask to join is taller, Shahin 2026-11-22), small inner corners.
  */
-fun joinedShape(index: Int, count: Int, outer: CornerSize = CornerSize(50)): Shape {
+fun joinedShape(index: Int, count: Int): Shape {
+    val outer = CornerSize(50)
     val inner = CornerSize(JoinedButtonDefaults.InnerCorner)
     return RoundedCornerShape(
         topStart = if (index == 0) outer else inner,
@@ -193,10 +193,10 @@ fun HotJoinedButton(
 
 /**
  * The send button at the end of a field joined with it (the comment field; Shahin, 2026-12-07): as tall as a one-line
- * field, its start square-ish against the field and its end round. Material You's press: held, its round end squares
- * off a little and the plane is squeezed, both springing back on release, with a light tick on touch down. Sending,
- * the plane flies off up and to the end while a spinner fades in; once sent it comes back in from the start with a
- * small overshoot. Greyed while there's nothing to send.
+ * field, its end round and its start [innerCorner], which the field's end shares ([animateJoinedInnerCorner]). Held,
+ * the plane is squeezed and springs back on release, with a light tick on touch down. Sending, the plane flies off up
+ * and to the end while a spinner fades in; once sent it comes back in from the start with a small overshoot. Greyed
+ * while there's nothing to send.
  */
 @Composable
 fun JoinedSendButton(
@@ -204,24 +204,23 @@ fun JoinedSendButton(
     enabled: Boolean,
     isSending: Boolean,
     contentDescription: String,
+    interactionSource: MutableInteractionSource,
+    innerCorner: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
     val haptics = rememberHaptics()
     LaunchedEffect(pressed) { if (pressed) haptics.tick() }
-    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
-    val end by animateDpAsState(if (pressed) PressedEndCorner else JoinedButtonDefaults.SendSize / 2, spec, label = "send end corner")
     val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
-    val inner = JoinedButtonDefaults.InnerCorner
+    val end = JoinedButtonDefaults.SendSize / 2
     val active = enabled || isSending
     Surface(
         onClick = onSend,
         enabled = enabled && !isSending,
-        shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = end, bottomEnd = end),
+        shape = RoundedCornerShape(topStart = innerCorner, bottomStart = innerCorner, topEnd = end, bottomEnd = end),
         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
         contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
-        interactionSource = interaction,
+        interactionSource = interactionSource,
         modifier = modifier.size(JoinedButtonDefaults.SendSize),
     ) {
         AnimatedContent(
@@ -258,6 +257,21 @@ fun JoinedSendButton(
     }
 }
 
+/**
+ * The corners a field and its [JoinedSendButton] share: the group's small inner corner at rest, and round while Send is
+ * [pressed], so for that moment both look like two round pills. On release they bounce back to the small corner, a
+ * little past it and settling (Material You's press; Shahin, 2026-12-07).
+ */
+@Composable
+fun animateJoinedInnerCorner(pressed: Boolean): Dp {
+    val corner by animateDpAsState(
+        targetValue = if (pressed) JoinedButtonDefaults.SendSize / 2 else JoinedButtonDefaults.InnerCorner,
+        animationSpec = if (pressed) MaterialTheme.motionScheme.fastSpatialSpec() else spring(dampingRatio = RELEASE_BOUNCE_DAMPING, stiffness = Spring.StiffnessMediumLow),
+        label = "joined inner corner",
+    )
+    return corner.coerceAtLeast(0.dp)
+}
+
 data class JoinedButtonColors(val container: Color, val content: Color)
 
 object JoinedButtonDefaults {
@@ -291,8 +305,9 @@ private const val DESTRUCTIVE_TINT = 0.14f
 private const val HOT_TINT = 0.16f
 /** Material's disabled filled container. */
 private const val DISABLED_CONTAINER_ALPHA = 0.12f
-/** [JoinedSendButton] held: its round end's corner, and how small the plane gets. */
-private val PressedEndCorner = 12.dp
+/** How bouncy the shared corners are as Send is let go: below Material's no-bounce 1, a visible spring. */
+private const val RELEASE_BOUNCE_DAMPING = 0.4f
+/** How small [JoinedSendButton]'s plane gets while held. */
 private const val PRESSED_ICON_SCALE = 0.85f
 /** [JoinedSendButton]'s flight out, the spinner's fade, and how much the plane overshoots coming back. */
 private const val SEND_FLIGHT_MILLIS = 220

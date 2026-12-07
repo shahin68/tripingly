@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.shape.CornerSize
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
-import com.falcon.tripingly.core.designsystem.component.joinedShape
+import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import androidx.compose.runtime.withFrameNanos
@@ -372,8 +374,13 @@ fun StopCommentsScreen(
                 )
             }
             Gliding(state.replyingTo) { comment -> ReplyingTo(comment = comment, onCancel = { onAction(Action.OnCancelReply) }) }
-            // The field and Send are one joined group, like the pin cards' buttons (Shahin, 2026-12-07). A longer draft
-            // grows upwards; the send button stays by its last line.
+            // The field and Send are one joined group, like the pin cards' buttons, the field without an outline; holding
+            // Send rounds the corners they share (Shahin, 2026-12-07). A longer draft grows upwards; the send button
+            // stays by its last line.
+            val sendInteraction = remember { MutableInteractionSource() }
+            val sendPressed by sendInteraction.collectIsPressedAsState()
+            val innerCorner = animateJoinedInnerCorner(sendPressed)
+            val round = JoinedButtonDefaults.SendSize / 2
             Row(
                 horizontalArrangement = Arrangement.spacedBy(JoinedButtonDefaults.Gap),
                 verticalAlignment = Alignment.Bottom,
@@ -386,7 +393,8 @@ fun StopCommentsScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
                     inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
-                    shape = joinedShape(0, 2, outer = CornerSize(JoinedButtonDefaults.SendSize / 2)),
+                    shape = RoundedCornerShape(topStart = round, bottomStart = round, topEnd = innerCorner, bottomEnd = innerCorner),
+                    focusOutline = false,
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 )
                 JoinedSendButton(
@@ -394,6 +402,8 @@ fun StopCommentsScreen(
                     enabled = hasDraft,
                     isSending = state.isSending,
                     contentDescription = stringResource(Res.string.map_comment_send),
+                    interactionSource = sendInteraction,
+                    innerCorner = innerCorner,
                 )
             }
         }
