@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.CornerSize
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.joinedShape
@@ -264,9 +265,13 @@ fun StopCommentsScreen(
     // (Shahin, 2026-12-07). Kept here, not in the view model's state, which doesn't change on a second tap.
     var replyTap by remember { mutableStateOf<ReplyTap?>(null) }
     val keyboard = LocalSoftwareKeyboardController.current
-    val rowAction: (Action) -> Unit = { action ->
-        onAction(action)
-        if (action is Action.OnReply) replyTap = ReplyTap(action.comment.id)
+    // Remembered, so a change of the sheet's state (who I answer, the draft) doesn't recompose every comment row.
+    val currentOnAction by rememberUpdatedState(onAction)
+    val rowAction: (Action) -> Unit = remember {
+        { action ->
+            currentOnAction(action)
+            if (action is Action.OnReply) replyTap = ReplyTap(action.comment.id)
+        }
     }
     LaunchedEffect(replyTap) {
         val tap = replyTap ?: return@LaunchedEffect
@@ -281,8 +286,18 @@ fun StopCommentsScreen(
                 withFrameNanos {}
             }
         }
-        val index = currentRows.indexOfFirst { it is CommentListRow.Item && it.comment.id == tap.commentId }
-        if (index >= 0) listState.animateScrollToItem(index)
+        // Only when the keyboard or the reply line covered it, and only as far as it takes to show it whole, clear of
+        // the fading edge: a comment still in view doesn't move (Shahin, 2026-12-07).
+        val info = listState.layoutInfo
+        val shown = info.visibleItemsInfo.firstOrNull { it.key == tap.commentId }
+        val margin = with(density) { RevealMargin.roundToPx() }
+        when {
+            shown == null -> currentRows.indexOfFirst { it.key == tap.commentId }.takeIf { it >= 0 }?.let { listState.animateScrollToItem(it) }
+            shown.offset + shown.size > info.viewportEndOffset - margin ->
+                listState.animateScrollBy((shown.offset + shown.size - info.viewportEndOffset + margin).toFloat())
+            shown.offset < info.viewportStartOffset -> listState.animateScrollBy((shown.offset - info.viewportStartOffset).toFloat())
+            else -> Unit
+        }
     }
 
     // One height whatever the keyboard does: it comes up inside the sheet and pushes only the field and the list, so
@@ -742,6 +757,9 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 
 /** The sheet opens tall enough to read a conversation with the keyboard up. */
 private const val SHEET_HEIGHT_FRACTION = 0.85f
+
+/** How far clear of the list's bottom a comment I answer is brought into view: the fading edge's length. */
+private val RevealMargin = 24.dp
 
 /** One tap on Reply: a new one each time, so a second tap on the same comment counts too. */
 private class ReplyTap(val commentId: String)
