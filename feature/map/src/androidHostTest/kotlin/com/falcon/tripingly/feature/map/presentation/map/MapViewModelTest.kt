@@ -2503,6 +2503,9 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.PinRoute.Route)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.routeBar)
+        // The route closed the card: open it again for the join below.
+        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
+        restOnTarget(viewModel)
 
         // Accepted: an editor now, everything is back at once and the places of the view load.
         backend.seed(withStop.copy(trip = withStop.trip.copy(role = TripRole.EDITOR)))
