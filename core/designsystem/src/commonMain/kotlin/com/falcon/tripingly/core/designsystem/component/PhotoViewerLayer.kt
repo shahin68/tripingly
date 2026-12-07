@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 /** Where a photo shown small sits on screen (see [photoOrigin]): the [PhotoViewer] grows out of it and shrinks back into it. */
 internal class PhotoOrigin(
@@ -145,13 +146,21 @@ fun PhotoViewerLayerHost(layer: PhotoViewerLayer, modifier: Modifier = Modifier)
 internal fun SheetPhotoViewerHost(layer: PhotoViewerLayer, sheet: Any) {
     val entry = layer.entry?.takeIf { it.sheet === sheet } ?: return
     val density = LocalDensity.current
-    // Read here, in the sheet: on Android the layer is a window of its own, with no insets and no say over the bars.
+    // Read here, in the sheet: on Android the layer is a window of its own, with no insets, no say over the bars and
+    // no way back (the sheet's back dispatcher isn't handed into it; the viewer's back handler crashed without one).
     val insets = viewerInsets
     val bars = currentBarsHost()
+    val back = LocalNavigationEventDispatcherOwner.current
     val window = LocalWindowInfo.current.containerSize
     key(entry) {
         Popup(popupPositionProvider = WindowTopLeft, properties = viewerPopupProperties()) {
-            CompositionLocalProvider(LocalViewerEntry provides entry, LocalViewerInsets provides insets, LocalBarsHost provides bars) {
+            val sheetLocals = listOfNotNull(
+                LocalViewerEntry provides entry,
+                LocalViewerInsets provides insets,
+                LocalBarsHost provides bars,
+                back?.let { LocalNavigationEventDispatcherOwner provides it },
+            )
+            CompositionLocalProvider(*sheetLocals.toTypedArray()) {
                 Box(Modifier.size(with(density) { window.width.toDp() }, with(density) { window.height.toDp() })) { entry.content() }
             }
         }
