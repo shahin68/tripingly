@@ -2,6 +2,8 @@ package com.falcon.tripingly.feature.map.presentation.map
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.photo.PickedImage
@@ -494,6 +496,8 @@ data class CameraState(
     val zoom: Float = 13f,
     /** A new map opens already fitted to this area (the open day's stops) instead of on [target] and [zoom]. */
     val openingBounds: GeoBounds? = null,
+    /** How much higher than usual the tapped pin sits (a big sheet under it): its card is lifted as much. */
+    val pinRaise: Dp = 0.dp,
 )
 
 @Immutable

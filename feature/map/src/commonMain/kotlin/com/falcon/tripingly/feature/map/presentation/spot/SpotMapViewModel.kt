@@ -2,7 +2,6 @@ package com.falcon.tripingly.feature.map.presentation.spot
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
@@ -37,7 +36,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_error_load_spot
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.PlacePin
 import com.falcon.tripingly.feature.map.presentation.component.placePinSize
-import com.falcon.tripingly.feature.map.presentation.component.shiftedSouth
 import com.falcon.tripingly.feature.map.presentation.component.withPhotos
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
@@ -154,8 +152,6 @@ class SpotMapViewModel(
     private var hotJob: Job? = null
     /** What the server last confirmed of the flame, before the taps on their way. */
     private var confirmedHot: HotState? = null
-    /** How far above the middle of the map the spot shows: half of what the resting sheet is pulled up (portrait). */
-    private var spotRaise = 0.dp
 
     val uiState: StateFlow<SpotMapUiState> = combine(context.model, spot, ::toUiState)
         .conflate()
@@ -199,7 +195,7 @@ class SpotMapViewModel(
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, details.inMyTrips, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
-            is SpotMapAction.SheetRested -> raiseSpot(action.pulledUp / 2)
+            is SpotMapAction.SheetRested -> raisePins(action.pulledUp / 2)
         }
     }
 
@@ -361,26 +357,20 @@ class SpotMapViewModel(
      */
     private fun openSpot(zoom: Float = camera.zoom, afterLayout: Boolean = false) {
         val pin = spotPin() ?: return
-        val target = spotTarget(pin, zoom)
-        val isThere = model.camera.isReady && camera.isAt(GeoPoint(target.latitude, target.longitude), zoom)
+        val isThere = camera.centerPin(Coordinates(pin.location.lat, pin.location.lng), zoom, afterLayout)
         context.update { it.copy(selection = spotSelection(isCardShown = isThere)) }
-        camera.moveTo(target, zoom, afterLayout)
     }
 
     /**
-     * The sheet came to rest pulled up twice [raise] (portrait; 0 in landscape): the spot shows [raise] higher, in the
-     * middle of the map above the sheet, its card with it. The spot open, the camera goes there at once, the card opening
-     * where it lands (Shahin, 2026-12-07: the spot and its card stay above the open sheet).
+     * The sheet came to rest pulled up twice [raise] (portrait; 0 in landscape): the spot and every pin tapped show [raise]
+     * higher, in the middle of the map above the sheet, their cards with them. The spot open, the camera goes there at
+     * once, its card opening where it lands (Shahin, 2026-12-07: the spot and its card stay above the open sheet).
      */
-    private fun raiseSpot(raise: Dp) {
-        if (raise == spotRaise) return
-        spotRaise = raise
+    private fun raisePins(raise: Dp) {
+        if (raise == camera.pinRaise) return
+        camera.pinRaise = raise
         if ((model.selection as? Selection.Place)?.place?.id == placeId) openSpot()
     }
-
-    /** Where the camera looks to show the spot [spotRaise] above the middle of the free map. */
-    private fun spotTarget(pin: MapPlace, zoom: Float): Coordinates =
-        Coordinates(pin.location.lat, pin.location.lng).shiftedSouth(spotRaise, zoom)
 
     /**
      * Runs a button of the bottom bar, which is always about the spot, also while its card is closed or a place around it
@@ -405,7 +395,7 @@ class SpotMapViewModel(
         if (around.frameRing() || routes.frameShownRoute()) return
         val pin = spotPin() ?: return
         val isCardOpen = (model.selection as? Selection.Place)?.let { it.place.id == placeId && it.isCardShown } == true
-        if (isCardOpen) camera.moveTo(spotTarget(pin, SPOT_ZOOM), SPOT_ZOOM) else openSpot(zoom = SPOT_ZOOM)
+        if (isCardOpen) camera.centerPin(Coordinates(pin.location.lat, pin.location.lng), SPOT_ZOOM) else openSpot(zoom = SPOT_ZOOM)
     }
 
     /** The flame: shows at once and stays; a newer tap cancels the one on its way, and only a refusal puts back the last confirmed one. */

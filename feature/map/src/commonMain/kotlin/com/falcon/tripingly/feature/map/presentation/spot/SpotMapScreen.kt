@@ -147,19 +147,14 @@ internal fun SpotMapScreen(
         // is beside the map and nothing waits.
         val isWide by rememberUpdatedState(layout.isWide)
         val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled() }) { fit }
-        // How far the sheet rests above its peek, in portrait: the spot and its card go to the middle of the map above
-        // it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every frame of a drag.
-        var restingPulledUp by remember { mutableStateOf(0.dp) }
+        // How far the sheet rests above its peek, in portrait: the spot, a pin tapped and their cards go to the middle of
+        // the map above it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every
+        // frame of a drag.
         LaunchedEffect(planSheet, layout.isWide) {
-            if (layout.isWide) {
-                restingPulledUp = 0.dp
-                onAction(SpotMapAction.SheetRested(0.dp))
-                return@LaunchedEffect
-            }
+            if (layout.isWide) return@LaunchedEffect onAction(SpotMapAction.SheetRested(0.dp))
             snapshotFlow { planSheet.pulledUp() }.collectLatest {
                 planSheet.awaitSettled()
-                restingPulledUp = with(density) { planSheet.pulledUp().toDp() }
-                onAction(SpotMapAction.SheetRested(restingPulledUp))
+                onAction(SpotMapAction.SheetRested(with(density) { planSheet.pulledUp().toDp() }))
             }
         }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
@@ -267,14 +262,13 @@ internal fun SpotMapScreen(
         }
 
         // One card at a time over the pin in the middle: the spot's, or a place's found around it (view only).
-        // The spot's card goes up with the spot (a place's found around it stays where its pin is centred).
-        val cardRaise = if (map.placeCard?.place?.id == spot?.id) restingPulledUp else 0.dp
-        Box(Modifier.fillMaxSize().padding(layout.covered).padding(bottom = cardRaise)) {
+        Box(Modifier.fillMaxSize().padding(layout.covered)) {
             PinCard(
                 card = map.placeCard,
                 key = { it.place.id to it.place.location },
                 pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
-                pinBelowMiddle = layout.pinLowering / 2,
+                // A pin the camera put higher has its card with it, also while it closes.
+                pinBelowMiddle = layout.pinLowering / 2 - map.camera.pinRaise,
                 // Where it really is: it's lifted above the pin, out of its own layout.
                 modifier = Modifier.onGloballyPositioned { cardBounds = Rect(it.positionInRoot(), it.size.toSize()) },
             ) { card ->

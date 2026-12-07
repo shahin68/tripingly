@@ -9,7 +9,6 @@ import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.HotState
-import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_error_hot
@@ -57,17 +56,15 @@ internal class MapSelection(
     fun selectMarker(marker: MapMarker) {
         closePlace()
         val zoom = camera.zoom
-        val isThere = camera.isAt(GeoPoint(marker.position.latitude, marker.position.longitude), zoom)
+        val isThere = camera.centerPin(marker.position, zoom)
         context.update { it.copy(selection = Selection.Stop(marker.id, isCardShown = isThere)) }
-        camera.moveTo(marker.position, zoom)
         loadStopPlace(marker.placeId)
     }
 
     /** Shows the card with what the pin knows and adds the place's details. */
     fun openPlace(place: MapPlace, zoom: Float = camera.zoom) {
-        val isThere = camera.isAt(place.location, zoom)
+        val isThere = camera.centerPin(Coordinates(place.location.lat, place.location.lng), zoom)
         context.update { it.copy(selection = Selection.Place(place, isCardShown = isThere)) }
-        camera.moveTo(Coordinates(place.location.lat, place.location.lng), zoom)
         placeDetailsJob?.cancel()
         // A route's end at an address: the server has no place by its id.
         if (place.isAddress) return
@@ -88,18 +85,16 @@ internal class MapSelection(
     fun openAddress(result: PlaceSearchResult, zoom: Float = result.type.zoom()) {
         placeDetailsJob?.cancel()
         val place = result.toAddressPlace()
-        val isThere = camera.isAt(result.location, zoom)
+        val isThere = camera.centerPin(Coordinates(result.location.lat, result.location.lng), zoom)
         context.update { it.copy(selection = Selection.Place(place, address = result, isCardShown = isThere)) }
-        camera.moveTo(Coordinates(result.location.lat, result.location.lng), zoom)
     }
 
     /** A long press: a new spot there, Spot until another kind is picked; its card opens once the camera has centered it. */
     fun openNewSpot(location: Coordinates) {
         placeDetailsJob?.cancel()
         val zoom = camera.zoom
-        val isThere = camera.isAt(GeoPoint(location.latitude, location.longitude), zoom)
+        val isThere = camera.centerPin(location, zoom)
         context.update { it.copy(selection = Selection.NewSpot(location, isCardShown = isThere)) }
-        camera.moveTo(location, zoom)
     }
 
     /** The open new spot, changed by [change]; nothing when no new spot is open. */

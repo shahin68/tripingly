@@ -44,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -206,6 +207,13 @@ internal fun MapScreen(
         // In portrait a fit waits for the plan sheet to rest, its height then known (Shahin, 2026-12-07).
         val waitsForSheet by rememberUpdatedState(plan != null && !isWide)
         val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (waitsForSheet) planSheet.awaitSettled() }) { fit }
+        // A pin tapped while the sheet rests fully open with a route goes a little higher, above it; a flag, no
+        // heights (Shahin, 2026-12-07).
+        val isRoutePlan = plan is PointRouteCardState || (plan as? StopsCardState)?.route != null
+        LaunchedEffect(planSheet, isWide, isRoutePlan) {
+            snapshotFlow { !isWide && isRoutePlan && planSheet.settledValue == PlanSheetValue.Expanded }
+                .collect { onAction(MapAction.MapView.PinHigher(it)) }
+        }
         // And not while the screen still slides in: building the native map then skips frames (Shahin, 2026-11-08).
         val isMapShown = state.camera.isReady && headerHeight != null && pillRowHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
             LocalScreenArrived.current
@@ -402,7 +410,8 @@ internal fun MapScreen(
             placeCard = state.placeCard,
             stopCard = state.stopCard,
             newSpotCard = state.newSpotCard,
-            pinBelowMiddle = pinLowering / 2,
+            // A pin the camera put higher has its card with it.
+            pinBelowMiddle = pinLowering / 2 - state.camera.pinRaise,
             onAction = onAction,
             onPlaceCardBounds = { placeCardBounds = it },
             onStopCardBounds = { stopCardBounds = it },

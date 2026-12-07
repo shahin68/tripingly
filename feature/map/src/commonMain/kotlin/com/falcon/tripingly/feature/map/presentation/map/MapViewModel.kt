@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
@@ -241,6 +242,7 @@ class MapViewModel(
             }
             is MapAction.MapView.NorthUp -> camera.northUp()
             is MapAction.MapView.LayoutChange -> camera.onLayoutChange()
+            is MapAction.MapView.PinHigher -> camera.pinRaise = if (action.isOn) HIGHER_PIN_RAISE else 0.dp
         }
     }
 
@@ -486,6 +488,8 @@ class MapViewModel(
     private companion object {
         /** A tapped cluster opens up into its places. */
         const val CLUSTER_ZOOM_STEP = 2f
+        /** How much higher a tapped pin goes above a fully open plan sheet with a route (Shahin, 2026-12-07). */
+        val HIGHER_PIN_RAISE = 40.dp
     }
 }
 

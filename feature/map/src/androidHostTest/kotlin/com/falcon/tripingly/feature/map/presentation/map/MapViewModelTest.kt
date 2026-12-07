@@ -143,6 +143,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.config.TransitArea
 import com.falcon.tripingly.core.model.route.TransitTime
@@ -4359,6 +4360,36 @@ class MapViewModelTest {
         backend.deleteMarker(aroundStop.id, confirm = false)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.aroundRing, "its stop: Around closes")
+    }
+
+    @Test
+    fun `a pin tapped above a fully open route sheet goes a little higher, its card with it`() = runTest(testDispatcher) {
+        // A flag, no heights: the sheet rests fully open with a route (Shahin, 2026-12-07).
+        addStops(GeoPoint(48.8580, 2.2950), GeoPoint(48.8600, 2.3300))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val stop = viewModel.uiState.value.layers.stops[0]
+
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.MapView.PinHigher(true))
+            expectNoEvents()
+            viewModel.onAction(MapAction.MapView.MarkerClick(stop))
+            testScheduler.advanceUntilIdle()
+            val higher = assertIs<CameraCommand.MoveTo>(expectMostRecentItem())
+            assertTrue(higher.target.latitude < stop.position.latitude, "the camera looks south of the pin, so it shows higher")
+            assertEquals(stop.position.longitude, higher.target.longitude, 1e-9)
+            assertEquals(40.dp, viewModel.uiState.value.camera.pinRaise, "its card is lifted as much")
+            restOnTarget(viewModel)
+            assertNotNull(viewModel.uiState.value.stopCard, "the card opens where the pin landed")
+
+            // The sheet down again: an open pin stays, the next tap goes to the usual place.
+            viewModel.onAction(MapAction.MapView.PinHigher(false))
+            expectNoEvents()
+            viewModel.onAction(MapAction.MapView.MarkerClick(stop))
+            testScheduler.advanceUntilIdle()
+            assertEquals(stop.position, assertIs<CameraCommand.MoveTo>(expectMostRecentItem()).target)
+            assertEquals(0.dp, viewModel.uiState.value.camera.pinRaise)
+        }
     }
 
     @Test

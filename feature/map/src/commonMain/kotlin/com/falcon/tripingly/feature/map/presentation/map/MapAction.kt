@@ -40,6 +40,11 @@ sealed interface MapAction {
         data object NorthUp : MapView
         /** The screen switched between its portrait and landscape layouts (a rotation, a split screen). */
         data object LayoutChange : MapView
+        /**
+         * The plan sheet came to rest fully open with a route ([isOn]), in portrait, or left that: a pin tapped then goes
+         * a little higher, above the big sheet (Shahin, 2026-12-07). A pin already open stays where it is.
+         */
+        data class PinHigher(val isOn: Boolean) : MapView
     }
 
     /** The top bar and its menu. */

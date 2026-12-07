@@ -143,7 +143,7 @@ internal class MapStateMapper(
         },
         layers = layers,
         aroundRing = model.around?.let { AroundRing(Coordinates(it.center.lat, it.center.lng), it.radiusMeters, distanceText(it.radiusMeters)) },
-        camera = CameraState(model.camera.isReady, model.camera.target, model.camera.zoom, model.camera.openingBounds),
+        camera = CameraState(model.camera.isReady, model.camera.target, model.camera.zoom, model.camera.openingBounds, model.camera.pinRaise),
         location = model.location.let {
             val isSwitchedOff = it.isSwitchedOff && (it.isFollowing || it.isWaitingForFirst)
             LocationState(isLoading = it.isLoading && !it.isSwitchedOff, isFollowing = it.isFollowing, isSignalLost = it.isSignalLost && !isSwitchedOff, isSwitchedOff = isSwitchedOff)
