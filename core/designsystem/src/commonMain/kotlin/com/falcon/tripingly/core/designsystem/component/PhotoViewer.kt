@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
@@ -82,9 +83,12 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
+import coil3.compose.asPainter
 import coil3.compose.rememberAsyncImagePainter
+import coil3.memory.MemoryCache
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
@@ -191,10 +195,13 @@ fun PhotoViewer(
     // a window of its own on Android) takes a few frames to show, and an animation started at once was already far
     // along by then, so it looked like a jump instead of growing out of the photo (Shahin, 2026-12-07).
     var placed by remember { mutableStateOf(false) }
+    // Grown to full screen: only then does the full photo load (see [ViewerPage]).
+    var opened by remember { mutableStateOf(inspection) }
     LaunchedEffect(Unit) {
         snapshotFlow { placed }.first { it }
         repeat(SHOWN_FRAMES) { withFrameNanos {} }
         if (!closing) progress.animateTo(1f, tween(OPEN_MILLIS, easing = EmphasizedEasing))
+        if (!closing) opened = true
     }
     LaunchedEffect(openPhotoId, isFound, isFinding, photos.isEmpty()) {
         val gone = openPhotoId == null || (!isFound && !isFinding) || (isFound && photos.isEmpty())
@@ -203,8 +210,8 @@ fun PhotoViewer(
     val closeRequests = remember { layer.closeRequests }
     LaunchedEffect(layer.closeRequests) { if (layer.closeRequests != closeRequests) close() }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
-    // Full screen means the photo alone: the phone's own bars hide while it's open and come back as it closes.
-    HideSystemBars(hidden = !closing)
+    // The phone's bars stay; their icons are light over the black while it's open.
+    LightSystemBarIcons(light = !closing)
 
     val glass = rememberHazeState()
     val pxPerDp = LocalDensity.current.density
@@ -299,12 +306,13 @@ fun PhotoViewer(
                                 image = PageImage(photo.id, photo.displayUrl, PhotoSize.Display, photo.aspect(), placeholderKey(layer, photo.id)),
                                 zoom = if (page == pagerState.currentPage) zoom else own,
                                 onTap = onTap,
+                                full = opened,
                             )
                         }
                     } else {
                         val from = firstId?.let { layer.origin(it) }
                         if (firstId != null && from != null) {
-                            ViewerPage(PageImage(firstId, from.url, from.size, from.bounds.aspect(), null), zoom, onTap)
+                            ViewerPage(PageImage(firstId, from.url, from.size, from.bounds.aspect(), null), zoom, onTap, full = true)
                         }
                     }
                 }
@@ -346,11 +354,18 @@ private data class PageImage(val id: String, val url: String?, val size: PhotoSi
 /**
  * One photo, as large as fits, zoomed by [zoom]. It never fades in and never shimmers: the copy already on screen (the
  * tapped tile's) shows at once and the full photo replaces it when it's there; with none, the page stays black until
- * then (Shahin, 2026-12-06). Couldn't load: a picture and Try again.
+ * then (Shahin, 2026-12-06). Until [full] (the viewer has grown to full screen) only that copy shows: loading the full
+ * photo, as big as it is, while it grows held up its frames, and it jumped instead of growing (Shahin, 2026-12-07).
+ * Couldn't load: a picture and Try again.
  */
 @Composable
-private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
+private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit, full: Boolean) {
     val context = LocalPlatformContext.current
+    val onScreen = if (full) null else remember(context, image.placeholderKey) { image.placeholderKey?.let { cachedImage(context, it) } }
+    if (onScreen != null) {
+        PagePicture(onScreen.asPainter(context), image.aspect, zoom, onTap)
+        return
+    }
     val request = remember(context, image) { viewerRequest(context, image) }
     val painter = rememberAsyncImagePainter(request)
     val state by painter.state.collectAsState()
@@ -368,9 +383,15 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
         }
         return
     }
+    PagePicture(painter, image.aspect, zoom, onTap)
+}
+
+/** [painter] as large as fits at [aspect] (width / height), zoomed by [zoom]. */
+@Composable
+private fun PagePicture(painter: Painter, aspect: Float?, zoom: ZoomState, onTap: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().photoZoom(zoom, onTap), contentAlignment = Alignment.Center) {
         val page = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-        val fit = fitRect(image.aspect, page).size
+        val fit = fitRect(aspect, page).size
         SideEffect {
             zoom.layoutSize = page
             zoom.contentSize = fit
@@ -391,6 +412,10 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
         )
     }
 }
+
+/** The copy of a photo already in memory under [key], if it still is. */
+private fun cachedImage(context: coil3.PlatformContext, key: String): coil3.Image? =
+    SingletonImageLoader.get(context).memoryCache?.get(MemoryCache.Key(key))?.image
 
 /**
  * The photo's request, under the same memory key as everywhere ([photoRequest]), so a photo already loaded shows at

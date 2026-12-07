@@ -6,17 +6,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.window.PopupProperties
 
 /**
- * Hides the phone's own bars while [hidden] (Android's status and navigation bars; iOS's status bar and home indicator)
- * and shows them again when it isn't, or leaves: the [PhotoViewer] shows the photo alone. A swipe from the edge brings
- * Android's bars back for a moment. On Android the bars hide from the window the viewer is drawn in: the app's, or
- * that of the sheet it opened above, which has the focus.
+ * The phone's own bars stay shown over the [PhotoViewer] (Shahin, 2026-12-07: edge to edge is enough, no hiding). While
+ * [light], Android's bar icons are light, to read on its black; they go back to what they were when it isn't, or
+ * leaves. Set on the window that has the focus: the app's, or that of the sheet the viewer opened above. iOS's status
+ * bar follows the app's theme.
  */
 @Composable
-internal expect fun HideSystemBars(hidden: Boolean)
+internal expect fun LightSystemBarIcons(light: Boolean)
 
 /**
- * What the [PhotoViewer]'s bars keep clear of, the same whether the phone's bars show or not, so nothing moves when
- * they hide: Android's system bars and camera cutout; on iOS the top (notch) and [WindowInsets.Companion.safeSides], and
+ * What the [PhotoViewer]'s bars keep clear of: Android's system bars and camera cutout; on iOS the top (notch) and [WindowInsets.Companion.safeSides], and
  * no bottom, as every bottom control there (see [WindowInsets.Companion.bottomSystemBar]).
  */
 internal expect val viewerInsets: WindowInsets
@@ -29,7 +28,7 @@ internal expect val viewerInsets: WindowInsets
 internal expect fun viewerPopupProperties(): PopupProperties
 
 /**
- * What [HideSystemBars] hides the bars of, read where the viewer opens and handed into its layer ([LocalBarsHost]):
+ * What [LightSystemBarIcons] sets the icons of, read where the viewer opens and handed into its layer ([LocalBarsHost]):
  * on Android the view of the window that has the focus; nothing on iOS, whose bars are the app's.
  */
 @Composable
