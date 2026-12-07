@@ -112,6 +112,8 @@ fun AppTextField(
     inputTransformation: InputTransformation? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     isLoading: Boolean = false,
+    /** Instead of the [style]'s own shape: a field joined with a button ([joinedShape], the comment field). */
+    shape: Shape? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -123,7 +125,7 @@ fun AppTextField(
         snapshotFlow { state.text.toString() }.drop(1).collect { currentOnTextChange?.invoke(it) }
     }
     val showClear = clearable && enabled && (onClose != null || isFocused || state.text.isNotEmpty())
-    val shape = fieldShape(style)
+    val boxShape = shape ?: fieldShape(style)
     val container = fieldContainer(style)
     val vertical = (style.minHeight - LineHeight) / 2
     // One OutlinedTextField for every style: only the dialog's shows its outline at rest; every boxed one while typing.
@@ -176,7 +178,7 @@ fun AppTextField(
             }
         },
         lineLimits = lineLimits,
-        shape = shape,
+        shape = boxShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = container,
             unfocusedContainerColor = container,

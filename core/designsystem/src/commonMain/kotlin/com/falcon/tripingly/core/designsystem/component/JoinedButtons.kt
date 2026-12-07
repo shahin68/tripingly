@@ -1,5 +1,25 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,10 +81,10 @@ fun JoinedButtons(buttons: List<JoinedButtonSlot>, modifier: Modifier = Modifier
 
 /**
  * The shape of the [index]th of [count] joined buttons: round outer ends (half the height, at any height: the map's
- * Ask to join is taller, Shahin 2026-11-22), small inner corners.
+ * Ask to join is taller, Shahin 2026-11-22), small inner corners. A part that grows taller (the comment field joined
+ * with its send button) passes a fixed [outer] corner instead, so it stays a rounded box.
  */
-fun joinedShape(index: Int, count: Int): Shape {
-    val outer = CornerSize(50)
+fun joinedShape(index: Int, count: Int, outer: CornerSize = CornerSize(50)): Shape {
     val inner = CornerSize(JoinedButtonDefaults.InnerCorner)
     return RoundedCornerShape(
         topStart = if (index == 0) outer else inner,
@@ -171,6 +191,73 @@ fun HotJoinedButton(
     }
 }
 
+/**
+ * The send button at the end of a field joined with it (the comment field; Shahin, 2026-12-07): as tall as a one-line
+ * field, its start square-ish against the field and its end round. Material You's press: held, its round end squares
+ * off a little and the plane is squeezed, both springing back on release, with a light tick on touch down. Sending,
+ * the plane flies off up and to the end while a spinner fades in; once sent it comes back in from the start with a
+ * small overshoot. Greyed while there's nothing to send.
+ */
+@Composable
+fun JoinedSendButton(
+    onSend: () -> Unit,
+    enabled: Boolean,
+    isSending: Boolean,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val haptics = rememberHaptics()
+    LaunchedEffect(pressed) { if (pressed) haptics.tick() }
+    val spec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val end by animateDpAsState(if (pressed) PressedEndCorner else JoinedButtonDefaults.SendSize / 2, spec, label = "send end corner")
+    val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
+    val inner = JoinedButtonDefaults.InnerCorner
+    val active = enabled || isSending
+    Surface(
+        onClick = onSend,
+        enabled = enabled && !isSending,
+        shape = RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = end, bottomEnd = end),
+        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
+        contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
+        interactionSource = interaction,
+        modifier = modifier.size(JoinedButtonDefaults.SendSize),
+    ) {
+        AnimatedContent(
+            targetState = isSending,
+            transitionSpec = {
+                if (targetState) {
+                    // Off it goes: up and to the end, out of the button, while the spinner fades in.
+                    fadeIn(tween(SEND_FADE_MILLIS, delayMillis = SEND_FADE_MILLIS)) togetherWith
+                        (slideOut(tween(SEND_FLIGHT_MILLIS)) { IntOffset(it.width, -it.height / 2) } + fadeOut(tween(SEND_FLIGHT_MILLIS)))
+                } else {
+                    // Back in from the start, a little past its place and settling.
+                    (slideIn(spring(dampingRatio = SEND_RETURN_DAMPING, stiffness = Spring.StiffnessMediumLow)) { IntOffset(-it.width, 0) } + fadeIn()) togetherWith
+                        fadeOut(tween(SEND_FADE_MILLIS))
+                }
+            },
+            contentAlignment = Alignment.Center,
+            label = "send",
+        ) { sending ->
+            Box(contentAlignment = Alignment.Center) {
+                if (sending) {
+                    CircularProgressIndicator(Modifier.size(JoinedButtonDefaults.IconSize), strokeWidth = SpinnerWidth, color = LocalContentColor.current)
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Send,
+                        contentDescription = contentDescription,
+                        modifier = Modifier.size(JoinedButtonDefaults.IconSize).graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
 data class JoinedButtonColors(val container: Color, val content: Color)
 
 object JoinedButtonDefaults {
@@ -181,6 +268,9 @@ object JoinedButtonDefaults {
     val Height = IconSize + Padding * 2
     val Gap = 3.dp
     val InnerCorner = 6.dp
+
+    /** [JoinedSendButton]'s size: as tall as a one-line field ([AppTextFieldStyle.Field]). */
+    val SendSize = 56.dp
 
     /** The quiet grey of most buttons. */
     @Composable
@@ -199,6 +289,16 @@ object JoinedButtonDefaults {
 internal const val DISABLED_ALPHA = 0.38f
 private const val DESTRUCTIVE_TINT = 0.14f
 private const val HOT_TINT = 0.16f
+/** Material's disabled filled container. */
+private const val DISABLED_CONTAINER_ALPHA = 0.12f
+/** [JoinedSendButton] held: its round end's corner, and how small the plane gets. */
+private val PressedEndCorner = 12.dp
+private const val PRESSED_ICON_SCALE = 0.85f
+/** [JoinedSendButton]'s flight out, the spinner's fade, and how much the plane overshoots coming back. */
+private const val SEND_FLIGHT_MILLIS = 220
+private const val SEND_FADE_MILLIS = 120
+private const val SEND_RETURN_DAMPING = 0.6f
+private val SpinnerWidth = 2.dp
 /** How far the "new" dot sits out over the icon's top end corner. */
 private val NewDotOffset = 4.dp
 

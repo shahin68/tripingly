@@ -14,6 +14,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.shape.CornerSize
+import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.component.joinedShape
+import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -36,15 +41,12 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -234,6 +236,13 @@ fun StopCommentsScreen(
     val currentRows by rememberUpdatedState(rows)
     val currentThreads by rememberUpdatedState(state.threads)
     val sent = state.sentComment
+    // A soft confirm when my comment has landed, a reject buzz when it couldn't be sent (Shahin, 2026-12-07).
+    val haptics = rememberHaptics()
+    val wasSending = remember { BooleanArray(1) }
+    LaunchedEffect(state.isSending) {
+        if (wasSending[0] && !state.isSending) if (state.sentComment != null) haptics.success() else haptics.error()
+        wasSending[0] = state.isSending
+    }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
     LaunchedEffect(sent?.id) {
@@ -348,9 +357,10 @@ fun StopCommentsScreen(
                 )
             }
             Gliding(state.replyingTo) { comment -> ReplyingTo(comment = comment, onCancel = { onAction(Action.OnCancelReply) }) }
+            // The field and Send are one joined group, like the pin cards' buttons (Shahin, 2026-12-07). A longer draft
+            // grows upwards; the send button stays by its last line.
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-                // A longer draft grows upwards; the send button stays by its last line.
+                horizontalArrangement = Arrangement.spacedBy(JoinedButtonDefaults.Gap),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 AppTextField(
@@ -361,20 +371,15 @@ fun StopCommentsScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
                     inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
+                    shape = joinedShape(0, 2, outer = CornerSize(JoinedButtonDefaults.SendSize / 2)),
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 )
-                FilledIconButton(
-                    onClick = { onAction(Action.OnSend) },
-                    enabled = hasDraft && !state.isSending,
-                    // Centred on a one-line field: as far above the field's bottom edge as it is from the field.
-                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
-                ) {
-                    if (state.isSending) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-                    } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.map_comment_send))
-                    }
-                }
+                JoinedSendButton(
+                    onSend = { onAction(Action.OnSend) },
+                    enabled = hasDraft,
+                    isSending = state.isSending,
+                    contentDescription = stringResource(Res.string.map_comment_send),
+                )
             }
         }
     }
@@ -405,7 +410,7 @@ private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
             modifier = Modifier.weight(1f).padding(start = MaterialTheme.spacing.medium),
         )
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            IconButton(onClick = onCancel) {
+            IconButton(onClick = onCancel, modifier = Modifier.width(JoinedButtonDefaults.SendSize)) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
             }
         }
