@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.CubicBezierEasing
@@ -220,7 +221,11 @@ internal fun BottomCards(
                                             contentKey = { it::class },
                                             transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
                                             label = "spot sheet route or Around",
-                                        ) { planCard(it) }
+                                        ) {
+                                            // What loads into it (the route's times and places, Around's places) glides
+                                            // too, so the sheet doesn't jump when it comes (Shahin, 2026-12-07).
+                                            Box(Modifier.animateContentSize(RowGlide)) { planCard(it) }
+                                        }
                                     }
                                 },
                                 Modifier.layout { measurable, constraints ->
