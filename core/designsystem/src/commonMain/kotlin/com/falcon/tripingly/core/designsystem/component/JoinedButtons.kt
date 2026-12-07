@@ -1,6 +1,7 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -260,14 +261,14 @@ fun JoinedSendButton(
 
 /**
  * The corners a field and its [JoinedSendButton] share: the group's small inner corner at rest, and round while Send is
- * [pressed], so for that moment both look like two round pills. On release they bounce back to the small corner, a
- * little past it and settling (Material You's press; Shahin, 2026-12-07).
+ * [pressed], so for that moment both look like two round pills. On release they spring back to the small corner quickly,
+ * speeding up first, then slowing down a little past it and settling (Material You's press; Shahin, 2026-12-07).
  */
 @Composable
 fun animateJoinedInnerCorner(pressed: Boolean): Dp {
     val corner by animateDpAsState(
         targetValue = if (pressed) JoinedButtonDefaults.SendSize / 2 else JoinedButtonDefaults.InnerCorner,
-        animationSpec = if (pressed) MaterialTheme.motionScheme.fastSpatialSpec() else spring(dampingRatio = RELEASE_BOUNCE_DAMPING, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (pressed) MaterialTheme.motionScheme.fastSpatialSpec() else tween(RELEASE_MILLIS, easing = ReleaseEasing),
         label = "joined inner corner",
     )
     return corner.coerceAtLeast(0.dp)
@@ -306,8 +307,9 @@ private const val DESTRUCTIVE_TINT = 0.14f
 private const val HOT_TINT = 0.16f
 /** Material's disabled filled container. */
 private const val DISABLED_CONTAINER_ALPHA = 0.12f
-/** How bouncy the shared corners are as Send is let go: below Material's no-bounce 1, a visible spring. */
-private const val RELEASE_BOUNCE_DAMPING = 0.4f
+/** The shared corners' way back as Send is let go: they speed up, slow down a little past the small corner, settle. */
+private const val RELEASE_MILLIS = 260
+private val ReleaseEasing = CubicBezierEasing(0.5f, 0f, 0.3f, 1.4f)
 /** How small [JoinedSendButton]'s plane gets while held. */
 private const val PRESSED_ICON_SCALE = 0.85f
 /** [JoinedSendButton]'s flight out, the spinner's fade, and how much the plane overshoots coming back. */
