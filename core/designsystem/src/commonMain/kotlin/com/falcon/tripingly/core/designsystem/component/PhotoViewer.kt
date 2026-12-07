@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -103,6 +104,7 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -185,7 +187,15 @@ fun PhotoViewer(
         onDispose { if (!finished[0]) layer.remove(entry) }
     }
 
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(OPEN_MILLIS, easing = EmphasizedEasing)) }
+    // It starts growing only once it's laid out and on screen, wherever it opens from: a new layer (above a sheet,
+    // a window of its own on Android) takes a few frames to show, and an animation started at once was already far
+    // along by then, so it looked like a jump instead of growing out of the photo (Shahin, 2026-12-07).
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        snapshotFlow { placed }.first { it }
+        repeat(SHOWN_FRAMES) { withFrameNanos {} }
+        if (!closing) progress.animateTo(1f, tween(OPEN_MILLIS, easing = EmphasizedEasing))
+    }
     LaunchedEffect(openPhotoId, isFound, isFinding, photos.isEmpty()) {
         val gone = openPhotoId == null || (!isFound && !isFinding) || (isFound && photos.isEmpty())
         if (gone) close()
@@ -201,7 +211,10 @@ fun PhotoViewer(
     CompositionLocalProvider(LocalGlass provides glass) {
         // Where the viewer itself is on the screen: the small photos' places are measured there too.
         var viewerOnScreen by remember { mutableStateOf(Offset.Zero) }
-        BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { viewerOnScreen = it.positionOnScreen() }) {
+        BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned {
+                viewerOnScreen = it.positionOnScreen()
+                placed = true
+            }) {
             val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             val dragFraction = { (abs(dragY) / (screen.height * DRAG_FULL)).coerceIn(0f, 1f) }
 
@@ -558,6 +571,9 @@ private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
 private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val OPEN_MILLIS = 350
 private const val CLOSE_MILLIS = 300
+
+/** Frames it waits, once laid out, before it grows: its layer is then on screen. */
+private const val SHOWN_FRAMES = 2
 private const val BARS_MILLIS = 200
 private const val FADE_START_SCALE = 0.9f
 
