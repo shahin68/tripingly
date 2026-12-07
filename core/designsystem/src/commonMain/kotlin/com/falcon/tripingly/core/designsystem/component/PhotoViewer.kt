@@ -1,5 +1,11 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
@@ -94,7 +100,9 @@ import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_e
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_error_title
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_photo
 import com.falcon.tripingly.core.designsystem.generated.resources.photo_viewer_position
+import com.falcon.tripingly.core.designsystem.theme.LocalExtendedColors
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
@@ -132,6 +140,7 @@ import kotlin.math.abs
  * The bars (Shahin, 2026-12-06): a tap shows or hides them; zooming in hides them, and a tap brings them back while the
  * photo stays zoomed; the whole photo again shows them. Pages swipe only while the photo is whole. The bottom card has
  * the photo's credit, its heart ([onToggleLike]) followed by [actions] (Report), and [endActions] at the end (cover, delete).
+ * Buttons that come or go between photos bloom in and out by their [ViewerAction.key] (Shahin, 2026-12-07).
  */
 @Composable
 fun PhotoViewer(
@@ -140,8 +149,8 @@ fun PhotoViewer(
     isFinding: Boolean,
     onToggleLike: (Photo) -> Unit,
     onClosed: () -> Unit,
-    actions: (Photo) -> List<JoinedButtonSlot> = { emptyList() },
-    endActions: (Photo) -> List<JoinedButtonSlot> = { emptyList() },
+    actions: (Photo) -> List<ViewerAction> = { emptyList() },
+    endActions: (Photo) -> List<ViewerAction> = { emptyList() },
 ) {
     val layer = LocalPhotoViewerLayer.current
     val entry = LocalViewerEntry.current
@@ -317,19 +326,24 @@ fun PhotoViewer(
             val barsAlpha by animateFloatAsState(if (barsShown && !closing && !isDragging) 1f else 0f, tween(BARS_MILLIS))
             if (barsAlpha > 0f) {
                 val barsModifier = Modifier.graphicsLayer { alpha = barsAlpha * progress.value }
-                ViewerTopBar(
-                    position = pagerState?.let { it.currentPage + 1 },
-                    count = photos.size,
-                    onClose = close,
-                    modifier = barsModifier.align(Alignment.TopCenter),
-                )
-                if (current != null) {
-                    ViewerBottomCard(
-                        photo = current,
-                        startButtons = listOf<JoinedButtonSlot>({ shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }) + actions(current),
-                        endButtons = endActions(current),
-                        modifier = barsModifier.align(Alignment.BottomCenter),
+                // Lighter glass than the app's, so more of the photo shows through, still blurred (Shahin, 2026-12-07).
+                val colors = MaterialTheme.extendedColors
+                CompositionLocalProvider(LocalExtendedColors provides colors.copy(glass = colors.glass.copy(alpha = VIEWER_GLASS_ALPHA))) {
+                    ViewerTopBar(
+                        position = pagerState?.let { it.currentPage + 1 },
+                        count = photos.size,
+                        onClose = close,
+                        modifier = barsModifier.align(Alignment.TopCenter),
                     )
+                    if (current != null) {
+                        val like = ViewerAction("like") { shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }
+                        ViewerBottomCard(
+                            photo = current,
+                            startButtons = listOf(like) + actions(current),
+                            endButtons = endActions(current),
+                            modifier = barsModifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
             // Full screen, so the viewer shows the app's messages itself, below its top bar.
@@ -449,8 +463,8 @@ private fun ViewerTopBar(position: Int?, count: Int, onClose: () -> Unit, modifi
 @Composable
 private fun ViewerBottomCard(
     photo: Photo,
-    startButtons: List<JoinedButtonSlot>,
-    endButtons: List<JoinedButtonSlot>,
+    startButtons: List<ViewerAction>,
+    endButtons: List<ViewerAction>,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -460,27 +474,44 @@ private fun ViewerBottomCard(
             .padding(MaterialTheme.spacing.medium),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        // Concentric: the buttons' round ends plus the card's padding.
+        // Bottom corners concentric with the buttons' round ends plus the card's padding; the top ones small, as the
+        // buttons' inner corners plus that padding (Shahin, 2026-12-07).
+        val round = JoinedButtonDefaults.Height / 2 + MaterialTheme.spacing.small
+        val small = JoinedButtonDefaults.InnerCorner + MaterialTheme.spacing.small
         GlassSurface(
-            shape = RoundedCornerShape(JoinedButtonDefaults.Height / 2 + MaterialTheme.spacing.small),
+            shape = RoundedCornerShape(topStart = small, topEnd = small, bottomStart = round, bottomEnd = round),
             modifier = Modifier.widthIn(max = CardMaxWidth).fillMaxWidth(),
         ) {
-            Column(Modifier.padding(MaterialTheme.spacing.small), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                val creditModifier = Modifier.padding(horizontal = MaterialTheme.spacing.small)
-                val credit = photo.credit
-                val uploader = photo.uploader
-                when {
-                    credit != null -> CommonsCredit(credit = credit, cropped = false, maxLines = 2, modifier = creditModifier)
-                    uploader != null -> Text(
-                        text = uploader.photoByText(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = creditModifier,
-                    )
+            // Its height glides as the credit's lines change from photo to photo.
+            Column(
+                Modifier.animateContentSize(tween(BLOOM_IN_MILLIS, easing = EmphasizedEasing)).padding(MaterialTheme.spacing.small),
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+            ) {
+                AnimatedContent(
+                    targetState = photo,
+                    contentKey = { it.credit to it.uploader?.id },
+                    transitionSpec = { fadeIn(tween(BLOOM_IN_MILLIS)) togetherWith fadeOut(tween(BLOOM_OUT_MILLIS)) using SizeTransform(clip = false) },
+                ) { shown ->
+                    val creditModifier = Modifier.padding(horizontal = MaterialTheme.spacing.small)
+                    val credit = shown.credit
+                    val uploader = shown.uploader
+                    when {
+                        credit != null -> CommonsCredit(credit = credit, cropped = false, maxLines = 2, modifier = creditModifier)
+                        uploader != null -> Text(
+                            text = uploader.photoByText(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = creditModifier,
+                        )
+                    }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    JoinedButtons(startButtons)
-                    if (endButtons.isNotEmpty()) JoinedButtons(endButtons)
+                // The buttons see-through too, over the lighter glass (Delete keeps its own red).
+                val scheme = MaterialTheme.colorScheme
+                MaterialTheme(colorScheme = scheme.copy(surfaceVariant = scheme.surfaceVariant.copy(alpha = VIEWER_BUTTON_ALPHA))) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        BloomingButtons(startButtons)
+                        BloomingButtons(endButtons)
+                    }
                 }
             }
         }
@@ -584,7 +615,7 @@ private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
 )
 
 /** Material's emphasized decelerate, both ways: it opens and closes slowing down (as the trip card does). */
-private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val OPEN_MILLIS = 350
 private const val CLOSE_MILLIS = 300
 
@@ -603,6 +634,11 @@ private const val DRAG_SHRINK = 0.3f
 
 /** The bottom card's widest (landscape, tablets). */
 private val CardMaxWidth = 480.dp
+
+/** The bars' glass tint and the card buttons' grey, lighter than the app's (0.62 / 0.6 and solid). */
+private const val VIEWER_GLASS_ALPHA = 0.42f
+private const val VIEWER_BUTTON_ALPHA = 0.5f
+
 
 private fun previewPhoto(id: String, likes: Int, liked: Boolean, credit: ImageCredit? = null, uploader: UserSummary? = null) = Photo(
     id = id,
@@ -643,7 +679,7 @@ private fun PhotoViewerPreviewContent(openPhotoId: String) {
         isFinding = false,
         onToggleLike = {},
         onClosed = {},
-        actions = { _ -> listOf<JoinedButtonSlot>({ shape -> JoinedButton(Icons.Outlined.Flag, "Report", shape, onClick = {}) }) },
+        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, "Report", shape, onClick = {}) }) },
     )
 }
 

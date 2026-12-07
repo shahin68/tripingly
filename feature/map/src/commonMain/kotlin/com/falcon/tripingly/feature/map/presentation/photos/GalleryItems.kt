@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
-import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerSheet
 import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
@@ -55,6 +54,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoLike
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PhotoViewer
+import com.falcon.tripingly.core.designsystem.component.ViewerAction
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoStatus
@@ -245,19 +245,19 @@ private fun GalleryViewer(
             if (state.myUserId != null && photo.uploader?.id == state.myUserId) {
                 emptyList()
             } else {
-                listOf<JoinedButtonSlot>({ shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
+                listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
             }
         },
         endActions = { photo ->
             // Only a stop's owners and editors manage, and only a stop has a cover.
-            val cover: JoinedButtonSlot = { shape ->
+            val cover = ViewerAction("cover") { shape ->
                 if (photo.id == coverPhotoId) {
                     JoinedTextButton(stringResource(Res.string.map_photo_cover), shape, onClick = null)
                 } else {
                     JoinedTextButton(stringResource(Res.string.map_photo_make_cover), shape, onClick = { onAction(Action.OnMakeCover(photo.id)) }, enabled = !state.isSaving)
                 }
             }
-            val delete: JoinedButtonSlot = { shape ->
+            val delete = ViewerAction("delete") { shape ->
                 JoinedButton(
                     Icons.Outlined.Delete,
                     stringResource(Res.string.map_photo_delete),
