@@ -1,12 +1,12 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,11 +52,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
+import com.falcon.tripingly.core.designsystem.component.BloomDefaults
+import com.falcon.tripingly.core.designsystem.component.BloomShape
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.MenuSide
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
+import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -75,13 +80,14 @@ import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import kotlinx.collections.immutable.persistentListOf
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /*
  * Explore's filters (the canvas, Shahin 2026-12-03; order and rules 2026-12-07): glass chips in a row fixed under the top
  * bar. Kind first: All (people, trips and spots, always worldwide: "All · Worldwide"), Trips or Spots (menu). Where
- * (opens its sheet) only under Trips and Spots, Time (menu) only under Trips, each sliding in and out. A chip set away
- * from its start (Worldwide, the default period; Kind never) is lit. While its change loads, a small loader takes its
- * icon's place; the list stays as it is until the answer. Too wide for the screen, the row scrolls and fades at its edges.
+ * (opens its sheet) only under Trips and Spots, Time (menu) only under Trips, each blooming in and out of its start
+ * edge. A chip set away from its start (Worldwide, the default period; Kind never) is lit. While its change loads, a
+ * small loader takes its icon's place; the list stays as it is until the answer. Too wide for the screen, the row scrolls and fades at its edges.
  */
 
 /** A chip's height, as the app's other pills. */
@@ -107,32 +113,44 @@ internal fun ExploreFilters(
             .horizontalScroll(scroll)
             .padding(sides)
             .padding(vertical = shadowRoom),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         KindChip(filters, onAction)
-        // A plain row of chips, not a lazy one: Where's and Time's room glides open while the chip grows out of its start
-        // middle (Shahin 2026-12-05).
-        SlidingChip(visible = filters.isWhereShown) { WhereChip(filters, onAction) }
-        SlidingChip(visible = filters.isTimeShown) { TimeChip(filters, onAction) }
+        // A plain row of chips, not a lazy one: Where and Time bloom in and out of their start edge (Shahin 2026-12-07).
+        BloomingChip(visible = filters.isWhereShown) { shape -> WhereChip(filters, onAction, shape) }
+        BloomingChip(visible = filters.isTimeShown) { shape -> TimeChip(filters, onAction, shape) }
     }
 }
 
-/** A chip that slides in and out of the row: its room opens from the start while it grows out of its start middle. */
+/**
+ * A chip blooming in and out of the row (Shahin 2026-12-07): its glass grows out of its start edge, from nothing through
+ * a round chip-sized pill to its full width, its room and the gap before it opening along (so nothing jumps at the end),
+ * and the shadow follows the shape. Closing plays it back. The chip draws itself in the [chip] shape it's given.
+ */
 @Composable
-private fun SlidingChip(visible: Boolean, chip: @Composable () -> Unit) {
-    val startMiddle = TransformOrigin(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 0f else 1f, 0.5f)
-    AnimatedVisibility(
-        visible = visible,
-        enter = expandHorizontally(expandFrom = Alignment.Start) + scaleIn(transformOrigin = startMiddle) + fadeIn(),
-        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + scaleOut(transformOrigin = startMiddle) + fadeOut(),
+private fun BloomingChip(visible: Boolean, chip: @Composable (shape: Shape) -> Unit) {
+    val bloom = rememberBloomState(visible)
+    if (!bloom.isShown) return
+    val gap = MaterialTheme.spacing.small
+    val height = with(LocalDensity.current) { FilterChipHeight.toPx() }
+    val fromRight = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Box(
+        Modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val gapPx = gap.toPx()
+            val grown = bloom.fraction
+            // The room is the gap and the chip at this point of the bloom; the chip's shape is as wide as what shows of it.
+            layout(((gapPx + placeable.width) * grown).roundToInt(), placeable.height) {
+                placeable.placeRelative((gapPx * grown).roundToInt(), 0)
+            }
+        },
     ) {
-        chip()
+        chip(BloomShape(bloom.fraction, startWidth = 0f, startHeight = height, radius = height / 2, fromRight = fromRight, fromBottom = false))
     }
 }
 
 @Composable
-private fun WhereChip(filters: FiltersState, onAction: (Action) -> Unit) {
+private fun WhereChip(filters: FiltersState, onAction: (Action) -> Unit, shape: Shape) {
     val (label, icon) = when (val where = filters.where) {
         Where.Worldwide -> stringResource(Res.string.social_where_worldwide) to Icons.Outlined.Public
         Where.NearMe -> stringResource(Res.string.social_near_me) to Icons.Outlined.NearMe
@@ -144,6 +162,7 @@ private fun WhereChip(filters: FiltersState, onAction: (Action) -> Unit) {
         isLoading = filters.loadingChip == ExploreChip.Where,
         isSet = filters.where != Where.Worldwide,
         onClick = { onAction(Action.OpenWhere) },
+        shape = shape,
     )
 }
 
@@ -176,7 +195,7 @@ private fun KindChip(filters: FiltersState, onAction: (Action) -> Unit) {
 }
 
 @Composable
-private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit) {
+private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit, shape: Shape) {
     val picked = filters.pickedPeriod ?: return
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
@@ -186,6 +205,7 @@ private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit) {
             isLoading = filters.loadingChip == ExploreChip.Time,
             isSet = !picked.isDefault,
             onClick = { expanded = true },
+            shape = shape,
         )
         AppDropdownMenu(
             expanded = expanded,
@@ -198,12 +218,24 @@ private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit) {
     }
 }
 
-/** A glass chip: icon (or its loader), label and ▾; lit in the highlight colour when [isSet]. */
+/**
+ * A glass chip: icon (or its loader), label and ▾; lit in the highlight colour when [isSet]. A new label or icon comes in
+ * the bloom's way (Shahin 2026-12-07): the old one fades out at once, the chip's width glides to the new one (the bloom's
+ * open time growing, its close time shrinking, one ease-out) and the new one fades in sliding down a little.
+ */
 @Composable
-private fun FilterChipButton(label: String, icon: ImageVector, isLoading: Boolean, isSet: Boolean, onClick: () -> Unit) {
+private fun FilterChipButton(
+    label: String,
+    icon: ImageVector,
+    isLoading: Boolean,
+    isSet: Boolean,
+    onClick: () -> Unit,
+    shape: Shape = CircleShape,
+) {
     val colors = MaterialTheme.extendedColors
+    val slide = with(LocalDensity.current) { BloomDefaults.ContentSlide.roundToPx() }
     GlassSurface(
-        shape = CircleShape,
+        shape = shape,
         onClick = onClick,
         contentColor = if (isSet) colors.onHighlight else MaterialTheme.colorScheme.onSurface,
     ) {
@@ -216,20 +248,37 @@ private fun FilterChipButton(label: String, icon: ImageVector, isLoading: Boolea
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
-            Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
-                if (isLoading) {
-                    CircularProgressIndicator(Modifier.size(IconSize), color = LocalContentColor.current, strokeWidth = 2.dp)
-                } else {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize))
+            AnimatedContent(
+                targetState = label to icon,
+                transitionSpec = {
+                    (fadeIn(BloomDefaults.contentIn()) + slideInVertically(BloomDefaults.contentIn()) { -slide }) togetherWith
+                        fadeOut(tween(FACE_OUT_MILLIS)) using SizeTransform(clip = false) { from, to ->
+                            tween(if (to.width > from.width) BloomDefaults.OPEN_MILLIS else BloomDefaults.CLOSE_MILLIS, easing = BloomDefaults.Easing)
+                        }
+                },
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.weight(1f, fill = false),
+            ) { (shownLabel, shownIcon) ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                ) {
+                    Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                        if (isLoading) {
+                            CircularProgressIndicator(Modifier.size(IconSize), color = LocalContentColor.current, strokeWidth = 2.dp)
+                        } else {
+                            Icon(shownIcon, contentDescription = null, modifier = Modifier.size(IconSize))
+                        }
+                    }
+                    Text(
+                        shownLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                 }
             }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
             Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(IconSize))
         }
     }
@@ -257,6 +306,9 @@ private val ExploreKind.icon: ImageVector
     }
 
 private val IconSize = 18.dp
+
+/** How fast a chip's old label and icon fade out. */
+private const val FACE_OUT_MILLIS = 90
 
 /** A long place name ends in "…" rather than pushing the other chips away. */
 private val ChipMaxWidth = 200.dp
