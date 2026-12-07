@@ -77,6 +77,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_retry
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapScreenPreviewStates
+import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.JoinRequestsPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
@@ -202,7 +203,9 @@ internal fun MapScreen(
         val fit by rememberUpdatedState { bounds: GeoBounds ->
             layout.fit(bounds, pulledUp = if (plan != null && !isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
-        val moves = rememberCameraMoves(cameraCommands) { fit }
+        // In portrait a fit waits for the plan sheet to rest, its height then known (Shahin, 2026-12-07).
+        val waitsForSheet by rememberUpdatedState(plan != null && !isWide)
+        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (waitsForSheet) planSheet.awaitSettled() }) { fit }
         // And not while the screen still slides in: building the native map then skips frames (Shahin, 2026-11-08).
         val isMapShown = state.camera.isReady && headerHeight != null && pillRowHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
             LocalScreenArrived.current

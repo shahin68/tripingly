@@ -160,8 +160,11 @@ internal fun rememberCameraMoves(
  */
 private val LandscapePinArea = 96.dp
 
-/** In portrait, how far below the middle of the free map a tapped pin goes, giving its card room (24 dp before 2026-11-30). */
-private val PortraitPinDrop = 80.dp
+/**
+ * In portrait, how far below the middle of the free map a tapped pin goes, giving its card room (24 dp before
+ * 2026-11-30, 80 dp before 2026-12-07: a pin then went a little under a big plan sheet, Shahin).
+ */
+private val PortraitPinDrop = 40.dp
 
 /**
  * Frames a fit waits before it is worked out: the change that came with it is composed, laid out (the header's and

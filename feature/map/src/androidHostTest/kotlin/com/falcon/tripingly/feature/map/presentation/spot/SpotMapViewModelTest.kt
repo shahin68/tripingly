@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
+import androidx.compose.ui.unit.dp
 import app.cash.turbine.test
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
@@ -173,6 +174,34 @@ class SpotMapViewModelTest {
         val camera = viewModel.uiState.value.map.camera
         viewModel.onMapAction(MapAction.MapView.CameraRest(camera.target, camera.zoom, null))
         testScheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `the resting sheet raises the spot above it, its card opening again where the camera lands`() = runTest(testDispatcher) {
+        // Portrait: the spot and its card go to the middle of the map above the open sheet (Shahin, 2026-12-07).
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val spot = assertNotNull(viewModel.uiState.value.map.placeCard).place.location
+
+        viewModel.cameraCommands.test {
+            viewModel.onAction(SpotMapAction.SheetRested(200.dp))
+            testScheduler.advanceUntilIdle()
+            val move = assertIs<CameraCommand.MoveTo>(expectMostRecentItem())
+            assertTrue(move.target.latitude < spot.lat, "the camera looks south of the spot, so the spot shows higher")
+            assertEquals(spot.lng, move.target.longitude, 1e-9)
+            assertNull(viewModel.uiState.value.map.placeCard, "closed while the camera moves")
+            restOnTarget(viewModel)
+            assertEquals(EIFFEL, viewModel.uiState.value.map.placeCard?.place?.id, "open again where it landed")
+
+            viewModel.onAction(SpotMapAction.SheetRested(200.dp))
+            testScheduler.advanceUntilIdle()
+            expectNoEvents()
+
+            // The fit button keeps it there.
+            viewModel.onMapAction(MapAction.Days.FitDay)
+            testScheduler.advanceUntilIdle()
+            assertEquals(move.target.latitude, assertIs<CameraCommand.MoveTo>(expectMostRecentItem()).target.latitude, 1e-9)
+        }
     }
 
     @Test

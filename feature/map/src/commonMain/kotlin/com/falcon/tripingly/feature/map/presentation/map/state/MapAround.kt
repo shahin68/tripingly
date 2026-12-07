@@ -66,7 +66,7 @@ internal class MapAround(
     /**
      * The Around button on a pin's card or details: the ring opens around it (on another pin: it moves there), and the
      * card and details close so the ring can be reached. Tapped again on the pin it is around, it closes as ✕ does, the
-     * card staying (Shahin, 2026-11-17).
+     * card staying (Shahin, 2026-11-17). The camera then frames the whole ring, so it shows well (Shahin, 2026-12-07).
      */
     fun open() {
         if (!hasRoutes()) return showAroundIsPro()
@@ -93,6 +93,7 @@ internal class MapAround(
         }
         load()
         showWholePlan()
+        frameRing()
     }
 
     /** The ✕ of the Around box: the map shows as before, untouched meanwhile but for the filter. */

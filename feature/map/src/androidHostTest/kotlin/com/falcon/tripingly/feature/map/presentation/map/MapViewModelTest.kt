@@ -4362,6 +4362,19 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Around opening frames its whole ring`() = runTest(testDispatcher) {
+        // So the ring shows well at once (Shahin, 2026-12-07).
+        val viewModel = openFirstStopCard()
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.Around.Open)
+            testScheduler.advanceUntilIdle()
+            val ring = assertIs<CameraCommand.Fit>(expectMostRecentItem()).bounds
+            assertEquals(500.0 / 111_320 * 2, ring.north - ring.south, 1e-9, "the ring's height")
+            assertEquals(48.8580, (ring.north + ring.south) / 2, 1e-9, "around the stop")
+        }
+    }
+
+    @Test
     fun `the fit button frames Around's whole ring while it shows, else the open day`() = runTest(testDispatcher) {
         val viewModel = openFirstStopCard()
         viewModel.onAction(MapAction.Around.Open)

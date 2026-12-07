@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -70,6 +72,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.pulledUp
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
@@ -144,6 +147,21 @@ internal fun SpotMapScreen(
         // is beside the map and nothing waits.
         val isWide by rememberUpdatedState(layout.isWide)
         val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled() }) { fit }
+        // How far the sheet rests above its peek, in portrait: the spot and its card go to the middle of the map above
+        // it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every frame of a drag.
+        var restingPulledUp by remember { mutableStateOf(0.dp) }
+        LaunchedEffect(planSheet, layout.isWide) {
+            if (layout.isWide) {
+                restingPulledUp = 0.dp
+                onAction(SpotMapAction.SheetRested(0.dp))
+                return@LaunchedEffect
+            }
+            snapshotFlow { planSheet.pulledUp() }.collectLatest {
+                planSheet.awaitSettled()
+                restingPulledUp = with(density) { planSheet.pulledUp().toDp() }
+                onAction(SpotMapAction.SheetRested(restingPulledUp))
+            }
+        }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
         // native map then skips frames.
         val isMapShown = map.camera.isReady && headerHeight != null && barHeight?.first == (spot != null) && creditsHeight != null &&
@@ -249,7 +267,9 @@ internal fun SpotMapScreen(
         }
 
         // One card at a time over the pin in the middle: the spot's, or a place's found around it (view only).
-        Box(Modifier.fillMaxSize().padding(layout.covered)) {
+        // The spot's card goes up with the spot (a place's found around it stays where its pin is centred).
+        val cardRaise = if (map.placeCard?.place?.id == spot?.id) restingPulledUp else 0.dp
+        Box(Modifier.fillMaxSize().padding(layout.covered).padding(bottom = cardRaise)) {
             PinCard(
                 card = map.placeCard,
                 key = { it.place.id to it.place.location },
