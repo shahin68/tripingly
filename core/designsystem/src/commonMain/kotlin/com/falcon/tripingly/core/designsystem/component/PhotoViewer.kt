@@ -490,11 +490,13 @@ private fun ViewerBottomCard(
                     val credit = shown.credit
                     val uploader = shown.uploader
                     when {
-                        credit != null -> CommonsCredit(credit = credit, cropped = false, maxLines = 2, modifier = creditModifier)
+                        // The main text colour, not the quiet grey: over glass on a light photo the grey is hard to read
+                        // (Shahin, 2026-12-07).
+                        credit != null -> CommonsCredit(credit = credit, cropped = false, maxLines = 2, color = MaterialTheme.colorScheme.onSurface, modifier = creditModifier)
                         uploader != null -> Text(
                             text = uploader.photoByText(),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = creditModifier,
                         )
                     }
