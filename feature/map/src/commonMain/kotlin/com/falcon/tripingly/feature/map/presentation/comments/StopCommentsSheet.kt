@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -141,6 +144,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -227,10 +231,14 @@ fun StopCommentsScreen(
     val currentRows by rememberUpdatedState(rows)
     val currentThreads by rememberUpdatedState(state.threads)
     val sent = state.sentComment
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
     LaunchedEffect(sent?.id) {
         if (sent == null) return@LaunchedEffect
         try {
             val index = snapshotFlow { currentRows.indexOfSent(sent, currentThreads) }.first { it >= 0 }
+            // Sending closes the keyboard: the list glides once it has gone, on a still sheet (Shahin, 2026-12-07).
+            withTimeoutOrNull(KEYBOARD_GONE_WAIT_MILLIS) { snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
             listState.animateScrollToItem(index)
         } finally {
             onAction(Action.OnSentShown(sent.id))
@@ -241,10 +249,14 @@ fun StopCommentsScreen(
     val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
     LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
 
+    // One height whatever the keyboard does: it comes up inside the sheet and pushes only the field and the list, so
+    // the sheet's top never moves (Shahin, 2026-12-07). 85% of the sheet's whole room, never of what the keyboard
+    // leaves; in landscape all of it, or the keyboard would leave no room for the list.
+    val isLandscape = LocalWindowInfo.current.containerSize.let { it.width > it.height }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight(SHEET_HEIGHT_FRACTION)
+            .fillMaxHeight(if (isLandscape) 1f else SHEET_HEIGHT_FRACTION)
             .windowInsetsPadding(WindowInsets.bottomSystemBar)
             .imePadding(),
     ) {
@@ -694,6 +706,9 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 
 /** The sheet opens tall enough to read a conversation with the keyboard up. */
 private const val SHEET_HEIGHT_FRACTION = 0.85f
+
+/** How long a sent comment's glide waits for the keyboard to go, at most. */
+private const val KEYBOARD_GONE_WAIT_MILLIS = 1_000L
 
 private const val MAX_DRAFT_LINES = 4
 
