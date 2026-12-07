@@ -212,9 +212,11 @@ internal class MapPins(
 
     /**
      * "My spots" for the view: the kept ones at once, then the server's answer, unless a view around this one was answered
-     * within the places' refresh time. Offline, the ones shown so far stay.
+     * within the places' refresh time, and a name search's results with them. Offline, the ones shown so far stay.
      */
     private suspend fun showMySpots(bounds: GeoBounds, squares: List<PlaceSquare>) {
+        // The squares of a name search, if any: its results show next to my spots.
+        placeRepository.placesIn(squares)
         update { it.copy(area = PinArea(bounds, squares)) }
         val refresh = appConfigRepository.config.value.placesRefresh
         if (myAnswers.any { (view, at) -> bounds in view && at.elapsedNow() < refresh }) {
@@ -258,9 +260,9 @@ internal class MapPins(
      */
     private fun squaresFor(bounds: GeoBounds, zoom: Float, ring: Int = 0): List<PlaceSquare> {
         val level = floor(zoom).toInt()
-        // "My spots": no place squares; a name search looks through my spots only.
-        if (showsMySpots) return emptyList()
-        val all = if (arePlacesOff) emptyList() else PlaceSquare.covering(bounds, level, ring = ring, categories = categories)
+        // "My spots": no place squares, but a name search finds every place named so, as with any other filter (Shahin,
+        // 2026-12-08: KFC showed no results with My spots on).
+        val all = if (arePlacesOff || showsMySpots) emptyList() else PlaceSquare.covering(bounds, level, ring = ring, categories = categories)
         return all + name?.let { PlaceSquare.covering(bounds, level, ring = ring, categories = categories, name = it) }.orEmpty()
     }
 

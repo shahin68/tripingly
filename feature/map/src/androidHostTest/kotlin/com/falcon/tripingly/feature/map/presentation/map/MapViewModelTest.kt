@@ -1452,6 +1452,39 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `my stops are drawn as mine only on a trip shared with others, a stop at my spot always`() = runTest(testDispatcher) {
+        val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
+        val theirs = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
+        val atMySpot = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("My spot", GeoPoint(45.4, 9.19)))
+        val stored = backend.observeTrip(trip.trip.id).first()!!
+        val withPeople = { editors: Int ->
+            stored.copy(
+                trip = stored.trip.copy(editorCount = editors),
+                days = stored.days.map { day ->
+                    day.copy(
+                        markers = day.markers.map {
+                            when (it.id) {
+                                theirs.id -> it.copy(createdById = "someone-else")
+                                atMySpot.id -> it.copy(createdById = "someone-else", spotMadeById = mine.createdById)
+                                else -> it
+                            }
+                        },
+                    )
+                },
+            )
+        }
+        backend.seed(withPeople(0))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        // Only I am on the trip: every stop would be mine, so only the one at my own spot is.
+        assertEquals(listOf(false, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
+
+        backend.seed(withPeople(1))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(true, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
+    }
+
+    @Test
     fun `an editor deletes only their own stops`() = runTest(testDispatcher) {
         val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
@@ -4032,6 +4065,28 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(setOf("Eiffel Tower", "Louvre"), names())
         assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
+    }
+
+    @Test
+    fun `a name search with My spots on shows every place named so, next to my spots`() = runTest(testDispatcher) {
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Search.Open)
+        testScheduler.runCurrent()
+        viewModel.uiState.value.search!!.query.setTextAndPlaceCursorAtEnd("louv")
+        viewModel.onAction(MapAction.Search.QueryChanged("louv"))
+        viewModel.onAction(MapAction.Search.Submit)
+        testScheduler.advanceUntilIdle()
+
+        // Only the named squares load: My spots still shows no other places (Shahin, 2026-12-08: no results at all).
+        assertEquals(setOf("louv"), places.requests.last().map { it.name }.toSet())
+        val pins = viewModel.uiState.value.layers.placePins
+        assertEquals(listOf("Louvre"), pins.filter { it.isSearchResult }.map { it.place.name })
+        assertEquals(setOf("Benchie", "Louvre"), pins.map { it.place.name }.toSet())
     }
 
     @Test
