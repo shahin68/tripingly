@@ -191,8 +191,8 @@ internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modi
 /**
  * Opens [viewModel]'s gallery in the app's [PhotoViewer] when a photo of it is opened ([State.openPhotoId]). The viewer
  * lives on the app's [PhotoViewerLayer], not here: it stays open while the sheet this sits in slides away under it.
- * [aboveSheet]: the sheet this sits in stays open instead, and the viewer opens above it (the Photos sheet, Shahin
- * 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
+ * [aboveSheet]: the sheet this sits in stays open instead, and the viewer opens above it (the Photos sheet and a pin's
+ * details sheet, Shahin 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
  */
 @Composable
 internal fun GalleryViewerOpener(

@@ -44,7 +44,7 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * The first photos of [owner] in a row, for its details sheet: a tapped one opens full screen in the same viewer as the
- * Photos sheet's, the last shows how many more there are and opens them all ([onShowAll]). [onReport] reports the photo
+ * Photos sheet's, above the details sheet, which stays open under it, the last shows how many more there are and opens them all ([onShowAll]). [onReport] reports the photo
  * open in the viewer. Without photos, whoever may add some ([canAdd]) gets "Add the first photo": the picked ones upload
  * and the Photos sheet opens to show them. [canManage] and [coverPhotoId] are the Photos sheet's, so the viewer shows the
  * same Cover / Make cover and delete as there.
@@ -66,7 +66,8 @@ fun PhotoStripRoute(
         onShowAll()
     }
     PhotoStrip(state, onShowAll = onShowAll, onAction = viewModel::onAction, onAddFirst = pickPhotos.takeIf { canAdd }, modifier = modifier)
-    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport)
+    // The details sheet stays open under the viewer, as the Photos sheet does (Shahin, 2026-12-07).
+    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, aboveSheet = true)
 }
 
 /**
