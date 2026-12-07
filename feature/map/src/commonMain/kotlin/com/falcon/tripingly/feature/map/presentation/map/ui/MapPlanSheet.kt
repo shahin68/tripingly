@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 import kotlinx.coroutines.flow.drop
 import androidx.compose.runtime.snapshotFlow
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
@@ -174,8 +175,9 @@ internal fun <T : Any> PlanSheet(
                         .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
                 )
             }
-            // In a short window (landscape) the expanded plan scrolls.
-            Box(modifier = Modifier.verticalScroll(scroll)) { content(shown) }
+            // In a short window (landscape) the expanded plan scrolls, softly fading where more of it is hidden, on
+            // both maps (Shahin, 2026-12-07).
+            Box(modifier = Modifier.verticalFadingEdge(scroll).verticalScroll(scroll)) { content(shown) }
         }
     }
 }
