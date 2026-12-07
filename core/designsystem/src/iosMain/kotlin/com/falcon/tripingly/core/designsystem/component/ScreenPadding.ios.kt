@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +16,9 @@ import platform.UIKit.UIDevice
 import platform.UIKit.UIDeviceOrientationDidChangeNotification
 import platform.UIKit.UIInterfaceOrientationLandscapeLeft
 import platform.UIKit.UIInterfaceOrientationLandscapeRight
+
+actual val WindowInsets.Companion.topSystemBar: WindowInsets
+    @Composable get() = statusBars.only(WindowInsetsSides.Top)
 
 actual val WindowInsets.Companion.bottomSystemBar: WindowInsets
     @Composable get() = WindowInsets(0, 0, 0, 0)

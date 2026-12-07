@@ -104,7 +104,7 @@ fun PhotosRoute(
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport)
+    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, aboveSheet = true)
 
     if (state.isCameraOpen) {
         PhotoCameraDialog(

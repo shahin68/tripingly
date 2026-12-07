@@ -1,6 +1,7 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +57,45 @@ class PhotoViewerStateTest {
     }
 
     @Test
+    fun aViewerAboveASheet_remembersThatSheet() {
+        val layer = PhotoViewerLayer()
+        val sheet = Any()
+        layer.show("a", sheet) {}
+        assertSame(sheet, layer.entry?.sheet)
+        layer.show("b") {}
+        assertSame(sheet, layer.entry?.sheet) // still the first: one viewer at a time
+    }
+
+    @Test
+    fun aViewerAboveASheet_shrinksIntoThatSheetsTile_notACardShowingTheSamePhoto() {
+        val layer = PhotoViewerLayer()
+        val sheet = Any()
+        val tile = origin(owner = "tile", sheet = sheet)
+        val card = origin(owner = "card", sheet = null)
+        layer.register("p", tile)
+        layer.register("p", card)
+        assertSame(card, layer.origin("p")) // nothing open: the one laid out last
+        layer.show("gallery", sheet) {}
+        assertSame(tile, layer.origin("p"))
+    }
+
+    @Test
+    fun anOrigin_laidOutAgain_replacesItself_andLeavesTheOthers() {
+        val layer = PhotoViewerLayer()
+        val first = origin(owner = "tile", sheet = null)
+        val card = origin(owner = "card", sheet = null)
+        layer.register("p", first)
+        layer.register("p", card)
+        val moved = origin(owner = "tile", sheet = null)
+        layer.register("p", moved)
+        assertSame(moved, layer.origin("p"))
+        layer.unregister("p", "tile")
+        assertSame(card, layer.origin("p"))
+        layer.unregister("p", "card")
+        assertNull(layer.origin("p"))
+    }
+
+    @Test
     fun aPinch_keepsThePointUnderTheFingers() {
         val zoom = zoomState()
         val fingers = Offset(300f, 500f)
@@ -101,4 +141,7 @@ class PhotoViewerStateTest {
         layoutSize = Size(400f, 1000f)
         contentSize = Size(400f, 300f)
     }
+
+    private fun origin(owner: Any, sheet: Any?) =
+        PhotoOrigin(Rect(0f, 0f, 10f, 10f), cornerPx = 0f, url = null, size = PhotoSize.Thumb, owner = owner, sheet = sheet)
 }

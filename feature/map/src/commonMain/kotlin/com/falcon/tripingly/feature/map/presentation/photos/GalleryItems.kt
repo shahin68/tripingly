@@ -20,6 +20,7 @@ import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerLayer
+import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerSheet
 import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.photoOrigin
@@ -188,7 +189,8 @@ internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modi
 /**
  * Opens [viewModel]'s gallery in the app's [PhotoViewer] when a photo of it is opened ([State.openPhotoId]). The viewer
  * lives on the app's [PhotoViewerLayer], not here: it stays open while the sheet this sits in slides away under it.
- * [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
+ * [aboveSheet]: the sheet this sits in stays open instead, and the viewer opens above it (the Photos sheet, Shahin
+ * 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
  */
 @Composable
 internal fun GalleryViewerOpener(
@@ -196,10 +198,12 @@ internal fun GalleryViewerOpener(
     coverPhotoId: String?,
     canManage: Boolean,
     onReport: (Photo) -> Unit,
+    aboveSheet: Boolean = false,
     onClosed: () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val layer = LocalPhotoViewerLayer.current
+    val sheet = LocalPhotoViewerSheet.current.takeIf { aboveSheet }
     val cover = rememberUpdatedState(coverPhotoId)
     val manage = rememberUpdatedState(canManage)
     val report = rememberUpdatedState(onReport)
@@ -207,7 +211,7 @@ internal fun GalleryViewerOpener(
     val isOpen = state.openPhotoId != null
     LaunchedEffect(isOpen) {
         if (isOpen) {
-            layer.show(viewModel) {
+            layer.show(viewModel, sheet) {
                 GalleryViewer(viewModel, coverPhotoId = cover.value, canManage = manage.value, onReport = { report.value(it) }, onClosed = { closed.value() })
             }
         }

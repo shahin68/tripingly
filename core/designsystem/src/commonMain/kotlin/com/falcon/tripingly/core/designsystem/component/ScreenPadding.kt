@@ -49,7 +49,18 @@ expect val WindowInsets.Companion.safeSides: WindowInsets
 
 /** The top of the screen (status bar, notch) plus [WindowInsets.Companion.safeSides]: for headers. */
 val WindowInsets.Companion.safeTopAndSides: WindowInsets
-    @Composable get() = safeDrawing.only(WindowInsetsSides.Top).union(safeSides)
+    @Composable get() = safeTop.union(safeSides)
+
+/** The top of the screen: the status bar ([topSystemBar]) and the notch or camera cutout. */
+val WindowInsets.Companion.safeTop: WindowInsets
+    @Composable get() = topSystemBar.union(safeDrawing.only(WindowInsetsSides.Top))
+
+/**
+ * The status bar at the top. On Android it's the bar's place even while the [PhotoViewer] hides it, as are
+ * [bottomSystemBar] and [safeSides], so nothing behind the viewer moves when the phone's bars hide and come back
+ * (Shahin, 2026-12-07).
+ */
+expect val WindowInsets.Companion.topSystemBar: WindowInsets
 
 /**
  * Where a floating bottom card (the Home bottom bar, the map's day tabs) stands off the bottom, with 8 dp of its own

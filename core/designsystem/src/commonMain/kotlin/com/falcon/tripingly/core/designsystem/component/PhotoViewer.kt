@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -43,11 +42,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,9 +53,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -70,13 +66,6 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
-import androidx.compose.ui.node.GlobalPositionAwareModifierNode
-import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -85,7 +74,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -124,137 +112,10 @@ import kotlin.math.abs
  * blinked black. The viewer is drawn by [PhotoViewerLayerHost] at the app's root, over every screen, edge to edge, in
  * the same window. Sheets are windows of their own above that root, so a sheet open when the viewer opens slides down
  * while it shows (see [AppBottomSheet]) and comes back after; one opened from the viewer (Report) shows over it.
+ * The one exception is the Photos sheet (Shahin, 2026-12-07): it stays open, and the viewer opened from it is drawn
+ * in a full-screen layer above that sheet ([PhotoViewerLayer.show]'s sheet), growing out of its tile and shrinking
+ * back into it.
  */
-
-/** Where a photo shown small sits on screen (see [photoOrigin]): the [PhotoViewer] grows out of it and shrinks back into it. */
-internal class PhotoOrigin(
-    val bounds: Rect,
-    val cornerPx: Float,
-    val url: String?,
-    val size: PhotoSize,
-    val owner: Any,
-)
-
-/**
- * The layer at the app's root that holds the open [PhotoViewer] ([show]). The layer, not the screen that opened it, keeps
- * the viewer for as long as it's open: the screen's sheet slides away under it. [requestClose]: the app moved on to
- * another screen, so an open viewer closes.
- */
-@Stable
-class PhotoViewerLayer {
-    internal class Entry(val key: Any, val content: @Composable () -> Unit)
-
-    internal var entry by mutableStateOf<Entry?>(null)
-        private set
-
-    /** Each photo shown small, by its id, as last laid out. Read only when the viewer opens or closes. */
-    internal val origins = mutableMapOf<String, PhotoOrigin>()
-
-    internal var closeRequests by mutableIntStateOf(0)
-        private set
-
-    /** Goes up each time a viewer opens: sheets that were open before it hide (see [AppBottomSheet]). */
-    internal var generation by mutableIntStateOf(0)
-        private set
-
-    val isOpen: Boolean get() = entry != null
-
-    /**
-     * Shows [content] (a screen's [PhotoViewer]) over everything, for [key]'s gallery, until the viewer has closed. Two
-     * openers of the same gallery (a sheet sliding away and the one coming up) open it once.
-     */
-    fun show(key: Any, content: @Composable () -> Unit) {
-        if (entry?.key == key) return
-        entry = Entry(key, content)
-        generation++
-    }
-
-    /** An open viewer closes (with its own animation). */
-    fun requestClose() {
-        if (entry != null) closeRequests++
-    }
-
-    internal fun remove(entry: Entry?) {
-        if (entry != null && this.entry === entry) this.entry = null
-    }
-}
-
-/** The app's [PhotoViewerLayer]; `App` provides it and draws it with [PhotoViewerLayerHost]. */
-val LocalPhotoViewerLayer = staticCompositionLocalOf { PhotoViewerLayer() }
-
-private val LocalViewerEntry = staticCompositionLocalOf<PhotoViewerLayer.Entry?> { null }
-
-/** Draws the open [PhotoViewer], if any, over everything placed before it. */
-@Composable
-fun PhotoViewerLayerHost(layer: PhotoViewerLayer, modifier: Modifier = Modifier) {
-    val entry = layer.entry ?: return
-    key(entry) {
-        CompositionLocalProvider(LocalViewerEntry provides entry) {
-            Box(modifier.fillMaxSize()) { entry.content() }
-        }
-    }
-}
-
-/**
- * Marks a photo shown small ([photoId], loaded at [size] from [url], clipped to [shape]) as the spot the [PhotoViewer]
- * grows out of when it opens on that photo, and shrinks back into when it closes on it, if it's still in sight then. A tile
- * in a sheet isn't: the sheet slides away while the viewer is open and comes back after, so there the viewer fades out
- * in the middle.
- */
-fun Modifier.photoOrigin(photoId: String, url: String?, size: PhotoSize, shape: CornerBasedShape): Modifier =
-    this then PhotoOriginElement(photoId, url, size, shape)
-
-private data class PhotoOriginElement(
-    val photoId: String,
-    val url: String?,
-    val size: PhotoSize,
-    val shape: CornerBasedShape,
-) : ModifierNodeElement<PhotoOriginNode>() {
-    override fun create() = PhotoOriginNode(photoId, url, size, shape)
-
-    override fun update(node: PhotoOriginNode) {
-        node.photoId = photoId
-        node.url = url
-        node.size = size
-        node.shape = shape
-    }
-}
-
-private class PhotoOriginNode(
-    var photoId: String,
-    var url: String?,
-    var size: PhotoSize,
-    var shape: CornerBasedShape,
-) : Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
-    private var layer: PhotoViewerLayer? = null
-    private var registeredId: String? = null
-
-    override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
-        val layer = currentValueOf(LocalPhotoViewerLayer).also { layer = it }
-        val size = coordinates.size.toSize()
-        // Mostly out of sight (scrolled away, or a neighbour page of a banner): nothing to grow from or shrink into.
-        val visible = coordinates.boundsInWindow()
-        if (size.width < 1f || size.height < 1f || visible.width * visible.height < size.width * size.height * MIN_VISIBLE) {
-            registeredId?.let(::unregister)
-            registeredId = null
-            return
-        }
-        val corner = shape.topStart.toPx(size, currentValueOf(LocalDensity))
-        registeredId?.takeIf { it != photoId }?.let(::unregister)
-        layer.origins[photoId] = PhotoOrigin(Rect(coordinates.positionInWindow(), size), corner, url, this.size, this)
-        registeredId = photoId
-    }
-
-    override fun onDetach() {
-        registeredId?.let(::unregister)
-        registeredId = null
-    }
-
-    private fun unregister(id: String) {
-        val origins = layer?.origins ?: return
-        if (origins[id]?.owner === this) origins.remove(id)
-    }
-}
 
 /**
  * [photos] full screen, opened on [openPhotoId], over the whole app. Call it only from content handed to
@@ -292,23 +153,32 @@ fun PhotoViewer(
     // 0: the photo sits where it was tapped; 1: full screen. Its spot: where it grows from, or shrinks back to.
     val inspection = LocalInspectionMode.current
     val progress = remember { Animatable(if (inspection) 1f else 0f) }
-    var spot by remember { mutableStateOf(firstId?.let { layer.origins[it] }) }
+    var spot by remember { mutableStateOf(firstId?.let { layer.origin(it) }) }
     var closing by remember { mutableStateOf(false) }
     var dragY by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
     var barsShown by remember { mutableStateOf(true) }
     val shownId = remember { arrayOfNulls<String>(1) }
 
+    // Set once its own close has run to the end.
+    val finished = remember { BooleanArray(1) }
     val close: () -> Unit = {
         if (!closing) {
             closing = true
             scope.launch {
-                spot = shownId[0]?.let { layer.origins[it] }
+                spot = shownId[0]?.let { layer.origin(it) }
                 progress.animateTo(0f, tween(CLOSE_MILLIS, easing = EmphasizedEasing))
+                finished[0] = true
                 if (latestOpenId != null) currentOnClosed()
                 layer.remove(entry)
             }
         }
+    }
+    // Gone before its close ran to the end (the sheet it was drawn above left with its screen): the layer is free for
+    // the next one. The caller isn't told: the whole app may be building itself anew (a rotation), and its photo opens
+    // again then.
+    DisposableEffect(Unit) {
+        onDispose { if (!finished[0]) layer.remove(entry) }
     }
 
     LaunchedEffect(Unit) { progress.animateTo(1f, tween(OPEN_MILLIS, easing = EmphasizedEasing)) }
@@ -336,7 +206,7 @@ fun PhotoViewer(
             shownId[0] = currentId
             val zoom = remember(currentId) { ZoomState() }
             LaunchedEffect(zoom) { snapshotFlow { zoom.isWhole }.drop(1).collect { barsShown = it } }
-            val currentAspect = current?.aspect() ?: currentId?.let { layer.origins[it] }?.bounds?.aspect()
+            val currentAspect = current?.aspect() ?: currentId?.let { layer.origin(it) }?.bounds?.aspect()
             val onTap = { barsShown = !barsShown }
 
             Box(Modifier.fillMaxSize().hazeSource(glass)) {
@@ -385,7 +255,8 @@ fun PhotoViewer(
                                 scaleY = k
                                 translationX = translation.x
                                 translationY = translation.y
-                                alpha = 1f
+                                // Closing, it fades out over the last bit, into the small photo underneath.
+                                alpha = if (closing) (p / END_FADE).coerceIn(0f, 1f) else 1f
                                 // The window it shows through: the small photo's, opening to the whole (pulled) screen.
                                 val window = lerp(from.bounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
                                 val pivot = screen.center()
@@ -412,7 +283,7 @@ fun PhotoViewer(
                             )
                         }
                     } else {
-                        val from = firstId?.let { layer.origins[it] }
+                        val from = firstId?.let { layer.origin(it) }
                         if (firstId != null && from != null) {
                             ViewerPage(PageImage(firstId, from.url, from.size, from.bounds.aspect(), null), zoom, onTap)
                         }
@@ -443,7 +314,7 @@ fun PhotoViewer(
             MessageBannerHost(
                 Modifier
                     .align(Alignment.TopCenter)
-                    .windowInsetsPadding(viewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .windowInsetsPadding(currentViewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(top = GlassButtonDefaults.Size + MaterialTheme.spacing.medium),
             )
         }
@@ -473,7 +344,7 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
                 message = stringResource(Res.string.photo_viewer_error_message),
                 illustration = Illustration.PhotoError,
                 contentPadding = PaddingValues(vertical = GlassButtonDefaults.Size + MaterialTheme.spacing.medium),
-                modifier = Modifier.windowInsetsPadding(viewerInsets),
+                modifier = Modifier.windowInsetsPadding(currentViewerInsets),
             )
         }
         return
@@ -521,7 +392,7 @@ private fun viewerRequest(context: coil3.PlatformContext, image: PageImage): Ima
 
 /** The copy of [photoId] most likely in memory: the one its tile shows, or else its thumbnail (the gallery's grid). */
 private fun placeholderKey(layer: PhotoViewerLayer, photoId: String): String =
-    "photo:$photoId:${(layer.origins[photoId]?.size ?: PhotoSize.Thumb).key}"
+    "photo:$photoId:${(layer.origin(photoId)?.size ?: PhotoSize.Thumb).key}"
 
 /** ✕ at the start, "2 / 5" in the middle (with more than one photo). */
 @Composable
@@ -529,7 +400,7 @@ private fun ViewerTopBar(position: Int?, count: Int, onClose: () -> Unit, modifi
     Box(
         modifier
             .fillMaxWidth()
-            .windowInsetsPadding(viewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(currentViewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .padding(MaterialTheme.spacing.medium),
     ) {
         GlassIconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
@@ -563,7 +434,7 @@ private fun ViewerBottomCard(
     Box(
         modifier
             .fillMaxWidth()
-            .windowInsetsPadding(viewerInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .windowInsetsPadding(currentViewerInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(MaterialTheme.spacing.medium),
         contentAlignment = Alignment.BottomCenter,
     ) {
@@ -681,6 +552,9 @@ private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
 private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val OPEN_MILLIS = 350
 private const val CLOSE_MILLIS = 300
+
+/** Closing into a small photo, the last part of the way (by progress) over which it fades out into it. */
+private const val END_FADE = 0.2f
 private const val BARS_MILLIS = 200
 private const val FADE_START_SCALE = 0.9f
 
@@ -691,9 +565,6 @@ private const val CLOSE_FLING_DP_PER_S = 1000f
 /** Pulled down half the screen, the photo is as small as it gets (by [DRAG_SHRINK]) and the black is gone. */
 private const val DRAG_FULL = 0.5f
 private const val DRAG_SHRINK = 0.3f
-
-/** A small photo at least this much in sight is where the viewer grows from or shrinks into. */
-private const val MIN_VISIBLE = 0.5f
 
 /** The bottom card's widest (landscape, tablets). */
 private val CardMaxWidth = 480.dp
