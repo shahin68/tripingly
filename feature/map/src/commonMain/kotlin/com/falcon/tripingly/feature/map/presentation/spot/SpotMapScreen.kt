@@ -151,6 +151,12 @@ internal fun SpotMapScreen(
         // How far the sheet rests above its peek, in portrait: the spot, a pin tapped and their cards go to the middle of
         // the map above it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every
         // frame of a drag.
+        // Landscape only: a route or Around coming in opens the sheet all the way, the panel being short (Shahin,
+        // 2026-12-07). In portrait only a finger opens or closes it.
+        val planKind = plan?.let { it::class }
+        LaunchedEffect(planKind, layout.isWide) {
+            if (layout.isWide && planKind != null) planSheet.animateTo(PlanSheetValue.Expanded)
+        }
         LaunchedEffect(planSheet, layout.isWide) {
             if (layout.isWide) return@LaunchedEffect onAction(SpotMapAction.SheetRested(0.dp))
             snapshotFlow { planSheet.pulledUp() }.collectLatest {

@@ -208,7 +208,8 @@ internal fun BottomCards(
                             }
                         },
                     ) {
-                        PlanSheet(plan = Unit, state = planSheet, peek = { handlePx + peekPart[0] }) {
+                        // In landscape the short panel can be smaller than the peek: half of it at most then.
+                        PlanSheet(plan = Unit, state = planSheet, peek = { handlePx + peekPart[0] }, halfAtMost = isWide) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the
