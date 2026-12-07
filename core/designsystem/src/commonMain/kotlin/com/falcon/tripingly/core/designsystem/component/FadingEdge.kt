@@ -50,29 +50,6 @@ fun Modifier.verticalFadingEdge(state: ScrollableState, length: Dp = FadingEdgeL
             }
         }
 
-/**
- * Fades the bottom out over [length] by [amount] (0 none, 1 fully), read while drawing: for content cut off at its
- * bottom by something other than a scroll, such as a sheet pulled down partway through a row.
- */
-fun Modifier.bottomFadingEdge(amount: () -> Float, length: Dp = FadingEdgeLength): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithCache {
-            val edge = length.toPx().coerceAtMost(size.height / 2)
-            onDrawWithContent {
-                drawContent()
-                val strength = amount().coerceIn(0f, 1f)
-                if (strength > 0f) {
-                    val fade = listOf(Color.Black.copy(alpha = strength), Color.Transparent)
-                    drawRect(
-                        brush = Brush.verticalGradient(fade, startY = size.height, endY = size.height - edge),
-                        topLeft = Offset(0f, size.height - edge),
-                        size = Size(size.width, edge),
-                        blendMode = BlendMode.DstOut,
-                    )
-                }
-            }
-        }
-
 private enum class Side { Left, Right, Top, Bottom }
 
 /** Erases the content towards a side, fully at the edge, not at all the fade's length in. */

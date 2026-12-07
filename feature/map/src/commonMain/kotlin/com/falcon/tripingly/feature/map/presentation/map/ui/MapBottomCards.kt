@@ -198,11 +198,20 @@ internal fun BottomCards(
                     // finger opens or closes the sheet (Shahin, 2026-12-07). The map keeps out of that peek only.
                     val peekPart = remember { IntArray(1) }
                     // In landscape the short panel can be smaller than the route or Around with the buttons, which locked
-                    // the sheet: there it pulls down to the buttons' height only, as without them (Shahin, 2026-12-07).
+                    // the sheet: there it pulls down to the route's or Around's title row, as the trip map's plan does,
+                    // and to the buttons without them (Shahin, 2026-12-07).
                     val planPart = remember { IntArray(1) }
                     val density = LocalDensity.current
                     val handlePx = with(density) { PlanSheetHandle.roundToPx() }
-                    val peek = { handlePx + peekPart[0] - if (isWide) planPart[0] else 0 }
+                    val titlePeekPx = with(density) { PlanSheetPeek.roundToPx() }
+                    val isTitlePeek = isWide && plan != null
+                    val peek = {
+                        when {
+                            isTitlePeek -> titlePeekPx
+                            isWide -> handlePx + peekPart[0] - planPart[0]
+                            else -> handlePx + peekPart[0]
+                        }
+                    }
                     // What shows of the sheet, up to its peek, once that's measured (the map waits for it). A new peek
                     // always resizes the sheet too, pulled down or up, so this reports it.
                     Box(
@@ -213,8 +222,7 @@ internal fun BottomCards(
                             }
                         },
                     ) {
-                        // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
-                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the
