@@ -66,6 +66,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
 import com.falcon.tripingly.feature.map.presentation.map.ui.TripCardScrim
 import com.falcon.tripingly.feature.map.presentation.map.ui.animatePillGrowth
+import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.pulledUp
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.coroutines.flow.Flow
@@ -138,7 +139,11 @@ internal fun SpotMapScreen(
         val fit by rememberUpdatedState { bounds: GeoBounds ->
             layout.fit(bounds, pulledUp = if (!layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
-        val moves = rememberCameraMoves(cameraCommands) { fit }
+        // In portrait the whole bottom card is one sheet that a route, Around or a finger can bring to any height: a fit,
+        // and the move back to the spot with its card, wait until it rests (Shahin, 2026-12-07). In landscape the sheet
+        // is beside the map and nothing waits.
+        val isWide by rememberUpdatedState(layout.isWide)
+        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled() }) { fit }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
         // native map then skips frames.
         val isMapShown = map.camera.isReady && headerHeight != null && barHeight?.first == (spot != null) && creditsHeight != null &&

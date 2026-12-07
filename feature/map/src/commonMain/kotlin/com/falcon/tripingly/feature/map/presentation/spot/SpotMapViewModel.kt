@@ -123,10 +123,11 @@ class SpotMapViewModel(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
         askForLocation = location::askForRoute,
         showRoutesArePro = { sendEvent(MapEvent.OpenPaywall) },
-        showWholePlan = { sendEvent(MapEvent.ShowWholePlan) },
+        // The spot sheet opens and closes only by hand (Shahin, 2026-12-07): a route or Around only adds its row.
+        showWholePlan = {},
         transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.Eagerly, appConfigRepository.config.value.transitAreas),
     )
-    private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = { sendEvent(MapEvent.ShowWholePlan) })
+    private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = {})
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { addedPlaceId ->
         // Now in one of my trips: "In N other trips" at once (Shahin, 2026-11-30).

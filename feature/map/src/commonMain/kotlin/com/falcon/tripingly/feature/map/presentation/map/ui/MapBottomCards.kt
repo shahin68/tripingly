@@ -50,9 +50,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,6 +62,7 @@ import com.falcon.tripingly.core.designsystem.component.floatingBottom
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
@@ -193,20 +192,42 @@ internal fun BottomCards(
                 if (spotSheet != null) {
                     // The spot map's whole card is one sheet, pulled down to the route or Around and the buttons under it,
                     // like the trip map's plan to its title row, and a drag on its rows pulls it before they scroll
-                    // (Shahin, 2026-12-07). The peek follows their height, also while the route glides in or out. The
-                    // map keeps out of that peek only.
-                    var peekPartPx by remember { mutableIntStateOf(0) }
+                    // (Shahin, 2026-12-07). The peek follows their height in the same frame, also while the route glides in
+                    // or out: the peek part's height is kept while it's measured and read as the sheet lays out. Only a
+                    // finger opens or closes the sheet (Shahin, 2026-12-07). The map keeps out of that peek only.
+                    val peekPart = remember { IntArray(1) }
                     val density = LocalDensity.current
-                    val peek = PlanSheetHandle + with(density) { peekPartPx.toDp() }
-                    val peekPx = with(density) { peek.roundToPx() }
-                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it): again whenever
-                    // the peek changes, which needn't resize the sheet.
-                    val shown = remember { IntArray(1) }
-                    val reportShown = { if (peekPartPx > 0) { covered[0] = minOf(shown[0], peekPx); reportCovered() } }
-                    SideEffect { reportShown() }
-                    Box(Modifier.onSizeChanged { shown[0] = it.height; reportShown() }) {
-                        PlanSheet(plan = Unit, state = planSheet, peek = peek) {
-                            spotSheet({ Gliding(plan) { planCard(it) } }, Modifier.onSizeChanged { peekPartPx = it.height })
+                    val handlePx = with(density) { PlanSheetHandle.roundToPx() }
+                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it). A new peek
+                    // always resizes the sheet too, pulled down or up, so this reports it.
+                    Box(
+                        Modifier.onSizeChanged { size ->
+                            if (peekPart[0] > 0) {
+                                covered[0] = minOf(size.height, handlePx + peekPart[0])
+                                reportCovered()
+                            }
+                        },
+                    ) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = { handlePx + peekPart[0] }) {
+                            spotSheet(
+                                {
+                                    // Go here's route and Around glide into each other: one fades into the other while the
+                                    // height glides between theirs (Shahin, 2026-12-07).
+                                    Gliding(plan) { shown ->
+                                        AnimatedContent(
+                                            targetState = shown,
+                                            contentKey = { it::class },
+                                            transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
+                                            label = "spot sheet route or Around",
+                                        ) { planCard(it) }
+                                    }
+                                },
+                                Modifier.layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    peekPart[0] = placeable.height
+                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                },
+                            )
                         }
                     }
                 } else {

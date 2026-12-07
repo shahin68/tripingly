@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -124,25 +125,34 @@ internal fun BoxWithConstraintsScope.rememberMapPanelLayout(
 /**
  * The camera's commands for the map view, a fit worked out by [fit] once what changed with it (the route bar, the
  * route's card coming or growing) is laid out, so the fit keeps out of them as they are now, not as they were
- * (Shahin, 2026-11-15). A [CameraCommand.MoveAfterLayout] waits the same way.
+ * (Shahin, 2026-11-15). A [CameraCommand.MoveAfterLayout] waits the same way. [awaitSettled]: waits longer, until a
+ * sheet whose height anything can change has come to rest (the spot map's in portrait, Shahin 2026-12-07).
  */
 @Composable
-internal fun rememberCameraMoves(cameraCommands: Flow<CameraCommand>, fit: () -> (GeoBounds) -> Pair<Coordinates, Float>): Flow<CameraCommand.Move> =
-    remember(cameraCommands) {
+internal fun rememberCameraMoves(
+    cameraCommands: Flow<CameraCommand>,
+    awaitSettled: suspend () -> Unit = {},
+    fit: () -> (GeoBounds) -> Pair<Coordinates, Float>,
+): Flow<CameraCommand.Move> {
+    val settled by rememberUpdatedState(awaitSettled)
+    return remember(cameraCommands) {
         cameraCommands.map { command ->
             when (command) {
                 is CameraCommand.Move -> command
                 is CameraCommand.Fit -> {
                     repeat(FIT_LAYOUT_FRAMES) { withFrameNanos { } }
+                    settled()
                     fit()(command.bounds).let { (target, zoom) -> CameraCommand.MoveTo(target, zoom, upright = true) }
                 }
                 is CameraCommand.MoveAfterLayout -> {
                     repeat(FIT_LAYOUT_FRAMES) { withFrameNanos { } }
+                    settled()
                     CameraCommand.MoveTo(command.target, command.zoom)
                 }
             }
         }
     }
+}
 
 /**
  * In landscape, the strip at the bottom of the free map whose middle a tapped pin goes to: 48 dp above the card's

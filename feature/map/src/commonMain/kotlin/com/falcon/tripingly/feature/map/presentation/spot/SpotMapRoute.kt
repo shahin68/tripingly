@@ -1,6 +1,5 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
-import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,7 +15,6 @@ import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.MapSheets
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
-import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,9 +70,9 @@ fun SpotMapRoute(
                 haptics.error()
                 onOpenPaywall()
             }
-            MapEvent.ShowWholePlan -> scope.launch { planSheet.animateTo(PlanSheetValue.Expanded) }
             MapEvent.AddedToMyTrip -> haptics.success()
-            MapEvent.StopAdded, is MapEvent.ShareTrip -> Unit
+            // The spot sheet never opens by itself (Shahin, 2026-12-07); the spot map has no stops or trip to share.
+            MapEvent.ShowWholePlan, MapEvent.StopAdded, is MapEvent.ShareTrip -> Unit
         }
     }
 

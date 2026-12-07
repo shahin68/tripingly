@@ -44,7 +44,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
@@ -55,6 +55,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_plan_handle
 import com.falcon.tripingly.feature.map.presentation.map.preview.StopsCardPreviewStates
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.withFrameNanos
 import org.jetbrains.compose.resources.stringResource
 
 /** The sheet's handle: the strip on its top edge that a tap pulls up or down. */
@@ -69,6 +71,27 @@ internal enum class PlanSheetValue { Collapsed, Expanded }
 @Composable
 internal fun rememberPlanSheetState(): AnchoredDraggableState<PlanSheetValue> =
     rememberSaveable(saver = AnchoredDraggableState.Saver()) { AnchoredDraggableState(PlanSheetValue.Expanded) }
+
+/**
+ * Returns once the sheet rests (the spot map's fits wait for it, Shahin 2026-12-07): not dragged or gliding to an end,
+ * and its size the same [SETTLED_FRAMES] frames running, as a row in it glides in or out; [SETTLE_TIMEOUT_MILLIS] at most.
+ */
+internal suspend fun AnchoredDraggableState<PlanSheetValue>.awaitSettled() {
+    withTimeoutOrNull(SETTLE_TIMEOUT_MILLIS) {
+        var lastSize = Float.NaN
+        var stillFrames = 0
+        while (stillFrames < SETTLED_FRAMES) {
+            withFrameNanos { }
+            val size = anchors.maxPosition()
+            val isResting = !isAnimationRunning && offset == anchors.positionOf(settledValue)
+            stillFrames = if (isResting && size == lastSize) stillFrames + 1 else 0
+            lastSize = size
+        }
+    }
+}
+
+private const val SETTLED_FRAMES = 2
+private const val SETTLE_TIMEOUT_MILLIS = 3_000L
 
 /** How far, in px, the sheet is pulled up above its peek right now; 0 before it's laid out. */
 internal fun AnchoredDraggableState<PlanSheetValue>.pulledUp(): Float =
@@ -87,8 +110,12 @@ internal fun <T : Any> PlanSheet(
     plan: T?,
     state: AnchoredDraggableState<PlanSheetValue>,
     modifier: Modifier = Modifier,
-    /** How much shows while it's pulled down: the trip map's handle and title row, the spot map's handle and buttons. */
-    peek: Dp = PlanSheetPeek,
+    /**
+     * How much shows while it's pulled down, in px: the trip map's handle and title row, the spot map's handle, route or
+     * Around and buttons. Read while the sheet is laid out, after its content is measured, so a peek that changes with
+     * the content (the spot map's) is right in the same frame.
+     */
+    peek: Density.() -> Int = { PlanSheetPeek.roundToPx() },
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -151,12 +178,13 @@ internal fun <T : Any> PlanSheet(
  * The sheet takes only the height it shows: its full height less how far it's pulled down, so whatever sits above it
  * rides on its top. Read while laying out, so dragging moves it without recomposing anything.
  */
-private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Dp) = layout { measurable, constraints ->
+private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Density.() -> Int) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
+    val peekPx = this.peek()
     state.updateAnchors(
         DraggableAnchors {
             PlanSheetValue.Expanded at 0f
-            PlanSheetValue.Collapsed at (placeable.height - peek.toPx()).coerceAtLeast(0f)
+            PlanSheetValue.Collapsed at (placeable.height - peekPx).coerceAtLeast(0).toFloat()
         },
     )
     val shown = placeable.height - state.requireOffset().roundToInt()
