@@ -257,8 +257,7 @@ fun PhotoViewer(
                                 scaleY = k
                                 translationX = translation.x
                                 translationY = translation.y
-                                // Closing, it fades out over the last bit, into the small photo underneath.
-                                alpha = if (closing) (p / END_FADE).coerceIn(0f, 1f) else 1f
+                                alpha = 1f
                                 // The window it shows through: the small photo's, opening to the whole (pulled) screen.
                                 val window = lerp(from.bounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
                                 val pivot = screen.center()
@@ -554,9 +553,6 @@ private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
 private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val OPEN_MILLIS = 350
 private const val CLOSE_MILLIS = 300
-
-/** Closing into a small photo, the last part of the way (by progress) over which it fades out into it. */
-private const val END_FADE = 0.2f
 private const val BARS_MILLIS = 200
 private const val FADE_START_SCALE = 0.9f
 
