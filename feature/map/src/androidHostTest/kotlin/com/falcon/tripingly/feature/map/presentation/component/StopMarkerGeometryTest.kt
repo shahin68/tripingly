@@ -18,6 +18,12 @@ class StopMarkerGeometryTest {
     }
 
     @Test
+    fun `my own stop's point makes the marker reach as far below the stop and above it`() {
+        // A 32 dp pin: the point reaches 20% of its 16 dp radius below the circle.
+        assertEquals(Size(16f, 16f + 3.2f), with(density) { stopMarkerHalfSize(hasCover = false, isNew = false, body = numbered, badgeWidth = 0f, point = 3.2f) })
+    }
+
+    @Test
     fun `the ring corner is the ring's middle at 45 degrees`() {
         assertEquals(21.5f * 0.7071f, ringCorner(hasCover = true).value, 0.001f)
         assertEquals(15.5f * 0.7071f, ringCorner(hasCover = false).value, 0.001f)

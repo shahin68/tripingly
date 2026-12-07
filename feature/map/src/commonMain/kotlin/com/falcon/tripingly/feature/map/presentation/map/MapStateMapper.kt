@@ -96,6 +96,11 @@ internal class MapStateMapper(
      * expanded card or the details (Shahin, 2026-11-13). Set before [stops], which reads it.
      */
     private val markedStopIds = model.news.mapTo(HashSet()) { it.markerId }
+    /**
+     * The trip has people besides me: the stops I add here are drawn in my own look. On a trip only I am on every stop is
+     * mine, so none is (Shahin, 2026-12-08). Set before [stops], which reads it.
+     */
+    private val isShared = details?.trip?.let { it.editorCount > 0 || it.owner.id != myUserId } == true
     private val stops = days.getOrNull(activeIndex)?.markers.orEmpty().mapIndexed { index, it -> it.toMapMarker(index + 1) }
     private val dayNumber = days.getOrNull(activeIndex)?.let { it.position + 1 }
     /** A viewer's + puts a stop or place on one of my trips; an editor's puts a place on the open day. */
@@ -659,6 +664,7 @@ internal class MapStateMapper(
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
         spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
+        isMine = myUserId != null && (spotMadeById == myUserId || (isShared && createdById == myUserId)),
     )
 
     private companion object {

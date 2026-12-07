@@ -69,6 +69,7 @@ data class MapState(
 | Zoom below which place pins are dots | 14 (0–22) | Railway api `APP_PIN_DOT_BELOW_ZOOM` → `pinDotBelowZoom` |
 | OpenStreetMap places listed (off: only users' spots, OSM credit only with a route) | true | Railway api `OSM_PINS_ENABLED` → `osmPinsEnabled` |
 | Dot size | 8 dp (10 dp until 2026-11-21) | `PlaceDotSize`, `PlacePins.kt` |
+| My own pins (only I see them) | Blood red edge `#8A1C1C` light / `#C0413B` dark, 1.5 dp (dots 1.3 dp), soft point at the bottom centre: 20% of the radius (dots 40%), tip rounded over 12% of the radius (dots 26%); the bitmap grows by the point on every side so the 0.5 anchor stays the centre. My spots (server `isMine`) everywhere, and stops at my spot or added by me on a trip with other people (2026-12-08, #298) | `MinePin.kt` (`drawMinePin`, `minePinPath`), `TripMarkerIcon(mineEdge)`, iOS `drawTripPin`/`drawCoverPin(mineEdge)` |
 | Pin ↔ dot change | instant, no animation | `GoogleMapView.android.kt` (`isDots`), Swift `setMarkers` |
 | Along-the-way pin color | soft violet `0xFF8A5AAB` | `AlongTheWayPinColor`, `PlacePins.kt` |
 | Place pin sizes | 18 / 30 / 36 dp by prominence (`pinMediumMinProminence` 60, `pinLargeMinProminence` 95 from the server) | `PinSizes`, `PlacePins.kt` |

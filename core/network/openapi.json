@@ -7447,6 +7447,10 @@
                 "$ref": "#/components/schemas/PlaceBrandDto"
               }
             ]
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -7814,6 +7818,10 @@
             "nullable": true,
             "example": "Wien",
             "description": "The city from OpenStreetMap's address (addr:city), shown instead of a distance without location; null when OSM has none"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -7938,6 +7946,10 @@
           "distanceMeters": {
             "type": "number",
             "description": "From the query point, in metres"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -8866,6 +8878,10 @@
           "isHot": {
             "type": "boolean",
             "description": "A hot spot (at its bar): the line on anyone's profile says \"Hot spot\"; false for new and public ones (isNew tells new apart)"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [

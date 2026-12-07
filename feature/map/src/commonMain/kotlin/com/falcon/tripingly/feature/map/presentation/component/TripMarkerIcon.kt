@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -49,8 +50,9 @@ import kotlin.math.roundToInt
  * the ring at 315°, stretched outwards to the left into a pill when the number is wider (Shahin, 2026-11-26). [isNew]:
  * a red dot on the ring at 45°, in a gap cut out of the pin so the map shows through, says something happened here
  * I haven't seen. [halo]: the day's route shows, so the pin stands in a soft halo of the route's colour (see
- * [STOP_HALO_WIDTH]). The marker reaches as far on each side of the stop as on the opposite one, so the stop stays at
- * its center (see [stopMarkerHalfSize]).
+ * [STOP_HALO_WIDTH]). [mineEdge]: a stop of mine, drawn in my own look, its red edge in this colour with the soft point at
+ * the bottom (see [minePinPath]); null for everyone else's. The marker reaches as far on each side of the stop as on the
+ * opposite one, so the stop stays at its center (see [stopMarkerHalfSize]).
  */
 @Composable
 fun TripMarkerIcon(
@@ -59,19 +61,21 @@ fun TripMarkerIcon(
     cover: ImageBitmap? = null,
     isNew: Boolean = false,
     halo: Color? = null,
+    mineEdge: Color? = null,
 ) {
     val hasCover = cover != null
     Layout(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier
-            Box(haloModifier) { PinBody(orderNumber, cover) }
+            Box(haloModifier) { PinBody(orderNumber, cover, mineEdge) }
             if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING)
         },
         modifier = if (isNew) modifier.newDot(hasCover) else modifier,
     ) { measurables, _ ->
         val body = measurables[0].measure(Constraints())
         val badge = measurables.getOrNull(1)?.measure(Constraints())
-        val half = stopMarkerHalfSize(hasCover, isNew, Size(body.width.toFloat(), body.height.toFloat()), badge?.width?.toFloat() ?: 0f)
+        val point = if (mineEdge != null) minePointHeight(stopPinRadius(hasCover).toPx(), isDot = false) else 0f
+        val half = stopMarkerHalfSize(hasCover, isNew, Size(body.width.toFloat(), body.height.toFloat()), badge?.width?.toFloat() ?: 0f, point)
         // The same room on opposite sides, whole pixels, so the stop stays exactly at the marker's center.
         val roomX = ceil(half.width - body.width / 2f).toInt()
         val roomY = ceil(half.height - body.height / 2f).toInt()
@@ -110,10 +114,14 @@ internal val STOP_HALO_WIDTH = 9.dp
 internal const val STOP_HALO_ALPHA = 0.32f
 
 @Composable
-private fun PinBody(orderNumber: Int, cover: ImageBitmap?) {
+private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
+    val ring = mineEdge ?: MapColors.PinStroke
+    val ringWidth = if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE
+    // My own stop: the point under the circle, drawn behind it in the edge's colour.
+    val point = if (mineEdge != null) Modifier.drawBehind { drawPath(minePinPath(center, size.minDimension / 2, isDot = false), mineEdge) } else Modifier
     if (cover == null) {
         // No room added round the number: the pin stays a circle (a pill only past 4 digits, which no day has).
-        NumberPill(orderNumber, height = PIN_SIZE, fontSize = 13, padding = 0.dp)
+        NumberPill(orderNumber, height = PIN_SIZE, fontSize = 13, padding = 0.dp, modifier = point, ring = ring, ringWidth = ringWidth)
     } else {
         Image(
             bitmap = cover,
@@ -121,8 +129,9 @@ private fun PinBody(orderNumber: Int, cover: ImageBitmap?) {
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(COVER_PIN_SIZE)
-                .background(MapColors.PinStroke, CircleShape)
-                .padding(PIN_STROKE)
+                .then(point)
+                .background(ring, CircleShape)
+                .padding(ringWidth)
                 .clip(CircleShape),
         )
     }
@@ -133,13 +142,21 @@ private fun PinBody(orderNumber: Int, cover: ImageBitmap?) {
  * (white on the map, the sheet's colour where it sits on one).
  */
 @Composable
-internal fun NumberPill(orderNumber: Int, height: Dp, fontSize: Int, padding: Dp, modifier: Modifier = Modifier, ring: Color = MapColors.PinStroke) {
+internal fun NumberPill(
+    orderNumber: Int,
+    height: Dp,
+    fontSize: Int,
+    padding: Dp,
+    modifier: Modifier = Modifier,
+    ring: Color = MapColors.PinStroke,
+    ringWidth: Dp = PIN_STROKE,
+) {
     Box(
         modifier = modifier
             .height(height)
             .widthIn(min = height)
             .background(MaterialTheme.extendedColors.stop, CircleShape)
-            .border(PIN_STROKE, ring, CircleShape)
+            .border(ringWidth, ring, CircleShape)
             .padding(horizontal = padding),
         contentAlignment = Alignment.Center,
     ) {
@@ -191,16 +208,17 @@ internal fun ringCorner(hasCover: Boolean): Dp = (stopPinRadius(hasCover) - PIN_
 
 /**
  * Half the stop marker's width and height, in px: as far as the [body] (with its halo), the number badge [badgeWidth]
- * wide (0 without one) or the "new" dot reach from the stop. Both platforms draw the marker this big around the stop.
+ * wide (0 without one), the "new" dot or my own stop's [point] (its height below the circle, 0 for none) reach from the
+ * stop. Both platforms draw the marker this big around the stop.
  */
-internal fun Density.stopMarkerHalfSize(hasCover: Boolean, isNew: Boolean, body: Size, badgeWidth: Float): Size {
+internal fun Density.stopMarkerHalfSize(hasCover: Boolean, isNew: Boolean, body: Size, badgeWidth: Float, point: Float = 0f): Size {
     val corner = ringCorner(hasCover).toPx()
     val badge = COVER_BADGE_SIZE.toPx() / 2
     val dot = if (isNew) corner + NEW_DOT_SIZE.toPx() / 2 + NEW_DOT_GAP.toPx() else 0f
     val hasBadge = badgeWidth > 0f
     return Size(
         maxOf(body.width / 2, if (hasBadge) badgeWidth + corner - badge else 0f, dot),
-        maxOf(body.height / 2, if (hasBadge) corner + badge else 0f, dot),
+        maxOf(body.height / 2, if (hasBadge) corner + badge else 0f, dot, if (point > 0f) stopPinRadius(hasCover).toPx() + point else 0f),
     )
 }
 
@@ -222,6 +240,8 @@ private fun TripMarkerIconPreview() {
             TripMarkerIcon(orderNumber = 6, cover = ImageBitmap(64, 64), isNew = true)
             TripMarkerIcon(orderNumber = 4, halo = Color(0xFF1F9E6B))
             TripMarkerIcon(orderNumber = 5, cover = ImageBitmap(64, 64), isNew = true, halo = Color(0xFF1F9E6B))
+            TripMarkerIcon(orderNumber = 9, mineEdge = MinePinEdgeLight)
+            TripMarkerIcon(orderNumber = 10, cover = ImageBitmap(64, 64), isNew = true, mineEdge = MinePinEdgeLight)
         }
     }
 }

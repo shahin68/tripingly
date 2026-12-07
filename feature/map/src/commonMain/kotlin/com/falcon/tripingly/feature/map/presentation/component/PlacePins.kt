@@ -193,11 +193,11 @@ val AlongTheWayPinColor = Color(0xFF8A5AAB)
 val SearchResultPinColor = Color(0xFFE53935)
 
 /**
- * The look of [this] pin as a dot: only its color matters, so every dot of a color shares one bitmap. The same while a
+ * The look of [this] pin as a dot: only its color (and my own look) matters, so every dot of a color shares one bitmap. The same while a
  * route shows: its see-through is the marker's own opacity ([dotAlpha]), so a route turning on or off makes no new
  * markers (Shahin's recording, 2026-11-21: swapping ~150 dots' bitmaps stopped the map for a frame).
  */
-internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true)
+internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true, isMine = place.isMine)
 
 /** How much of [this] pin's dot shows: see-through while a route shows ([PlacePin.isDot]). */
 internal val PlacePin.dotAlpha: Float get() = if (isDot) RouteDotAlpha else 1f
@@ -282,7 +282,14 @@ fun drawPlaceLogoPin(
  * flame in the attention orange (`MapColors.SpotBadge`, both themes). The bitmap grows by
  * half a badge on every side, so the pin's centre stays its anchor.
  */
-fun drawNewSpotBadge(pin: ImageBitmap, flame: Painter, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
+fun drawNewSpotBadge(
+    pin: ImageBitmap,
+    flame: Painter,
+    density: Density,
+    layoutDirection: LayoutDirection,
+    /** The pin's own round edge, from its centre: smaller than half the bitmap when the pin has my own look's point. */
+    radius: Float = pin.width / 2f,
+): ImageBitmap {
     val badge = with(density) { NEW_SPOT_BADGE.toPx() }
     val margin = (badge / 2).roundToInt()
     val side = pin.width + margin * 2
@@ -290,7 +297,7 @@ fun drawNewSpotBadge(pin: ImageBitmap, flame: Painter, density: Density, layoutD
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(side.toFloat(), side.toFloat())) {
         drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()))
         // On the pin's edge at 45° towards the lower end corner (left in right-to-left languages).
-        val reach = pin.width / 2f * DIAGONAL
+        val reach = radius * DIAGONAL
         val center = Offset(side / 2f + if (layoutDirection == LayoutDirection.Rtl) -reach else reach, side / 2f + reach)
         drawCircle(MapColors.PinStroke, radius = badge / 2, center = center)
         val icon = badge * NEW_SPOT_FLAME
@@ -376,6 +383,8 @@ internal data class PlacePinLook(
     val logoUrl: String? = null,
     /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
     val isNew: Boolean = false,
+    /** My own spot: the red edge and point ([drawMinePin]), on the pin and its dot (Shahin, 2026-12-08). */
+    val isMine: Boolean = false,
 )
 
 /**
