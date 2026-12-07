@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -34,7 +34,11 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
-/** Where a photo shown small sits on screen (see [photoOrigin]): the [PhotoViewer] grows out of it and shrinks back into it. */
+/**
+ * Where a photo shown small sits on screen (see [photoOrigin]): the [PhotoViewer] grows out of it and shrinks back into
+ * it. [bounds] are on the screen, not in a window: the viewer above a sheet is drawn in a window of its own, which
+ * Android places below the status bar until the bars hide (Shahin, 2026-12-07: it started off the tile and snapped).
+ */
 internal class PhotoOrigin(
     val bounds: Rect,
     val cornerPx: Float,
@@ -219,7 +223,7 @@ private class PhotoOriginNode(
         }
         val corner = shape.topStart.toPx(size, currentValueOf(LocalDensity))
         registeredId?.takeIf { it != photoId }?.let(::unregister)
-        val origin = PhotoOrigin(Rect(coordinates.positionInWindow(), size), corner, url, this.size, this, currentValueOf(LocalPhotoViewerSheet))
+        val origin = PhotoOrigin(Rect(coordinates.positionOnScreen(), size), corner, url, this.size, this, currentValueOf(LocalPhotoViewerSheet))
         layer.register(photoId, origin)
         registeredId = photoId
     }

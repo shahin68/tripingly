@@ -68,6 +68,8 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -197,7 +199,9 @@ fun PhotoViewer(
     val glass = rememberHazeState()
     val pxPerDp = LocalDensity.current.density
     CompositionLocalProvider(LocalGlass provides glass) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Where the viewer itself is on the screen: the small photos' places are measured there too.
+        var viewerOnScreen by remember { mutableStateOf(Offset.Zero) }
+        BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { viewerOnScreen = it.positionOnScreen() }) {
             val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
             val dragFraction = { (abs(dragY) / (screen.height * DRAG_FULL)).coerceIn(0f, 1f) }
 
@@ -248,9 +252,10 @@ fun PhotoViewer(
                                 alpha = p
                                 clip = false
                             } else {
+                                val fromBounds = from.bounds.translate(-viewerOnScreen)
                                 val fit = fitRect(currentAspect, screen)
                                 val target = rectAround(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
-                                val picture = lerp(coverRect(fit.size, from.bounds), target, p)
+                                val picture = lerp(coverRect(fit.size, fromBounds), target, p)
                                 val k = picture.width / fit.width
                                 val translation = picture.center - screen.center()
                                 scaleX = k
@@ -259,7 +264,7 @@ fun PhotoViewer(
                                 translationY = translation.y
                                 alpha = 1f
                                 // The window it shows through: the small photo's, opening to the whole (pulled) screen.
-                                val window = lerp(from.bounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
+                                val window = lerp(fromBounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
                                 val pivot = screen.center()
                                 fun toLocal(point: Offset) = (point - translation - pivot) / k + pivot
                                 shape = RoundRectShape(Rect(toLocal(window.topLeft), toLocal(window.bottomRight)), from.cornerPx * (1f - p) / k)
