@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +73,6 @@ import com.falcon.tripingly.core.designsystem.component.GlassButtonColumn
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassButtonColumnDivider
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
-import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -123,10 +123,10 @@ internal fun BottomCards(
     onButtonsHeight: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
     /**
-     * The spot map's whole card as one sheet, with no day tabs: its buttons, the [plan] (Go here's route or Around) it's
-     * handed to show under them, and its rows.
+     * The spot map's whole card as one sheet, with no day tabs: the [plan] (Go here's route or Around) it's handed, its
+     * buttons and its rows. What it puts in `peekPart` (the plan and the buttons) shows while it's pulled down.
      */
-    spotSheet: (@Composable (plan: @Composable () -> Unit) -> Unit)? = null,
+    spotSheet: (@Composable (plan: @Composable () -> Unit, peekPart: Modifier) -> Unit)? = null,
 ) {
     val dayNumber = dayTabs.days.getOrNull(dayTabs.activeIndex)?.number ?: 1
     Column(modifier = modifier.fillMaxWidth()) {
@@ -191,14 +191,22 @@ internal fun BottomCards(
                     }
                 }
                 if (spotSheet != null) {
-                    // The spot map's whole card is one sheet, pulled down to its buttons like the trip map's plan to its
-                    // title row, and a drag on its rows pulls it before they scroll (Shahin, 2026-12-07). The map keeps
-                    // out of that peek only.
-                    val peek = PlanSheetHandle + JoinedButtonDefaults.Height + MaterialTheme.spacing.small * 2
-                    val peekPx = with(LocalDensity.current) { peek.roundToPx() }
-                    Box(Modifier.onSizeChanged { covered[0] = minOf(it.height, peekPx); reportCovered() }) {
+                    // The spot map's whole card is one sheet, pulled down to the route or Around and the buttons under it,
+                    // like the trip map's plan to its title row, and a drag on its rows pulls it before they scroll
+                    // (Shahin, 2026-12-07). The peek follows their height, also while the route glides in or out. The
+                    // map keeps out of that peek only.
+                    var peekPartPx by remember { mutableIntStateOf(0) }
+                    val density = LocalDensity.current
+                    val peek = PlanSheetHandle + with(density) { peekPartPx.toDp() }
+                    val peekPx = with(density) { peek.roundToPx() }
+                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it): again whenever
+                    // the peek changes, which needn't resize the sheet.
+                    val shown = remember { IntArray(1) }
+                    val reportShown = { if (peekPartPx > 0) { covered[0] = minOf(shown[0], peekPx); reportCovered() } }
+                    SideEffect { reportShown() }
+                    Box(Modifier.onSizeChanged { shown[0] = it.height; reportShown() }) {
                         PlanSheet(plan = Unit, state = planSheet, peek = peek) {
-                            spotSheet { Gliding(plan) { planCard(it) } }
+                            spotSheet({ Gliding(plan) { planCard(it) } }, Modifier.onSizeChanged { peekPartPx = it.height })
                         }
                     }
                 } else {

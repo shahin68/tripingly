@@ -132,7 +132,7 @@ internal fun SpotMapScreen(
             },
     ) {
         val plan = map.plan
-        // The pulled-up sheet doesn't count: only the part that always shows, its buttons.
+        // The pulled-up sheet doesn't count: only the part that always shows, the route or Around and the buttons.
         val coveredBottom = (barHeight?.second ?: 0.dp) + (creditsHeight ?: 0.dp)
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom) { onMapAction(MapAction.MapView.LayoutChange) }
         val fit by rememberUpdatedState { bounds: GeoBounds ->
@@ -217,7 +217,7 @@ internal fun SpotMapScreen(
             // Only the header limits the sheet.
             modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
             spotSheet = if (spot != null) {
-                { planCard -> SpotBar(spot, onAction, plan = planCard) }
+                { planCard, peekPart -> SpotBar(spot, onAction, plan = planCard, peekPart = peekPart) }
             } else {
                 null
             },
