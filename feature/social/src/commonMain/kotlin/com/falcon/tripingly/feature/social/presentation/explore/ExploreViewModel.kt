@@ -75,7 +75,7 @@ class ExploreViewModel(
 
     private val nearMe = NearMeLocation(viewModelScope, _uiState, getCurrentLocation, ::showMessage, onLocated = ::load)
 
-    private val people = FoundPeople(viewModelScope, _uiState, userRepository, { nearMe.point }, ::showMessage)
+    private val people = FoundPeople(viewModelScope, _uiState, userRepository, ::showMessage)
 
     private val tripActions = PublicTripActions(
         scope = viewModelScope,
@@ -110,7 +110,7 @@ class ExploreViewModel(
                 hasStarted = true
                 load()
             }
-            is Action.KindPicked -> pick(ExploreChip.Kind, isSame = action.kind == _uiState.value.filters.kind) { it.copy(kind = action.kind) }
+            is Action.KindPicked -> pickKind(action.kind)
             is Action.PeriodPicked -> pick(ExploreChip.Time, isSame = action.period == _uiState.value.filters.period) { it.copy(period = action.period) }
             is Action.WherePicked -> pickWhere(action.where)
             is Action.LocationChecked -> onLocationChecked(action.need)
@@ -148,10 +148,29 @@ class ExploreViewModel(
         load()
     }
 
-    /** Near me forgets where I was and waits for the screen's location check ([Action.LocationChecked]). */
+    /**
+     * All looks everywhere, for people, trips and spots; Trips and Spots only for their kind, where Where and (under Trips)
+     * Time can change (Shahin, 2026-12-07). Back to All puts Where and Time back to their start, so nothing hidden keeps
+     * filtering; Trips to Spots keeps the picked place. People are searched only under All.
+     */
+    private fun pickKind(kind: ExploreKind) {
+        if (kind == _uiState.value.filters.kind) return
+        if (kind == ExploreKind.All) {
+            nearMe.forget()
+            _uiState.update { it.copy(locationNeed = null) }
+            phrase?.let { viewModelScope.launch { people.find(it) } }
+        } else {
+            people.clear()
+        }
+        pick(ExploreChip.Kind, isSame = false) { filters ->
+            if (kind == ExploreKind.All) filters.copy(kind = kind, where = Where.Worldwide).withDefaultPeriod() else filters.copy(kind = kind)
+        }
+    }
+
+    /** Near me forgets where I was and waits for the screen's location check ([Action.LocationChecked]). Not under All. */
     private fun pickWhere(where: Where) {
         _uiState.update { it.copy(isWhereSheetOpen = false) }
-        if (where == _uiState.value.filters.where) return
+        if (where == _uiState.value.filters.where || !_uiState.value.filters.isWhereShown) return
         nearMe.forget()
         _uiState.update { it.copy(locationNeed = null) }
         pick(ExploreChip.Where, isSame = false) { it.copy(where = where) }
@@ -201,7 +220,7 @@ class ExploreViewModel(
 
     /**
      * Typing (Shahin, 2026-11-24): the list asks again once typing pauses, from two characters, with the filters as they
-     * are; the latest phrase wins. People are searched beside it.
+     * are; the latest phrase wins. Under All, people are searched beside it.
      */
     private fun onQuery(query: String) {
         if (query == _uiState.value.search.query) return
@@ -214,7 +233,7 @@ class ExploreViewModel(
         _uiState.update { it.copy(search = it.search.copy(isLoading = true)) }
         typing = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE)
-            if (next == null) people.clear() else launch { people.find(next) }
+            if (next == null || _uiState.value.filters.kind != ExploreKind.All) people.clear() else launch { people.find(next) }
             load()
         }
     }

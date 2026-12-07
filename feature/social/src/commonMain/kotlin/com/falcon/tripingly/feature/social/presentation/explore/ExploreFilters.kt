@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,15 +14,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -47,14 +42,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
@@ -71,6 +63,7 @@ import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_kind_all
 import com.falcon.tripingly.feature.social.generated.resources.social_kind_all_hint
+import com.falcon.tripingly.feature.social.generated.resources.social_kind_all_worldwide
 import com.falcon.tripingly.feature.social.generated.resources.social_kind_spots_hint
 import com.falcon.tripingly.feature.social.generated.resources.social_kind_trips_hint
 import com.falcon.tripingly.feature.social.generated.resources.social_near_me
@@ -84,85 +77,19 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Explore's filters (the canvas, Shahin 2026-12-03): glass chips, Where (opens its sheet), Kind and Time (menus); Time only
- * under Trips, sliding in and out. A chip set away from its start (Worldwide, All, the default period) is lit. While its
- * change loads, a small loader takes its icon's place; the list stays as it is until the answer. Too wide for the screen,
- * the row scrolls and fades at its edges. In the list they are a row of their own that sticks under the top bar
- * ([chipsRow], Shahin 2026-12-05).
+ * Explore's filters (the canvas, Shahin 2026-12-03; order and rules 2026-12-07): glass chips in a row fixed under the top
+ * bar. Kind first: All (people, trips and spots, always worldwide: "All · Worldwide"), Trips or Spots (menu). Where
+ * (opens its sheet) only under Trips and Spots, Time (menu) only under Trips, each sliding in and out. A chip set away
+ * from its start (Worldwide, the default period; Kind never) is lit. While its change loads, a small loader takes its
+ * icon's place; the list stays as it is until the answer. Too wide for the screen, the row scrolls and fades at its edges.
  */
 
-/** A chip's height, as the app's other pills: the height of the chips' row in the list. */
+/** A chip's height, as the app's other pills. */
 internal val FilterChipHeight = 40.dp
-
-private const val CHIPS_KEY = "chips"
-
-/**
- * The chips' row in the list (Shahin 2026-12-05: a real row of the feed, so it scrolls, flings and stretches with it):
- * after the tip and the people a search found, before the trips and spots. [chips] are as wide as the screen, past the
- * list's [sides], and their shadow room ([shadowRoom] above and below) hangs over the gaps around the row, so the row is
- * as high as a chip. Once it goes under the top bar a pinned copy takes its place there ([chipsPinned]) and this one
- * hides ([isPinned]). Without [chips] (the skeleton) the row only holds their room and the chips are drawn over it
- * ([stickyChips]).
- */
-internal fun LazyStaggeredGridScope.chipsRow(
-    sides: PaddingValues = PaddingValues(),
-    shadowRoom: Dp = 0.dp,
-    isPinned: () -> Boolean = { false },
-    chips: (@Composable (Modifier) -> Unit)? = null,
-) = fullLine(CHIPS_KEY) {
-    if (chips == null) {
-        Spacer(Modifier.height(FilterChipHeight))
-    } else {
-        // Glides like the rows when the tip above goes, instead of jumping the grid's gap at the end (Shahin 2026-12-05).
-        chips(
-            Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
-                .overhang(sides, shadowRoom)
-                .graphicsLayer { alpha = if (isPinned()) 0f else 1f },
-        )
-    }
-}
-
-/** Lays the chips' row out [sides] wider and [vertical] less high on each side than it is, so its edges hang over. */
-private fun Modifier.overhang(sides: PaddingValues, vertical: Dp): Modifier = layout { measurable, constraints ->
-    val start = sides.calculateLeftPadding(layoutDirection).roundToPx()
-    val width = constraints.maxWidth + start + sides.calculateRightPadding(layoutDirection).roundToPx()
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    val room = vertical.roundToPx()
-    layout(constraints.maxWidth, (placeable.height - room * 2).coerceAtLeast(0)) { placeable.place(-start, -room) }
-}
-
-/**
- * Whether the chips' row in [grid] went under the top bar ([top] from the list's top) or scrolled away above it, so the
- * chips stay pinned there. Not while it's further down, out of sight under people cards filling the screen, nor before
- * anything is laid out.
- */
-internal fun LazyStaggeredGridState.chipsPinned(top: Int): Boolean {
-    val info = layoutInfo
-    val shown = info.visibleItemsInfo
-    val row = shown.firstOrNull { it.key == CHIPS_KEY }
-    return when {
-        // Item offsets start after the list's top padding, where viewportStartOffset (its negative) is.
-        row != null -> row.offset.y - info.viewportStartOffset < top
-        shown.isEmpty() || shown.all { isPeopleKey(it.key) } -> false
-        else -> true
-    }
-}
-
-/**
- * Places the chips, with their [shadowRoom] above them, on their row in [grid] ([chipsRow]) while it's below [top], under
- * the top bar, and at [top] once it's there: the skeleton's chips, over a row that never scrolls. With no list ([grid]
- * null: the Allow location and error screens, and the pinned chips) they stay at [top]. Read while placing: scrolling
- * never recomposes.
- */
-internal fun Modifier.stickyChips(grid: LazyStaggeredGridState?, top: Dp, shadowRoom: Dp): Modifier = offset {
-    val row = grid?.layoutInfo?.let { info -> info.visibleItemsInfo.firstOrNull { it.key == CHIPS_KEY }?.let { it.offset.y - info.viewportStartOffset } }
-    IntOffset(0, maxOf(row ?: 0, top.roundToPx()) - shadowRoom.roundToPx())
-}
 
 /**
  * The chips in a row as wide as the screen, [sides] in from its edges (the list's gutter) and [shadowRoom] above and below,
- * so the chips' glass shadow isn't cut by the row's scroll. Two copies (the list's row and the pinned one) share [scroll],
- * so they always match.
+ * so the chips' glass shadow isn't cut by the row's scroll.
  */
 @Composable
 internal fun ExploreFilters(
@@ -170,9 +97,9 @@ internal fun ExploreFilters(
     onAction: (Action) -> Unit,
     sides: PaddingValues,
     modifier: Modifier = Modifier,
-    scroll: ScrollState = rememberScrollState(),
     shadowRoom: Dp = MaterialTheme.spacing.small,
 ) {
+    val scroll = rememberScrollState()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -183,18 +110,24 @@ internal fun ExploreFilters(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WhereChip(filters, onAction)
         KindChip(filters, onAction)
-        // A plain row of three chips, not a lazy one: Time's room glides open while the chip grows out of its start middle
-        // (Shahin 2026-12-05).
-        val startMiddle = TransformOrigin(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 0f else 1f, 0.5f)
-        AnimatedVisibility(
-            visible = filters.isTimeShown,
-            enter = expandHorizontally(expandFrom = Alignment.Start) + scaleIn(transformOrigin = startMiddle) + fadeIn(),
-            exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + scaleOut(transformOrigin = startMiddle) + fadeOut(),
-        ) {
-            TimeChip(filters, onAction)
-        }
+        // A plain row of chips, not a lazy one: Where's and Time's room glides open while the chip grows out of its start
+        // middle (Shahin 2026-12-05).
+        SlidingChip(visible = filters.isWhereShown) { WhereChip(filters, onAction) }
+        SlidingChip(visible = filters.isTimeShown) { TimeChip(filters, onAction) }
+    }
+}
+
+/** A chip that slides in and out of the row: its room opens from the start while it grows out of its start middle. */
+@Composable
+private fun SlidingChip(visible: Boolean, chip: @Composable () -> Unit) {
+    val startMiddle = TransformOrigin(if (LocalLayoutDirection.current == LayoutDirection.Ltr) 0f else 1f, 0.5f)
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandHorizontally(expandFrom = Alignment.Start) + scaleIn(transformOrigin = startMiddle) + fadeIn(),
+        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + scaleOut(transformOrigin = startMiddle) + fadeOut(),
+    ) {
+        chip()
     }
 }
 
@@ -219,13 +152,13 @@ private fun KindChip(filters: FiltersState, onAction: (Action) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         FilterChipButton(
-            label = stringResource(filters.kind.label),
+            label = stringResource(if (filters.kind == ExploreKind.All) Res.string.social_kind_all_worldwide else filters.kind.label),
             icon = filters.kind.icon,
             isLoading = filters.loadingChip == ExploreChip.Kind,
             isSet = filters.kind != ExploreKind.All,
             onClick = { expanded = true },
         )
-        // Kind sits near the screen's middle and changes width: its menu always opens from its start (Shahin 2026-12-05).
+        // Kind changes width: its menu always opens from its start (Shahin 2026-12-05).
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },

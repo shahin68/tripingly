@@ -1,32 +1,30 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
@@ -46,6 +44,7 @@ import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.ExploreItem
+import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -156,11 +155,11 @@ fun ExploreSearchField(onClose: () -> Unit, modifier: Modifier = Modifier, viewM
 }
 
 /**
- * The list under the bars with the filter chips on a row of their own after the tip and the people a search found; once
- * scrolled up to the top bar a pinned copy of them stays under it while the list goes on behind ([chipsRow], Shahin
- * 2026-12-05). The skeleton has the same rows above its own; the screens without the list (the error screen, and while
- * Near me has no location the Allow location screen, whose buttons fix it with [onFixLocation] or open the Where sheet)
- * keep the chips under the bar and start under them.
+ * The list under the bars, with the filter chips fixed right under the top bar, drawn over it as the list goes on behind
+ * (Shahin 2026-12-07: simple, no sticky row). The list, its skeleton and the screens without it (the error screen, and
+ * while Near me has no location the Allow location screen, whose buttons fix it with [onFixLocation] or open the Where
+ * sheet) start under the chips. The list keeps its own place as rows come and go: its first row never changes
+ * ([topAnchor]), so new rows come in under it, in sight.
  */
 @Composable
 internal fun ExploreScreen(
@@ -175,97 +174,56 @@ internal fun ExploreScreen(
     val spacing = MaterialTheme.spacing
     val chipsTop = barsPadding.calculateTopPadding()
     val bottom = barsPadding.calculateBottomPadding()
-    val listPadding = screenContentPadding(PaddingValues(top = chipsTop, bottom = bottom))
-    val fixedPadding = screenContentPadding(PaddingValues(top = chipsTop + spacing.small + FilterChipHeight, bottom = bottom))
-    // Where the list's first row starts: the pinned chips' place.
-    val pinTop = listPadding.calculateTopPadding()
+    // The chips sit the screen's top gap under the bar; the screens start a gap under them. The list one gap less: its
+    // first row ([topAnchor]) is followed by its own gap.
+    val fixedPadding = screenContentPadding(PaddingValues(top = chipsTop + FilterChipHeight + spacing.small, bottom = bottom))
+    val listPadding = screenContentPadding(PaddingValues(top = chipsTop + FilterChipHeight, bottom = bottom))
     val direction = LocalLayoutDirection.current
     val sides = PaddingValues(start = listPadding.calculateStartPadding(direction), end = listPadding.calculateEndPadding(direction))
     val search = state.search
     val people = search.people.takeIf { search.isSearching && it.hasLoaded }
     // Unknown until the phone's saved answer is read: then it shows at once, and blooms only on later changes.
-    val tipBloom = key(state.isPeopleTipShown == null) { rememberBloomState(!search.isSearching && state.isPeopleTipShown == true) }
-    val skeletonGrid = rememberLazyStaggeredGridState()
-    ShowFromTopOnNewRows(
-        grids = listOf(gridState, skeletonGrid),
-        isTipShown = tipBloom.isShown,
-        peopleShown = people?.people?.take(TOP_PEOPLE)?.size ?: 0,
-        isSearchLoading = search.isLoading,
-    )
-    // One scroll for the list's chips and the pinned ones, so they always match. Only the filters, so other changes keep it.
-    val chipScroll = rememberScrollState()
-    val filters = state.filters
-    val chips = @Composable { chipsModifier: Modifier ->
-        ExploreFilters(filters = filters, onAction = onAction, sides = sides, modifier = chipsModifier, scroll = chipScroll)
-    }
-    val pinTopPx = with(LocalDensity.current) { pinTop.roundToPx() }
-    val isPinned by remember(gridState, pinTopPx) { derivedStateOf { gridState.chipsPinned(pinTopPx) } }
+    // Only under All, where people are searched (Shahin 2026-12-07).
+    val isTipShown = !search.isSearching && state.isPeopleTipShown == true && state.filters.kind == ExploreKind.All
+    val tipBloom = key(state.isPeopleTipShown == null) { rememberBloomState(isTipShown) }
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
             AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
-            chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
-            AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = listPadding) {
+            AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = fixedPadding) {
                 LoadStateContent(
                     isLoading = !state.feed.hasLoaded,
                     errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
                     contentPadding = fixedPadding,
                     loading = {
-                        ExploreSkeleton(listPadding, skeletonGrid) {
+                        ExploreSkeleton(listPadding, rememberLazyStaggeredGridState()) {
+                            topAnchor()
                             peopleTip(tipBloom, onAction = {})
-                            chipsRow()
                         }
                     },
                 ) {
-                    ExploreList(state.feed, search.isSearching, search.isLoading, people, state.isOsmCreditShown, gridState, tipBloom, onAction, onOpenProfile, listPadding) {
-                        chipsRow(sides, spacing.small, isPinned = { isPinned }, chips = chips)
-                    }
-                }
-                // In the pulled page, so the chips come down with it. The list's own row holds them until it's pinned.
-                when {
-                    state.feed.loadError != null -> chips(Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small))
-                    !state.feed.hasLoaded -> chips(Modifier.stickyChips(skeletonGrid, top = pinTop, shadowRoom = spacing.small))
-                    // A vertical drag on the pinned row, on a chip or the free room beside it (landscape), scrolls the list
-                    // under it; a sideways one scrolls the chips (Shahin 2026-12-05).
-                    isPinned -> chips(
-                        Modifier.stickyChips(null, top = pinTop, shadowRoom = spacing.small)
-                            .scrollable(gridState, Orientation.Vertical, reverseDirection = true),
-                    )
+                    ExploreList(state.feed, search.isSearching, search.isLoading, people, state.isOsmCreditShown, gridState, tipBloom, onAction, onOpenProfile, listPadding)
                 }
             }
         }
+        ExploreFilters(filters = state.filters, onAction = onAction, sides = sides, modifier = Modifier.padding(top = chipsTop))
     }
 }
 
 /**
- * Keeps new rows above the chips in sight (Shahin 2026-12-05): a lazy grid keeps the first row it shows in place when rows
- * come above it, and at the top that's the chips' row, so the tip or the people a search found would open out of sight
- * under the bar. So when the tip comes ([isTipShown]), more people cards come ([peopleShown]) or a search's answer comes
- * ([isSearchLoading] ending), the [grids] show from their first row on that same layout. No scroll math; never while
- * typing, nor on a return to the tab.
+ * The list's first row, always there and a hairline high: a lazy grid keeps its first shown row in place when rows come
+ * above it, so with this one first the tip, the people a search found and a search's answer come in under it, in sight,
+ * without any scroll call (Shahin 2026-12-07: the list handles its own place).
  */
-@Composable
-private fun ShowFromTopOnNewRows(grids: List<LazyStaggeredGridState>, isTipShown: Boolean, peopleShown: Int, isSearchLoading: Boolean) {
-    val last = remember { LastTop(isTipShown, peopleShown, isSearchLoading) }
-    SideEffect {
-        val isNewRow = (isTipShown && !last.isTipShown) || peopleShown > last.peopleShown
-        if (isNewRow || (last.isSearchLoading && !isSearchLoading)) grids.forEach { it.requestScrollToItem(0) }
-        last.isTipShown = isTipShown
-        last.peopleShown = peopleShown
-        last.isSearchLoading = isSearchLoading
-    }
-}
-
-/** What [ShowFromTopOnNewRows] saw last. */
-private class LastTop(var isTipShown: Boolean, var peopleShown: Int, var isSearchLoading: Boolean)
+private fun LazyStaggeredGridScope.topAnchor() = fullLine("top") { Spacer(Modifier.fillMaxWidth().height(Dp.Hairline)) }
 
 /**
- * Until dismissed the people tip on top ([tipBloom]); while searching, the best [people] a search found; then the filter
- * chips' row ([filtersRow]), the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with
+ * Until dismissed the people tip on top ([tipBloom]); while searching under All, the best [people] a search found; then
+ * the trips and spots in rows ([arrange]), and the OpenStreetMap credit under a list with
  * spots. Every item animates in, out and to its new place. It takes only what it draws, so a menu, a chip's loader, a
  * banner, a report or a typed key ([isSearching] and [isSearchLoading] only, not the query) doesn't recompose it.
  */
@@ -281,13 +239,12 @@ private fun ExploreList(
     onAction: (Action) -> Unit,
     onOpenProfile: (String) -> Unit,
     contentPadding: PaddingValues,
-    filtersRow: LazyStaggeredGridScope.() -> Unit,
 ) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
     ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
+        topAnchor()
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)
-        filtersRow()
         if (feed.items.isEmpty() && !isSearchLoading) {
             when {
                 !isSearching -> fullLine("empty") {

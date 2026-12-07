@@ -75,11 +75,8 @@ import org.jetbrains.compose.resources.stringResource
 /** How many of the people a search found show above the list. */
 internal const val TOP_PEOPLE = 3
 
-/** Every key of the tip and the people cards starts so: the list's rows above the chips ([isPeopleKey]). */
+/** Every key of the tip and the people cards starts so. */
 private const val PEOPLE_KEY = "people:"
-
-/** One of the tip's or the people cards' keys: the rows that sit above the filter chips in the list. */
-internal fun isPeopleKey(key: Any): Boolean = key is String && key.startsWith(PEOPLE_KEY)
 
 /**
  * The search's best [people] (null while not searching) as the list's first items, each in a card of its own, and a See

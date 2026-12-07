@@ -37,6 +37,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -75,6 +76,16 @@ class ExploreViewModelTest : SocialTestBase() {
 
     /** Explore with the pager settled on it. */
     private fun viewModel(social: SocialRepository = this.social) = hiddenViewModel(social).also { it.onAction(Action.Shown(true)) }
+
+    /** What Explore asks for under Spots, where Where can change (Shahin, 2026-12-07: All is always worldwide). */
+    private val onSpots = atStart.copy(kind = ExploreKind.Spots)
+
+    /** Explore switched to Spots, once its first list and the Spots list were asked for. */
+    private fun TestScope.spotsViewModel() = viewModel().also {
+        advanceUntilIdle()
+        it.onAction(Action.KindPicked(ExploreKind.Spots))
+        advanceUntilIdle()
+    }
 
     private fun hiddenViewModel(social: SocialRepository = this.social) =
         ExploreViewModel(social, people, backend, location, appConfig, tips)
@@ -146,45 +157,101 @@ class ExploreViewModelTest : SocialTestBase() {
     }
 
     @Test
-    fun aPickedPlace_isSentWhole_andWorldwideSendsNone() = runTest {
+    fun underAll_whereIsWorldwideAndCantChange_andBackToAllPutsWhereAndTimeBack() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.filters.isWhereShown)
+        viewModel.onAction(Action.WherePicked(Where.Place(wien)))
+        advanceUntilIdle()
+        assertEquals(listOf(atStart), filters, "no place under All")
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
+        assertTrue(viewModel.uiState.value.filters.isWhereShown)
+        viewModel.onAction(Action.WherePicked(Where.Place(wien)))
+        viewModel.onAction(Action.PeriodPicked("upcoming"))
+        advanceUntilIdle()
+        viewModel.onAction(Action.KindPicked(ExploreKind.Spots))
+        advanceUntilIdle()
+        assertEquals(onSpots.copy(period = "upcoming", place = wien), filters.last(), "Trips to Spots keeps the place")
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.All))
+        advanceUntilIdle()
+        assertEquals(Where.Worldwide, viewModel.uiState.value.filters.where)
+        assertEquals("all", viewModel.uiState.value.filters.period)
+        assertEquals(atStart, filters.last())
+    }
+
+    @Test
+    fun backToAll_fromNearMeWithoutTheLocation_leavesTheAllowLocationScreen() = runTest {
+        val viewModel = spotsViewModel()
+        viewModel.onAction(Action.WherePicked(Where.NearMe))
+        viewModel.onAction(Action.LocationChecked(LocationNeed.Allow))
+        advanceUntilIdle()
+        assertEquals(LocationNeed.Allow, viewModel.uiState.value.locationNeed)
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.All))
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.locationNeed)
+        assertEquals(atStart, filters.last())
+    }
+
+    @Test
+    fun peopleAreSearchedOnlyUnderAll() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        viewModel.onAction(Action.QueryChanged("an"))
+        advanceUntilIdle()
+        assertEquals(listOf("anna"), viewModel.uiState.value.search.people.people.map { it.user.username })
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.search.people.people.isEmpty(), "people leave under Trips")
+        viewModel.onAction(Action.QueryChanged("ann"))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.search.people.people.isEmpty(), "nor are they searched there")
+
+        viewModel.onAction(Action.KindPicked(ExploreKind.All))
+        advanceUntilIdle()
+        assertEquals(listOf("anna"), viewModel.uiState.value.search.people.people.map { it.user.username }, "back under All, the phrase finds them")
+    }
+
+    @Test
+    fun aPickedPlace_isSentWhole_andWorldwideSendsNone() = runTest {
+        val viewModel = spotsViewModel()
 
         viewModel.onAction(Action.OpenWhere)
         viewModel.onAction(Action.WherePicked(Where.Place(wien)))
         assertFalse(viewModel.uiState.value.isWhereSheetOpen, "the sheet closes on a pick")
         advanceUntilIdle()
-        assertEquals(atStart.copy(place = wien), filters.last())
+        assertEquals(onSpots.copy(place = wien), filters.last())
 
         viewModel.onAction(Action.WherePicked(Where.Worldwide))
         advanceUntilIdle()
-        assertEquals(atStart, filters.last())
+        assertEquals(onSpots, filters.last())
     }
 
     @Test
     fun nearMe_waitsForTheLocationCheck_thenLoadsAroundMe() = runTest {
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
 
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         advanceUntilIdle()
-        assertEquals(listOf(atStart), filters, "nothing before the screen checked the location")
+        assertEquals(listOf(atStart, onSpots), filters, "nothing before the screen checked the location")
         assertEquals(ExploreChip.Where, viewModel.uiState.value.filters.loadingChip)
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
-        assertEquals(atStart.copy(near = paris), filters.last())
+        assertEquals(onSpots.copy(near = paris), filters.last())
         assertNull(viewModel.uiState.value.filters.loadingChip)
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
-        assertEquals(2, filters.size, "back in the app with the location as it was: no call")
+        assertEquals(3, filters.size, "back in the app with the location as it was: no call")
     }
 
     @Test
     fun nearMe_withoutTheLocation_staysPicked_andLoadsOnceItIsAllowed() = runTest {
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
 
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(LocationNeed.Allow))
@@ -195,60 +262,57 @@ class ExploreViewModelTest : SocialTestBase() {
 
         viewModel.onAction(Action.Refresh)
         advanceUntilIdle()
-        assertEquals(listOf(atStart), filters, "no pull while the location is missing")
+        assertEquals(listOf(atStart, onSpots), filters, "no pull while the location is missing")
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
         assertNull(viewModel.uiState.value.locationNeed)
-        assertEquals(atStart.copy(near = paris), filters.last())
+        assertEquals(onSpots.copy(near = paris), filters.last())
     }
 
     @Test
     fun aKindTap_onTheAllowLocationScreen_waitsWithoutALoader_andGoesWithTheLocationOnceAllowed() = runTest {
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(LocationNeed.TurnOn))
         advanceUntilIdle()
 
-        viewModel.onAction(Action.KindPicked(ExploreKind.Spots))
+        viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
         advanceUntilIdle()
-        assertEquals(ExploreKind.Spots, viewModel.uiState.value.filters.kind)
+        assertEquals(ExploreKind.Trips, viewModel.uiState.value.filters.kind)
         assertNull(viewModel.uiState.value.filters.loadingChip, "nothing loads until the location is back")
-        assertEquals(listOf(atStart), filters)
+        assertEquals(listOf(atStart, onSpots), filters)
 
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
-        assertEquals(atStart.copy(kind = ExploreKind.Spots, near = paris), filters.last())
+        assertEquals(onSpots.copy(kind = ExploreKind.Trips, near = paris), filters.last())
     }
 
     @Test
     fun aLocationLostAfterAFix_isNeverSentAgain() = runTest {
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
-        assertEquals(2, filters.size)
+        assertEquals(3, filters.size)
 
         viewModel.onAction(Action.LocationChecked(LocationNeed.OpenSettings))
         viewModel.onAction(Action.KindPicked(ExploreKind.Trips))
         advanceUntilIdle()
 
-        assertEquals(2, filters.size, "no list around where I was once the location is gone")
+        assertEquals(3, filters.size, "no list around where I was once the location is gone")
     }
 
     @Test
     fun aLocationThatNeverComes_saysSo_andLeavesTheList() = runTest {
         locationAnswer = null
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
 
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(null))
         advanceUntilIdle()
 
-        assertEquals(listOf(atStart), filters)
+        assertEquals(listOf(atStart, onSpots), filters)
         assertNull(viewModel.uiState.value.filters.loadingChip)
         assertNotNull(viewModel.uiState.value.message)
     }
@@ -256,15 +320,14 @@ class ExploreViewModelTest : SocialTestBase() {
     @Test
     fun leavingNearMe_stopsWaitingForTheLocation() = runTest {
         locationAnswer = null
-        val viewModel = viewModel()
-        advanceUntilIdle()
+        val viewModel = spotsViewModel()
         viewModel.onAction(Action.WherePicked(Where.NearMe))
         viewModel.onAction(Action.LocationChecked(null))
 
         viewModel.onAction(Action.WherePicked(Where.Worldwide))
         advanceUntilIdle()
 
-        assertEquals(listOf(atStart, atStart), filters)
+        assertEquals(listOf(atStart, onSpots, onSpots), filters)
         assertNull(viewModel.uiState.value.message, "no word about a location nobody waits for")
     }
 
