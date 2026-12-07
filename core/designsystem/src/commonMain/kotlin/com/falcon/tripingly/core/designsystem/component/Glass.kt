@@ -84,11 +84,7 @@ fun GlassSurface(
 object GlassDefaults {
     val ShadowElevation = 8.dp
     val Shadow = Color.Black.copy(alpha = 0.18f)
-    /**
-     * One screen pixel at any density (Shahin, 2026-12-07: 1 dp, three pixels on an iPhone, looked heavy). `border` and
-     * `BorderStroke` draw [Dp.Hairline] as one pixel, and a `Stroke` of its 0 px is Skia's and Android's hairline too.
-     */
-    val Edge = Dp.Hairline
+    val Edge = 1.dp
     internal val BlurRadius = 24.dp
 
     /** The tint of glass with nothing blurred behind it (over the native map): nearly opaque, as [GlassSurface] draws it. */
