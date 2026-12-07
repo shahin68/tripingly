@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
@@ -248,6 +250,23 @@ fun StopCommentsScreen(
     // Only whether there is something to send, so typing doesn't redraw the whole sheet at every key.
     val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
     LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
+    // Reply glides the list to the comment I answer, once the keyboard is up, so it shows above the field (Shahin,
+    // 2026-12-07).
+    val replyingId = state.replyingTo?.id
+    LaunchedEffect(replyingId) {
+        if (replyingId == null) return@LaunchedEffect
+        withTimeoutOrNull(KEYBOARD_GONE_WAIT_MILLIS) {
+            var last = -1
+            while (true) {
+                val now = ime.getBottom(density)
+                if (now > 0 && now == last) break
+                last = now
+                withFrameNanos {}
+            }
+        }
+        val index = currentRows.indexOfFirst { it is CommentListRow.Item && it.comment.id == replyingId }
+        if (index >= 0) listState.animateScrollToItem(index)
+    }
 
     // One height whatever the keyboard does: it comes up inside the sheet and pushes only the field and the list, so
     // the sheet's top never moves (Shahin, 2026-12-07). 85% of the sheet's whole room, never of what the keyboard
@@ -489,7 +508,8 @@ private fun CommentRow(
             }
             Text(text = withMentions(comment, onOpenProfile), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.skeletonText())
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                // Under the text, with no ripple: just the heart reacts, and Reply puts the field to work.
+                // Under the text: the heart reacts with no ripple, Reply with a small rounded one that reaches a little past
+                // its word, which stays in line with the text above (Shahin, 2026-12-07).
                 LikeButton(
                     liked = comment.likedByMe,
                     count = comment.likeCount,
@@ -498,8 +518,11 @@ private fun CommentRow(
                 )
                 Box(
                     modifier = Modifier
+                        .offset(x = -MaterialTheme.spacing.extraSmall)
                         .height(LikeButtonHeight)
-                        .clickable(interactionSource = null, indication = null, role = Role.Button) { onAction(Action.OnReply(comment)) },
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(role = Role.Button) { onAction(Action.OnReply(comment)) }
+                        .padding(horizontal = MaterialTheme.spacing.extraSmall),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -707,7 +730,7 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 /** The sheet opens tall enough to read a conversation with the keyboard up. */
 private const val SHEET_HEIGHT_FRACTION = 0.85f
 
-/** How long a sent comment's glide waits for the keyboard to go, at most. */
+/** How long a glide waits for the keyboard to go (a sent comment) or come (Reply), at most. */
 private const val KEYBOARD_GONE_WAIT_MILLIS = 1_000L
 
 private const val MAX_DRAFT_LINES = 4
