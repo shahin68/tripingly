@@ -62,6 +62,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -249,12 +250,19 @@ fun StopCommentsScreen(
     val focusRequester = remember { FocusRequester() }
     // Only whether there is something to send, so typing doesn't redraw the whole sheet at every key.
     val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
-    LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
-    // Reply glides the list to the comment I answer, once the keyboard is up, so it shows above the field (Shahin,
-    // 2026-12-07).
-    val replyingId = state.replyingTo?.id
-    LaunchedEffect(replyingId) {
-        if (replyingId == null) return@LaunchedEffect
+    // Every tap on Reply, the same comment's again too (after the keyboard was put away): the field takes focus with the
+    // keyboard up, and the list glides to the comment I answer once the keyboard is up, so it shows above the field
+    // (Shahin, 2026-12-07). Kept here, not in the view model's state, which doesn't change on a second tap.
+    var replyTap by remember { mutableStateOf<ReplyTap?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val rowAction: (Action) -> Unit = { action ->
+        onAction(action)
+        if (action is Action.OnReply) replyTap = ReplyTap(action.comment.id)
+    }
+    LaunchedEffect(replyTap) {
+        val tap = replyTap ?: return@LaunchedEffect
+        focusRequester.requestFocus()
+        keyboard?.show()
         withTimeoutOrNull(KEYBOARD_GONE_WAIT_MILLIS) {
             var last = -1
             while (true) {
@@ -264,7 +272,7 @@ fun StopCommentsScreen(
                 withFrameNanos {}
             }
         }
-        val index = currentRows.indexOfFirst { it is CommentListRow.Item && it.comment.id == replyingId }
+        val index = currentRows.indexOfFirst { it is CommentListRow.Item && it.comment.id == tap.commentId }
         if (index >= 0) listState.animateScrollToItem(index)
     }
 
@@ -301,7 +309,7 @@ fun StopCommentsScreen(
                             is CommentListRow.Item -> CommentRow(
                                 comment = row.comment,
                                 onOpenProfile = onOpenProfile,
-                                onAction = onAction,
+                                onAction = rowAction,
                                 modifier = Modifier.animateItem(),
                             )
                             is CommentListRow.Toggle -> RepliesButton(
@@ -729,6 +737,9 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 
 /** The sheet opens tall enough to read a conversation with the keyboard up. */
 private const val SHEET_HEIGHT_FRACTION = 0.85f
+
+/** One tap on Reply: a new one each time, so a second tap on the same comment counts too. */
+private class ReplyTap(val commentId: String)
 
 /** How long a glide waits for the keyboard to go (a sent comment) or come (Reply), at most. */
 private const val KEYBOARD_GONE_WAIT_MILLIS = 1_000L
