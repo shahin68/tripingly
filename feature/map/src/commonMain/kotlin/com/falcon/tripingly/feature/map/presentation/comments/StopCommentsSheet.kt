@@ -1,10 +1,14 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
-import com.falcon.tripingly.core.designsystem.component.isMe
-import com.falcon.tripingly.core.designsystem.component.nameOrYou
-import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,29 +16,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.gestures.animateScrollBy
-import com.falcon.tripingly.core.designsystem.component.rememberHaptics
-import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
-import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
-import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -42,52 +37,54 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -96,22 +93,28 @@ import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
+import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
+import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
 import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
-import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
+import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ReportTarget
@@ -124,15 +127,16 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_message
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_title
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_more_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_placeholder
-import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_removed
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply_placeholder
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_report
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_send
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_view_replies
@@ -147,8 +151,10 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -234,6 +240,14 @@ fun StopCommentsScreen(
         }.distinctUntilChanged().filter { it }.collect { onAction(Action.OnLoadMore) }
     }
     val rows = remember(state.comments, state.threads) { commentRows(state) }
+    // Rows glide to new places only while the comments themselves change (a new one, replies opening or closing). The
+    // keyboard only resizes the list, and that must never set rows gliding, so they stay put (Shahin, 2026-12-07).
+    var settledRows by remember { mutableStateOf(rows) }
+    LaunchedEffect(rows) {
+        delay(RowsGlideTime)
+        settledRows = rows
+    }
+    val rowPlacement = if (rows !== settledRows) RowPlacementSpec else null
     // The list glides to my new comment once: among the newest, or in its thread once that has loaded (its main
     // comment when the thread has more replies to load first). Shown, or the sheet closed first, it's done.
     val currentRows by rememberUpdatedState(rows)
@@ -336,7 +350,7 @@ fun StopCommentsScreen(
                                 comment = row.comment,
                                 onOpenProfile = onOpenProfile,
                                 onAction = rowAction,
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                             is CommentListRow.Toggle -> RepliesButton(
                                 text = if (row.isOpen) {
@@ -346,13 +360,13 @@ fun StopCommentsScreen(
                                 },
                                 isLoading = row.isLoading,
                                 onClick = { onAction(Action.OnToggleReplies(row.main)) },
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                             is CommentListRow.MoreReplies -> RepliesButton(
                                 text = stringResource(Res.string.map_comment_more_replies),
                                 isLoading = row.isLoading,
                                 onClick = { onAction(Action.OnLoadMoreReplies(row.main)) },
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                         }
                     }
@@ -770,6 +784,12 @@ private const val SHEET_HEIGHT_FRACTION = 0.85f
 
 /** How far clear of the list's bottom a comment I answer is brought into view: the fading edge's length. */
 private val RevealMargin = 24.dp
+
+/** Compose's own glide for a row that moves, used only while the comments change. */
+private val RowPlacementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+
+/** How long rows may glide after the comments change: [RowPlacementSpec] has settled by then. */
+private val RowsGlideTime = 600.milliseconds
 
 /** One tap on Reply: a new one each time, so a second tap on the same comment counts too. */
 private class ReplyTap(val commentId: String)
