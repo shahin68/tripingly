@@ -268,7 +268,10 @@ fun PhotoViewer(
                                 val fromBounds = from.bounds.translate(-viewerOnScreen)
                                 val fit = fitRect(currentAspect, screen)
                                 val target = rectAround(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
-                                val picture = lerp(coverRect(fit.size, fromBounds), target, p)
+                                // A thumbnail shows the square the server cut, not always the middle: the photo grows from there.
+                                // Only once the photo's own shape is known; until then the picture is the tile's shape.
+                                val thumbCrop = if (from.size == PhotoSize.Thumb && current?.aspect() != null) current.thumbCrop ?: 0.5f else null
+                                val picture = lerp(coverRect(fit.size, fromBounds, thumbCrop), target, p)
                                 val k = picture.width / fit.width
                                 val translation = picture.center - screen.center()
                                 scaleX = k
@@ -549,11 +552,24 @@ private fun fitRect(aspect: Float?, box: Size): Rect {
     return rectAround(box.center(), size.width, size.height)
 }
 
-/** A picture shaped like [picture] covering [box] (cropped, as the small photo shows it), on the box's middle. */
-private fun coverRect(picture: Size, box: Rect): Rect {
+/**
+ * A picture shaped like [picture] lined up with [box] the way the small photo shows it: covering the box from its
+ * middle, or for a square thumbnail ([thumbCrop] set) from where the server cut it along the long side, 0 left or top
+ * to 1 right or bottom, with that square covering the box.
+ */
+internal fun coverRect(picture: Size, box: Rect, thumbCrop: Float? = null): Rect {
     if (picture.width <= 0f || picture.height <= 0f) return box
-    val k = maxOf(box.width / picture.width, box.height / picture.height)
-    return rectAround(box.center, picture.width * k, picture.height * k)
+    if (thumbCrop == null) {
+        val k = maxOf(box.width / picture.width, box.height / picture.height)
+        return rectAround(box.center, picture.width * k, picture.height * k)
+    }
+    val side = maxOf(box.width, box.height)
+    val k = side / minOf(picture.width, picture.height)
+    val width = picture.width * k
+    val height = picture.height * k
+    val left = box.center.x - side / 2f - thumbCrop * (width - side)
+    val top = box.center.y - side / 2f - thumbCrop * (height - side)
+    return Rect(left, top, left + width, top + height)
 }
 
 /** A [width] × [height] rectangle with its middle at [center]. */

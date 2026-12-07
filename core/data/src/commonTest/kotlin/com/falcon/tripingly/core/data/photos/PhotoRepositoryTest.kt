@@ -282,6 +282,15 @@ class PhotoRepositoryTest {
         assertEquals(4, repository.photos(STOP).first()!!.single().likeCount)
     }
 
+    @Test
+    fun whereTheThumbnailWasCut_comesWithThePhoto_andIsNullWhenNotSent() = runTest {
+        val cut = photo("ready").replace("\"height\":null", "\"height\":null,\"thumbCrop\":0.75")
+        val repository = repository { json("[$cut]") }
+        repository.loadPhotos(STOP)
+        assertEquals(0.75f, repository.photos(STOP).first()!!.single().thumbCrop)
+        assertEquals(null, photoDto("ready").toPhoto().thumbCrop)
+    }
+
     private fun placePhoto(status: String) = photo(status).replace("\"markerId\":\"m1\"", "\"markerId\":null,\"placeId\":\"pl1\"")
 
     private fun photoDto(status: String) = NetworkJson.decodeFromString<PhotoDto>(photo(status))
