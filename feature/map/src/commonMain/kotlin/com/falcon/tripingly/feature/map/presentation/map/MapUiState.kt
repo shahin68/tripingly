@@ -456,7 +456,7 @@ data class StopCardState(
     /** Someone else's public trip: the stop can be reported (in its details). */
     val canReport: Boolean,
     val routes: PinRoutesState = PinRoutesState(),
-    /** Go here, Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22). */
+    /** Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22); Go here always does (2026-12-07). */
     val canRoute: Boolean = true,
     /** [PinAdd.ToMyTrip] on a trip I only view; null otherwise. */
     val add: PinAdd? = null,

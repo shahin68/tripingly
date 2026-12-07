@@ -2455,7 +2455,7 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a visitor's map shows only the trip's stops, without search, filter, places button, routes or Around, and all of it is back once the owner accepts`() = runTest(testDispatcher) {
+    fun `a visitor's map shows only the trip's stops, without search, filter, places button, Route from or Around but with Go here, and all of it is back once the owner accepts`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stephansdom", GeoPoint(48.2085, 16.3721)))
         val withStop = (backend.refreshTrip(trip.trip.id) as AppResult.Success).data
         backend.seed(withStop.copy(trip = withStop.trip.copy(role = TripRole.VIEWER)))
@@ -2486,6 +2486,23 @@ class MapViewModelTest {
         assertNull(state.search)
         assertTrue(state.arePlacesHidden)
         assertTrue(places.aroundRequests.isEmpty())
+
+        // Go here stays (Shahin, 2026-12-07): it routes from where I am, but its ends can't be picked again and Route from
+        // starts nothing.
+        fakeLocationRepository.locationResult = Coordinates(48.2000, 16.3700).asSuccess()
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.PinRoute.GoHere)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RouteBarState(UiText.Resource(Res.string.map_route_my_location), UiText.Server("Stephansdom")), viewModel.uiState.value.routeBar)
+        viewModel.onAction(MapAction.PinRoute.EditEnd(isFrom = true))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.search)
+        assertFalse(viewModel.uiState.value.routeBar!!.isEditing)
+        viewModel.onAction(MapAction.PinRoute.Close)
+        viewModel.onAction(MapAction.PinRoute.Route)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.routeBar)
 
         // Accepted: an editor now, everything is back at once and the places of the view load.
         backend.seed(withStop.copy(trip = withStop.trip.copy(role = TripRole.EDITOR)))

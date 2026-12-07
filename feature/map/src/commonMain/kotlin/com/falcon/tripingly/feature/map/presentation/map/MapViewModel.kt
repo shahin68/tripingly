@@ -489,9 +489,12 @@ class MapViewModel(
     }
 }
 
-/** Finding, filtering or routing places: off on a visitor's map ([MapContext.isVisitor]). */
+/**
+ * Finding, filtering or routing places: off on a visitor's map ([MapContext.isVisitor]). Go here stays (Shahin,
+ * 2026-12-07), but its route's ends can't be picked again there, as on the spot map.
+ */
 private fun MapAction.startsPlaceTools(): Boolean = when (this) {
-    MapAction.Search.Open, MapAction.Days.TogglePlaces, MapAction.Around.Open, MapAction.PinRoute.GoHere, MapAction.PinRoute.Route -> true
+    MapAction.Search.Open, MapAction.Days.TogglePlaces, MapAction.Around.Open, MapAction.PinRoute.Route, is MapAction.PinRoute.EditEnd -> true
     is MapAction.PlaceFilter, is MapAction.Plan.AlongTheWayClick, is MapAction.Plan.AddAlongTheWay, is MapAction.Plan.ToggleAlongCategory -> true
     else -> false
 }

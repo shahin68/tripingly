@@ -129,8 +129,8 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         ),
         onClose = onClose,
         buttons = {
-            // A visitor's map has no routes or Around from a stop (Shahin, 2026-11-22); when a join is accepted they
-            // fade in and the row glides to fit.
+            // A visitor's map has Go here but no Route or Around from a stop (Shahin, 2026-11-22; Go here back
+            // 2026-12-07); when a join is accepted they fade in and the row glides to fit.
             AnimatedContent(targetState = card.canRoute, transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform() }, label = "stop details route buttons") { canRoute ->
                 val group = stopButtons(
                     stop,
@@ -140,7 +140,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
                     { onAction(MapAction.StopCard.OpenComments) },
                     showPhotos,
                 ) +
-                    if (canRoute) routeButtons(card.routes, { onAction(MapAction.PinRoute.GoHere) }, { onAction(MapAction.PinRoute.Route) }, { onAction(MapAction.Around.Open) }) else emptyList()
+                    routeButtons(card.routes, { onAction(MapAction.PinRoute.GoHere) }, { onAction(MapAction.PinRoute.Route) }.takeIf { canRoute }, { onAction(MapAction.Around.Open) }.takeIf { canRoute })
                 JoinedButtons(group, Modifier.horizontalScroll(rememberScrollState()))
             }
         },
