@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.VectorConverter
@@ -107,6 +108,12 @@ internal class ZoomState {
         }
     }
 
+    /**
+     * Back to the whole photo in [spec]'s time: the viewer closing while zoomed in eases the zoom out alongside its own
+     * close, so the photo lands in its tile as the tile shows it (Shahin, 2026-12-07).
+     */
+    suspend fun zoomOut(spec: AnimationSpec<Float>) = animateTo(1f, Offset.Zero, spec)
+
     /** Back to the whole photo at once (a page that isn't shown any more). */
     fun reset() {
         stop()
@@ -114,10 +121,14 @@ internal class ZoomState {
         offset = Offset.Zero
     }
 
-    private suspend fun animateTo(targetScale: Float, targetOffset: Offset) {
+    private suspend fun animateTo(
+        targetScale: Float,
+        targetOffset: Offset,
+        spec: AnimationSpec<Float> = tween(ZOOM_MILLIS, easing = ZoomEasing),
+    ) {
         val fromScale = scale
         val fromOffset = offset
-        animate(0f, 1f, animationSpec = tween(ZOOM_MILLIS, easing = ZoomEasing)) { t, _ ->
+        animate(0f, 1f, animationSpec = spec) { t, _ ->
             scale = fromScale + (targetScale - fromScale) * t
             offset = fromOffset + (targetOffset - fromOffset) * t
         }

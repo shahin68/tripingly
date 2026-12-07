@@ -1,8 +1,12 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -134,6 +138,25 @@ class PhotoViewerStateTest {
         assertEquals(1f, zoom.scale)
         assertEquals(Offset.Zero, zoom.offset)
         assertTrue(zoom.isWhole)
+    }
+
+    @Test
+    fun zoomOut_endsOnTheWholePhoto_inTheGivenTime() = runTest {
+        val zoom = zoomState()
+        zoom.transform(Offset(100f, 100f), Offset.Zero, 3f)
+        val clock = StepClock()
+        withContext(clock) { zoom.zoomOut(tween(300)) }
+        assertEquals(1f, zoom.scale)
+        assertEquals(Offset.Zero, zoom.offset)
+        assertTrue(zoom.isWhole)
+        // 300 ms in 16 ms frames: about 20 frames, not the zoom's own timing.
+        assertTrue(clock.frames in 18..25, "frames: ${clock.frames}")
+    }
+
+    /** Frames 16 ms apart, so an animation runs to its end without a real screen. */
+    private class StepClock : MonotonicFrameClock {
+        var frames = 0
+        override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R = onFrame(16_000_000L * frames++)
     }
 
     /** A 400 × 1000 page with a 400 × 300 photo fitted in its middle. */

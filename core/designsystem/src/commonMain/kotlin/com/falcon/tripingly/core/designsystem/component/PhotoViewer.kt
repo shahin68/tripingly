@@ -172,6 +172,8 @@ fun PhotoViewer(
     var isDragging by remember { mutableStateOf(false) }
     var barsShown by remember { mutableStateOf(true) }
     val shownId = remember { arrayOfNulls<String>(1) }
+    // The shown page's zoom: closing while zoomed in eases it back to the whole photo alongside the close.
+    val shownZoom = remember { arrayOfNulls<ZoomState>(1) }
 
     // Set once its own close has run to the end.
     val finished = remember { BooleanArray(1) }
@@ -180,7 +182,9 @@ fun PhotoViewer(
             closing = true
             scope.launch {
                 spot = shownId[0]?.let { layer.origin(it) }
-                progress.animateTo(0f, tween(CLOSE_MILLIS, easing = EmphasizedEasing))
+                val spec = tween<Float>(CLOSE_MILLIS, easing = EmphasizedEasing)
+                shownZoom[0]?.takeUnless { it.isWhole }?.launch(this) { zoomOut(spec) }
+                progress.animateTo(0f, spec)
                 finished[0] = true
                 if (latestOpenId != null) currentOnClosed()
                 layer.remove(entry)
@@ -231,6 +235,7 @@ fun PhotoViewer(
             val currentId = current?.id ?: firstId
             shownId[0] = currentId
             val zoom = remember(currentId) { ZoomState() }
+            shownZoom[0] = zoom
             LaunchedEffect(zoom) { snapshotFlow { zoom.isWhole }.drop(1).collect { barsShown = it } }
             val currentAspect = current?.aspect() ?: currentId?.let { layer.origin(it) }?.bounds?.aspect()
             val onTap = { barsShown = !barsShown }
