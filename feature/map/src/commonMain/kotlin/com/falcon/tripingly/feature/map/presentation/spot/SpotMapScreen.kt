@@ -146,7 +146,8 @@ internal fun SpotMapScreen(
         // and the move back to the spot with its card, wait until it rests (Shahin, 2026-12-07). In landscape the sheet
         // is beside the map and nothing waits.
         val isWide by rememberUpdatedState(layout.isWide)
-        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled() }) { fit }
+        // What the sheet covers of the map is read while waiting: the camera moves only once the map's padding is still.
+        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled { barHeight?.second?.value ?: 0f } }) { fit }
         // How far the sheet rests above its peek, in portrait: the spot, a pin tapped and their cards go to the middle of
         // the map above it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every
         // frame of a drag.

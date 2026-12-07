@@ -75,17 +75,23 @@ internal fun rememberPlanSheetState(): AnchoredDraggableState<PlanSheetValue> =
 /**
  * Returns once the sheet rests (the spot map's fits wait for it, Shahin 2026-12-07): not dragged or gliding to an end,
  * and its size the same [SETTLED_FRAMES] frames running, as a row in it glides in or out; [SETTLE_TIMEOUT_MILLIS] at most.
+ * [shown]: what the sheet covers of the map, which must be still too. Pulled down, a row gliding in or out of its peek
+ * (Around's box closing on the spot map) changes the peek and the sheet's height alike, so the anchors stay put while
+ * the map's padding still glides (Shahin, 2026-12-07: the spot then landed under its card).
  */
-internal suspend fun AnchoredDraggableState<PlanSheetValue>.awaitSettled() {
+internal suspend fun AnchoredDraggableState<PlanSheetValue>.awaitSettled(shown: () -> Float = { 0f }) {
     withTimeoutOrNull(SETTLE_TIMEOUT_MILLIS) {
         var lastSize = Float.NaN
+        var lastShown = Float.NaN
         var stillFrames = 0
         while (stillFrames < SETTLED_FRAMES) {
             withFrameNanos { }
             val size = anchors.maxPosition()
+            val covers = shown()
             val isResting = !isAnimationRunning && offset == anchors.positionOf(settledValue)
-            stillFrames = if (isResting && size == lastSize) stillFrames + 1 else 0
+            stillFrames = if (isResting && size == lastSize && covers == lastShown) stillFrames + 1 else 0
             lastSize = size
+            lastShown = covers
         }
     }
 }
