@@ -130,8 +130,9 @@ internal fun <T : Any> PlanSheet(
      */
     peek: Density.() -> Int = { PlanSheetPeek.roundToPx() },
     /**
-     * Pulled down, its bottom fades out softly, in landscape on both maps: the spot map's route or Around, pulled down
-     * to the buttons' height, and the trip map's plan (Shahin, 2026-12-07). It fades in as the sheet is pulled down.
+     * Pulled down, its bottom fades out, for a peek that cuts through a row (the spot map's route or Around in
+     * landscape, pulled down to the buttons' height; Shahin, 2026-12-07; not the trip map, whose peek ends under its
+     * title row). It fades in as the sheet is pulled down.
      */
     fadesCut: Boolean = false,
     content: @Composable (T) -> Unit,

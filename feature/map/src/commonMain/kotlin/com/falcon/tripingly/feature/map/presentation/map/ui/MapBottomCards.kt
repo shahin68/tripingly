@@ -248,8 +248,7 @@ internal fun BottomCards(
                     }
                 } else {
                     Column {
-                        // In landscape its pulled-down bottom fades softly too, as the spot sheet's (Shahin, 2026-12-07).
-                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), fadesCut = isWide, content = planCard)
+                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), content = planCard)
                         // The day tabs stay at the bottom; the sheet opens above them.
                         Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
                             if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
