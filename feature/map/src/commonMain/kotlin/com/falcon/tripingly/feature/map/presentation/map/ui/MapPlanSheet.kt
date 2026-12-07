@@ -122,8 +122,6 @@ internal fun <T : Any> PlanSheet(
      * the content (the spot map's) is right in the same frame.
      */
     peek: Density.() -> Int = { PlanSheetPeek.roundToPx() },
-    /** Pulled down, it shows half of itself at most, so a peek as tall as the sheet can't lock it (spot map, landscape). */
-    halfAtMost: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -157,7 +155,7 @@ internal fun <T : Any> PlanSheet(
                 // Dragging anywhere on the sheet pulls it; the plan scrolls only once it's pulled all the way up.
                 .nestedScroll(remember(state) { state.pullFirst() })
                 .anchoredDraggable(state, Orientation.Vertical)
-                .pulledDown(state, peek, halfAtMost),
+                .pulledDown(state, peek),
         ) {
             Box(
                 modifier = Modifier
@@ -186,17 +184,13 @@ internal fun <T : Any> PlanSheet(
  * The sheet takes only the height it shows: its full height less how far it's pulled down, so whatever sits above it
  * rides on its top. Read while laying out, so dragging moves it without recomposing anything.
  */
-private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Density.() -> Int, halfAtMost: Boolean) = layout { measurable, constraints ->
+private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Density.() -> Int) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     val peekPx = this.peek()
     state.updateAnchors(
         DraggableAnchors {
             PlanSheetValue.Expanded at 0f
-            // [halfAtMost]: pulled down shows half of the sheet at most, so a drag always has room. A peek as tall as the
-            // sheet (the spot map's route or Around with its buttons in landscape) left both ends at one place and the
-            // sheet locked (Shahin, 2026-12-07); the rest is then a pull or a scroll away.
-            val collapsed = (placeable.height - peekPx).coerceAtLeast(0)
-            PlanSheetValue.Collapsed at (if (halfAtMost) maxOf(collapsed, placeable.height / 2) else collapsed).toFloat()
+            PlanSheetValue.Collapsed at (placeable.height - peekPx).coerceAtLeast(0).toFloat()
         },
     )
     val shown = placeable.height - state.requireOffset().roundToInt()

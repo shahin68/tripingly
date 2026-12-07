@@ -197,34 +197,43 @@ internal fun BottomCards(
                     // or out: the peek part's height is kept while it's measured and read as the sheet lays out. Only a
                     // finger opens or closes the sheet (Shahin, 2026-12-07). The map keeps out of that peek only.
                     val peekPart = remember { IntArray(1) }
+                    // In landscape the short panel can be smaller than the route or Around with the buttons, which locked
+                    // the sheet: there it pulls down to the buttons' height only, as without them (Shahin, 2026-12-07).
+                    val planPart = remember { IntArray(1) }
                     val density = LocalDensity.current
                     val handlePx = with(density) { PlanSheetHandle.roundToPx() }
+                    val peek = { handlePx + peekPart[0] - if (isWide) planPart[0] else 0 }
                     // What shows of the sheet, up to its peek, once that's measured (the map waits for it). A new peek
                     // always resizes the sheet too, pulled down or up, so this reports it.
                     Box(
                         Modifier.onSizeChanged { size ->
                             if (peekPart[0] > 0) {
-                                covered[0] = minOf(size.height, handlePx + peekPart[0])
+                                covered[0] = minOf(size.height, peek())
                                 reportCovered()
                             }
                         },
                     ) {
-                        // In landscape the short panel can be smaller than the peek: half of it at most then.
-                        PlanSheet(plan = Unit, state = planSheet, peek = { handlePx + peekPart[0] }, halfAtMost = isWide) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the
                                     // height glides between theirs (Shahin, 2026-12-07).
-                                    Gliding(plan) { shown ->
-                                        AnimatedContent(
-                                            targetState = shown,
-                                            contentKey = { it::class },
-                                            transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
-                                            label = "spot sheet route or Around",
-                                        ) {
-                                            // What loads into it (the route's times and places, Around's places) glides
-                                            // too, so the sheet doesn't jump when it comes (Shahin, 2026-12-07).
-                                            Box(Modifier.animateContentSize(RowGlide)) { planCard(it) }
+                                    Box(Modifier.layout { measurable, constraints ->
+                                        val placeable = measurable.measure(constraints)
+                                        planPart[0] = placeable.height
+                                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                    }) {
+                                        Gliding(plan) { shown ->
+                                            AnimatedContent(
+                                                targetState = shown,
+                                                contentKey = { it::class },
+                                                transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
+                                                label = "spot sheet route or Around",
+                                            ) {
+                                                // What loads into it (the route's times and places, Around's places) glides
+                                                // too, so the sheet doesn't jump when it comes (Shahin, 2026-12-07).
+                                                Box(Modifier.animateContentSize(RowGlide)) { planCard(it) }
+                                            }
                                         }
                                     }
                                 },
