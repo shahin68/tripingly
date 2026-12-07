@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -178,8 +179,11 @@ fun <T : Any> AppBottomSheet(
                 // frame of a drag: its anchors moved, the drag snapped back up, and ✕'s slide restarted for seconds
                 // (Shahin, 2026-11-19). Padded outside the sheet, the status bar is already taken and the height stays put.
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeTop).then(modifier),
+                // At the bottom it keeps Android's navigation bar's place even while the photo viewer hides the bar: the
+                // Photos sheet stays open under the viewer, and grew back up as the bar came back (Shahin, 2026-12-07).
                 contentWindowInsets = {
-                    if (followsKeyboard) BottomSheetDefaults.windowInsets else BottomSheetDefaults.windowInsets.exclude(WindowInsets.ime)
+                    val insets = BottomSheetDefaults.windowInsets.union(WindowInsets.bottomSystemBar)
+                    if (followsKeyboard) insets else insets.exclude(WindowInsets.ime)
                 },
                 dragHandle = {
                     BottomSheetDefaults.DragHandle(
