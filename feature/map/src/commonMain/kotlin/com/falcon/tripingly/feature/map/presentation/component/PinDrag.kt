@@ -34,32 +34,45 @@ sealed interface PinEnd {
     }
 }
 
-/** A pin on screen: its middle and how far around it a finger still counts as on it, in px. */
-internal data class ShownPin(val end: PinEnd, val middle: Offset, val radius: Float)
+/**
+ * How a pin is drawn, top first: a stop, the tapped place's bigger copy, a full place pin, a dot. A finger picks from
+ * the top one it's on (Shahin, 2026-12-08: taps and route drags hit dots hidden under big pins).
+ */
+internal enum class PinLayer { Stop, Tapped, Full, Dot }
 
-/** The pins as they show with [grown] ones full ([grownPinIds]), placed by [project] (null when off the map), stops first since they're drawn on top. */
+/** A pin on screen: its middle, how far around it a finger still counts as on it (px), and how it's drawn. */
+internal data class ShownPin(val end: PinEnd, val middle: Offset, val radius: Float, val layer: PinLayer)
+
+/**
+ * The pins as they show with [grown] ones full ([grownPinIds]), placed by [project] (null when off the map), top first.
+ * A dot whose middle is under a stop, the tapped place or a full pin is left out: it can't be seen, so it can't be hit.
+ */
 internal fun MapLayersState.shownPins(grown: Set<String>, density: Density, project: (Coordinates) -> Offset?): List<ShownPin> = with(density) {
     val slop = PIN_TOUCH_SLOP.toPx()
     val stopPins = stops.mapNotNull { stop ->
         val size = if (stop.coverPhotoId != null) COVER_PIN_SIZE else PIN_SIZE
-        project(stop.position)?.let { ShownPin(PinEnd.Stop(stop), it, size.toPx() / 2 + slop) }
+        project(stop.position)?.let { ShownPin(PinEnd.Stop(stop), it, size.toPx() / 2 + slop, PinLayer.Stop) }
     }
     val selected = selectedPlace?.let { place ->
         val end = PinEnd.Place(place)
-        project(end.position)?.let { ShownPin(end, it, SelectedPinSize.toPx() / 2 + slop) }
+        project(end.position)?.let { ShownPin(end, it, SelectedPinSize.toPx() / 2 + slop, PinLayer.Tapped) }
     }
-    val places = placePins.filter { it.place.id != selectedPlace?.id }.mapNotNull { pin ->
+    val (dotPins, fullPins) = placePins.filter { it.place.id != selectedPlace?.id }.partition { it.isDotIn(grown) }
+    fun List<PlacePin>.shown(layer: PinLayer) = mapNotNull { pin ->
         val end = PinEnd.Place(pin.place)
-        val size = if (pin.isDotIn(grown)) PlaceDotSize else pin.size
-        project(end.position)?.let { ShownPin(end, it, size.toPx() / 2 + slop) }
+        val size = if (layer == PinLayer.Dot) PlaceDotSize else pin.size
+        project(end.position)?.let { ShownPin(end, it, size.toPx() / 2 + slop, layer) }
     }
-    stopPins + listOfNotNull(selected) + places
+    val covers = stopPins + listOfNotNull(selected) + fullPins.shown(PinLayer.Full)
+    val dots = dotPins.shown(PinLayer.Dot).filter { dot -> covers.none { (it.middle - dot.middle).getDistance() < it.radius - slop } }
+    covers + dots
 }
 
-/** The pin under a finger at [touch]: among the pins it's on, the one whose middle is nearest, stops before places. */
+/** The pin under a finger at [touch]: among the pins it's on, the top drawn ones ([PinLayer]), and of those the one whose middle is nearest. */
 internal fun List<ShownPin>.pinAt(touch: Offset): PinEnd? {
     val hits = filter { (it.middle - touch).getDistance() <= it.radius }
-    return (hits.filter { it.end is PinEnd.Stop }.ifEmpty { hits }).minByOrNull { (it.middle - touch).getDistance() }?.end
+    val top = hits.minOfOrNull { it.layer } ?: return null
+    return hits.filter { it.layer == top }.minByOrNull { (it.middle - touch).getDistance() }?.end
 }
 
 /**
@@ -88,7 +101,10 @@ internal class PinHolder {
         hold = PinHold(from, at)
     }
 
-    /** The finger is at [finger]; the nearest of [pins] within [SNAP_DISTANCE] of the handle is the target (sticky by [STICK_DISTANCE]). */
+    /**
+     * The finger is at [finger]; the pin the handle is on (the top drawn one, [PinLayer]) is the target, else the nearest
+     * of [pins] within [SNAP_DISTANCE] of the handle (sticky by [STICK_DISTANCE]).
+     */
     fun move(finger: Offset, pins: List<ShownPin>, density: Density) {
         val hold = hold ?: return
         hold.finger = finger
@@ -105,9 +121,12 @@ internal class PinHolder {
             hold.target = null
             return
         }
-        val near = pins.filter { it.end.key != hold.from.key && !it.end.isSameSpot(hold.from) }
+        val others = pins.filter { it.end.key != hold.from.key && !it.end.isSameSpot(hold.from) }
             .map { it to (it.middle - handle).getDistance() }
-            .filter { (_, distance) -> distance <= snap }
+        // On a pin: the top drawn ones it's on, as a finger would pick; else the nearest within the snap distance.
+        val on = others.filter { (pin, distance) -> distance <= pin.radius }
+        val top = on.minOfOrNull { (pin, _) -> pin.layer }
+        val near = if (top != null) on.filter { (pin, _) -> pin.layer == top } else others.filter { (_, distance) -> distance <= snap }
         val nearest = near.minByOrNull { (_, distance) -> distance }
         // Sticky: the pin it's on stays the target until another one is clearly nearer, so a crowd doesn't flicker.
         val current = near.firstOrNull { (pin, _) -> pin.end.key == hold.target?.end?.key }

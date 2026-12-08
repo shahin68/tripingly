@@ -71,7 +71,6 @@ import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
-import kotlin.math.hypot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -366,26 +365,13 @@ actual fun GoogleMapView(
             // every pin on the map blink, so a pin whose look changes comes back as a new pin, a photo pin waits for its
             // photo (and a brand store's pin for its logo), and the tapped place's pin stays as it is under a bigger copy.
             //
-            val shownPins = placePins.filter { it.isReady(pinPhotos, brandLogos) }
-            val currentShownPins by rememberUpdatedState(shownPins)
+            val readyPins = placePins.filter { it.isReady(pinPhotos, brandLogos) }
 
-            // The map hands a tap on overlapping pins to the one on top; the pin whose middle is nearest the finger is the
-            // one meant, as long as the finger is on it.
-            fun aimedPin(tapped: PlacePin): PlacePin {
-                val touch = lastTouch ?: return tapped
-                val projection = cameraPositionState.projection ?: return tapped
-                val slop = with(density) { PIN_TAP_SLOP.toPx() }
-                return currentShownPins
-                    .map { pin ->
-                        val point = projection.toScreenLocation(LatLng(pin.place.location.lat, pin.place.location.lng))
-                        pin to hypot(point.x - touch.x, point.y - touch.y)
-                    }
-                    .filter { (pin, distance) ->
-                        val size = if (pin.isDotIn(currentGrown)) PlaceDotSize else pin.size
-                        distance <= with(density) { size.toPx() } / 2 + slop
-                    }
-                    .minByOrNull { (_, distance) -> distance }
-                    ?.first ?: tapped
+            // The map hands a tap on overlapping pins to the one on top; the finger picks as everywhere else ([pinAt]):
+            // the top drawn pin it's on, so a dot hidden under a big pin never takes the tap (Shahin, 2026-12-08).
+            fun aimedPin(tapped: PlacePin): MapPlace {
+                val touch = lastTouch ?: return tapped.place
+                return (shownPins().pinAt(touch) as? PinEnd.Place)?.place ?: tapped.place
             }
 
             // One click for every pin, kept across compositions and reading the latest state when tapped: a pin whose
@@ -396,7 +382,7 @@ actual fun GoogleMapView(
                 { pin ->
                     if (!isTapHandled) {
                         haptics.tick()
-                        currentOnPlacePinClick(aimedPin(pin).place)
+                        currentOnPlacePinClick(aimedPin(pin))
                     }
                     true
                 }
@@ -405,8 +391,8 @@ actual fun GoogleMapView(
             // All pins go on the map in the same frame, along-the-way ones too, so a change shows at once (Shahin, 2026-11-10).
             // A pin that leaves is only hidden, up to MAX_HIDDEN_PINS of the latest ones: making a native marker is the
             // costly part, so a pin coming back (a pan back, the route switched off) just shows again.
-            val hiddenPins = rememberHiddenPins(shownPins)
-            (shownPins.map { it to true } + hiddenPins.map { it to false }).forEach { (pin, isShown) ->
+            val hiddenPins = rememberHiddenPins(readyPins)
+            (readyPins.map { it to true } + hiddenPins.map { it to false }).forEach { (pin, isShown) ->
                 val look = PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine)
                 val dotLook = pin.dotLook()
                 key(pin.place.id) {
@@ -772,7 +758,6 @@ private fun pinRank(place: MapPlace): Float =
 private const val DOUBLE_TAP_MILLIS = 500L
 
 /** How far outside a pin's circle a touch still counts as aimed at it. */
-private val PIN_TAP_SLOP = 4.dp
 
 /** Place pins sit under this, the stops at 1 and the tapped place at 2. */
 private const val PLACE_PINS_Z = 0.5f
