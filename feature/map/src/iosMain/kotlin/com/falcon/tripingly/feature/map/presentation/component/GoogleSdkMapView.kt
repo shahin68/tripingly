@@ -41,7 +41,6 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
-import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -305,10 +304,10 @@ internal fun GoogleSdkMapView(
     val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
     val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
     val placeColor = MaterialTheme.extendedColors.place
-    val onPlaceColor = MaterialTheme.colorScheme.onSecondary
     val hotSpotColor = MaterialTheme.extendedColors.place
     val stopColor = MaterialTheme.extendedColors.stop
     val onStopColor = MaterialTheme.extendedColors.onStop
+    val stopEdge = stopPinEdge
     val onHotSpotColor = MaterialTheme.colorScheme.onTertiary
     val layoutDirection = LocalLayoutDirection.current
 
@@ -367,8 +366,7 @@ internal fun GoogleSdkMapView(
         val logo = look.logoUrl?.let { brandLogos[it] }
         // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
         // chain only reached its last if (Shahin, 2026-12-08).
-        // The point takes the colour of the pin's own ring: the fill round a photo or a logo, else white.
-        val ring = if (!look.isDot && (logo != null || photo != null)) fill else MapColors.PinStroke
+        // Every place pin's edge and point are its own fill, and its icon white (Shahin, 2026-12-08, the stroke colours board).
         val bitmap = when {
             look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
             logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
@@ -377,15 +375,11 @@ internal fun GoogleSdkMapView(
                 icon = iconPainters[kinds.of(look.category).icon] ?: iconPainters.getValue(PlaceKind.SPOT_ICON),
                 size = look.size,
                 fill = fill,
-                iconColor = when {
-                    look.isSearchResult || look.isAlongTheWay -> Color.White
-                    look.isTripinly -> onHotSpotColor
-                    else -> onPlaceColor
-                },
+                iconColor = Color.White,
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }.let { look.finish(it, ring, mineEdge, flame, density, layoutDirection) }
+        }.let { look.finish(it, fill, mineEdge, flame, density, layoutDirection) }
         MarkerImage(bitmap.bitmap.toUIImage(density.density), bitmap.anchorY)
     }
     // A photo pin that couldn't load its photo shows its icon.
@@ -394,7 +388,7 @@ internal fun GoogleSdkMapView(
 
     // A stop's pin is drawn once per number and color.
     // By number, cover photo (once its thumbnail has loaded), "new" dot and my own look.
-    val stopIcons = remember(density, stopColor, stopHalo, mineEdge) { mutableMapOf<StopIconKey, MarkerImage>() }
+    val stopIcons = remember(density, stopColor, stopEdge, stopHalo, mineEdge) { mutableMapOf<StopIconKey, MarkerImage>() }
     val coverThumbs = rememberCoverThumbs(markers)
     val stopTitles = markers.map { it.title.asString() }
     // The route ends' halos, one per pin size and way of travelling's colour.
@@ -408,9 +402,9 @@ internal fun GoogleSdkMapView(
                 stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.isMine)) {
                     val edge = mineEdge.takeIf { marker.isMine }
                     if (cover == null) {
-                        drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                        drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopEdge, stopHalo, edge, density.density, density.fontScale)
                     } else {
-                        drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                        drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopEdge, stopHalo, edge, density.density, density.fontScale)
                     }
                 }
             }

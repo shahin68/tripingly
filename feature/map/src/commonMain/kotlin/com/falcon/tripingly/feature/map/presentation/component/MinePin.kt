@@ -133,8 +133,8 @@ fun drawPointedPin(pin: ImageBitmap, isDot: Boolean, ring: Color, mineEdge: Colo
 }
 
 /**
- * The place's [pin] as its [PlacePinLook] finishes it: with its point ([drawPointedPin]) in the pin's [ring] colour (the
- * white ring of icon pins and dots, the fill of photo and brand pins), in my own look when it's my spot (a brand's
+ * The place's [pin] as its [PlacePinLook] finishes it: with its point ([drawPointedPin]) in the pin's [ring] colour (its
+ * own fill on every place pin, Shahin 2026-12-08), in my own look when it's my spot (a brand's
  * square pin is never mine: my spots are custom spots), then with a new spot's flame badge; anchored at the point's tip.
  */
 internal fun PlacePinLook.finish(pin: ImageBitmap, ring: Color, mineEdge: Color, flame: Painter, density: Density, layoutDirection: LayoutDirection): PinImage {

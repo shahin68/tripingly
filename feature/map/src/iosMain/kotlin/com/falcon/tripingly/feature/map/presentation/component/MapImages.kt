@@ -51,25 +51,25 @@ internal fun boldFont(points: Float): Font = Font(FontMgr.default.legacyMakeType
 internal class MarkerImage(val image: UIImage, val anchorY: Float)
 
 /**
- * A stop's pin: its [onStop] number on the [stop] colour in the pins' thin ring, a circle whatever the number, with the
+ * A stop's pin: its [onStop] number on the [stop] colour in a thin ring of the stops' [edge], a circle whatever the number, with the
  * "new" dot when [isNew], as `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows; in my own
  * look with [mineEdge] (null for everyone else's stops).
  */
-internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
+internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, edge: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
     val pin = PIN_SIZE.value * density
     val font = boldFont(13 * density * fontScale)
     val width = pillWidth(orderNumber, font, pin, padding = 0f)
-    return drawStopPin(width, pin, hasCover = false, isNew, badgeWidth = 0f, halo, mineEdge, density, fontScale) {
-        drawNumberPill(orderNumber, Rect.makeXYWH(0f, 0f, width, pin), font, stop.toArgb(), onStop.toArgb(), density, mineEdge)
+    return drawStopPin(width, pin, hasCover = false, isNew, badgeWidth = 0f, halo, mineEdge ?: edge, density, fontScale) {
+        drawNumberPill(orderNumber, Rect.makeXYWH(0f, 0f, width, pin), font, stop.toArgb(), onStop.toArgb(), mineEdge ?: edge, density, isMine = mineEdge != null)
     }
 }
 
 /**
- * A stop's pin with its cover photo: the photo in an [onStop] ring with the number in a small badge, its right
- * half-circle on the ring at 315° and a wider badge reaching further left, and the "new" dot when [isNew], as
+ * A stop's pin with its cover photo: the photo in a ring of the stops' [edge] with the number in a small badge edged the
+ * same, its right half-circle on the ring at 315° and a wider badge reaching further left, and the "new" dot when [isNew], as
  * `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows; in my own look with [mineEdge].
  */
-internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
+internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, edge: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
     val pin = COVER_PIN_SIZE.value * density
     val ring = (if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE).value * density
     val badge = COVER_BADGE_SIZE.value * density
@@ -77,8 +77,8 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
     val font = boldFont(11 * density * fontScale)
     val badgeWidth = pillWidth(orderNumber, font, badge, BADGE_NUMBER_PADDING.value * density)
     val photo = Image.makeFromBitmap(cover.asSkiaBitmap())
-    return drawStopPin(pin, pin, hasCover = true, isNew, badgeWidth, halo, mineEdge, density, fontScale) {
-        drawCircle(pin / 2, pin / 2, pin / 2, fill(mineEdge?.toArgb() ?: PIN_STROKE_COLOR))
+    return drawStopPin(pin, pin, hasCover = true, isNew, badgeWidth, halo, mineEdge ?: edge, density, fontScale) {
+        drawCircle(pin / 2, pin / 2, pin / 2, fill((mineEdge ?: edge).toArgb()))
         save()
         val inner = Rect.makeXYWH(ring, ring, pin - 2 * ring, pin - 2 * ring)
         clipRRect(RRect.makeOvalLTRB(inner.left, inner.top, inner.right, inner.bottom), antiAlias = true)
@@ -88,14 +88,14 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
         drawImageRect(photo, source, inner, SamplingMode.LINEAR, Paint().apply { isAntiAlias = true }, true)
         restore()
         val badgeRight = pin / 2 - corner + badge / 2
-        drawNumberPill(orderNumber, Rect.makeXYWH(badgeRight - badgeWidth, pin / 2 - corner - badge / 2, badgeWidth, badge), font, stop.toArgb(), onStop.toArgb(), density)
+        drawNumberPill(orderNumber, Rect.makeXYWH(badgeRight - badgeWidth, pin / 2 - corner - badge / 2, badgeWidth, badge), font, stop.toArgb(), onStop.toArgb(), edge, density)
     }
 }
 
 /**
  * A stop's marker image: the pin's body [width] by [height], drawn by [drawBody] from its own top left, in [halo] when
  * there is one (see [STOP_HALO_WIDTH]), with the "new" dot when [isNew] and the point under it (see [pinPointPath]) in
- * the ring's white or my own look's [mineEdge]. The image reaches as far on each side of the pin's middle as on the
+ * [pointColor], the stop's edge or my own look's red one. The image reaches as far on each side of the pin's middle as on the
  * opposite one (see [stopMarkerHalfSize]); its anchor is the point's tip, so the tip is on the stop.
  */
 private fun drawStopPin(
@@ -105,7 +105,7 @@ private fun drawStopPin(
     isNew: Boolean,
     badgeWidth: Float,
     halo: Color?,
-    mineEdge: Color?,
+    pointColor: Color,
     density: Float,
     fontScale: Float,
     drawBody: Canvas.() -> Unit,
@@ -126,7 +126,7 @@ private fun drawStopPin(
         if (halo != null) {
             drawRRect(RRect.makeLTRB(left, top, left + bodyWidth, top + bodyHeight, bodyHeight / 2), fill(halo.copy(alpha = STOP_HALO_ALPHA).toArgb()))
         }
-        drawPath(pinPointPath(Offset(centerX, centerY), radius, isDot = false).asSkiaPath(), fill(mineEdge?.toArgb() ?: PIN_STROKE_COLOR))
+        drawPath(pinPointPath(Offset(centerX, centerY), radius, isDot = false).asSkiaPath(), fill(pointColor.toArgb()))
         save()
         translate(left + pad, top + pad)
         drawBody()
@@ -152,11 +152,14 @@ private fun Canvas.drawNewDot(centerX: Float, centerY: Float, corner: Float, den
 private fun pillWidth(orderNumber: Int, font: Font, height: Float, padding: Float): Float =
     maxOf(height, font.measureTextWidth(orderNumber.toString()) + 2 * padding)
 
-/** [orderNumber] in [on] in the middle of a [color] pill filling [bounds], in the pins' thin ring or my own [mineEdge]. */
-private fun Canvas.drawNumberPill(orderNumber: Int, bounds: Rect, font: Font, color: Int, on: Int, density: Float, mineEdge: Color? = null) {
-    val ring = (if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE).value * density
+/**
+ * [orderNumber] in [on] in the middle of a [color] pill filling [bounds], in a thin ring of [edge], wider when it's my
+ * own stop's red one ([isMine]).
+ */
+private fun Canvas.drawNumberPill(orderNumber: Int, bounds: Rect, font: Font, color: Int, on: Int, edge: Color, density: Float, isMine: Boolean = false) {
+    val ring = (if (isMine) MINE_PIN_EDGE else PIN_STROKE).value * density
     val radius = bounds.height / 2
-    drawRRect(RRect.makeLTRB(bounds.left, bounds.top, bounds.right, bounds.bottom, radius), fill(mineEdge?.toArgb() ?: PIN_STROKE_COLOR))
+    drawRRect(RRect.makeLTRB(bounds.left, bounds.top, bounds.right, bounds.bottom, radius), fill(edge.toArgb()))
     drawRRect(RRect.makeLTRB(bounds.left + ring, bounds.top + ring, bounds.right - ring, bounds.bottom - ring, radius - ring), fill(color))
     drawNumber(orderNumber, (bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2, font, on)
 }
@@ -185,4 +188,3 @@ private fun Canvas.drawNumber(orderNumber: Int, x: Float, y: Float, font: Font, 
 }
 
 private val NEW_ACTIVITY = MapColors.NewActivity.toArgb()
-private val PIN_STROKE_COLOR = MapColors.PinStroke.toArgb()
