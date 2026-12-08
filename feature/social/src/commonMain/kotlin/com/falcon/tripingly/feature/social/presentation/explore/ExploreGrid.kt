@@ -23,7 +23,6 @@ import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.feature.social.presentation.component.placeholderNearbyPlaces
-import com.falcon.tripingly.feature.social.presentation.component.placeholderTrips
 
 /**
  * The list's grid: one lane on a phone, a lane more for each [LaneWidth] a wide screen (landscape, a tablet) has room
@@ -83,11 +82,19 @@ internal fun ExploreSkeleton(contentPadding: PaddingValues, gridState: LazyStagg
 }
 
 /**
- * Two trips, a big trip beside two spots, a row of spots, a trip and a spot, two trips: each kind of row (a big spot needs
- * a photo, which placeholders don't have).
+ * The same rows every time, short ones first: spot rows in each split, a big tile beside two spots on each side. No
+ * trip pairs: their tall cards made the first rows look too long (Shahin, 2026-12-08).
  */
 private val SkeletonBlocks: List<FeedBlock> = run {
-    val trips = placeholderTrips.map(ExploreItem::TripItem)
-    val spots = placeholderNearbyPlaces.map(ExploreItem::SpotItem)
-    arrange(listOf(trips[0], trips[1], trips[2], spots[0], spots[1], spots[2], spots[3], trips[0], spots[4], trips[1], trips[2]))
+    val s = placeholderNearbyPlaces
+    listOf(
+        FeedBlock.Spots(s[0], s[1], 2f, 1f),
+        FeedBlock.Spots(s[2], s[3], 1f, 2f),
+        FeedBlock.Spots(s[4], s[5], 1.5f, 1.5f),
+        FeedBlock.Big(ExploreItem.SpotItem(s[6]), s[7], s[8], bigAtStart = true),
+        FeedBlock.Spots(s[9], s[10], 1f, 2f),
+        FeedBlock.Spots(s[11], s[0], 2f, 1f),
+        FeedBlock.Big(ExploreItem.SpotItem(s[1]), s[2], s[3], bigAtStart = false),
+        FeedBlock.Spots(s[4], s[5], 1.5f, 1.5f),
+    )
 }
