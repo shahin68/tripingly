@@ -52,7 +52,7 @@ val mapModule = module {
         )
     }
     viewModel { params -> PhotosViewModel(owner = params.get(), photoRepository = get(), sessionRepository = get()) }
-    viewModel { params -> SpotTripsViewModel(placeId = params.get(), spotRepository = get(), socialRepository = get()) }
+    viewModel { params -> SpotTripsViewModel(placeId = params[0], tripId = params[1], spotRepository = get(), socialRepository = get()) }
     viewModel { params -> StopCommentsViewModel(markerId = params[0], mentionable = params[1], socialRepository = get(), userRepository = get(), sessionRepository = get()) }
 }
 

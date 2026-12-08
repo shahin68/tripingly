@@ -296,6 +296,18 @@ class PlaceRepositoryTest {
     }
 
     @Test
+    fun `a place's details leave the trip on screen out of its trips row`() = runTest {
+        val repository = repository()
+
+        repository.place("p1", tripId = "t1")
+        repository.place("p1")
+
+        val (onTrip, alone) = requests.map { it.url.parameters }
+        assertEquals("t1", onTrip["tripId"])
+        assertNull(alone["tripId"])
+    }
+
+    @Test
     fun `a place's images keep their order and Commons credit and an OpenStreetMap place says so`() = runTest {
         val details = assertIs<AppResult.Success<PlaceDetails>>(repository().place("p1")).data
 
@@ -324,7 +336,6 @@ class PlaceRepositoryTest {
         assertTrue(details.isFromOsm)
         assertEquals("Stephansplatz 1, Wien", details.address)
         assertEquals(4, details.tripCount)
-        assertTrue(details.inMyTrips)
         assertTrue(details.hotByMe)
         // Its own pin, for a map that shows only this spot.
         assertEquals(
@@ -373,7 +384,7 @@ class PlaceRepositoryTest {
                             "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
                             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Stephansdom_Wien.jpg"}}
               ],
-              "address": "Stephansplatz 1, Wien", "tripCount": 4, "inMyTrips": true,
+              "address": "Stephansplatz 1, Wien", "tripCount": 4,
               "addedBy": null,
               "attribution": "© OpenStreetMap contributors"
             }

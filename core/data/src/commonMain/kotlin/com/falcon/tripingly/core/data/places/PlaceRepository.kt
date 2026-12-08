@@ -46,7 +46,8 @@ interface PlaceRepository {
     /** The [squares] already loaded, without asking the server. */
     suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView>
 
-    suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network>
+    /** One place's details; [tripId], the trip on screen, is left out of its "In N other trips" row. */
+    suspend fun place(id: String, tripId: String? = null): AppResult<PlaceDetails, DataError.Network>
 
     /**
      * A place that left the public map (my spot taken off it, or deleted) leaves the squares loaded so far, so no pin

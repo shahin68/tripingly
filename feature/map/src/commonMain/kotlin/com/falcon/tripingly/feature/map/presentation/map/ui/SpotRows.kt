@@ -60,11 +60,11 @@ import com.falcon.tripingly.feature.map.generated.resources.map_in_other_trips
  * [tripCount] public trips with their [tripCovers]. Each comes and goes gliding, with its gap above it (Shahin, 2026-11-30).
  */
 @Composable
-internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, inMyTrips: Boolean, onOpenTrips: (() -> Unit)?) {
+internal fun SpotCardRows(line: SpotLine?, tripCount: Int, tripCovers: List<String>, other: Boolean, onOpenTrips: (() -> Unit)?) {
     Column {
         Gliding(line) { SpotLineText(it, Modifier.padding(top = MaterialTheme.spacing.small).padding(horizontal = MaterialTheme.spacing.extraSmall)) }
         Gliding((tripCount to tripCovers).takeIf { onOpenTrips != null && tripCount > 0 }) { (count, covers) ->
-            Box(Modifier.padding(top = MaterialTheme.spacing.small)) { SpotTripsRow(count, covers, inMyTrips, onClick = { onOpenTrips?.invoke() }) }
+            Box(Modifier.padding(top = MaterialTheme.spacing.small)) { SpotTripsRow(count, covers, other, onClick = { onOpenTrips?.invoke() }) }
         }
     }
 }
@@ -183,8 +183,8 @@ private fun SpotRowsPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-        SpotCardRows(SpotLine.Promoted(daysLeft = 9), tripCount = 12, tripCovers = listOf("a", "b", "c"), inMyTrips = true, onOpenTrips = {})
-        SpotCardRows(SpotLine.OnTheMap, tripCount = 0, tripCovers = emptyList(), inMyTrips = false, onOpenTrips = {})
+        SpotCardRows(SpotLine.Promoted(daysLeft = 9), tripCount = 12, tripCovers = listOf("a", "b", "c"), other = true, onOpenTrips = {})
+        SpotCardRows(SpotLine.OnTheMap, tripCount = 0, tripCovers = emptyList(), other = false, onOpenTrips = {})
     }
 }
 

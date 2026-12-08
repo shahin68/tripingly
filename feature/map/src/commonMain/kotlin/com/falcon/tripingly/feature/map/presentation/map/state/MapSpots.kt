@@ -359,7 +359,7 @@ internal class MapSpots(
             ?: context.days().firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.placeId == placeId } }?.location
 
     private suspend fun reload(placeId: String) {
-        placeRepository.place(placeId).onSuccess { placeChanged(it) }
+        placeRepository.place(placeId, context.shownTripId).onSuccess { placeChanged(it) }
     }
 
     /**

@@ -77,6 +77,8 @@ internal class MapStateMapper(
     private val myUserId: String?,
     /** The device has looked for the trip, kept or not; see [HeaderState.isTripRead]. */
     private val isTripRead: Boolean = details != null,
+    /** A trip's own map (not the spot map): a place's trips row leaves this trip out, "In N other trips". */
+    private val isTripMap: Boolean = false,
 ) {
     private val days = details?.days.orEmpty()
     private val activeIndex = activeDayIndex(days.size, model.activeDayIndex)
@@ -260,6 +262,7 @@ internal class MapStateMapper(
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
         isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
+        inOtherTrips = isTripMap,
     )
 
     private fun stopCard(): StopCardState? {
@@ -271,7 +274,7 @@ internal class MapStateMapper(
     private fun stopDetails(selection: Selection.Stop): StopCardState? {
         val stop = stops.firstOrNull { it.id == selection.markerId } ?: return null
         // A stop on a trip I edit is in one of my trips: "In N other trips" at once, before the place loads again.
-        val place = stop.placeId?.let { model.stopPlaces[it] }?.let { if (canEdit) it.copy(inMyTrips = true) else it }
+        val place = stop.placeId?.let { model.stopPlaces[it] }
         val marker = days.getOrNull(activeIndex)?.markers?.firstOrNull { it.id == stop.id }
         val creatorId = marker?.createdById
         val maker = place?.addedBy
@@ -467,7 +470,7 @@ internal class MapStateMapper(
                 isRename = sheet.rename != null,
             )
         }
-        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.inMyTrips, sheet.fromOpenDetails)
+        is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.tripId, sheet.fromOpenDetails)
         is Sheet.WhatGoesPublic -> sheet.edit?.form?.let { form ->
             MapSheet.WhatGoesPublic(
                 name = form.name.text.toString().trim(),

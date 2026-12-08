@@ -271,7 +271,6 @@
     <string name="map_spot_card_type">Art</string>
     <string name="map_spot_card_flames">Flammen</string>
     <string name="map_spot_card_in_trips">In Reisen</string>
-    <string name="map_spot_card_in_other_trips">In anderen Reisen</string>
     <string name="map_error_load_spot">Der Ort konnte nicht geladen werden.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d Kommentar</item>

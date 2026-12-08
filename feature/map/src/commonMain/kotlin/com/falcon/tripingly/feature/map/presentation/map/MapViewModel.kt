@@ -364,7 +364,7 @@ class MapViewModel(
         when (action) {
             is MapAction.PlaceCard.Add -> if (context.canEdit()) edits.addPlace() else addToTrip.open(fromDetails = isDetailsOpen())
             // Not for an address from search: it isn't one of our places yet.
-            is MapAction.PlaceCard.OpenTrips -> openSheet(Sheet.SpotTrips(action.placeId, action.count, action.inMyTrips, fromDetails = isDetailsOpen()))
+            is MapAction.PlaceCard.OpenTrips -> openSheet(Sheet.SpotTrips(action.placeId, action.count, context.shownTripId, fromDetails = isDetailsOpen()))
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
@@ -433,7 +433,7 @@ class MapViewModel(
 
     private fun toUiState(details: TripDetails?, model: MapModel, isTripRead: Boolean = false): MapUiState {
         val config = appConfigRepository.config.value
-        val mapper = MapStateMapper(details, model, config, myUserId, isTripRead)
+        val mapper = MapStateMapper(details, model, config, myUserId, isTripRead, isTripMap = true)
         // Most changes (a search keystroke, a message, a sheet, a drag of Around's ring) don't touch the map: its ~150
         // pins aren't built again.
         val inputs = listOf(details, model.activeDayIndex, model.route, model.pins, model.selection, model.location.permission, model.news, model.arePlacesHidden, model.around?.copy(radiusMeters = 0), model.placeFilter.categories, model.placeFilter.name, model.search?.addresses.orEmpty(), config,

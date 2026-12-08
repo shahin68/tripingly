@@ -430,6 +430,8 @@ data class PlaceCardState(
     val images: List<PlaceImage>? = null,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
+    /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
+    val inOtherTrips: Boolean = false,
 )
 
 /**
@@ -469,6 +471,8 @@ data class StopCardState(
     val news: StopCardNews = StopCardNews(),
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
+    /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
+    val inOtherTrips: Boolean = false,
 ) {
     /** The stop's kind of place: it comes with the stop, so the card never waits for [place] to show it. */
     val category: PlaceCategory? get() = stop.category ?: place?.category
@@ -559,7 +563,7 @@ sealed interface MapSheet {
     /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
     data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
     /** A spot's public trips; a tap opens one. */
-    data class SpotTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false, override val hasBack: Boolean = false) : MapSheet
+    data class SpotTrips(val placeId: String, val count: Int, val tripId: String? = null, override val hasBack: Boolean = false) : MapSheet
     /** The public transport route step by step, opened from the route card; its back arrow goes back to the plan. */
     data class TransitSteps(
         /** "24 min · 1 change". */

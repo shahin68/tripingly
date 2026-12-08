@@ -91,7 +91,7 @@ class SpotMapViewModelTest {
         /** Set: the place is my own spot, with this. */
         var mySpot: MySpot? = null
 
-        override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
+        override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             // As the server answers: my own spot's flame is a count only.
             return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot, canMarkHot = mySpot == null) }
@@ -518,11 +518,11 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `once the spot goes on one of my trips its row says other trips at once`() = runTest(testDispatcher) {
+    fun `once the spot goes on one of my trips its trips row is asked for again`() = runTest(testDispatcher) {
         val mine = (backend.createTrip(NewTrip("Mine", LocalDate(2024, 2, 1), LocalDate(2024, 2, 2))) as AppResult.Success).data
         val viewModel = viewModel()
         restOnTarget(viewModel)
-        assertEquals(false, viewModel.uiState.value.spot?.inMyTrips)
+        val asked = places.detailRequests.count { it == EIFFEL }
 
         viewModel.onAction(SpotMapAction.Add)
         testScheduler.advanceUntilIdle()
@@ -531,7 +531,7 @@ class SpotMapViewModelTest {
         viewModel.onMapAction(MapAction.Sheet.PickDay(mine.days[0].id))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(true, viewModel.uiState.value.spot?.inMyTrips)
+        assertEquals(asked + 1, places.detailRequests.count { it == EIFFEL })
     }
 
     private companion object {

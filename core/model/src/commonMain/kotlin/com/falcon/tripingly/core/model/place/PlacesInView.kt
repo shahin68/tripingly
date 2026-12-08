@@ -81,12 +81,10 @@ data class PlaceDetails(
     val isFromOsm: Boolean = false,
     /** Street and house number, city, from OpenStreetMap; null when it has none (custom spots). */
     val address: String? = null,
-    /** Public trips with a stop here that I'm not part of (owner or member). */
+    /** Trips with a stop here: mine (owned or joined, private too) and others' public ones, never the trip on screen. */
     val tripCount: Int = 0,
     /** The covers of the first three of them, most liked first, for the "In N trips" row. */
     val tripCovers: List<String> = emptyList(),
-    /** It is on a stop in one of my trips, public or private: the row says "In N other trips". */
-    val inMyTrips: Boolean = false,
     /** Its maker deleted the spot: my stop keeps this copy, which nobody can edit or share, gone with its last stop. */
     val spotDeleted: Boolean = false,
     /** Its pin, for a map of this place alone (the spot map); null where a caller didn't load it. */

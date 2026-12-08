@@ -157,7 +157,7 @@ private fun SimilarSpotCard(row: SimilarSpotRow, onUse: (() -> Unit)?, modifier:
 /** Its trips and maker in one line ("In 3 trips · Spot by @anna"), or empty when it has neither. */
 @Composable
 private fun facts(match: SimilarSpot): String = listOfNotNull(
-    match.tripCount.takeIf { it > 0 }?.let { inTripsText(it, other = match.isMine) },
+    match.tripCount.takeIf { it > 0 }?.let { inTripsText(it, other = false) },
     match.addedBy?.let { AddedBy(it, isMe = match.isMine).spotText() },
 ).joinToString(" · ")
 

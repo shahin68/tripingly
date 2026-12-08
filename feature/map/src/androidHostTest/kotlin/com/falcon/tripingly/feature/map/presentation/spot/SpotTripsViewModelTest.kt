@@ -41,7 +41,7 @@ class SpotTripsViewModelTest {
     @Test
     fun `loads the spot's trips, then the next page at the end of the list`() = runTest(testDispatcher) {
         spots.trips = AppResult.Success(Page(listOf(trip("t1"), trip("t2")), nextCursor = "c1"))
-        val viewModel = SpotTripsViewModel("p1", spots, social)
+        val viewModel = SpotTripsViewModel("p1", null, spots, social)
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("t1", "t2"), viewModel.uiState.value.trips?.map { it.trip.id })
         assertEquals(true, viewModel.uiState.value.hasMore)
@@ -64,7 +64,7 @@ class SpotTripsViewModelTest {
     @Test
     fun `a failed first page shows its line instead of the list and loads again when the sheet opens again`() = runTest(testDispatcher) {
         spots.trips = AppResult.Error(DataError.Network.NoInternet)
-        val viewModel = SpotTripsViewModel("p1", spots, social)
+        val viewModel = SpotTripsViewModel("p1", null, spots, social)
         testScheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.trips)
@@ -86,7 +86,7 @@ class SpotTripsViewModelTest {
     @Test
     fun `a heart shows at once and stays`() = runTest(testDispatcher) {
         spots.trips = AppResult.Success(Page(listOf(trip("t1")), nextCursor = null))
-        val viewModel = SpotTripsViewModel("p1", spots, social)
+        val viewModel = SpotTripsViewModel("p1", null, spots, social)
         testScheduler.advanceUntilIdle()
 
         viewModel.toggleLike("t1")
@@ -117,4 +117,12 @@ class SpotTripsViewModelTest {
         likedByMe = false,
         saveCount = 0,
     )
+
+    @Test
+    fun `on a trip map the list leaves the trip on screen out`() = runTest(testDispatcher) {
+        spots.trips = AppResult.Success(Page(listOf(trip("t1")), nextCursor = null))
+        SpotTripsViewModel("p1", "t0", spots, social)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("trips:p1 without t0"), spots.calls)
+    }
 }

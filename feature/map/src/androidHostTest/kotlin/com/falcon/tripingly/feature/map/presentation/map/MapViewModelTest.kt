@@ -184,6 +184,8 @@ class MapViewModelTest {
         /** Images of the sights, by place ID. */
         val images = mutableMapOf<String, List<PlaceImage>>()
         val detailRequests = mutableListOf<String>()
+        /** The trip each details request left out of the place's trips row. */
+        val detailTripIds = mutableListOf<String?>()
         /** The rings Around asked for, by radius. */
         val aroundRequests = mutableListOf<Int>()
         /** Answers every ring with this error when set. */
@@ -216,8 +218,9 @@ class MapViewModelTest {
         /** The covers on a place's "In N trips" row, by place ID. */
         val tripCovers = mutableMapOf<String, List<String>>()
 
-        override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
+        override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
+            detailTripIds += tripId
             // As the server answers: my own spot's flame is a count only.
             return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), canMarkHot = it.canMarkHot && id !in mySpots) }
         }
@@ -2249,6 +2252,8 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf("fake-louvre"), places.detailRequests)
+        // The trip on screen is left out of its "In N other trips".
+        assertEquals(listOf<String?>(trip.trip.id), places.detailTripIds)
         assertEquals("fake-louvre", viewModel.uiState.value.stopCard?.place?.id)
     }
 
@@ -3556,18 +3561,14 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `In N trips opens the spot's trips, and Report spot reports the place`() = runTest(testDispatcher) {
+    fun `In N other trips opens the spot's trips without this one, and Report spot reports the place`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
 
         viewModel.onAction(MapAction.PlaceCard.OpenTrips("p-bench", count = 4))
         testScheduler.runCurrent()
-        assertEquals(MapSheet.SpotTrips("p-bench", 4), viewModel.uiState.value.sheet)
-        // In one of my trips: the sheet says "In 4 other trips".
-        viewModel.onAction(MapAction.Sheet.CloseAll)
-        viewModel.onAction(MapAction.PlaceCard.OpenTrips("p-bench", count = 4, inMyTrips = true))
-        testScheduler.runCurrent()
-        assertEquals(MapSheet.SpotTrips("p-bench", 4, inMyTrips = true), viewModel.uiState.value.sheet)
+        // The sheet leaves the trip on screen out: "In 4 other trips".
+        assertEquals(MapSheet.SpotTrips("p-bench", 4, tripId = trip.trip.id), viewModel.uiState.value.sheet)
 
         viewModel.onAction(MapAction.Sheet.CloseAll)
         viewModel.onAction(MapAction.PlaceCard.Report("p-bench"))

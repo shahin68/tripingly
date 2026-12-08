@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
  */
 class SpotTripsViewModel(
     private val placeId: String,
+    /** The trip on screen, left out of the list; null on the spot map. */
+    private val tripId: String?,
     private val spotRepository: SpotRepository,
     private val socialRepository: SocialRepository,
 ) : ViewModel() {
@@ -94,7 +96,7 @@ class SpotTripsViewModel(
 
     private fun load() {
         loading = viewModelScope.launch {
-            when (val result = spotRepository.trips(placeId, cursor)) {
+            when (val result = spotRepository.trips(placeId, cursor, tripId)) {
                 is AppResult.Success -> {
                     cursor = result.data.nextCursor
                     _uiState.update { state ->
