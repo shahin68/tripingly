@@ -273,7 +273,6 @@ internal class MapStateMapper(
 
     private fun stopDetails(selection: Selection.Stop): StopCardState? {
         val stop = stops.firstOrNull { it.id == selection.markerId } ?: return null
-        // A stop on a trip I edit is in one of my trips: "In N other trips" at once, before the place loads again.
         val place = stop.placeId?.let { model.stopPlaces[it] }
         val marker = days.getOrNull(activeIndex)?.markers?.firstOrNull { it.id == stop.id }
         val creatorId = marker?.createdById
@@ -287,9 +286,9 @@ internal class MapStateMapper(
             routes = pinRoutes(GeoPoint(stop.position.latitude, stop.position.longitude)),
             canRoute = !isVisitor,
             add = copyAdd,
-            // Spot by always shows when the server names the spot's maker (Shahin, 2026-11-30); Added by only when it
-            // names someone else.
-            addedBy = addedBy(creatorId, marker?.createdBy)?.takeUnless { maker != null && it.user?.id == maker.id },
+            // Both always show, whoever made the spot and whoever added the stop, the same person too (Shahin,
+            // 2026-12-08: no line swapping while the place loads).
+            addedBy = addedBy(creatorId, marker?.createdBy),
             spotBy = maker?.let { AddedBy(it, isMe = it.id == myUserId) },
             news = StopCardNews(
                 comments = StopNews(stop.id, NewsKind.Comments) in model.news,

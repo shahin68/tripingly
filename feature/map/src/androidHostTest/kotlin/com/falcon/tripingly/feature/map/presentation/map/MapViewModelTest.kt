@@ -217,12 +217,14 @@ class MapViewModelTest {
 
         /** The covers on a place's "In N trips" row, by place ID. */
         val tripCovers = mutableMapOf<String, List<String>>()
+        /** Who made a custom spot ("Spot by"), by place ID. */
+        val makers = mutableMapOf<String, UserSummary>()
 
         override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             detailTripIds += tripId
             // As the server answers: my own spot's flame is a count only.
-            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), canMarkHot = it.canMarkHot && id !in mySpots) }
+            return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), addedBy = makers[id] ?: it.addedBy, canMarkHot = it.canMarkHot && id !in mySpots) }
         }
 
         override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
@@ -1434,6 +1436,28 @@ class MapViewModelTest {
         assertEquals(true, openStopCard(viewModel, 0).addedBy?.isMe)
         viewModel.onAction(MapAction.MapView.ScreenTouch)
         assertEquals(AddedBy(anna, isMe = false), openStopCard(viewModel, 1).addedBy)
+    }
+
+    @Test
+    fun `a stop names both who made its spot and who added it, the same person too`() = runTest(testDispatcher) {
+        val anna = UserSummary("u-anna", "anna", "Anna")
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val shared = (backend.refreshTrip(trip.trip.id) as AppResult.Success).data
+        backend.seed(
+            shared.copy(
+                members = shared.members + TripMember(anna, TripRole.EDITOR),
+                days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(createdById = anna.id, createdBy = anna) }) },
+            ),
+        )
+        places.makers["fake-louvre"] = anna
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        openStopCard(viewModel, 0)
+        testScheduler.advanceUntilIdle()
+        val card = assertNotNull(viewModel.uiState.value.stopCard)
+        assertEquals(AddedBy(anna, isMe = false), card.spotBy)
+        assertEquals(AddedBy(anna, isMe = false), card.addedBy)
     }
 
     @Test
