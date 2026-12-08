@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -106,9 +105,10 @@ internal fun ExploreFilters(
     shadowRoom: Dp = MaterialTheme.spacing.small,
 ) {
     val scroll = rememberScrollState()
+    // As wide as its chips (at most the screen, then it scrolls sideways): the free room beside them, mostly in
+    // landscape, is the feed's, so a drag there scrolls the feed (Shahin 2026-12-08).
     Row(
         modifier = modifier
-            .fillMaxWidth()
             .horizontalFadingEdge(scroll)
             .horizontalScroll(scroll)
             .padding(sides)
