@@ -398,7 +398,8 @@ internal class MapStateMapper(
             // A place from search knows no cover image, so its pin's place draws it, photo included.
             selectedPlace = when (val selection = model.selection) {
                 is Selection.Place -> selection.place.let { place -> placePins.firstOrNull { it.place.id == place.id }?.place ?: place }
-                // A new spot's pin shows the kind of place picked for it.
+                // A new spot's pin shows the kind of place picked for it, in my own look from the long tap on: it's
+                // going to be my spot (Shahin, 2026-12-08).
                 is Selection.NewSpot -> MapPlace(
                     id = "",
                     name = "",
@@ -407,6 +408,7 @@ internal class MapStateMapper(
                     isTripinly = false,
                     hotCount = 0,
                     prominence = 0,
+                    isMine = true,
                 )
                 else -> null
             },

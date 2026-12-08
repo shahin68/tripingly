@@ -2795,8 +2795,9 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.MapView.LongClick(Coordinates(48.85, 2.35)))
         testScheduler.runCurrent()
-        // The pin shows at once; the card once the camera has centered it.
+        // The pin shows at once, in my own look; the card once the camera has centered it.
         assertEquals(PlaceCategory.Other, viewModel.uiState.value.layers.selectedPlace?.category)
+        assertEquals(true, viewModel.uiState.value.layers.selectedPlace?.isMine)
         assertNull(viewModel.uiState.value.newSpotCard)
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
         testScheduler.runCurrent()
