@@ -56,6 +56,7 @@ import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
+import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.map.DayTabsState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.rememberCameraMoves
@@ -274,7 +275,7 @@ internal fun SpotMapScreen(
             PinCard(
                 card = map.placeCard,
                 key = { it.place.id to it.place.location },
-                pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
+                pinClearance = pinTop(SelectedPinSize) + MaterialTheme.spacing.small,
                 // A pin the camera put higher has its card with it, also while it closes.
                 pinBelowMiddle = layout.pinLowering / 2 - map.camera.pinRaise,
                 // Where it really is: it's lifted above the pin, out of its own layout.

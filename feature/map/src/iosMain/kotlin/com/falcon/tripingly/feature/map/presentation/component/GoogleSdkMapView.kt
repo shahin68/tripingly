@@ -41,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -206,7 +207,7 @@ internal fun GoogleSdkMapView(
                     currentOnMapTouch()
                     val touch = Offset(x.toFloat() * density.density, y.toFloat() * density.density)
                     // On a pin: it's held to pull a route from it, no pin dropped.
-                    val pin = shownPins().pinAt(touch)
+                    val pin = shownPins().shownAt(touch)
                     if (pin != null) {
                         holder.start(pin, touch)
                         return true
@@ -353,7 +354,8 @@ internal fun GoogleSdkMapView(
     val pinPhotos = rememberPinPhotos(placePins)
     val brandLogos = rememberBrandLogos(placePins)
     val mineEdge = minePinEdge
-    val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, UIImage>() }
+    // Each look's image with its anchor, the point's tip ([PinImage]).
+    val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, MarkerImage>() }
     fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
         val fill = when {
             look.isSearchResult -> SearchResultPinColor
@@ -365,6 +367,8 @@ internal fun GoogleSdkMapView(
         val logo = look.logoUrl?.let { brandLogos[it] }
         // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
         // chain only reached its last if (Shahin, 2026-12-08).
+        // The point takes the colour of the pin's own ring: the fill round a photo or a logo, else white.
+        val ring = if (!look.isDot && (logo != null || photo != null)) fill else MapColors.PinStroke
         val bitmap = when {
             look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
             logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
@@ -381,8 +385,8 @@ internal fun GoogleSdkMapView(
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
-        bitmap.toUIImage(density.density)
+        }.let { look.finish(it, ring, mineEdge, flame, density, layoutDirection) }
+        MarkerImage(bitmap.bitmap.toUIImage(density.density), bitmap.anchorY)
     }
     // A photo pin that couldn't load its photo shows its icon.
     fun photoId(place: MapPlace, photo: Boolean) = place.coverImageId?.takeIf { photo && pinPhotos[it] != null }
@@ -390,7 +394,7 @@ internal fun GoogleSdkMapView(
 
     // A stop's pin is drawn once per number and color.
     // By number, cover photo (once its thumbnail has loaded), "new" dot and my own look.
-    val stopIcons = remember(density, stopColor, stopHalo, mineEdge) { mutableMapOf<StopIconKey, UIImage>() }
+    val stopIcons = remember(density, stopColor, stopHalo, mineEdge) { mutableMapOf<StopIconKey, MarkerImage>() }
     val coverThumbs = rememberCoverThumbs(markers)
     val stopTitles = markers.map { it.title.asString() }
     // The route ends' halos, one per pin size and way of travelling's colour.
@@ -400,24 +404,25 @@ internal fun GoogleSdkMapView(
     val markIcons = remember(density) { mutableMapOf<LineMark, UIImage>() }
     LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
         val stops = markers.mapIndexed { index, marker ->
+            val icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
+                stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.isMine)) {
+                    val edge = mineEdge.takeIf { marker.isMine }
+                    if (cover == null) {
+                        drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                    } else {
+                        drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                    }
+                }
+            }
             GoogleMapMarker(
                 key = marker.id,
                 latitude = marker.position.latitude,
                 longitude = marker.position.longitude,
                 title = stopTitles[index],
-                icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
-                    stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.isMine)) {
-                        val edge = mineEdge.takeIf { marker.isMine }
-                        if (cover == null) {
-                            drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
-                        } else {
-                            drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
-                        }
-                    }
-                },
-                // The stop is at the pin image's center: it reaches as far each way (see stopMarkerHalfSize).
+                icon = icon.image,
+                // The point's tip on the stop.
                 anchorX = 0.5,
-                anchorY = 0.5,
+                anchorY = icon.anchorY.toDouble(),
                 // Above the places.
                 zIndex = 1,
                 // The stop's card shows instead.
@@ -432,16 +437,18 @@ internal fun GoogleSdkMapView(
         // fades a pin into its new look.
         val pins = placePins.mapNotNull { pin ->
             if (!pin.isReady(pinPhotos, brandLogos)) return@mapNotNull null
+            val icon = pinIcon(
+                if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine),
+            )
             GoogleMapMarker(
                 key = PLACE_KEY + pin.place.id,
                 latitude = pin.place.location.lat,
                 longitude = pin.place.location.lng,
                 title = pin.place.name,
-                icon = pinIcon(
-                    if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine),
-                ),
+                icon = icon.image,
+                // The point's tip on the place.
                 anchorX = 0.5,
-                anchorY = 0.5,
+                anchorY = icon.anchorY.toDouble(),
                 // A route's end and the places tapped while routing on top of the other places.
                 // The places searched for over everything but the tapped place, so nothing covers a result.
                 zIndex = when {
@@ -479,26 +486,27 @@ internal fun GoogleSdkMapView(
         // The tapped place, bigger and on top. No info window and no camera move of the map's own: the
         // card and the camera are ours.
         val place = selectedPlace?.let {
+            val icon = pinIcon(
+                PlacePinLook(
+                    it.category,
+                    it.isTripinly,
+                    SelectedPinSize,
+                    photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
+                    isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
+                    isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
+                    logoUrl = it.shownLogo(brandLogos),
+                    isNew = it.isNew,
+                    isMine = it.isMine,
+                ),
+            )
             GoogleMapMarker(
                 key = SELECTED_PLACE_KEY,
                 latitude = it.location.lat,
                 longitude = it.location.lng,
                 title = it.name,
-                icon = pinIcon(
-                    PlacePinLook(
-                        it.category,
-                        it.isTripinly,
-                        SelectedPinSize,
-                        photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
-                        isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
-                        isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
-                        logoUrl = it.shownLogo(brandLogos),
-                        isNew = it.isNew,
-                        isMine = it.isMine,
-                    ),
-                ),
+                icon = icon.image,
                 anchorX = 0.5,
-                anchorY = 0.5,
+                anchorY = icon.anchorY.toDouble(),
                 // Over everything, the places searched for too.
                 zIndex = 3,
                 showsInfoWindow = false,
@@ -513,8 +521,9 @@ internal fun GoogleSdkMapView(
                 longitude = end.position.lng,
                 title = "",
                 icon = halos.getOrPut(end.pinSize to end.color) { drawRouteEndHalo(end.pinSize, end.color, density, layoutDirection).toUIImage(density.density) },
+                // Round the circle of the end's pin, above the point's tip.
                 anchorX = 0.5,
-                anchorY = 0.5,
+                anchorY = density.routeEndAnchorY(end.pinSize).toDouble(),
                 zIndex = ROUTE_END_Z,
                 showsInfoWindow = false,
                 fadesIn = false,

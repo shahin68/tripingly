@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.location.model.Coordinates
@@ -40,28 +41,31 @@ sealed interface PinEnd {
  */
 internal enum class PinLayer { Stop, Tapped, Full, Dot }
 
-/** A pin on screen: its middle, how far around it a finger still counts as on it (px), and how it's drawn. */
-internal data class ShownPin(val end: PinEnd, val middle: Offset, val radius: Float, val layer: PinLayer)
+/**
+ * A pin on screen: the middle of its circle, how far around it a finger still counts as on it (px), how it's drawn, and
+ * how far its middle is above its place ([lift], px: the point's tip is on the place, see [pinLift]).
+ */
+internal data class ShownPin(val end: PinEnd, val middle: Offset, val radius: Float, val layer: PinLayer, val lift: Float = 0f)
+
+/** A place's point on screen moved up to the middle of its pin's circle, [lift] px above it. */
+internal fun Offset.lifted(lift: Float): Offset = this - Offset(0f, lift)
 
 /**
- * The pins as they show with [grown] ones full ([grownPinIds]), placed by [project] (null when off the map), top first.
- * A dot whose middle is under a stop, the tapped place or a full pin is left out: it can't be seen, so it can't be hit.
+ * The pins as they show with [grown] ones full ([grownPinIds]), placed by [project] (null when off the map), top first,
+ * each circle above its point's tip ([pinLift]). A dot whose middle is under a stop, the tapped place or a full pin is
+ * left out: it can't be seen, so it can't be hit.
  */
 internal fun MapLayersState.shownPins(grown: Set<String>, density: Density, project: (Coordinates) -> Offset?): List<ShownPin> = with(density) {
     val slop = PIN_TOUCH_SLOP.toPx()
-    val stopPins = stops.mapNotNull { stop ->
-        val size = if (stop.coverPhotoId != null) COVER_PIN_SIZE else PIN_SIZE
-        project(stop.position)?.let { ShownPin(PinEnd.Stop(stop), it, size.toPx() / 2 + slop, PinLayer.Stop) }
+    fun shownPin(end: PinEnd, size: Dp, layer: PinLayer): ShownPin? {
+        val lift = pinLift(size, isDot = layer == PinLayer.Dot).toPx()
+        return project(end.position)?.let { ShownPin(end, it.lifted(lift), size.toPx() / 2 + slop, layer, lift) }
     }
-    val selected = selectedPlace?.let { place ->
-        val end = PinEnd.Place(place)
-        project(end.position)?.let { ShownPin(end, it, SelectedPinSize.toPx() / 2 + slop, PinLayer.Tapped) }
-    }
+    val stopPins = stops.mapNotNull { stop -> shownPin(PinEnd.Stop(stop), stopPinRadius(stop.coverPhotoId != null) * 2, PinLayer.Stop) }
+    val selected = selectedPlace?.let { place -> shownPin(PinEnd.Place(place), SelectedPinSize, PinLayer.Tapped) }
     val (dotPins, fullPins) = placePins.filter { it.place.id != selectedPlace?.id }.partition { it.isDotIn(grown) }
     fun List<PlacePin>.shown(layer: PinLayer) = mapNotNull { pin ->
-        val end = PinEnd.Place(pin.place)
-        val size = if (layer == PinLayer.Dot) PlaceDotSize else pin.size
-        project(end.position)?.let { ShownPin(end, it, size.toPx() / 2 + slop, layer) }
+        shownPin(PinEnd.Place(pin.place), if (layer == PinLayer.Dot) PlaceDotSize else pin.size, layer)
     }
     val covers = stopPins + listOfNotNull(selected) + fullPins.shown(PinLayer.Full)
     val dots = dotPins.shown(PinLayer.Dot).filter { dot -> covers.none { (it.middle - dot.middle).getDistance() < it.radius - slop } }
@@ -69,18 +73,22 @@ internal fun MapLayersState.shownPins(grown: Set<String>, density: Density, proj
 }
 
 /** The pin under a finger at [touch]: among the pins it's on, the top drawn ones ([PinLayer]), and of those the one whose middle is nearest. */
-internal fun List<ShownPin>.pinAt(touch: Offset): PinEnd? {
+internal fun List<ShownPin>.shownAt(touch: Offset): ShownPin? {
     val hits = filter { (it.middle - touch).getDistance() <= it.radius }
     val top = hits.minOfOrNull { it.layer } ?: return null
-    return hits.filter { it.layer == top }.minByOrNull { (it.middle - touch).getDistance() }?.end
+    return hits.filter { it.layer == top }.minByOrNull { (it.middle - touch).getDistance() }
 }
+
+/** [shownAt]'s place or stop. */
+internal fun List<ShownPin>.pinAt(touch: Offset): PinEnd? = shownAt(touch)?.end
 
 /**
  * A pin held to pull a route from it. The pin stays where it is; a handle floats a little above the finger and the
- * line runs from the pin to it; [target] is the pin the handle is near, the one it'll be let go on. Positions are px in the map view.
+ * line runs from the pin's circle, [lift] above its place, to it; [target] is the pin the handle is near, the one it'll
+ * be let go on. Positions are px in the map view.
  */
 @Stable
-internal class PinHold(val from: PinEnd, val pressedAt: Offset) {
+internal class PinHold(val from: PinEnd, val pressedAt: Offset, val lift: Float = 0f) {
     var finger by mutableStateOf(pressedAt)
         internal set
     var target by mutableStateOf<ShownPin?>(null)
@@ -97,9 +105,12 @@ internal class PinHolder {
     var hold by mutableStateOf<PinHold?>(null)
         private set
 
-    fun start(from: PinEnd, at: Offset) {
-        hold = PinHold(from, at)
+    fun start(from: PinEnd, at: Offset, lift: Float = 0f) {
+        hold = PinHold(from, at, lift)
     }
+
+    /** Holds the [pin] the finger pressed at [at]. */
+    fun start(pin: ShownPin, at: Offset) = start(pin.end, at, pin.lift)
 
     /**
      * The finger is at [finger]; the pin the handle is on (the top drawn one, [PinLayer]) is the target, else the nearest

@@ -284,7 +284,7 @@ fun drawNewSpotBadge(
     flame: Painter,
     density: Density,
     layoutDirection: LayoutDirection,
-    /** The pin's own round edge, from its centre: smaller than half the bitmap when the pin has my own look's point. */
+    /** The pin's own round edge, from its centre: smaller than half the bitmap, which has room for the pin's point. */
     radius: Float = pin.width / 2f,
 ): ImageBitmap {
     val badge = with(density) { NEW_SPOT_BADGE.toPx() }
@@ -380,7 +380,7 @@ internal data class PlacePinLook(
     val logoUrl: String? = null,
     /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
     val isNew: Boolean = false,
-    /** My own spot: the red edge and point ([drawMinePin]), on the pin and its dot (Shahin, 2026-12-08). */
+    /** My own spot: the red edge and point ([drawPointedPin]), on the pin and its dot (Shahin, 2026-12-08). */
     val isMine: Boolean = false,
 )
 

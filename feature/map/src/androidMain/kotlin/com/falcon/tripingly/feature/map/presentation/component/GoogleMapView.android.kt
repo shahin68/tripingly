@@ -41,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -292,7 +293,7 @@ actual fun GoogleMapView(
             },
             onMapLongClick = { latLng ->
                 val touch = lastTouch
-                val pin = touch?.let { shownPins().pinAt(it) }
+                val pin = touch?.let { shownPins().shownAt(it) }
                 when {
                     isDoubleTap -> Unit
                     // On a pin: it's held to pull a route from it, no pin dropped.
@@ -320,7 +321,8 @@ actual fun GoogleMapView(
             val pinPhotos = rememberPinPhotos(placePins)
             val brandLogos = rememberBrandLogos(placePins)
             val mineEdge = minePinEdge
-            val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, BitmapDescriptor>() }
+            // Each look's icon with its anchor, the point's tip ([PinImage]).
+            val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, Pair<BitmapDescriptor, Float>>() }
             fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
                 val fill = when {
                     look.isSearchResult -> SearchResultPinColor
@@ -332,6 +334,8 @@ actual fun GoogleMapView(
                 val logo = look.logoUrl?.let { brandLogos[it] }
                 // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
                 // chain only reached its last if (Shahin, 2026-12-08).
+                // The point takes the colour of the pin's own ring: the fill round a photo or a logo, else white.
+                val ring = if (!look.isDot && (logo != null || photo != null)) fill else MapColors.PinStroke
                 val bitmap = when {
                     look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
                     logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
@@ -348,8 +352,8 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
-                BitmapDescriptorFactory.fromBitmap(bitmap.asAndroidBitmap())
+                }.let { look.finish(it, ring, mineEdge, flame, density, layoutDirection) }
+                BitmapDescriptorFactory.fromBitmap(bitmap.bitmap.asAndroidBitmap()) to bitmap.anchorY
             }
             // A photo pin that couldn't load its photo shows its icon.
             fun photoId(place: MapPlace, photo: Boolean) = place.coverImageId?.takeIf { photo && pinPhotos[it] != null }
@@ -435,23 +439,24 @@ actual fun GoogleMapView(
             // The tapped place, bigger and on top.
             selectedPlace?.let { place ->
                 key(place.id) {
+                    val (icon, anchorY) = pinIcon(
+                        PlacePinLook(
+                            place.category,
+                            place.isTripinly,
+                            SelectedPinSize,
+                            photoId(place, placePins.any { it.photo && it.place.id == place.id }),
+                            isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
+                            isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
+                            logoUrl = place.shownLogo(brandLogos),
+                            isNew = place.isNew,
+                            isMine = place.isMine,
+                        ),
+                    )
                     Marker(
                         state = rememberUpdatedMarkerState(position = LatLng(place.location.lat, place.location.lng)),
-                        icon = pinIcon(
-                            PlacePinLook(
-                                place.category,
-                                place.isTripinly,
-                                SelectedPinSize,
-                                photoId(place, placePins.any { it.photo && it.place.id == place.id }),
-                                isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
-                                isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
-                                logoUrl = place.shownLogo(brandLogos),
-                                isNew = place.isNew,
-                                isMine = place.isMine,
-                            ),
-                        ),
+                        icon = icon,
                         title = place.name,
-                        anchor = Offset(0.5f, 0.5f),
+                        anchor = Offset(0.5f, anchorY),
                         zIndex = 2f,
                         onClick = { true },
                     )
@@ -466,7 +471,8 @@ actual fun GoogleMapView(
                         icon = halos.getOrPut(end.pinSize to end.color) {
                             BitmapDescriptorFactory.fromBitmap(drawRouteEndHalo(end.pinSize, end.color, density, layoutDirection).asAndroidBitmap())
                         },
-                        anchor = Offset(0.5f, 0.5f),
+                        // Round the circle of the end's pin, above the point's tip.
+                        anchor = Offset(0.5f, density.routeEndAnchorY(end.pinSize)),
                         alpha = dimAlpha,
                         zIndex = ROUTE_END_Z,
                         // Only a mark: its pin above takes the taps.
@@ -499,8 +505,8 @@ actual fun GoogleMapView(
                         mineEdge.takeIf { marker.isMine } ?: Color.Unspecified,
                         state = markerState,
                         title = marker.title.asString(),
-                        // The stop is at the pin image's center: it reaches as far each way (see stopMarkerHalfSize).
-                        anchor = Offset(0.5f, 0.5f),
+                        // The point's tip on the stop (see stopMarkerAnchorY).
+                        anchor = Offset(0.5f, density.stopMarkerAnchorY(cover != null, marker.isNew, layers.stopHalo != null)),
                         alpha = layers.stopAlpha(marker),
                         // Above the places.
                         zIndex = 1f,
@@ -660,9 +666,9 @@ private fun LineStreak(points: List<LatLng>, width: Float) {
 private fun PlacePinMarkers(
     pin: PlacePin,
     look: PlacePinLook,
-    icon: BitmapDescriptor,
+    icon: Pair<BitmapDescriptor, Float>,
     dotLook: PlacePinLook,
-    dotIcon: BitmapDescriptor,
+    dotIcon: Pair<BitmapDescriptor, Float>,
     isShown: Boolean,
     isDot: Boolean,
     alpha: Float,
@@ -684,9 +690,10 @@ private fun PlacePinMarkers(
     key(look) {
         Marker(
             state = rememberUpdatedMarkerState(position = position),
-            icon = icon,
+            icon = icon.first,
             title = pin.place.name,
-            anchor = Offset(0.5f, 0.5f),
+            // The point's tip on the place.
+            anchor = Offset(0.5f, icon.second),
             alpha = fadeIn.value * alpha,
             visible = isShown && !isDot,
             zIndex = zIndex,
@@ -696,9 +703,9 @@ private fun PlacePinMarkers(
     key(dotLook) {
         Marker(
             state = rememberUpdatedMarkerState(position = position),
-            icon = dotIcon,
+            icon = dotIcon.first,
             title = pin.place.name,
-            anchor = Offset(0.5f, 0.5f),
+            anchor = Offset(0.5f, dotIcon.second),
             alpha = fadeIn.value * alpha * pin.dotAlpha,
             visible = isShown && isDot,
             zIndex = zIndex,

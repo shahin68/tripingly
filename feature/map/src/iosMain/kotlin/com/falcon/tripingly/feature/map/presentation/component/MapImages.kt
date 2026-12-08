@@ -47,12 +47,15 @@ internal fun ByteArray.toNSData(): NSData =
  */
 internal fun boldFont(points: Float): Font = Font(FontMgr.default.legacyMakeTypeface("", FontStyle.BOLD), points)
 
+/** A marker's image and where its anchor is, a share of its height: the tip of its pin's point (see [pinLift]). */
+internal class MarkerImage(val image: UIImage, val anchorY: Float)
+
 /**
  * A stop's pin: its [onStop] number on the [stop] colour in the pins' thin ring, a circle whatever the number, with the
  * "new" dot when [isNew], as `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows; in my own
  * look with [mineEdge] (null for everyone else's stops).
  */
-internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): UIImage {
+internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
     val pin = PIN_SIZE.value * density
     val font = boldFont(13 * density * fontScale)
     val width = pillWidth(orderNumber, font, pin, padding = 0f)
@@ -66,7 +69,7 @@ internal fun drawTripPin(orderNumber: Int, isNew: Boolean, stop: Color, onStop: 
  * half-circle on the ring at 315° and a wider badge reaching further left, and the "new" dot when [isNew], as
  * `TripMarkerIcon` draws it on Android; in its [halo] while the day's route shows; in my own look with [mineEdge].
  */
-internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): UIImage {
+internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, stop: Color, onStop: Color, halo: Color?, mineEdge: Color?, density: Float, fontScale: Float): MarkerImage {
     val pin = COVER_PIN_SIZE.value * density
     val ring = (if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE).value * density
     val badge = COVER_BADGE_SIZE.value * density
@@ -91,9 +94,9 @@ internal fun drawCoverPin(orderNumber: Int, cover: ImageBitmap, isNew: Boolean, 
 
 /**
  * A stop's marker image: the pin's body [width] by [height], drawn by [drawBody] from its own top left, in [halo] when
- * there is one (see [STOP_HALO_WIDTH]), with the "new" dot when [isNew] and my own look's point under it in [mineEdge]
- * (see [minePinPath]). The image reaches as far on each side of the stop as on the opposite one (see
- * [stopMarkerHalfSize]), so the stop is at its center and the 0.5 anchor holds.
+ * there is one (see [STOP_HALO_WIDTH]), with the "new" dot when [isNew] and the point under it (see [pinPointPath]) in
+ * the ring's white or my own look's [mineEdge]. The image reaches as far on each side of the pin's middle as on the
+ * opposite one (see [stopMarkerHalfSize]); its anchor is the point's tip, so the tip is on the stop.
  */
 private fun drawStopPin(
     width: Float,
@@ -106,14 +109,14 @@ private fun drawStopPin(
     density: Float,
     fontScale: Float,
     drawBody: Canvas.() -> Unit,
-): UIImage {
+): MarkerImage {
     val pad = if (halo != null) STOP_HALO_WIDTH.value * density else 0f
     val bodyWidth = width + 2 * pad
     val bodyHeight = height + 2 * pad
     val radius = stopPinRadius(hasCover).value * density
-    val point = if (mineEdge != null) minePointHeight(radius, isDot = false) else 0f
+    val point = pinPointHeight(radius, isDot = false)
     val half = Density(density, fontScale).stopMarkerHalfSize(hasCover, isNew, Size(bodyWidth, bodyHeight), badgeWidth, point)
-    // Whole pixels on each side of the stop, so it sits exactly at the image's center.
+    // Whole pixels on each side of the pin's middle, so it sits exactly at the image's center.
     val centerX = ceil(half.width)
     val centerY = ceil(half.height)
     val surface = Surface.makeRasterN32Premul(2 * centerX.toInt(), 2 * centerY.toInt())
@@ -123,14 +126,14 @@ private fun drawStopPin(
         if (halo != null) {
             drawRRect(RRect.makeLTRB(left, top, left + bodyWidth, top + bodyHeight, bodyHeight / 2), fill(halo.copy(alpha = STOP_HALO_ALPHA).toArgb()))
         }
-        if (mineEdge != null) drawPath(minePinPath(Offset(centerX, centerY), radius, isDot = false).asSkiaPath(), fill(mineEdge.toArgb()))
+        drawPath(pinPointPath(Offset(centerX, centerY), radius, isDot = false).asSkiaPath(), fill(mineEdge?.toArgb() ?: PIN_STROKE_COLOR))
         save()
         translate(left + pad, top + pad)
         drawBody()
         restore()
         if (isNew) drawNewDot(centerX, centerY, ringCorner(hasCover).value * density, density)
     }
-    return UIImage(data = surface.makeImageSnapshot().png(), scale = density.toDouble())
+    return MarkerImage(UIImage(data = surface.makeImageSnapshot().png(), scale = density.toDouble()), 0.5f + pinLift(radius, isDot = false) / (2 * centerY))
 }
 
 /**

@@ -50,9 +50,10 @@ import kotlin.math.roundToInt
  * the ring at 315°, stretched outwards to the left into a pill when the number is wider (Shahin, 2026-11-26). [isNew]:
  * a red dot on the ring at 45°, in a gap cut out of the pin so the map shows through, says something happened here
  * I haven't seen. [halo]: the day's route shows, so the pin stands in a soft halo of the route's colour (see
- * [STOP_HALO_WIDTH]). [mineEdge]: a stop of mine, drawn in my own look, its red edge in this colour with the soft point at
- * the bottom (see [minePinPath]); null for everyone else's. The marker reaches as far on each side of the stop as on the
- * opposite one, so the stop stays at its center (see [stopMarkerHalfSize]).
+ * [STOP_HALO_WIDTH]). Every stop has the soft point at its bottom (see [pinPointPath]), in the ring's white, or with
+ * [mineEdge] for a stop of mine, drawn in my own look, its red edge and point in this colour. The marker reaches as far on
+ * each side of the pin's middle as on the opposite one (see [stopMarkerHalfSize]); its anchor is the point's tip
+ * ([stopMarkerAnchorY]), so the tip is on the stop.
  */
 @Composable
 fun TripMarkerIcon(
@@ -74,7 +75,7 @@ fun TripMarkerIcon(
     ) { measurables, _ ->
         val body = measurables[0].measure(Constraints())
         val badge = measurables.getOrNull(1)?.measure(Constraints())
-        val point = if (mineEdge != null) minePointHeight(stopPinRadius(hasCover).toPx(), isDot = false) else 0f
+        val point = pinPointHeight(stopPinRadius(hasCover).toPx(), isDot = false)
         val half = stopMarkerHalfSize(hasCover, isNew, Size(body.width.toFloat(), body.height.toFloat()), badge?.width?.toFloat() ?: 0f, point)
         // The same room on opposite sides, whole pixels, so the stop stays exactly at the marker's center.
         val roomX = ceil(half.width - body.width / 2f).toInt()
@@ -117,8 +118,8 @@ internal const val STOP_HALO_ALPHA = 0.32f
 private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
     val ring = mineEdge ?: MapColors.PinStroke
     val ringWidth = if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE
-    // My own stop: the point under the circle, drawn behind it in the edge's colour.
-    val point = if (mineEdge != null) Modifier.drawBehind { drawPath(minePinPath(center, size.minDimension / 2, isDot = false), mineEdge) } else Modifier
+    // The point under the circle, drawn behind it in the ring's colour.
+    val point = Modifier.drawBehind { drawPath(pinPointPath(center, size.minDimension / 2, isDot = false), ring) }
     if (cover == null) {
         // No room added round the number: the pin stays a circle (a pill only past 4 digits, which no day has).
         NumberPill(orderNumber, height = PIN_SIZE, fontSize = 13, padding = 0.dp, modifier = point, ring = ring, ringWidth = ringWidth)
@@ -220,6 +221,20 @@ internal fun Density.stopMarkerHalfSize(hasCover: Boolean, isNew: Boolean, body:
         maxOf(body.width / 2, if (hasBadge) badgeWidth + corner - badge else 0f, dot),
         maxOf(body.height / 2, if (hasBadge) corner + badge else 0f, dot, if (point > 0f) stopPinRadius(hasCover).toPx() + point else 0f),
     )
+}
+
+/**
+ * Where a stop marker's anchor is, a share of its height: the point's tip, as [TripMarkerIcon] lays the marker out
+ * (whole pixels round the pin's middle), with a cover photo, the "new" dot and the route's halo or not.
+ */
+internal fun Density.stopMarkerAnchorY(hasCover: Boolean, isNew: Boolean, hasHalo: Boolean): Float {
+    val radius = stopPinRadius(hasCover)
+    val body = (radius * 2).roundToPx() + if (hasHalo) 2 * STOP_HALO_WIDTH.roundToPx() else 0
+    val point = pinPointHeight(radius.toPx(), isDot = false)
+    // Only whether there is a badge counts for the height, not how wide it is.
+    val half = stopMarkerHalfSize(hasCover, isNew, Size(body.toFloat(), body.toFloat()), badgeWidth = if (hasCover) 1f else 0f, point = point)
+    val height = body + 2 * ceil(half.height - body / 2f).toInt()
+    return 0.5f + pinLift(radius.toPx(), isDot = false) / height
 }
 
 /** cos 45°: where a circle's edge meets the diagonal to its box's corner. */

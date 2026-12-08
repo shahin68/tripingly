@@ -86,8 +86,20 @@ class PinRoomTest {
         val scale = 256.0 * 2.0.pow(zoom.toDouble())
         fun y(lat: Double) = (1 - ln(tan(PI / 4 + lat * PI / 360)) / PI) / 2 * scale
         val dx = (a.place.location.lng - b.place.location.lng) / 360 * scale
-        val dy = y(a.place.location.lat) - y(b.place.location.lat)
+        // Each circle sits its lift above its place (the point's tip is on the place).
+        val dy = (y(a.place.location.lat) - pinLift(a.size).value) - (y(b.place.location.lat) - pinLift(b.size).value)
         return hypot(dx, dy) < (a.size / 2 + b.size / 2 + PinGap).value - 1e-3
+    }
+
+    @Test
+    fun `a big pin parts later from a small one just north of it than from one just south, its circle lifted toward it`() {
+        // Same longitude, the smaller one north of the bigger one: the bigger circle sits higher above its place, so
+        // their circles are closer than their places and they part later than flat circles would; one south of it parts sooner.
+        val big = pin("big", lng = 16.370, hotCount = 5).copy(size = PinSizes.last())
+        val north = PlacePin(MapPlace("north", "north", PlaceCategory("attraction"), GeoPoint(48.2003, 16.370), isTripinly = false, hotCount = 0, prominence = 10), size = PinSizes[0])
+        val south = PlacePin(MapPlace("south", "south", PlaceCategory("attraction"), GeoPoint(48.1997, 16.370), isTripinly = false, hotCount = 0, prominence = 10), size = PinSizes[0])
+        val zooms = growZooms(listOf(big, north, south), stops = emptyList(), selectedPlace = null)
+        assertTrue(zooms.getValue("north") > zooms.getValue("south"), "north ${zooms["north"]}, south ${zooms["south"]}")
     }
 
     @Test

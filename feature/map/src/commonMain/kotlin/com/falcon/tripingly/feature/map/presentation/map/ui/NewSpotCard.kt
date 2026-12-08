@@ -67,6 +67,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_create
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_remove_photo
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
+import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.map.NewSpotCardState
 import kotlinx.collections.immutable.toImmutableList
 import org.jetbrains.compose.resources.stringResource
@@ -261,7 +262,7 @@ private fun NewSpotCardPreviewContent() {
         description = rememberTextFieldState("Best fries near the station"),
         isPublic = true,
     )
-    PinCard(card = card, key = { it.location }, pinClearance = SelectedPinSize / 2) { shown ->
+    PinCard(card = card, key = { it.location }, pinClearance = pinTop(SelectedPinSize)) { shown ->
         NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onPublic = {}, onCreate = {})
     }
 }
