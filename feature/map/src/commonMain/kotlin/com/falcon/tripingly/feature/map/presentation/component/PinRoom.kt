@@ -21,9 +21,9 @@ import kotlin.math.tan
  *
  * The tapped place takes the room of its bigger copy, and its own pin under it counts as grown.
  * Pins kept as pins ([PlacePin.isKept]: route ends, search results, Around's pin) always grow and take their room
- * first; pins that are dots anyway ([PlacePin.isDot], while a route shows) take none. A pin in [grown] (the last answer)
- * is checked before the others, so it only turns back into its dot when it really touches one that comes before it:
- * zooming in only grows pins, zooming out only shrinks them, and new places loading never shrink a grown one.
+ * first; pins that are dots anyway ([PlacePin.isDot], while a route shows) take none. The rest go strictly best first,
+ * whatever grew before: the same pins at the same zoom always grow the same, zooming in or out, so a pin that turned
+ * into its dot comes back at the zoom it left (Shahin, 2026-12-08: a pin grown earlier kept a better one a dot).
  *
  * Distances on screen depend only on the zoom ([screenPoint]), not on where the camera is, so panning changes nothing.
  */
@@ -33,7 +33,6 @@ internal fun grownPinIds(
     selectedPlace: MapPlace?,
     zoom: Float,
     floorZoom: Float,
-    grown: Set<String> = emptySet(),
 ): Set<String> {
     if (zoom < floorZoom) return emptySet()
     val taken = ArrayList<Room>(stops.size + pins.size + 1)
@@ -41,14 +40,13 @@ internal fun grownPinIds(
     selectedPlace?.let { taken += Room(screenPoint(it.location, zoom), SelectedPinSize / 2) }
     val candidates = pins.filter { !it.isDot && it.place.id != selectedPlace?.id }
     val (kept, rest) = candidates.partition { it.isKept }
-    val (wasGrown, others) = rest.sortedWith(compareBy(PinOrder) { it.place }).partition { it.place.id in grown }
     // The tapped place's own pin stays as it is under its bigger copy, and stays grown once the card closes.
     val result = HashSet<String>().apply { selectedPlace?.let { add(it.id) } }
     kept.forEach { pin ->
         taken += pin.room(zoom)
         result += pin.place.id
     }
-    (wasGrown + others).forEach { pin ->
+    rest.sortedWith(compareBy(PinOrder) { it.place }).forEach { pin ->
         val room = pin.room(zoom)
         if (taken.none { it.touches(room) }) {
             taken += room
@@ -70,9 +68,8 @@ internal fun rememberGrownPins(
     zoomStep: Float,
     floorZoom: Float,
 ): Set<String> {
-    val last = remember { LastGrown() }
     return remember(pins, stops, selectedPlace, zoomStep, floorZoom) {
-        grownPinIds(pins, stops, selectedPlace, zoomStep, floorZoom, last.ids).also { last.ids = it }
+        grownPinIds(pins, stops, selectedPlace, zoomStep, floorZoom)
     }
 }
 
@@ -87,10 +84,6 @@ internal val PinGap: Dp = 4.dp
 
 /** The pins' room is worked out again every quarter zoom step. */
 private const val ROOM_ZOOM_STEPS = 4
-
-private class LastGrown {
-    var ids: Set<String> = emptySet()
-}
 
 /** A circle on screen in dp: where a pin is and how far it reaches. */
 private class Room(val x: Double, val y: Double, val radius: Dp) {

@@ -22,8 +22,8 @@ class PinRoomTest {
         size = PinSizes[2],
     )
 
-    private fun grown(vararg pins: PlacePin, zoom: Float, last: Set<String> = emptySet(), stops: List<MapMarker> = emptyList(), selected: MapPlace? = null) =
-        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f, grown = last)
+    private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null) =
+        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f)
 
     @Test
     fun `of two pins that would touch only the better one grows, in any list order`() {
@@ -41,14 +41,18 @@ class PinRoomTest {
     }
 
     @Test
-    fun `a grown pin stays grown while it has room, even before a better one`() {
-        // Zooming in or a reload never shrinks a pin already grown: the better one waits for room.
-        assertEquals(setOf("known", "far"), grown(hot, known, far, zoom = 15f, last = setOf("known", "far")))
+    fun `the same zoom grows the same pins, zooming in or out`() {
+        // Zoomed in, both had room; back at 15 the better one keeps it, as it would coming from further out.
+        assertEquals(setOf("hot", "far"), grown(hot, known, far, zoom = 15f))
+        assertEquals(setOf("hot", "known", "far"), grown(hot, known, far, zoom = 16f))
+        assertEquals(setOf("hot", "far"), grown(hot, known, far, zoom = 15f))
     }
 
     @Test
-    fun `zooming out, of two grown pins that now touch the better one stays`() {
-        assertEquals(setOf("hot", "far"), grown(hot, known, far, zoom = 15f, last = setOf("hot", "known", "far")))
+    fun `a lesser pin never keeps a better one a dot`() {
+        // A small pin next to the better one: the better one grows, whatever the list order.
+        val small = pin("small", lng = 16.3705).copy(size = PinSizes[0])
+        assertEquals(setOf("hot", "far"), grown(small, far, hot, zoom = 15f))
     }
 
     @Test
