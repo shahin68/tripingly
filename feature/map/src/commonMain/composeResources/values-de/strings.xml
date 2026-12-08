@@ -326,6 +326,7 @@
     <string name="map_public_put_on_map">Auf die Karte</string>
     <string name="map_spot_new_line">Neuer Spot auf der Karte.</string>
     <string name="map_spot_on_map_line">Auf der Karte für alle</string>
+    <string name="map_spot_private_line">Privat und nicht auf der Karte</string>
     <string name="map_report_spot">Spot melden</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trip_row_you">Du · %1$s</string>

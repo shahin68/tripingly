@@ -23,6 +23,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * "Public" with its [line] ("Share it on the map for everyone") and its switch; the whole row toggles. When it can't
  * switch ([enabled] false) its icon and texts dim and the switch fades; the caller shows why in a NoteCard under it.
- * [contentPadding] sits inside the tappable area, so a row at its container's edge ripples right up to it.
+ * [contentPadding] sits inside the tappable area, so a row at its container's edge ripples right up to it. The ripple
+ * takes [shape]: rounded on its own, square where the container already clips it (Shahin, 2026-12-08).
  */
 @Composable
 internal fun PublicRow(
@@ -54,10 +57,12 @@ internal fun PublicRow(
     onPublic: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
+    shape: Shape = MaterialTheme.shapes.medium,
 ) {
     Row(
         modifier
             .fillMaxWidth()
+            .clip(shape)
             .toggleable(value = isPublic, enabled = enabled, role = Role.Switch, onValueChange = onPublic)
             .padding(contentPadding),
         verticalAlignment = Alignment.CenterVertically,
