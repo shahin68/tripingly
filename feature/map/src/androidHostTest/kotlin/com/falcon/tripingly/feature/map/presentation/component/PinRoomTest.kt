@@ -22,6 +22,9 @@ class PinRoomTest {
         size = PinSizes[2],
     )
 
+    /** Web Mercator dp per degree of longitude at zoom 15: 256 dp × 2^15 / 360. */
+    private val dpPerDegreeAtZoom15 = 256.0 * 32768 / 360
+
     private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null) =
         grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f)
 
@@ -49,10 +52,14 @@ class PinRoomTest {
     }
 
     @Test
-    fun `a lesser pin never keeps a better one a dot`() {
-        // A small pin next to the better one: the better one grows, whatever the list order.
-        val small = pin("small", lng = 16.3705).copy(size = PinSizes[0])
-        assertEquals(setOf("hot", "far"), grown(small, far, hot, zoom = 15f))
+    fun `a pin grown at a lower zoom keeps its room when a better one gets room higher up`() {
+        // At zoom 15: best (hot) blocks second (30 dp apart), third grows (45 dp from best, 15 dp from second).
+        // Zooming in, second gets room from best (from 15.5) but would touch third: it waits until 16.5, third stays.
+        val second = pin("second", lng = 16.370 + 30 / dpPerDegreeAtZoom15, prominence = 90)
+        val third = pin("third", lng = 16.370 + 45 / dpPerDegreeAtZoom15, prominence = 10)
+        assertEquals(setOf("hot", "third"), grown(hot, second, third, zoom = 15f))
+        assertEquals(setOf("hot", "third"), grown(hot, second, third, zoom = 16f))
+        assertEquals(setOf("hot", "second", "third"), grown(third, second, hot, zoom = 16.5f))
     }
 
     @Test
