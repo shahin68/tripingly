@@ -69,7 +69,7 @@ fun TripMarkerIcon(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier
             Box(haloModifier) { PinBody(orderNumber, cover, mineEdge) }
-            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING, ring = stopPinEdge)
+            if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING)
         },
         modifier = if (isNew) modifier.newDot(hasCover) else modifier,
     ) { measurables, _ ->
@@ -116,7 +116,7 @@ internal const val STOP_HALO_ALPHA = 0.32f
 
 @Composable
 private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
-    val ring = mineEdge ?: stopPinEdge
+    val ring = mineEdge ?: MapColors.PinStroke
     val ringWidth = if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE
     // The point under the circle, drawn behind it in the ring's colour.
     val point = Modifier.drawBehind { drawPath(pinPointPath(center, size.minDimension / 2, isDot = false), ring) }
@@ -140,7 +140,7 @@ private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
 
 /**
  * [orderNumber] in the middle of a circle [height] round, stretched into a pill when the number is wider, edged in [ring]
- * ([stopPinEdge] on the map, the sheet's colour where it sits on one).
+ * (white on the map, the sheet's colour where it sits on one).
  */
 @Composable
 internal fun NumberPill(
@@ -148,8 +148,8 @@ internal fun NumberPill(
     height: Dp,
     fontSize: Int,
     padding: Dp,
-    ring: Color,
     modifier: Modifier = Modifier,
+    ring: Color = MapColors.PinStroke,
     ringWidth: Dp = PIN_STROKE,
 ) {
     Box(
@@ -184,18 +184,7 @@ private val PinNumberStyle = TextStyle(
 
 internal val PIN_SIZE = 32.dp
 
-/**
- * The edge and point of every stop, and the edge of its number badge: deep ivy on the light map, white on the dark one
- * (Shahin, 2026-12-08, the stroke colours board). My own stops keep their red edge ([minePinEdge]).
- */
-internal val StopPinEdgeLight = Color(0xFF062512)
-internal val StopPinEdgeDark = Color.White
-
-/** The edge of every stop in the theme's colour. */
-internal val stopPinEdge: Color
-    @Composable get() = if (MaterialTheme.extendedColors.isDark) StopPinEdgeDark else StopPinEdgeLight
-
-/** The one thin ring round every pin on the map (Shahin, 2026-11-15: 1 dp, a single ring). */
+/** The one ring round every pin on the map, in [MapColors.PinStroke] (Shahin, 2026-11-15: 1 dp, a single ring). */
 internal val PIN_STROKE = 1.dp
 
 /** Room on either side of a photo pin's number before its badge stretches into a pill. */

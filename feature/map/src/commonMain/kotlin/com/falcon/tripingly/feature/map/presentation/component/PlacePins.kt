@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
@@ -211,9 +212,8 @@ const val RouteDotAlpha = 0.3f
 const val SearchDimAlpha = RouteDotAlpha
 
 /**
- * Draws a place pin into a bitmap: a round badge of the pin's [fill] with the place's category icon, white on every place
- * pin (Shahin, 2026-12-08). The map reuses one bitmap for every pin that looks the same, so a pin costs nothing to draw
- * once its look exists.
+ * Draws a place pin into a bitmap: a round badge with the place's category icon. The map reuses one
+ * bitmap for every pin that looks the same, so a pin costs nothing to draw once its look exists.
  */
 fun drawPlacePin(
     icon: Painter,
@@ -224,10 +224,11 @@ fun drawPlacePin(
     layoutDirection: LayoutDirection,
 ): ImageBitmap {
     val px = with(density) { size.roundToPx() }
+    val border = with(density) { PIN_STROKE.toPx() }
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
-        // Its edge is its own fill, so the pin is one round of colour (Shahin, 2026-12-08, the stroke colours board).
-        drawCircle(fill)
+        drawCircle(MapColors.PinStroke)
+        drawCircle(fill, radius = this.size.minDimension / 2 - border)
         val iconSize = this.size * 0.6f
         translate((this.size.width - iconSize.width) / 2, (this.size.height - iconSize.height) / 2) {
             with(icon) { draw(iconSize, colorFilter = ColorFilter.tint(iconColor)) }
@@ -314,14 +315,17 @@ private const val LOGO_PIN_CORNER = 0.28f
 private val LOGO_MARGIN = 1.5.dp
 
 /**
- * Draws a dot pin into a bitmap: a small circle of the pin's [fill] color, its edge the fill itself as on every place pin
- * (Shahin, 2026-12-08, the stroke colours board).
+ * Draws a dot pin into a bitmap: a small circle of the pin's [fill] color in the pins' thin ring, the whole dot [alpha]
+ * strong (the ring is drawn round the fill, not under it, so a see-through dot is evenly see-through).
  */
 fun drawPlaceDot(size: Dp, fill: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
     val px = with(density) { size.roundToPx() }
+    val border = with(density) { PIN_STROKE.toPx() }
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
-        drawCircle(fill)
+        val radius = this.size.minDimension / 2
+        drawCircle(MapColors.PinStroke, radius = radius - border / 2, style = Stroke(border))
+        drawCircle(fill, radius = radius - border)
     }
     return bitmap
 }

@@ -41,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -312,6 +313,7 @@ actual fun GoogleMapView(
             val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
             val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
             val placeColor = MaterialTheme.extendedColors.place
+            val onPlaceColor = MaterialTheme.colorScheme.onSecondary
             val hotSpotColor = MaterialTheme.extendedColors.place
             val onHotSpotColor = MaterialTheme.colorScheme.onTertiary
             val layoutDirection = LocalLayoutDirection.current
@@ -332,7 +334,8 @@ actual fun GoogleMapView(
                 val logo = look.logoUrl?.let { brandLogos[it] }
                 // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
                 // chain only reached its last if (Shahin, 2026-12-08).
-                // Every place pin's edge and point are its own fill, and its icon white (Shahin, 2026-12-08, the stroke colours board).
+                // The point takes the colour of the pin's own ring: the fill round a photo or a logo, else white.
+                val ring = if (!look.isDot && (logo != null || photo != null)) fill else MapColors.PinStroke
                 val bitmap = when {
                     look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
                     logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
@@ -341,11 +344,15 @@ actual fun GoogleMapView(
                         icon = iconPainters[kinds.of(look.category).icon] ?: iconPainters.getValue(PlaceKind.SPOT_ICON),
                         size = look.size,
                         fill = fill,
-                        iconColor = Color.White,
+                        iconColor = when {
+                            look.isSearchResult || look.isAlongTheWay -> Color.White
+                            look.isTripinly -> onHotSpotColor
+                            else -> onPlaceColor
+                        },
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { look.finish(it, fill, mineEdge, flame, density, layoutDirection) }
+                }.let { look.finish(it, ring, mineEdge, flame, density, layoutDirection) }
                 BitmapDescriptorFactory.fromBitmap(bitmap.bitmap.asAndroidBitmap()) to bitmap.anchorY
             }
             // A photo pin that couldn't load its photo shows its icon.
