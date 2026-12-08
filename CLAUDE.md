@@ -39,7 +39,7 @@ A modular KMP app: `androidApp` and `iosApp` shells, `shared` as the umbrella, `
 
 - Every change goes on its own feature branch and is merged into **`develop`** through a pull request. **Never push to `master`.**
 - One PR per build-order stage; the user reviews and merges it before the next stage starts.
-- CI (`.github/workflows/ci.yml`) builds Android, runs `allTests`, links the iOS framework and runs the iOS simulator tests. A PR is ready only when CI is green.
+- CI (`.github/workflows/ci.yml`) builds Android and runs `allTests`; on iOS it compiles the iOS code and tests and builds the Swift app (which links the framework). The iOS simulator tests run only on pushes to `develop`. A PR is ready only when CI is green.
 
 ## Modules and conventions
 
@@ -55,7 +55,7 @@ A modular KMP app: `androidApp` and `iosApp` shells, `shared` as the umbrella, `
 3. **Use the matching skill** from `.claude/skills/`.
 4. **Backend not ready?** Put a repository interface in front of every API use, with a fake implementation behind a build flag, so features can be built and demoed before the endpoint exists. Remove fakes from release builds.
 5. **Test** shared logic with unit tests (`commonTest`): repositories with a mocked HTTP engine, state holders, mapping, error handling.
-6. **Before saying you're done:** run the `verify` skill on the diff and fix what it confirms, then CI green on both platforms (Android build and tests, iOS framework and simulator tests), check both platforms visually where UI changed or tell the user exactly what to check, update `06-current-state.md` if structure changed. **Every decision made or built goes into all three decision logs in the same change**: this repo's `08-decision-log.md`, the backend's `docs/knowledge/08-decision-log.md` when it's affected, and the project story log (`/mnt/project-files/docs/decision-log.md`) (Shahin, 2026-10-24; missed again, repeated 2026-10-25).
+6. **Before saying you're done:** run the `verify` skill on the diff and fix what it confirms, then CI green on both platforms (Android build and tests, iOS compile and app build), check both platforms visually where UI changed or tell the user exactly what to check, update `06-current-state.md` if structure changed. **Every decision made or built goes into all three decision logs in the same change**: this repo's `08-decision-log.md`, the backend's `docs/knowledge/08-decision-log.md` when it's affected, and the project story log (`/mnt/project-files/docs/decision-log.md`) (Shahin, 2026-10-24; missed again, repeated 2026-10-25).
 7. **Report briefly:** what changed, what to test on each platform, contract changes (and the backend PR that carries them), open follow-ups.
 
 ## Build order (from the current state)
