@@ -3146,6 +3146,30 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Delete spot spins until the server answers, then its pin leaves the map at once`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-08: the dialog closed at once and the pin stayed after "deleted".
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        val answer = CompletableDeferred<Unit>().also { spots.deleteGate = it }
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, (viewModel.uiState.value.dialog as? MapDialog.DeleteSpot)?.isBusy)
+        // Cancel or a tap beside it waits too, and a second Delete sends nothing.
+        viewModel.onAction(MapAction.Spot.DismissDelete)
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapDialog.DeleteSpot>(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.placePins.any { it.place.id == "fake-louvre" })
+
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, spots.calls.count { it.startsWith("delete") })
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+    }
+
+    @Test
     fun `deleting my spot Around is around closes Around`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.PRIVATE)
         val louvre = viewModel.pin("Louvre")
@@ -3271,6 +3295,23 @@ class MapViewModelTest {
         assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `my spot put back on the map loads the places in view again, so its pin comes without reopening the map`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        spots.details = louvreAnswer(SpotState.PRIVATE).let { it.copy(data = it.data.copy(mySpot = it.data.mySpot?.copy(sharedBefore = true))) }
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+        places.reloads.clear()
+
+        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(places.reloads.isNotEmpty())
     }
 
     @Test

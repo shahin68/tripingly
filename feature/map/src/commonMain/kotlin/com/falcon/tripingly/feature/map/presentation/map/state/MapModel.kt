@@ -451,5 +451,13 @@ internal sealed interface Dialog {
      * in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04). [isInThisTrip]: one of them is the open trip, which
      * the text then names "this trip" (Shahin, 2026-12-06).
      */
-    data class DeleteSpot(val placeId: String, val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : Dialog
+    data class DeleteSpot(
+        val placeId: String,
+        val name: String,
+        val tripTitle: String?,
+        val tripCount: Int,
+        val isInThisTrip: Boolean = false,
+        /** Delete was tapped: the dialog spins until the server answers (Shahin, 2026-12-08). */
+        val isDeleting: Boolean = false,
+    ) : Dialog
 }

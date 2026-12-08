@@ -29,6 +29,8 @@ class FakeSpotRepository : SpotRepository {
     val lastEdits = mutableListOf<SpotEdit>()
     /** Set: an edit waits for it, so a test sees what shows while the server answers. */
     var editGate: CompletableDeferred<Unit>? = null
+    /** Holds a delete's answer until completed. */
+    var deleteGate: CompletableDeferred<Unit>? = null
     val changesFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val changes: Flow<String> get() = changesFlow
 
@@ -40,7 +42,11 @@ class FakeSpotRepository : SpotRepository {
         editGate?.await()
         return details
     }
-    override suspend fun delete(placeId: String) = unit.also { calls += "delete:$placeId" }
+    override suspend fun delete(placeId: String): AppResult<Unit, DataError.Network> {
+        calls += "delete:$placeId"
+        deleteGate?.await()
+        return unit
+    }
     override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
     override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
     override suspend fun myPinsIn(bounds: GeoBounds) = myPins.also { calls += "myPinsIn" }
