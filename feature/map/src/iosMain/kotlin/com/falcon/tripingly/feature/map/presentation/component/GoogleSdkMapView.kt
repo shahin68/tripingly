@@ -363,14 +363,13 @@ internal fun GoogleSdkMapView(
         }
         val photo = look.photoId?.let { pinPhotos[it] }
         val logo = look.logoUrl?.let { brandLogos[it] }
-        val bitmap = if (look.isDot) {
-            drawPlaceDot(look.size, fill, density, layoutDirection)
-        } else if (logo != null) {
-            drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
-        } else if (photo != null) {
-            drawPlacePhotoPin(photo, look.size, fill, density, layoutDirection)
-        } else {
-            drawPlacePin(
+        // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
+        // chain only reached its last if (Shahin, 2026-12-08).
+        val bitmap = when {
+            look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
+            logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
+            photo != null -> drawPlacePhotoPin(photo, look.size, fill, density, layoutDirection)
+            else -> drawPlacePin(
                 icon = iconPainters[kinds.of(look.category).icon] ?: iconPainters.getValue(PlaceKind.SPOT_ICON),
                 size = look.size,
                 fill = fill,
