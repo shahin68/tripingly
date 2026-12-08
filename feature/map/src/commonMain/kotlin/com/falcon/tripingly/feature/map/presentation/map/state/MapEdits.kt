@@ -7,6 +7,7 @@ import com.falcon.tripingly.core.data.trips.SpotShared
 import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_cooldown
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map
@@ -230,7 +231,18 @@ internal class MapEdits(
         val marker = context.days().firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } } ?: return
         val dialog = when {
             marker.createdById != myUserId -> Dialog.DeleteOthersStop(markerId)
-            myUserId != null && marker.spotMadeById == myUserId -> Dialog.DeleteMyStop(markerId)
+            myUserId != null && marker.spotMadeById == myUserId -> {
+                // The spot's own answer first: a stop just added learns that its spot is public only from the trip's reload.
+                val isOnMap = context.model.value.stopPlaces[marker.placeId]?.mySpot?.isOnMap ?: marker.spotOnMap
+                Dialog.DeleteMyStop(
+                    markerId = markerId,
+                    spotName = marker.name,
+                    isPublic = isOnMap,
+                    isPrivate = !isOnMap && !marker.spotHidden,
+                    deletedPhotos = marker.photoCount,
+                    keepsPhotos = marker.spotPhotoCount > 0,
+                )
+            }
             else -> null
         }
         if (dialog != null) context.update { it.copy(dialog = dialog) } else deleteMarker(markerId, confirm = false)

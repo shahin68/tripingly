@@ -549,15 +549,7 @@ internal class MapStateMapper(
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
-        is Dialog.DeleteMyStop -> days.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == dialog.markerId } }?.let { stop ->
-            MapDialog.DeleteMyStop(
-                spotName = stop.name,
-                isPublic = stop.spotOnMap,
-                isPrivate = !stop.spotOnMap && !stop.spotHidden,
-                deletedPhotos = stop.photoCount,
-                keepsPhotos = stop.spotPhotoCount > 0,
-            )
-        }
+        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.isPrivate, dialog.deletedPhotos, dialog.keepsPhotos)
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
         is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)

@@ -1627,6 +1627,28 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `my stop's delete dialog keeps its words when the trip reloads while it shows`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-08: a stop just added said "stays Private", then the reload made it "stays on the public map".
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        fun seed(onMap: Boolean) = backend.seed(
+            shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, spotOnMap = onMap) }) }),
+        )
+        seed(onMap = false)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
+        testScheduler.advanceUntilIdle()
+        val asked = viewModel.uiState.value.dialog
+        assertEquals(MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 0, keepsPhotos = false), asked)
+
+        seed(onMap = true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(asked, viewModel.uiState.value.dialog)
+    }
+
+    @Test
     fun `my stop at my public spot says the spot and its photos stay on the map`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
         val shared = backend.observeTrip(trip.trip.id).first()!!
