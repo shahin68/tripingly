@@ -8,7 +8,6 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,6 +49,7 @@ import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceKind
 import com.google.android.gms.maps.CameraUpdate
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.GoogleMapOptions
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -57,7 +57,6 @@ import com.google.android.gms.maps.model.Dot
 import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.JointType
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.Marker as GmsMarker
 import com.google.android.gms.maps.model.RoundCap
 import com.google.maps.android.compose.CameraMoveStartedReason
@@ -214,15 +213,7 @@ actual fun GoogleMapView(
         )
     }
 
-    val isDark = isSystemInDarkTheme()
-    // Changes only when the camera crosses the buildings' zoom, not while it moves.
-    val showsBuildings by remember { derivedStateOf { cameraPositionState.position.zoom >= BUILDINGS_FROM_ZOOM } }
-    val mapProperties = remember(isMyLocationEnabled, isDark, showsBuildings) {
-        MapProperties(
-            isMyLocationEnabled = isMyLocationEnabled,
-            mapStyleOptions = MapStyleOptions(mapStyle(isDark, showsBuildings)),
-        )
-    }
+    val mapProperties = remember(isMyLocationEnabled) { MapProperties(isMyLocationEnabled = isMyLocationEnabled) }
 
     suspend fun runCamera(update: CameraUpdate) {
         // Before the map has loaded, the camera starts there instead of flying.
@@ -293,6 +284,8 @@ actual fun GoogleMapView(
             uiSettings = uiSettings,
             contentPadding = contentPadding,
             // Dark map in dark mode, so the light status bar icons stay readable.
+            // The style lives with the Map ID in Google Cloud Console: light or dark with the phone's theme.
+            googleMapOptionsFactory = { GoogleMapOptions().mapId(ANDROID_MAP_ID) },
             mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
             onMapClick = { latLng ->
                 if (!isDoubleTap && !isTapHandled) onMapClick(Coordinates(latitude = latLng.latitude, longitude = latLng.longitude))

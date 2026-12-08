@@ -5,7 +5,6 @@ import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -162,6 +161,7 @@ internal fun GoogleSdkMapView(
     }
     map = remember(googleMaps) {
         googleMaps.createMap(
+            IOS_MAP_ID,
             object : GoogleMapListener {
                 override fun onCameraIdle(
                     latitude: Double,
@@ -278,10 +278,6 @@ internal fun GoogleSdkMapView(
         }
     }
 
-    val isDark = isSystemInDarkTheme()
-    // Changes only when the camera crosses the buildings' zoom, not while it moves.
-    val showsBuildings by remember { derivedStateOf { liveZoom >= BUILDINGS_FROM_ZOOM } }
-    LaunchedEffect(isDark, showsBuildings) { map.setStyle(mapStyle(isDark, showsBuildings)) }
     LaunchedEffect(isMyLocationEnabled) { map.setMyLocationEnabled(isMyLocationEnabled) }
     // As much at the top as at the bottom, so the camera stays in the middle: what the logo needs to sit above the cards.
     // Not the top's: in landscape it's most of the height (a tapped pin goes low), which would leave the map no middle.

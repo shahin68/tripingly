@@ -21,9 +21,9 @@ final class AppGoogleMapsSdk: NSObject, GoogleMapsSdk {
         #endif
     }
 
-    func createMap(listener: any GoogleMapListener) -> any GoogleMap {
+    func createMap(mapId: String, listener: any GoogleMapListener) -> any GoogleMap {
         #if canImport(GoogleMaps)
-        return AppGoogleMap(listener: listener)
+        return AppGoogleMap(mapId: mapId, listener: listener)
         #else
         // The shared code asks for a map only after start(apiKey:) returned true.
         fatalError("The GoogleMaps package is missing")
@@ -34,7 +34,7 @@ final class AppGoogleMapsSdk: NSObject, GoogleMapsSdk {
 #if canImport(GoogleMaps)
 private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
 
-    private let mapView = GMSMapView(options: GMSMapViewOptions())
+    private let mapView: GMSMapView
     /// The pan of a pulled pin: its speed in points per second, and the display link that moves the camera each frame.
     private var panVelocity = CGVector.zero
     private var panLink: CADisplayLink?
@@ -52,7 +52,11 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
 
     var view: UIView { mapView }
 
-    init(listener: any GoogleMapListener) {
+    init(mapId: String, listener: any GoogleMapListener) {
+        // The style lives with the Map ID in Google Cloud Console: light or dark with the phone's theme.
+        let options = GMSMapViewOptions()
+        options.mapID = GMSMapID(identifier: mapId)
+        mapView = GMSMapView(options: options)
         self.listener = listener
         super.init()
         mapView.delegate = self
@@ -77,10 +81,6 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
             self.mapView.settings.setAllGesturesEnabled(true)
             self.listener?.onPinHoldEnd()
         }
-    }
-
-    func setStyle(json: String) {
-        mapView.mapStyle = try? GMSMapStyle(jsonString: json)
     }
 
     /// Our own dot and heading beam (MyLocationLayer); Google's dot stays off, as it draws under every pin.

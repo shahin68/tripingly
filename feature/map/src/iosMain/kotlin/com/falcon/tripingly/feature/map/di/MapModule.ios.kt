@@ -3,7 +3,7 @@ package com.falcon.tripingly.feature.map.di
 import com.falcon.tripingly.core.data.account.SignedInStart
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapListener
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapsSdk
-import com.falcon.tripingly.feature.map.presentation.component.LIGHT_MAP_STYLE
+import com.falcon.tripingly.feature.map.presentation.component.IOS_MAP_ID
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -16,7 +16,7 @@ internal actual val mapPlatformModule: Module = module {
         val googleMaps = getOrNull<GoogleMapsSdk>()
         SignedInStart {
             // After the current frame: making the first map takes the main thread for a moment.
-            if (googleMaps != null) dispatch_async(dispatch_get_main_queue()) { googleMaps.createMap(NoListener).setStyle(LIGHT_MAP_STYLE) }
+            if (googleMaps != null) dispatch_async(dispatch_get_main_queue()) { googleMaps.createMap(IOS_MAP_ID, NoListener) }
         }
     }
 }
