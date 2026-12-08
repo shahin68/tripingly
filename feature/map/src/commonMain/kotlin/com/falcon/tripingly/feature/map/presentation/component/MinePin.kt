@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import kotlin.math.PI
 import kotlin.math.acos
@@ -133,13 +134,13 @@ fun drawPointedPin(pin: ImageBitmap, isDot: Boolean, ring: Color, mineEdge: Colo
 }
 
 /**
- * The place's [pin] as its [PlacePinLook] finishes it: with its point ([drawPointedPin]) in the pin's [ring] colour (the
- * white ring of icon pins and dots, the fill of photo and brand pins), in my own look when it's my spot (a brand's
+ * The place's [pin] as its [PlacePinLook] finishes it: with its point ([drawPointedPin]) in the pins' white ring colour
+ * (every pin, photo and brand pins too, Shahin 2026-12-09), in my own look when it's my spot (a brand's
  * square pin is never mine: my spots are custom spots), then with a new spot's flame badge; anchored at the point's tip.
  */
-internal fun PlacePinLook.finish(pin: ImageBitmap, ring: Color, mineEdge: Color, flame: Painter, density: Density, layoutDirection: LayoutDirection): PinImage {
+internal fun PlacePinLook.finish(pin: ImageBitmap, mineEdge: Color, flame: Painter, density: Density, layoutDirection: LayoutDirection): PinImage {
     val radius = pin.width / 2f
-    val pointed = drawPointedPin(pin, isDot, ring, mineEdge.takeIf { isMine && logoUrl == null }, density, layoutDirection)
+    val pointed = drawPointedPin(pin, isDot, MapColors.PinStroke, mineEdge.takeIf { isMine && logoUrl == null }, density, layoutDirection)
     val finished = if (isNew && !isDot) drawNewSpotBadge(pointed, flame, density, layoutDirection, radius = radius) else pointed
     return PinImage(finished, tipAnchorY(radius, isDot, finished.height))
 }

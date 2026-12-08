@@ -238,14 +238,14 @@ fun drawPlacePin(
 }
 
 /**
- * Draws a brand store's pin into a bitmap: a rounded square, the brand's [logo] on white inside one thin ring of the pin's
- * [fill] colour, with a very small margin (Shahin, 2026-11-20: square pins behave like the others, only square; the logo
- * fits inside with a very small spacing). The tile stays white in dark mode too: logos are made for white.
+ * Draws a brand store's pin into a bitmap: a rounded square, the brand's [logo] on white inside the pins' thin white ring
+ * (Shahin, 2026-12-09: white like every pin's ring), with a very small margin (Shahin, 2026-11-20: square pins behave
+ * like the others, only square; the logo fits inside with a very small spacing). The tile stays white in dark mode too:
+ * logos are made for white.
  */
 fun drawPlaceLogoPin(
     logo: ImageBitmap,
     size: Dp,
-    fill: Color,
     density: Density,
     layoutDirection: LayoutDirection,
 ): ImageBitmap {
@@ -255,7 +255,7 @@ fun drawPlaceLogoPin(
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
         val corner = this.size.minDimension * LOGO_PIN_CORNER
-        drawRoundRect(fill, cornerRadius = CornerRadius(corner))
+        drawRoundRect(MapColors.PinStroke, cornerRadius = CornerRadius(corner))
         val tile = Rect(border, border, this.size.width - border, this.size.height - border)
         val tileCorner = CornerRadius((corner - border).coerceAtLeast(0f))
         drawRoundRect(Color.White, topLeft = tile.topLeft, size = tile.size, cornerRadius = tileCorner)
@@ -331,14 +331,12 @@ fun drawPlaceDot(size: Dp, fill: Color, density: Density, layoutDirection: Layou
 }
 
 /**
- * Draws a photo pin into a bitmap: the place's photo, cropped to a circle, in one thin ring of the pin's [fill] color, so
- * a hot spot or a place along the way still tells itself apart (Shahin, 2026-11-15: a single stroke, not a white and a
- * coloured one; "make these thin strokes colored").
+ * Draws a photo pin into a bitmap: the place's photo, cropped to a circle, in the pins' one thin white ring (Shahin,
+ * 2026-12-09, the stroke colours board: white like every pin's ring; it was the pin's colour since 2026-11-15).
  */
 fun drawPlacePhotoPin(
     photo: ImageBitmap,
     size: Dp,
-    fill: Color,
     density: Density,
     layoutDirection: LayoutDirection,
 ): ImageBitmap {
@@ -346,7 +344,7 @@ fun drawPlacePhotoPin(
     val border = with(density) { PIN_STROKE.toPx() }
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
-        drawCircle(fill)
+        drawCircle(MapColors.PinStroke)
         val inset = border.roundToInt().coerceAtLeast(1)
         val side = px - inset * 2
         val crop = minOf(photo.width, photo.height)

@@ -41,7 +41,6 @@ import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
-import com.falcon.tripingly.core.designsystem.theme.MapColors
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -334,12 +333,10 @@ actual fun GoogleMapView(
                 val logo = look.logoUrl?.let { brandLogos[it] }
                 // One when, so the mine look below reaches every kind of pin, dots included: a .let after an if/else-if
                 // chain only reached its last if (Shahin, 2026-12-08).
-                // The point takes the colour of the pin's own ring: the fill round a photo or a logo, else white.
-                val ring = if (!look.isDot && (logo != null || photo != null)) fill else MapColors.PinStroke
                 val bitmap = when {
                     look.isDot -> drawPlaceDot(look.size, fill, density, layoutDirection)
-                    logo != null -> drawPlaceLogoPin(logo, look.size, fill, density, layoutDirection)
-                    photo != null -> drawPlacePhotoPin(photo, look.size, fill, density, layoutDirection)
+                    logo != null -> drawPlaceLogoPin(logo, look.size, density, layoutDirection)
+                    photo != null -> drawPlacePhotoPin(photo, look.size, density, layoutDirection)
                     else -> drawPlacePin(
                         icon = iconPainters[kinds.of(look.category).icon] ?: iconPainters.getValue(PlaceKind.SPOT_ICON),
                         size = look.size,
@@ -352,7 +349,7 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { look.finish(it, ring, mineEdge, flame, density, layoutDirection) }
+                }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
                 BitmapDescriptorFactory.fromBitmap(bitmap.bitmap.asAndroidBitmap()) to bitmap.anchorY
             }
             // A photo pin that couldn't load its photo shows its icon.
