@@ -279,7 +279,9 @@ internal fun GoogleSdkMapView(
     }
 
     val isDark = isSystemInDarkTheme()
-    LaunchedEffect(isDark) { map.setStyle(if (isDark) DARK_MAP_STYLE else LIGHT_MAP_STYLE) }
+    // Changes only when the camera crosses the buildings' zoom, not while it moves.
+    val showsBuildings by remember { derivedStateOf { liveZoom >= BUILDINGS_FROM_ZOOM } }
+    LaunchedEffect(isDark, showsBuildings) { map.setStyle(mapStyle(isDark, showsBuildings)) }
     LaunchedEffect(isMyLocationEnabled) { map.setMyLocationEnabled(isMyLocationEnabled) }
     // As much at the top as at the bottom, so the camera stays in the middle: what the logo needs to sit above the cards.
     // Not the top's: in landscape it's most of the height (a tapped pin goes low), which would leave the map no middle.

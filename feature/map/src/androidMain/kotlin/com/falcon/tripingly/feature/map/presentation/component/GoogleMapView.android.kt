@@ -215,10 +215,12 @@ actual fun GoogleMapView(
     }
 
     val isDark = isSystemInDarkTheme()
-    val mapProperties = remember(isMyLocationEnabled, isDark) {
+    // Changes only when the camera crosses the buildings' zoom, not while it moves.
+    val showsBuildings by remember { derivedStateOf { cameraPositionState.position.zoom >= BUILDINGS_FROM_ZOOM } }
+    val mapProperties = remember(isMyLocationEnabled, isDark, showsBuildings) {
         MapProperties(
             isMyLocationEnabled = isMyLocationEnabled,
-            mapStyleOptions = MapStyleOptions(if (isDark) DARK_MAP_STYLE else LIGHT_MAP_STYLE),
+            mapStyleOptions = MapStyleOptions(mapStyle(isDark, showsBuildings)),
         )
     }
 

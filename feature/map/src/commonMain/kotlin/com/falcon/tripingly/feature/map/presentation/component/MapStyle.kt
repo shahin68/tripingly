@@ -3,8 +3,9 @@ package com.falcon.tripingly.feature.map.presentation.component
 /**
  * The map's look: "Deep graphite" (G2 on the map styles canvas, Shahin 2026-11-08), Google's monochrome made ours.
  * Light: pale graphite land, white roads with graphite edges, grey highways, very light blue-grey water. Dark: deep
- * graphite land, roads like pencil strokes, black water. Buildings show where Google shows them (close in, from about
- * zoom 17) as a faint tint with soft outlines, so they don't crowd the map. Google's own points of interest (shops, cafés, sights) and
+ * graphite land, roads like pencil strokes, black water. Buildings show only from [BUILDINGS_FROM_ZOOM] in, as a faint
+ * tint with soft outlines (Shahin, 2026-12-08: further out Google draws them tiny, their outlines piling up into dark
+ * grey blocks); [mapStyle] adds the rule that hides them. Google's own points of interest (shops, cafés, sights) and
  * their icons are hidden: places on our map come from our server only. The same JSON goes to Android
  * (`MapStyleOptions`) and iOS (`GMSMapStyle`).
  */
@@ -63,3 +64,14 @@ internal const val DARK_MAP_STYLE = """
   {"featureType": "water", "elementType": "labels.text.fill", "stylers": [{"color": "#34383c"}]}
 ]
 """
+
+/** From this zoom in the map shows buildings; further out it hides them. */
+internal const val BUILDINGS_FROM_ZOOM = 17f
+
+private const val NO_BUILDINGS = """{"featureType": "landscape.man_made", "stylers": [{"visibility": "off"}]}"""
+
+/** The map's style for the theme, with buildings or without ([BUILDINGS_FROM_ZOOM]). */
+internal fun mapStyle(isDark: Boolean, showsBuildings: Boolean): String {
+    val style = if (isDark) DARK_MAP_STYLE else LIGHT_MAP_STYLE
+    return if (showsBuildings) style else style.trimEnd().removeSuffix("]").trimEnd() + ",\n  $NO_BUILDINGS\n]\n"
+}
