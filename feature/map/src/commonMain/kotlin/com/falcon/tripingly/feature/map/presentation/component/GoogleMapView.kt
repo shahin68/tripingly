@@ -86,7 +86,7 @@ data class MapLayersState(
      * OpenStreetMap places, drawn under the stops as markers that keep their size on screen, the first ones on top.
      */
     val placePins: ImmutableList<PlacePin> = persistentListOf(),
-    /** Below this camera zoom the place pins turn into small dots, and grow back when zoomed in (server value). */
+    /** Below this camera zoom the place pins are small dots (server value); above it each grows where it has room ([grownPinIds]). */
     val pinDotBelowZoom: Float = 14f,
     /** Bubbles of liked places when zoomed out. */
     val placeClusters: ImmutableList<PlaceCluster> = persistentListOf(),

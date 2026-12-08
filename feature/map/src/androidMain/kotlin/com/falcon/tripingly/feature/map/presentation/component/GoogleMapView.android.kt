@@ -123,6 +123,12 @@ actual fun GoogleMapView(
         )
     }
 
+    // Pins grow from their dots where they have room, the best first (rank and room, see grownPinIds). Read at quarter
+    // zoom steps, so the map's moves don't recompose this.
+    val zoomStep by remember { derivedStateOf { roomZoomStep(cameraPositionState.position.zoom) } }
+    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom)
+    val currentGrown by rememberUpdatedState(grown)
+
     // Where the last touch began on the map, to tell which of two overlapping pins the finger was aimed at.
     var lastTouch by remember { mutableStateOf<Offset?>(null) }
     // The second tap of a double tap (double tap and drag zooms) is no tap or long press of its own.
@@ -143,11 +149,7 @@ actual fun GoogleMapView(
     var isTapHandled by remember { mutableStateOf(false) }
     fun project(point: Coordinates): Offset? =
         cameraPositionState.projection?.toScreenLocation(LatLng(point.latitude, point.longitude))?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
-    fun shownPins(): List<ShownPin> {
-        // Read for the zoom, so a pin's dot or pin size counts.
-        val zoom = cameraPositionState.position.zoom
-        return currentLayers.shownPins(zoom, density, ::project)
-    }
+    fun shownPins(): List<ShownPin> = currentLayers.shownPins(currentGrown, density, ::project)
     /** A tap on a pin at [touch]: a tick and the pin opens at once. False when no pin is there. */
     fun tapPin(touch: Offset): Boolean {
         val pin = shownPins().pinAt(touch) ?: return false
@@ -364,9 +366,6 @@ actual fun GoogleMapView(
             // every pin on the map blink, so a pin whose look changes comes back as a new pin, a photo pin waits for its
             // photo (and a brand store's pin for its logo), and the tapped place's pin stays as it is under a bigger copy.
             //
-            // Zoomed out below pinDotBelowZoom, the pins turn into dots. Each pin has its dot marker from the start, hidden,
-            // so the swap only shows one and hides the other, at once: no markers are made or dropped while the fingers move.
-            val isDots by remember(pinDotBelowZoom) { derivedStateOf { cameraPositionState.position.zoom < pinDotBelowZoom } }
             val shownPins = placePins.filter { it.isReady(pinPhotos, brandLogos) }
             val currentShownPins by rememberUpdatedState(shownPins)
 
@@ -382,7 +381,7 @@ actual fun GoogleMapView(
                         pin to hypot(point.x - touch.x, point.y - touch.y)
                     }
                     .filter { (pin, distance) ->
-                        val size = if (pin.isDotAt(isDots)) PlaceDotSize else pin.size
+                        val size = if (pin.isDotIn(currentGrown)) PlaceDotSize else pin.size
                         distance <= with(density) { size.toPx() } / 2 + slop
                     }
                     .minByOrNull { (_, distance) -> distance }
@@ -393,7 +392,7 @@ actual fun GoogleMapView(
             // inputs didn't change is skipped instead of being sent to the map again (Shahin's trace, 2026-11-21: every
             // pin, hidden ones too, went to the map again on each change, as each got a new click lambda).
             // No info window and no camera move of the map's own: the card and the camera are ours.
-            val onPinClick: (PlacePin) -> Boolean = remember(density, pinDotBelowZoom) {
+            val onPinClick: (PlacePin) -> Boolean = remember(density) {
                 { pin ->
                     if (!isTapHandled) {
                         haptics.tick()
@@ -418,7 +417,10 @@ actual fun GoogleMapView(
                         dotLook = dotLook,
                         dotIcon = pinIcon(dotLook),
                         isShown = isShown,
-                        isDot = pin.isDotAt(isDots),
+                        // A pin without room (see grown above), or every pin below pinDotBelowZoom, is its dot. Each pin has
+                        // its dot marker from the start, hidden, so the swap only shows one and hides the other, at once:
+                        // no markers are made or dropped while the fingers move.
+                        isDot = pin.isDotIn(grown),
                         // While the map is searched by name or Around shows, only the results and Around's places stay clear.
                         alpha = if (pin.isClearWhileDimmed(layers.aroundIds)) 1f else dimAlpha,
                         onClick = onPinClick,

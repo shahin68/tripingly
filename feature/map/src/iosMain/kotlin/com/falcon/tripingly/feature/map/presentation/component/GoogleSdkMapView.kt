@@ -102,7 +102,6 @@ internal fun GoogleSdkMapView(
 ) {
     val currentMarkers by rememberUpdatedState(markers)
     val currentSelectedPlace by rememberUpdatedState(selectedPlace)
-    val currentPinDotBelowZoom by rememberUpdatedState(pinDotBelowZoom)
     val currentOnPinDrop by rememberUpdatedState(onPinDrop)
     val currentPlacePins by rememberUpdatedState(placePins)
     val currentPlaceClusters by rememberUpdatedState(placeClusters)
@@ -137,7 +136,11 @@ internal fun GoogleSdkMapView(
     var liveZoom by remember { mutableStateOf(initialZoom) }
     // Which way the map is turned now: the free middle's offset turns with it, and moves keep it (as on Android).
     var liveBearing by remember { mutableFloatStateOf(0f) }
-    val isDots by remember(pinDotBelowZoom) { derivedStateOf { liveZoom < pinDotBelowZoom } }
+    // Pins grow from their dots where they have room, the best first (rank and room, see grownPinIds). Read at quarter
+    // zoom steps, so the camera's moves don't recompose this.
+    val zoomStep by remember { derivedStateOf { roomZoomStep(liveZoom) } }
+    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom)
+    val currentGrown by rememberUpdatedState(grown)
     // Counts the camera's moves, read where something on top of the map has to follow it.
     var cameraFrame by remember { mutableStateOf(0) }
     // A pin held to pull a route from it (see PinHoldLayer), started by the map's long press on a pin.
@@ -151,9 +154,8 @@ internal fun GoogleSdkMapView(
     fun shownPins(): List<ShownPin> = MapLayersState(
         stops = currentMarkers.toImmutableList(),
         placePins = currentPlacePins.toImmutableList(),
-        pinDotBelowZoom = currentPinDotBelowZoom,
         selectedPlace = currentSelectedPlace,
-    ).shownPins(liveZoom, density, ::project)
+    ).shownPins(currentGrown, density, ::project)
     fun reportRest() {
         val (center, zoom, bounds) = rest ?: return
         currentOnCameraMove(center.shiftedBy(currentFreeMiddle, zoom, liveBearing), zoom, bounds)
@@ -398,7 +400,7 @@ internal fun GoogleSdkMapView(
     // Public transport: the rides' badges and their rings, one icon per look.
     val lineMarks = themedLine?.marks.orEmpty()
     val markIcons = remember(density) { mutableMapOf<LineMark, UIImage>() }
-    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, isDots, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
+    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
         val stops = markers.mapIndexed { index, marker ->
             GoogleMapMarker(
                 key = marker.id,
@@ -427,8 +429,9 @@ internal fun GoogleSdkMapView(
             )
         }
         // The first pins (the most liked, then the best known) on top. A photo pin waits for its photo. The tapped
-        // place's pin stays as it is and a bigger copy is drawn over it below, as on Android. Zoomed out below
-        // pinDotBelowZoom, or while a route shows ([PlacePin.isDot]), a pin is its dot; the map fades a pin into its new look.
+        // place's pin stays as it is and a bigger copy is drawn over it below, as on Android. Without room (see grown
+        // above), zoomed out below pinDotBelowZoom, or while a route shows ([PlacePin.isDot]), a pin is its dot; the map
+        // fades a pin into its new look.
         val pins = placePins.mapNotNull { pin ->
             if (!pin.isReady(pinPhotos, brandLogos)) return@mapNotNull null
             GoogleMapMarker(
@@ -437,7 +440,7 @@ internal fun GoogleSdkMapView(
                 longitude = pin.place.location.lng,
                 title = pin.place.name,
                 icon = pinIcon(
-                    if (pin.isDotAt(isDots)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine),
+                    if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine),
                 ),
                 anchorX = 0.5,
                 anchorY = 0.5,
@@ -455,7 +458,7 @@ internal fun GoogleSdkMapView(
                 fadesIn = !pin.isAlongTheWay,
                 // While the map is searched by name or Around shows, only the results and Around's places stay clear; a dot
                 // is see-through while a route shows.
-                opacity = (if (pin.isClearWhileDimmed(aroundIds)) 1f else dimAlpha) * (if (pin.isDotAt(isDots)) pin.dotAlpha else 1f),
+                opacity = (if (pin.isClearWhileDimmed(aroundIds)) 1f else dimAlpha) * (if (pin.isDotIn(grown)) pin.dotAlpha else 1f),
             )
         }
         val clusters = placeClusters.map { cluster ->

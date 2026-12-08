@@ -105,7 +105,7 @@ import com.falcon.tripingly.feature.map.presentation.component.PinSizes
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.RouteDotAlpha
 import com.falcon.tripingly.feature.map.presentation.component.dotAlpha
-import com.falcon.tripingly.feature.map.presentation.component.isDotAt
+import com.falcon.tripingly.feature.map.presentation.component.isDotIn
 import com.falcon.tripingly.feature.map.presentation.component.RouteEndMark
 import com.falcon.tripingly.feature.map.presentation.component.lineColor
 import com.falcon.tripingly.feature.map.presentation.component.routeLine
@@ -4940,7 +4940,7 @@ class MapViewModelTest {
         // Both ends are pins at any zoom, grown, though the map loaded neither, each in the route's halo.
         viewModel.uiState.value.layers.placePins.filter { it.place.id in setOf("a", "b") }.let { ends ->
             assertEquals(2, ends.size)
-            assertTrue(ends.all { it.isKept && it.size == SelectedPinSize && !it.isDotAt(isZoomedOut = true) })
+            assertTrue(ends.all { it.isKept && it.size == SelectedPinSize && !it.isDotIn(grown = emptySet()) })
         }
         assertEquals(
             listOf(RouteEndMark(to.location, SelectedPinSize, TravelMode.Walking.lineColor), RouteEndMark(from.location, SelectedPinSize, TravelMode.Walking.lineColor)),

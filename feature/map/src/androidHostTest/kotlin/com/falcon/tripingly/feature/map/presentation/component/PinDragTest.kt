@@ -31,7 +31,7 @@ class PinDragTest {
     @Test
     fun `a finger on a stop and a place holds the stop, drawn on top`() {
         val layers = MapLayersState(stops = persistentListOf(stephansdom.stop), selectedPlace = dom.place)
-        val shown = layers.shownPins(zoom = 15f, density = density) { Offset(100f, 400f) }
+        val shown = layers.shownPins(grown = emptySet(), density = density) { Offset(100f, 400f) }
         assertEquals(stephansdom, shown.pinAt(Offset(104f, 398f)))
         assertNull(shown.pinAt(Offset(160f, 400f)))
     }

@@ -37,8 +37,8 @@ sealed interface PinEnd {
 /** A pin on screen: its middle and how far around it a finger still counts as on it, in px. */
 internal data class ShownPin(val end: PinEnd, val middle: Offset, val radius: Float)
 
-/** The pins as they show at [zoom], placed by [project] (null when off the map), stops first since they're drawn on top. */
-internal fun MapLayersState.shownPins(zoom: Float, density: Density, project: (Coordinates) -> Offset?): List<ShownPin> = with(density) {
+/** The pins as they show with [grown] ones full ([grownPinIds]), placed by [project] (null when off the map), stops first since they're drawn on top. */
+internal fun MapLayersState.shownPins(grown: Set<String>, density: Density, project: (Coordinates) -> Offset?): List<ShownPin> = with(density) {
     val slop = PIN_TOUCH_SLOP.toPx()
     val stopPins = stops.mapNotNull { stop ->
         val size = if (stop.coverPhotoId != null) COVER_PIN_SIZE else PIN_SIZE
@@ -50,7 +50,7 @@ internal fun MapLayersState.shownPins(zoom: Float, density: Density, project: (C
     }
     val places = placePins.filter { it.place.id != selectedPlace?.id }.mapNotNull { pin ->
         val end = PinEnd.Place(pin.place)
-        val size = if (pin.isDotAt(zoom < pinDotBelowZoom)) PlaceDotSize else pin.size
+        val size = if (pin.isDotIn(grown)) PlaceDotSize else pin.size
         project(end.position)?.let { ShownPin(end, it, size.toPx() / 2 + slop) }
     }
     stopPins + listOfNotNull(selected) + places
