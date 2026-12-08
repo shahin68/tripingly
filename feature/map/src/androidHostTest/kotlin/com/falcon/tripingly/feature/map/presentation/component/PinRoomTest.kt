@@ -65,7 +65,7 @@ class PinRoomTest {
         val random = Random(7)
         val pins = (0 until 60).map { i ->
             val location = GeoPoint(48.20 + random.nextDouble() * 0.01, 16.36 + random.nextDouble() * 0.02)
-            val place = MapPlace("p$i", "p$i", PlaceCategory("attraction"), location, hotCount = random.nextInt(0, 3), prominence = random.nextInt(0, 100))
+            val place = MapPlace("p$i", "p$i", PlaceCategory("attraction"), location, isTripinly = false, hotCount = random.nextInt(0, 3), prominence = random.nextInt(0, 100))
             PlacePin(place, size = PinSizes[i % PinSizes.size])
         }
         val zooms = growZooms(pins, stops = emptyList(), selectedPlace = null)
