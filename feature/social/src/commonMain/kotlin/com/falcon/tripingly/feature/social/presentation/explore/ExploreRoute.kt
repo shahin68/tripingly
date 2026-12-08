@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -212,7 +214,18 @@ internal fun ExploreScreen(
                 }
             }
         }
-        ExploreFilters(filters = state.filters, onAction = onAction, sides = sides, modifier = Modifier.padding(top = chipsTop))
+        // Only while the feed shows: the skeleton, error and Allow location screens have nothing to scroll.
+        val isFeedShown = need == null && state.feed.hasLoaded && state.feed.loadError == null
+        ExploreFilters(
+            filters = state.filters,
+            onAction = onAction,
+            sides = sides,
+            modifier = Modifier
+                .padding(top = chipsTop)
+                // An up or down drag on the row, on a chip or the free room beside them (landscape), scrolls the feed
+                // under it, with a fling; a sideways one still scrolls the chips, a tap still opens one (Shahin 2026-12-08).
+                .then(if (isFeedShown) Modifier.scrollable(gridState, Orientation.Vertical, reverseDirection = true) else Modifier),
+        )
     }
 }
 
