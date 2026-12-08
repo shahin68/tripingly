@@ -40,6 +40,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeRoute(
     onNavigateToMap: (String) -> Unit,
+    /** A person tapped in a trip's members sheet. */
+    onOpenProfile: (username: String) -> Unit,
     /** The tab shell's floating top and bottom bars, which the list scrolls behind. */
     barsPadding: PaddingValues = PaddingValues(),
     viewModel: HomeViewModel = koinViewModel(),
@@ -88,7 +90,7 @@ fun HomeRoute(
         CreateTripSheet(form = form, isSaving = dialog.isSaving, onAction = viewModel::onAction, onClose = close)
     }
 
-    TripMembersSheets(tripId = state.membersTripId, onDismiss = { viewModel.onAction(Action.Trips.DismissMembers) })
+    TripMembersSheets(tripId = state.membersTripId, onDismiss = { viewModel.onAction(Action.Trips.DismissMembers) }, onOpenProfile = onOpenProfile)
 }
 
 @Composable
