@@ -49,13 +49,19 @@ internal class MapCamera(private val context: MapContext) {
      */
     var pinRaise: Dp = 0.dp
 
+    /** After a sheet closed: where the camera flies with the pin. Its card waits until the camera lands there. */
+    private var landingPin: Coordinates? = null
+
     /**
      * A tapped pin: the camera goes to it, [pinRaise] higher than usual, its card lifted with it. True when the camera
      * is already there (its card can show at once).
      */
     fun centerPin(location: Coordinates, zoom: Float, afterLayout: Boolean = false): Boolean {
         val target = location.shiftedSouth(pinRaise, zoom)
-        val isThere = context.model.value.camera.isReady && isAt(GeoPoint(target.latitude, target.longitude), zoom)
+        // After a sheet closed the map's middle moves too, so the pin moves even when the camera stays: its card waits
+        // until the pin has landed, so it opens out of the pin (Shahin, 2026-12-08).
+        val isThere = !afterLayout && context.model.value.camera.isReady && isAt(GeoPoint(target.latitude, target.longitude), zoom)
+        landingPin = target.takeIf { afterLayout }
         stopFollowing()
         follow(target, zoom, afterLayout, pinRaise)
         return isThere
@@ -116,6 +122,7 @@ internal class MapCamera(private val context: MapContext) {
     fun onUserMove() {
         shownFit = null
         shownMove = null
+        landingPin = null
         stopFollowing()
     }
 
@@ -140,6 +147,15 @@ internal class MapCamera(private val context: MapContext) {
     /** Where the map came to rest, and what it shows ([view], kept from before when the map doesn't say). */
     fun onRest(target: Coordinates, zoom: Float, view: GeoBounds?) =
         context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, view = view ?: it.camera.view, openingBounds = null)) }
+
+    /**
+     * A pin's card may open on this rest: not while the camera is still on its way to the pin after a sheet closed (the
+     * map rests once as the sheet goes, before it flies). Only the position counts, so a zoom the map can't reach does too.
+     */
+    fun hasLanded(): Boolean {
+        val pin = landingPin ?: return true
+        return isCentered(GeoPoint(pin.latitude, pin.longitude), target, zoom).also { if (it) landingPin = null }
+    }
 
     /** The camera already rests on [location] at [zoom], so it won't move. */
     fun isAt(location: GeoPoint, zoom: Float): Boolean =

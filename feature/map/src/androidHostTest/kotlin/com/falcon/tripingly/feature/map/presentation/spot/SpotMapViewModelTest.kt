@@ -427,6 +427,28 @@ class SpotMapViewModelTest {
     }
 
     @Test
+    fun `Around closing brings the spot's card back only once the camera has landed on the spot`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        viewModel.onAction(SpotMapAction.Around)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onMapAction(MapAction.Around.Close)
+        testScheduler.advanceUntilIdle()
+        // The camera already points at the spot, but the sheet going moves the map's middle: the pin isn't there yet.
+        assertNull(viewModel.uiState.value.map.placeCard)
+        val zoom = viewModel.uiState.value.map.camera.zoom
+        // The map rests once as the sheet goes, before the camera flies back to the spot.
+        viewModel.onMapAction(MapAction.MapView.CameraRest(Coordinates(48.8620, 2.2945), zoom, null))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.map.placeCard)
+
+        viewModel.onMapAction(MapAction.MapView.CameraRest(Coordinates(48.8584, 2.2945), zoom, null))
+        testScheduler.advanceUntilIdle()
+        assertEquals(EIFFEL, viewModel.uiState.value.map.placeCard?.place?.id)
+    }
+
+    @Test
     fun `the fit button keeps an open card open and only zooms in on the spot`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         restOnTarget(viewModel)

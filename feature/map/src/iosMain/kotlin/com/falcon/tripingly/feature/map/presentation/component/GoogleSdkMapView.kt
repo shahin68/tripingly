@@ -49,6 +49,7 @@ import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import com.falcon.tripingly.core.model.place.PlaceKind
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.collections.immutable.toImmutableList
@@ -256,7 +257,10 @@ internal fun GoogleSdkMapView(
     /** Keeps the map turned as it is, unless [bearing] says otherwise (a fit turns it north up). */
     fun moveCamera(target: Coordinates, zoom: Float, animated: Boolean, bearing: Float = liveBearing) {
         val center = target.shiftedBy(DpOffset(-currentFreeMiddle.x, -currentFreeMiddle.y), zoom, bearing)
+        val isThere = bearing == liveBearing && rest?.let { (shown, shownZoom) -> abs(shownZoom - zoom) < 0.01f && shown.isNear(center, zoom) } == true
         map.moveCamera(center.latitude, center.longitude, zoom, bearing.toDouble(), animated)
+        // Already there: the map doesn't move, so it says it rests now (a card waiting for the camera opens).
+        if (animated && isThere) reportRest()
     }
     LaunchedEffect(map) { moveCamera(initialTarget, initialZoom, animated = false) }
     // Frees the map once it leaves the screen for good (see GoogleMap.dispose).

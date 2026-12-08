@@ -227,7 +227,10 @@ actual fun GoogleMapView(
             cameraPositionState.move(update)
         } else {
             try {
+                val before = cameraPositionState.position
                 cameraPositionState.animate(update, durationMs = CAMERA_MOVE_MILLIS)
+                // Already there: the map didn't move, so it says it rests now (a card waiting for the camera opens).
+                if (cameraPositionState.position == before) reportCamera()
             } catch (e: CancellationException) {
                 // A finger stopped the flight; the next move still runs.
                 currentCoroutineContext().ensureActive()

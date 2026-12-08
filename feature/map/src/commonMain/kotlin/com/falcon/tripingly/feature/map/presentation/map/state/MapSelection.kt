@@ -158,8 +158,15 @@ internal class MapSelection(
         model.copy(selection = selection.copy(imageIndex = index))
     }
 
-    /** The camera came to rest: the tapped place's or stop's card opens. Moving the map closes it already (see [onScreenTouch]). */
-    fun onCameraRest() = context.update { model ->
+    /**
+     * The camera came to rest: the tapped place's or stop's card opens, once the camera has landed on its pin (see
+     * [MapCamera.hasLanded]). Moving the map closes it already (see [onScreenTouch]).
+     */
+    fun onCameraRest() {
+        if (camera.hasLanded()) showCard()
+    }
+
+    private fun showCard() = context.update { model ->
         when (val selection = model.selection) {
             is Selection.Place -> model.copy(selection = selection.copy(isCardShown = true))
             is Selection.Stop -> model.copy(selection = selection.copy(isCardShown = true))
