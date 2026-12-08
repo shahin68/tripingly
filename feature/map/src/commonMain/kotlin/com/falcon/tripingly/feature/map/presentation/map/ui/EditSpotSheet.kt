@@ -61,7 +61,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_settled
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
-import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_private_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
 import com.falcon.tripingly.feature.map.presentation.map.EditSpotState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
@@ -130,7 +130,7 @@ internal fun EditSpotSheet(form: EditSpotState, onAction: (MapAction) -> Unit, o
                 }
                 PublicRow(
                     isPublic = form.isPublic,
-                    line = stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_new_spot_public_line),
+                    line = stringResource(if (form.isPublic) Res.string.map_spot_on_map_line else Res.string.map_spot_private_line),
                     enabled = form.canSwitchPublic && !form.isSaving,
                     onPublic = { on ->
                         haptics.toggle(on)

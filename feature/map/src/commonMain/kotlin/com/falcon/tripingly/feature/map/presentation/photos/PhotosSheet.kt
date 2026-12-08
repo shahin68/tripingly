@@ -104,16 +104,7 @@ fun PhotosRoute(
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    state.openPhotoIndex?.let { index ->
-        GalleryViewer(
-            state = state,
-            initialIndex = index,
-            coverPhotoId = coverPhotoId,
-            canManage = canManage,
-            onReport = onReport,
-            onAction = viewModel::onAction,
-        )
-    }
+    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, aboveSheet = true)
 
     if (state.isCameraOpen) {
         PhotoCameraDialog(
@@ -122,7 +113,8 @@ fun PhotosRoute(
         )
     }
 
-    if (state.photoToDelete != null) DeletePhotoDialog(viewModel::onAction)
+    // Asked in the viewer while it's open.
+    if (state.photoToDelete != null && state.openPhotoId == null) DeletePhotoDialog(viewModel::onAction)
 }
 
 @Composable

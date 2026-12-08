@@ -130,6 +130,13 @@ class PlacePinsTest {
     }
 
     @Test
+    fun `my own spot's dot keeps my own look`() {
+        val pin = PlacePin(place("cafe").copy(isMine = true), PinSizes[0])
+        assertEquals(true, pin.dotLook().isMine)
+        assertEquals(false, PlacePin(place("cafe"), PinSizes[0]).dotLook().isMine)
+    }
+
+    @Test
     fun `only a place's dot while a route shows is see-through, by the marker's opacity with the same look`() {
         val pin = PlacePin(place("cafe"), PinSizes[0])
         // One look with or without a route, so a route turning on or off makes no new markers.

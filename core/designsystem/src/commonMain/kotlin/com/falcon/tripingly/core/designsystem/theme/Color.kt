@@ -12,9 +12,9 @@ internal val OnIvyContainerLight = Color(0xFF0F2A18)
 internal val SecondaryLight = Color(0xFF4E5A52)
 internal val SecondaryContainerLight = Color(0xFFE2E7E3)
 internal val OnSecondaryContainerLight = Color(0xFF1B231E)
-// The window behind every screen: a step darker than the white cards in light, a step lighter than the cards in dark,
-// so cards stand apart in both (Shahin, 2026-12-05).
-internal val BackgroundLight = Color(0xFFE8EAE7)
+// The window behind every screen: in light the soft grey from before 2026-12-05 (Shahin took the deeper E8EAE7 back,
+// 2026-12-06); in dark a step lighter than the cards, so they stand apart.
+internal val BackgroundLight = Color(0xFFF1F2F0)
 internal val OnBackgroundLight = Color(0xFF15171C)
 internal val OnSurfaceVariantLight = Color(0xFF555B66)
 internal val SurfaceContainerLowestLight = Color(0xFFFFFFFF)

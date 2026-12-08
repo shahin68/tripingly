@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_private_line
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
@@ -151,7 +153,8 @@ internal fun PinCardScope.NewSpotCard(
             HorizontalDivider(Modifier.padding(horizontal = MaterialTheme.spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
             PublicRow(
                 isPublic = card.isPublic,
-                line = stringResource(Res.string.map_new_spot_public_line),
+                // The off text is a fact, not the promise of the on text (Shahin, 2026-12-08).
+                line = stringResource(if (card.isPublic) Res.string.map_new_spot_public_line else Res.string.map_spot_private_line),
                 enabled = shareWaitNote == null,
                 onPublic = { on ->
                     haptics.toggle(on)
@@ -165,6 +168,8 @@ internal fun PinCardScope.NewSpotCard(
                     top = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall,
                     bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
                 ),
+                // The card clips the row's ripple to its own bottom corners.
+                shape = RectangleShape,
             )
         }
         if (shareWaitNote != null) {

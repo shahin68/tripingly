@@ -326,6 +326,7 @@
     <string name="map_public_put_on_map">Fel a térképre</string>
     <string name="map_spot_new_line">Új hely a térképen.</string>
     <string name="map_spot_on_map_line">A térképen mindenkinek</string>
+    <string name="map_spot_private_line">Privát, nincs a térképen</string>
     <string name="map_report_spot">Hely jelentése</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
     <string name="map_spot_trip_row_you">Te · %1$s</string>

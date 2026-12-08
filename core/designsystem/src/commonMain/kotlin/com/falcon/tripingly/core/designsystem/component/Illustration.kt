@@ -36,6 +36,9 @@ enum class Illustration(internal val file: String) {
     Error("error"),
     NotificationsEmpty("notifications_empty"),
     ProfileMissing("profile_missing"),
+
+    /** A photo that couldn't load, in the [PhotoViewer] (Shahin, 2026-12-06). Always on black there, so it shows the dark file. */
+    PhotoError("photo_error"),
 }
 
 /** [illustration] in the app's theme (not only the phone's), at its own size. */

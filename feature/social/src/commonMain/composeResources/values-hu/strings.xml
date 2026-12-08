@@ -116,7 +116,8 @@
     <string name="social_your_profile">A profilod</string>
     <!-- One Explore (Shahin, 2026-12-03): filters, Where sheet, Near me without the location. -->
     <string name="social_kind_all">Mind</string>
-    <string name="social_kind_all_hint">Utazások és helyek vegyesen</string>
+    <string name="social_kind_all_hint">Emberek, utazások és helyek mindenhonnan</string>
+    <string name="social_kind_all_worldwide">Mind · Világszerte</string>
     <string name="social_kind_trips_hint">Utána válassz időszakot</string>
     <string name="social_kind_spots_hint">Helyek, amiket szeretnek</string>
     <string name="social_where_title">Hol</string>

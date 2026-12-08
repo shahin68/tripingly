@@ -3,7 +3,6 @@ package com.falcon.tripingly.feature.social.presentation.explore
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.social.Person
-import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -26,8 +25,6 @@ internal class FoundPeople(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<State>,
     private val userRepository: UserRepository,
-    /** Where I am while Near me is picked, so people near me rank higher; in memory only. */
-    private val point: () -> GeoPoint?,
     private val showMessage: (UiText) -> Unit,
 ) {
     /** The next page of the people the search found. */
@@ -53,7 +50,7 @@ internal class FoundPeople(
 
     /** A search's first page of people; a failure shows no one, so the last query's people never show under this one. */
     suspend fun find(query: String) {
-        when (val result = userRepository.findPeople(query, point())) {
+        when (val result = userRepository.findPeople(query, near = null)) {
             is AppResult.Success -> showFound(PeopleState(result.data.people.toImmutableList(), result.data.total, hasLoaded = true), result.data.nextCursor)
             is AppResult.Error -> {
                 showFound(PeopleState(hasLoaded = true), nextCursor = null)
@@ -78,7 +75,7 @@ internal class FoundPeople(
         val search = state.value.search
         val next = cursor?.takeIf { search.isSearching } ?: return
         loadingMore = scope.launch {
-            val result = userRepository.findPeople(search.query, point(), next)
+            val result = userRepository.findPeople(search.query, near = null, next)
             // A new query meanwhile has its own first page.
             if (result !is AppResult.Success || state.value.search.query != search.query) return@launch
             cursor = result.data.nextCursor

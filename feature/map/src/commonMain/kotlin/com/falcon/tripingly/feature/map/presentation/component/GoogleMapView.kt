@@ -13,6 +13,7 @@ import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCluster
 import kotlin.math.PI
 import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.min
@@ -148,6 +149,8 @@ internal fun fittedCamera(bounds: GeoBounds, width: Dp, height: Dp, raise: Dp = 
 
 /** The point [by] south of this one on a map at [zoom] (north for a negative [by]), along Web Mercator as the SDKs draw. */
 internal fun Coordinates.shiftedSouth(by: Dp, zoom: Float): Coordinates {
+    // No shift is the point itself: the projection there and back would leave a rounding error in the last digits.
+    if (by == 0.dp) return this
     val y = ln(tan(PI / 4 + latitude * PI / 360)) - by.value / (WORLD_DP * 2.0.pow(zoom.toDouble())) * 2 * PI
     return Coordinates(latitude = atan(sinh(y)) * 180 / PI, longitude = longitude)
 }
@@ -156,6 +159,14 @@ internal fun Coordinates.shiftedSouth(by: Dp, zoom: Float): Coordinates {
 internal fun Coordinates.shiftedEast(by: Dp, zoom: Float): Coordinates {
     val east = longitude + by.value / (WORLD_DP * 2.0.pow(zoom.toDouble())) * 360
     return Coordinates(latitude = latitude, longitude = (east + 540) % 360 - 180)
+}
+
+/** Within a point of [other] on a map at [zoom]: a camera here sent there has nowhere to go. */
+internal fun Coordinates.isNear(other: Coordinates, zoom: Float): Boolean {
+    val pointsPerDegree = WORLD_DP * 2.0.pow(zoom.toDouble()) / 360
+    val dx = (other.longitude - longitude) * pointsPerDegree
+    val dy = (other.latitude - latitude) * pointsPerDegree / cos(latitude * PI / 180)
+    return dx * dx + dy * dy <= 1.0
 }
 
 /** How wide the whole world is at zoom 0. */

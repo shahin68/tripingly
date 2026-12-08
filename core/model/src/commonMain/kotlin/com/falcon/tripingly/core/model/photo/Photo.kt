@@ -30,6 +30,11 @@ data class Photo(
     val uploader: UserSummary?,
     /** Set only on a place's Wikimedia Commons image, shown with it; nobody uploaded or deletes those. */
     val credit: ImageCredit?,
+    /**
+     * Where the server cut the square [thumbUrl] along the picture's long side: 0 left or top, 0.5 the middle, 1 right
+     * or bottom (it keeps the busy part in). Null while not known: the middle.
+     */
+    val thumbCrop: Float? = null,
 )
 
 enum class PhotoStatus {

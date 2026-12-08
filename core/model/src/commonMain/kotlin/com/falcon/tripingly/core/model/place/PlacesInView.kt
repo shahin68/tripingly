@@ -39,6 +39,8 @@ data class MapPlace(
     val brand: Brand? = null,
     /** A custom spot new on the map: its pin carries the small flame badge. */
     val isNew: Boolean = false,
+    /** A custom spot I made: its pin, dot or stop is drawn in my own look (blood red edge and point), only for me. */
+    val isMine: Boolean = false,
 )
 
 /**

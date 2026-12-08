@@ -1,10 +1,14 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
-import com.falcon.tripingly.core.designsystem.component.isMe
-import com.falcon.tripingly.core.designsystem.component.nameOrYou
-import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,18 +16,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -31,52 +37,54 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -85,22 +93,28 @@ import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
+import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
+import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
 import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
-import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
+import com.falcon.tripingly.core.designsystem.component.isMe
+import com.falcon.tripingly.core.designsystem.component.nameOrYou
+import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ReportTarget
@@ -113,15 +127,16 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_message
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_title
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_hide_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_menu
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_more_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_placeholder
-import com.falcon.tripingly.feature.map.generated.resources.map_comment_deleted
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_removed
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_reply_placeholder
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to
+import com.falcon.tripingly.feature.map.generated.resources.map_comment_replying_to_you
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_report
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_send
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_view_replies
@@ -136,11 +151,14 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -222,15 +240,34 @@ fun StopCommentsScreen(
         }.distinctUntilChanged().filter { it }.collect { onAction(Action.OnLoadMore) }
     }
     val rows = remember(state.comments, state.threads) { commentRows(state) }
+    // Rows glide to new places only while the comments themselves change (a new one, replies opening or closing). The
+    // keyboard only resizes the list, and that must never set rows gliding, so they stay put (Shahin, 2026-12-07).
+    var settledRows by remember { mutableStateOf(rows) }
+    LaunchedEffect(rows) {
+        delay(RowsGlideTime)
+        settledRows = rows
+    }
+    val rowPlacement = if (rows !== settledRows) RowPlacementSpec else null
     // The list glides to my new comment once: among the newest, or in its thread once that has loaded (its main
     // comment when the thread has more replies to load first). Shown, or the sheet closed first, it's done.
     val currentRows by rememberUpdatedState(rows)
     val currentThreads by rememberUpdatedState(state.threads)
     val sent = state.sentComment
+    // A soft confirm when my comment has landed, a reject buzz when it couldn't be sent (Shahin, 2026-12-07).
+    val haptics = rememberHaptics()
+    val wasSending = remember { BooleanArray(1) }
+    LaunchedEffect(state.isSending) {
+        if (wasSending[0] && !state.isSending) if (state.sentComment != null) haptics.success() else haptics.error()
+        wasSending[0] = state.isSending
+    }
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
     LaunchedEffect(sent?.id) {
         if (sent == null) return@LaunchedEffect
         try {
             val index = snapshotFlow { currentRows.indexOfSent(sent, currentThreads) }.first { it >= 0 }
+            // Sending closes the keyboard: the list glides once it has gone, on a still sheet (Shahin, 2026-12-07).
+            withTimeoutOrNull(KEYBOARD_GONE_WAIT_MILLIS) { snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
             listState.animateScrollToItem(index)
         } finally {
             onAction(Action.OnSentShown(sent.id))
@@ -239,12 +276,54 @@ fun StopCommentsScreen(
     val focusRequester = remember { FocusRequester() }
     // Only whether there is something to send, so typing doesn't redraw the whole sheet at every key.
     val hasDraft by remember(draft) { derivedStateOf { draft.text.isNotBlank() } }
-    LaunchedEffect(state.replyingTo) { if (state.replyingTo != null) focusRequester.requestFocus() }
+    // Every tap on Reply, the same comment's again too (after the keyboard was put away): the field takes focus with the
+    // keyboard up, and the list glides to the comment I answer once the keyboard is up, so it shows above the field
+    // (Shahin, 2026-12-07). Kept here, not in the view model's state, which doesn't change on a second tap.
+    var replyTap by remember { mutableStateOf<ReplyTap?>(null) }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Remembered, so a change of the sheet's state (who I answer, the draft) doesn't recompose every comment row.
+    val currentOnAction by rememberUpdatedState(onAction)
+    val rowAction: (Action) -> Unit = remember {
+        { action ->
+            currentOnAction(action)
+            if (action is Action.OnReply) replyTap = ReplyTap(action.comment.id)
+        }
+    }
+    LaunchedEffect(replyTap) {
+        val tap = replyTap ?: return@LaunchedEffect
+        focusRequester.requestFocus()
+        keyboard?.show()
+        withTimeoutOrNull(KEYBOARD_GONE_WAIT_MILLIS) {
+            var last = -1
+            while (true) {
+                val now = ime.getBottom(density)
+                if (now > 0 && now == last) break
+                last = now
+                withFrameNanos {}
+            }
+        }
+        // Only when the keyboard or the reply line covered it, and only as far as it takes to show it whole, clear of
+        // the fading edge: a comment still in view doesn't move (Shahin, 2026-12-07).
+        val info = listState.layoutInfo
+        val shown = info.visibleItemsInfo.firstOrNull { it.key == tap.commentId }
+        val margin = with(density) { RevealMargin.roundToPx() }
+        when {
+            shown == null -> currentRows.indexOfFirst { it.key == tap.commentId }.takeIf { it >= 0 }?.let { listState.animateScrollToItem(it) }
+            shown.offset + shown.size > info.viewportEndOffset - margin ->
+                listState.animateScrollBy((shown.offset + shown.size - info.viewportEndOffset + margin).toFloat())
+            shown.offset < info.viewportStartOffset -> listState.animateScrollBy((shown.offset - info.viewportStartOffset).toFloat())
+            else -> Unit
+        }
+    }
 
+    // One height whatever the keyboard does: it comes up inside the sheet and pushes only the field and the list, so
+    // the sheet's top never moves (Shahin, 2026-12-07). 85% of the sheet's whole room, never of what the keyboard
+    // leaves; in landscape all of it, or the keyboard would leave no room for the list.
+    val isLandscape = LocalWindowInfo.current.containerSize.let { it.width > it.height }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight(SHEET_HEIGHT_FRACTION)
+            .fillMaxHeight(if (isLandscape) 1f else SHEET_HEIGHT_FRACTION)
             .windowInsetsPadding(WindowInsets.bottomSystemBar)
             .imePadding(),
     ) {
@@ -270,8 +349,8 @@ fun StopCommentsScreen(
                             is CommentListRow.Item -> CommentRow(
                                 comment = row.comment,
                                 onOpenProfile = onOpenProfile,
-                                onAction = onAction,
-                                modifier = Modifier.animateItem(),
+                                onAction = rowAction,
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                             is CommentListRow.Toggle -> RepliesButton(
                                 text = if (row.isOpen) {
@@ -281,13 +360,13 @@ fun StopCommentsScreen(
                                 },
                                 isLoading = row.isLoading,
                                 onClick = { onAction(Action.OnToggleReplies(row.main)) },
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                             is CommentListRow.MoreReplies -> RepliesButton(
                                 text = stringResource(Res.string.map_comment_more_replies),
                                 isLoading = row.isLoading,
                                 onClick = { onAction(Action.OnLoadMoreReplies(row.main)) },
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                         }
                     }
@@ -309,9 +388,15 @@ fun StopCommentsScreen(
                 )
             }
             Gliding(state.replyingTo) { comment -> ReplyingTo(comment = comment, onCancel = { onAction(Action.OnCancelReply) }) }
+            // The field and Send are one joined group, like the pin cards' buttons, the field without an outline; holding
+            // Send rounds the corners they share (Shahin, 2026-12-07). A longer draft grows upwards; the send button
+            // stays by its last line.
+            val sendInteraction = remember { MutableInteractionSource() }
+            val sendPressed by sendInteraction.collectIsPressedAsState()
+            val innerCorner = animateJoinedInnerCorner(sendPressed)
+            val round = JoinedButtonDefaults.SendSize / 2
             Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
-                // A longer draft grows upwards; the send button stays by its last line.
+                horizontalArrangement = Arrangement.spacedBy(JoinedButtonDefaults.Gap),
                 verticalAlignment = Alignment.Bottom,
             ) {
                 AppTextField(
@@ -322,20 +407,18 @@ fun StopCommentsScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
                     inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
+                    shape = RoundedCornerShape(topStart = round, bottomStart = round, topEnd = innerCorner, bottomEnd = innerCorner),
+                    focusOutline = false,
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),
                 )
-                FilledIconButton(
-                    onClick = { onAction(Action.OnSend) },
-                    enabled = hasDraft && !state.isSending,
-                    // Centred on a one-line field: as far above the field's bottom edge as it is from the field.
-                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),
-                ) {
-                    if (state.isSending) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
-                    } else {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.map_comment_send))
-                    }
-                }
+                JoinedSendButton(
+                    onSend = { onAction(Action.OnSend) },
+                    enabled = hasDraft,
+                    isSending = state.isSending,
+                    contentDescription = stringResource(Res.string.map_comment_send),
+                    interactionSource = sendInteraction,
+                    innerCorner = innerCorner,
+                )
             }
         }
     }
@@ -366,7 +449,7 @@ private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
             modifier = Modifier.weight(1f).padding(start = MaterialTheme.spacing.medium),
         )
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-            IconButton(onClick = onCancel) {
+            IconButton(onClick = onCancel, modifier = Modifier.width(JoinedButtonDefaults.SendSize)) {
                 Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
             }
         }
@@ -477,7 +560,8 @@ private fun CommentRow(
             }
             Text(text = withMentions(comment, onOpenProfile), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.skeletonText())
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
-                // Under the text, with no ripple: just the heart reacts, and Reply puts the field to work.
+                // Under the text: the heart reacts with no ripple, Reply with a small rounded one that reaches a little past
+                // its word, which stays in line with the text above (Shahin, 2026-12-07).
                 LikeButton(
                     liked = comment.likedByMe,
                     count = comment.likeCount,
@@ -486,8 +570,11 @@ private fun CommentRow(
                 )
                 Box(
                     modifier = Modifier
+                        .offset(x = -MaterialTheme.spacing.extraSmall)
                         .height(LikeButtonHeight)
-                        .clickable(interactionSource = null, indication = null, role = Role.Button) { onAction(Action.OnReply(comment)) },
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable(role = Role.Button) { onAction(Action.OnReply(comment)) }
+                        .padding(horizontal = MaterialTheme.spacing.extraSmall),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -694,6 +781,21 @@ private val PlaceholderComments = listOf("Lovely place, we spent the whole after
 
 /** The sheet opens tall enough to read a conversation with the keyboard up. */
 private const val SHEET_HEIGHT_FRACTION = 0.85f
+
+/** How far clear of the list's bottom a comment I answer is brought into view: the fading edge's length. */
+private val RevealMargin = 24.dp
+
+/** Compose's own glide for a row that moves, used only while the comments change. */
+private val RowPlacementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold)
+
+/** How long rows may glide after the comments change: [RowPlacementSpec] has settled by then. */
+private val RowsGlideTime = 600.milliseconds
+
+/** One tap on Reply: a new one each time, so a second tap on the same comment counts too. */
+private class ReplyTap(val commentId: String)
+
+/** How long a glide waits for the keyboard to go (a sent comment) or come (Reply), at most. */
+private const val KEYBOARD_GONE_WAIT_MILLIS = 1_000L
 
 private const val MAX_DRAFT_LINES = 4
 

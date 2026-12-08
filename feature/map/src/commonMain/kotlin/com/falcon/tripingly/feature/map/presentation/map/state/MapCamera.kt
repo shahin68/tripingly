@@ -3,7 +3,10 @@ package com.falcon.tripingly.feature.map.presentation.map.state
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
+import com.falcon.tripingly.feature.map.presentation.component.shiftedSouth
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -39,11 +42,36 @@ internal class MapCamera(private val context: MapContext) {
         follow(target, zoom, afterLayout)
     }
 
+    /**
+     * How much higher than usual a tapped pin goes, for the next tap: on the trip map while its plan sheet is fully
+     * open with a route, on the spot map half of how far its sheet rests pulled up (Shahin, 2026-12-07). The map's
+     * padding stays as it is, so the map never jumps; the camera looks that far south of the pin instead.
+     */
+    var pinRaise: Dp = 0.dp
+
+    /** After a sheet closed: where the camera flies with the pin. Its card waits until the camera lands there. */
+    private var landingPin: Coordinates? = null
+
+    /**
+     * A tapped pin: the camera goes to it, [pinRaise] higher than usual, its card lifted with it. True when the camera
+     * is already there (its card can show at once).
+     */
+    fun centerPin(location: Coordinates, zoom: Float, afterLayout: Boolean = false): Boolean {
+        val target = location.shiftedSouth(pinRaise, zoom)
+        // After a sheet closed the map's middle moves too, so the pin moves even when the camera stays: its card waits
+        // until the pin has landed, so it opens out of the pin (Shahin, 2026-12-08).
+        val isThere = !afterLayout && context.model.value.camera.isReady && isAt(GeoPoint(target.latitude, target.longitude), zoom)
+        landingPin = target.takeIf { afterLayout }
+        stopFollowing()
+        follow(target, zoom, afterLayout, pinRaise)
+        return isThere
+    }
+
     /** Moves the camera to where I am, following me (see [MapLocation]). */
-    fun follow(target: Coordinates, zoom: Float, afterLayout: Boolean = false) {
+    fun follow(target: Coordinates, zoom: Float, afterLayout: Boolean = false, raise: Dp = 0.dp) {
         shownFit = null
         shownMove = CameraCommand.MoveTo(target, zoom)
-        context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, isReady = true)) }
+        context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, isReady = true, pinRaise = raise)) }
         _commands.trySend(if (afterLayout) CameraCommand.MoveAfterLayout(target, zoom) else CameraCommand.MoveTo(target, zoom))
     }
 
@@ -94,6 +122,7 @@ internal class MapCamera(private val context: MapContext) {
     fun onUserMove() {
         shownFit = null
         shownMove = null
+        landingPin = null
         stopFollowing()
     }
 
@@ -118,6 +147,15 @@ internal class MapCamera(private val context: MapContext) {
     /** Where the map came to rest, and what it shows ([view], kept from before when the map doesn't say). */
     fun onRest(target: Coordinates, zoom: Float, view: GeoBounds?) =
         context.update { it.copy(camera = it.camera.copy(target = target, zoom = zoom, view = view ?: it.camera.view, openingBounds = null)) }
+
+    /**
+     * A pin's card may open on this rest: not while the camera is still on its way to the pin after a sheet closed (the
+     * map rests once as the sheet goes, before it flies). Only the position counts, so a zoom the map can't reach does too.
+     */
+    fun hasLanded(): Boolean {
+        val pin = landingPin ?: return true
+        return isCentered(GeoPoint(pin.latitude, pin.longitude), target, zoom).also { if (it) landingPin = null }
+    }
 
     /** The camera already rests on [location] at [zoom], so it won't move. */
     fun isAt(location: GeoPoint, zoom: Float): Boolean =

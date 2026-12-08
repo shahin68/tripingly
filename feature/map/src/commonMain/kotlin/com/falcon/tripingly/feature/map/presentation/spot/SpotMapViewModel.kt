@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
@@ -123,10 +124,11 @@ class SpotMapViewModel(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
         askForLocation = location::askForRoute,
         showRoutesArePro = { sendEvent(MapEvent.OpenPaywall) },
-        showWholePlan = { sendEvent(MapEvent.ShowWholePlan) },
+        // The spot sheet opens and closes only by hand (Shahin, 2026-12-07): a route or Around only adds its row.
+        showWholePlan = {},
         transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.Eagerly, appConfigRepository.config.value.transitAreas),
     )
-    private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = { sendEvent(MapEvent.ShowWholePlan) })
+    private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = {})
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { addedPlaceId ->
         // Now in one of my trips: "In N other trips" at once (Shahin, 2026-11-30).
@@ -193,6 +195,7 @@ class SpotMapViewModel(
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, details.inMyTrips, fromDetails = false)) } }
             SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
+            is SpotMapAction.SheetRested -> raisePins(action.pulledUp / 2)
         }
     }
 
@@ -354,9 +357,19 @@ class SpotMapViewModel(
      */
     private fun openSpot(zoom: Float = camera.zoom, afterLayout: Boolean = false) {
         val pin = spotPin() ?: return
-        val isThere = model.camera.isReady && camera.isAt(pin.location, zoom)
+        val isThere = camera.centerPin(Coordinates(pin.location.lat, pin.location.lng), zoom, afterLayout)
         context.update { it.copy(selection = spotSelection(isCardShown = isThere)) }
-        camera.moveTo(Coordinates(pin.location.lat, pin.location.lng), zoom, afterLayout)
+    }
+
+    /**
+     * The sheet came to rest pulled up twice [raise] (portrait; 0 in landscape): the spot and every pin tapped show [raise]
+     * higher, in the middle of the map above the sheet, their cards with them. The spot open, the camera goes there at
+     * once, its card opening where it lands (Shahin, 2026-12-07: the spot and its card stay above the open sheet).
+     */
+    private fun raisePins(raise: Dp) {
+        if (raise == camera.pinRaise) return
+        camera.pinRaise = raise
+        if ((model.selection as? Selection.Place)?.place?.id == placeId) openSpot()
     }
 
     /**
@@ -382,7 +395,7 @@ class SpotMapViewModel(
         if (around.frameRing() || routes.frameShownRoute()) return
         val pin = spotPin() ?: return
         val isCardOpen = (model.selection as? Selection.Place)?.let { it.place.id == placeId && it.isCardShown } == true
-        if (isCardOpen) camera.moveTo(Coordinates(pin.location.lat, pin.location.lng), SPOT_ZOOM) else openSpot(zoom = SPOT_ZOOM)
+        if (isCardOpen) camera.centerPin(Coordinates(pin.location.lat, pin.location.lng), SPOT_ZOOM) else openSpot(zoom = SPOT_ZOOM)
     }
 
     /** The flame: shows at once and stays; a newer tap cancels the one on its way, and only a refusal puts back the last confirmed one. */
@@ -555,6 +568,9 @@ sealed interface SpotMapAction {
     data object DeleteSpot : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
+
+    /** The sheet came to rest [pulledUp] above its peek (portrait; 0 in landscape). */
+    data class SheetRested(val pulledUp: Dp) : SpotMapAction
 
     /** "In N trips": the spot's public trips, in their sheet. */
     data object OpenTrips : SpotMapAction

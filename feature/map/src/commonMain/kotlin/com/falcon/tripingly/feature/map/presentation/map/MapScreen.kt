@@ -34,7 +34,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,6 +68,7 @@ import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -75,6 +78,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_retry
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapScreenPreviewStates
+import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.JoinRequestsPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
@@ -200,7 +204,16 @@ internal fun MapScreen(
         val fit by rememberUpdatedState { bounds: GeoBounds ->
             layout.fit(bounds, pulledUp = if (plan != null && !isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
-        val moves = rememberCameraMoves(cameraCommands) { fit }
+        // In portrait a fit waits for the plan sheet to rest, its height then known (Shahin, 2026-12-07).
+        val waitsForSheet by rememberUpdatedState(plan != null && !isWide)
+        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (waitsForSheet) planSheet.awaitSettled() }) { fit }
+        // A pin tapped while the sheet rests fully open with a route goes a little higher, above it; a flag, no
+        // heights (Shahin, 2026-12-07).
+        val isRoutePlan = plan is PointRouteCardState || (plan as? StopsCardState)?.route != null
+        LaunchedEffect(planSheet, isWide, isRoutePlan) {
+            snapshotFlow { !isWide && isRoutePlan && planSheet.settledValue == PlanSheetValue.Expanded }
+                .collect { onAction(MapAction.MapView.PinHigher(it)) }
+        }
         // And not while the screen still slides in: building the native map then skips frames (Shahin, 2026-11-08).
         val isMapShown = state.camera.isReady && headerHeight != null && pillRowHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
             LocalScreenArrived.current
@@ -238,7 +251,7 @@ internal fun MapScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.topSystemBar)
                 .then(panel)
         ) {
             // The route bar over the header it pushes away: the taller of the two is what the header covers.
@@ -397,7 +410,8 @@ internal fun MapScreen(
             placeCard = state.placeCard,
             stopCard = state.stopCard,
             newSpotCard = state.newSpotCard,
-            pinBelowMiddle = pinLowering / 2,
+            // A pin the camera put higher has its card with it.
+            pinBelowMiddle = pinLowering / 2 - state.camera.pinRaise,
             onAction = onAction,
             onPlaceCardBounds = { placeCardBounds = it },
             onStopCardBounds = { stopCardBounds = it },
@@ -457,7 +471,7 @@ internal fun MapScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.topSystemBar)
                     .then(panel)
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
             )

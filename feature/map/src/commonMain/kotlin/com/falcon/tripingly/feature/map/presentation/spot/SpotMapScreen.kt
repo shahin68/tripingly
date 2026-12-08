@@ -4,15 +4,18 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -43,6 +47,7 @@ import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
+import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.GeoBounds
@@ -60,20 +65,21 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCard
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceViewCard
-import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetPeek
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
 import com.falcon.tripingly.feature.map.presentation.map.ui.TripCardScrim
 import com.falcon.tripingly.feature.map.presentation.map.ui.animatePillGrowth
+import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.pulledUp
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * The spot's map, laid out like the trip map ([rememberMapPanelLayout]): the header on top, the pin with its card in
- * the middle of what's free, and the bottom card with Go here's route or Around in its sheet over the spot's bar. In
- * landscape the header and the bottom card take the left half and the map's free part is the right half, with the
+ * the middle of what's free, and the bottom card: one sheet with the spot's buttons, Go here's route or Around and
+ * its rows. In landscape the header and the bottom card take the left half and the map's free part is the right half, with the
  * credits and the map buttons on it. [onAction]: the spot map's own buttons; [onMapAction]: the parts it shares with the
  * trip map.
  */
@@ -131,13 +137,34 @@ internal fun SpotMapScreen(
             },
     ) {
         val plan = map.plan
-        // The pulled-up sheet doesn't count: only the part that always shows.
-        val coveredBottom = (barHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) + (creditsHeight ?: 0.dp)
+        // The pulled-up sheet doesn't count: only the part that always shows, the route or Around and the buttons.
+        val coveredBottom = (barHeight?.second ?: 0.dp) + (creditsHeight ?: 0.dp)
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom) { onMapAction(MapAction.MapView.LayoutChange) }
         val fit by rememberUpdatedState { bounds: GeoBounds ->
-            layout.fit(bounds, pulledUp = if (plan != null && !layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
+            layout.fit(bounds, pulledUp = if (!layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
-        val moves = rememberCameraMoves(cameraCommands) { fit }
+        // In portrait the whole bottom card is one sheet that a route, Around or a finger can bring to any height: a fit,
+        // and the move back to the spot with its card, wait until it rests (Shahin, 2026-12-07). In landscape the sheet
+        // is beside the map and nothing waits.
+        val isWide by rememberUpdatedState(layout.isWide)
+        // What the sheet covers of the map is read while waiting: the camera moves only once the map's padding is still.
+        val moves = rememberCameraMoves(cameraCommands, awaitSettled = { if (!isWide) planSheet.awaitSettled { barHeight?.second?.value ?: 0f } }) { fit }
+        // How far the sheet rests above its peek, in portrait: the spot, a pin tapped and their cards go to the middle of
+        // the map above it, not under it (Shahin, 2026-12-07). Only once it rests, so they move once, not with every
+        // frame of a drag.
+        // Landscape only: a route or Around coming in opens the sheet all the way, the panel being short (Shahin,
+        // 2026-12-07). In portrait only a finger opens or closes it.
+        val planKind = plan?.let { it::class }
+        LaunchedEffect(planKind, layout.isWide) {
+            if (layout.isWide && planKind != null) planSheet.animateTo(PlanSheetValue.Expanded)
+        }
+        LaunchedEffect(planSheet, layout.isWide) {
+            if (layout.isWide) return@LaunchedEffect onAction(SpotMapAction.SheetRested(0.dp))
+            snapshotFlow { planSheet.pulledUp() }.collectLatest {
+                planSheet.awaitSettled()
+                onAction(SpotMapAction.SheetRested(with(density) { planSheet.pulledUp().toDp() }))
+            }
+        }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
         // native map then skips frames.
         val isMapShown = map.camera.isReady && headerHeight != null && barHeight?.first == (spot != null) && creditsHeight != null &&
@@ -189,7 +216,7 @@ internal fun SpotMapScreen(
             cardProgress = { spotCardProgress },
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.topSystemBar)
                 .then(layout.panel)
                 .onSizeChanged { headerHeight = with(density) { it.height.toDp() } },
         )
@@ -215,8 +242,8 @@ internal fun SpotMapScreen(
             onCreditsHeight = { creditsHeight = with(density) { it.toDp() } },
             // Only the header limits the sheet.
             modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
-            bottomBar = if (spot != null) {
-                { SpotBar(spot, onAction) }
+            spotSheet = if (spot != null) {
+                { planCard, peekPart -> SpotBar(spot, onAction, plan = planCard, peekPart = peekPart) }
             } else {
                 null
             },
@@ -248,7 +275,8 @@ internal fun SpotMapScreen(
                 card = map.placeCard,
                 key = { it.place.id to it.place.location },
                 pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
-                pinBelowMiddle = layout.pinLowering / 2,
+                // A pin the camera put higher has its card with it, also while it closes.
+                pinBelowMiddle = layout.pinLowering / 2 - map.camera.pinRaise,
                 // Where it really is: it's lifted above the pin, out of its own layout.
                 modifier = Modifier.onGloballyPositioned { cardBounds = Rect(it.positionInRoot(), it.size.toSize()) },
             ) { card ->
@@ -278,7 +306,7 @@ internal fun SpotMapScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.topSystemBar)
                     .then(layout.panel)
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
             )

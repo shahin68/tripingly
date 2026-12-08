@@ -253,6 +253,7 @@ internal class DefaultPlaceRepository(
                             coverImageId = item.coverImageId,
                             coverThumbUrl = item.coverThumbUrl,
                             brand = item.brand?.toBrand(apiConfig),
+                            isMine = item.isMine == true,
                         ),
                         item.distanceMeters.toInt(),
                     )

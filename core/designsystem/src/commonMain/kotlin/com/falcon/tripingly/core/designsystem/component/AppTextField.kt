@@ -112,6 +112,10 @@ fun AppTextField(
     inputTransformation: InputTransformation? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     isLoading: Boolean = false,
+    /** Instead of the [style]'s own shape: a field joined with a button (the comment field and its send button). */
+    shape: Shape? = null,
+    /** False: no outline while typing either, for a field joined with a button (Shahin, 2026-12-07). */
+    focusOutline: Boolean = true,
 ) {
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -123,7 +127,7 @@ fun AppTextField(
         snapshotFlow { state.text.toString() }.drop(1).collect { currentOnTextChange?.invoke(it) }
     }
     val showClear = clearable && enabled && (onClose != null || isFocused || state.text.isNotEmpty())
-    val shape = fieldShape(style)
+    val boxShape = shape ?: fieldShape(style)
     val container = fieldContainer(style)
     val vertical = (style.minHeight - LineHeight) / 2
     // One OutlinedTextField for every style: only the dialog's shows its outline at rest; every boxed one while typing.
@@ -176,7 +180,7 @@ fun AppTextField(
             }
         },
         lineLimits = lineLimits,
-        shape = shape,
+        shape = boxShape,
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = container,
             unfocusedContainerColor = container,
@@ -185,7 +189,7 @@ fun AppTextField(
             errorContainerColor = if (style == AppTextFieldStyle.Field || style == AppTextFieldStyle.Search) MaterialTheme.colorScheme.errorContainer else container,
             // Every boxed field outlines itself in green while typing, as the dialog's does (Shahin, 2026-11-30); the
             // search pills don't (the Trips and Search tabs, Add people; Shahin, 2026-11-30), nor a field in a bar.
-            focusedBorderColor = if (style == AppTextFieldStyle.Inline || style == AppTextFieldStyle.Search) Color.Transparent else MaterialTheme.colorScheme.primary,
+            focusedBorderColor = if (!focusOutline || style == AppTextFieldStyle.Inline || style == AppTextFieldStyle.Search) Color.Transparent else MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = if (outlined) MaterialTheme.colorScheme.outline else Color.Transparent,
             disabledBorderColor = if (outlined) MaterialTheme.colorScheme.outline.copy(alpha = DISABLED_OUTLINE_ALPHA) else Color.Transparent,
             errorBorderColor = if (outlined) MaterialTheme.colorScheme.error else Color.Transparent,

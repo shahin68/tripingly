@@ -134,7 +134,8 @@ internal fun LazyListScope.spotItems(
                 row.title?.takeIf { isMine }?.let { section ->
                     SectionLabel(
                         stringResource(section.title),
-                        Modifier.padding(start = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.medium),
+                        // A small gap above, with the list's own gap 16 dp from the card before (Shahin, 2026-12-08).
+                        Modifier.padding(start = MaterialTheme.spacing.extraSmall, top = MaterialTheme.spacing.small),
                     )
                 }
                 SpotRow(spot, onClick = { onOpen(spot) }, onAppeal = { onAppeal(spot) })

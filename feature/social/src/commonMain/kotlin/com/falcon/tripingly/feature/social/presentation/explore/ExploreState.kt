@@ -39,10 +39,16 @@ data class FiltersState(
     /** A small loader on this chip's icon until the list's answer. */
     val loadingChip: ExploreChip? = null,
 ) {
+    /** Where shows only under Trips and Spots: All is always worldwide (Shahin, 2026-12-07). It slides in and out. */
+    val isWhereShown: Boolean get() = kind != ExploreKind.All
+
     /** Time shows only under Trips, where it applies (Shahin, 2026-12-03: it slides in and out). */
     val isTimeShown: Boolean get() = kind == ExploreKind.Trips
 
     val pickedPeriod: ConfigItem? get() = periods.firstOrNull { it.key == period }
+
+    /** The server's default period, or its first. */
+    internal fun withDefaultPeriod() = copy(period = (periods.firstOrNull { it.isDefault } ?: periods.firstOrNull())?.key)
 
     /** The server's [periods], keeping the picked one while it's still offered, else its default one. */
     internal fun withPeriods(periods: List<ConfigItem>) = copy(

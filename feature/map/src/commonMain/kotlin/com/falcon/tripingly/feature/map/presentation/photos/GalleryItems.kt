@@ -7,7 +7,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Shape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.falcon.tripingly.core.designsystem.component.JoinedButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
+import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerLayer
+import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerSheet
+import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
+import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.photoOrigin
+import com.falcon.tripingly.core.ui.UiText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -19,12 +35,12 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,6 +55,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoLike
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PhotoViewer
+import com.falcon.tripingly.core.designsystem.component.ViewerAction
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
@@ -63,6 +80,7 @@ internal fun GalleryPhoto(
     Box(
         modifier = modifier
             .aspectRatio(1f)
+            .photoOrigin(photo.id, photo.thumbUrl, PhotoSize.Thumb, MaterialTheme.shapes.small)
             .clip(MaterialTheme.shapes.small)
             .clickable(enabled = photo.status == PhotoStatus.Ready) { onAction(Action.OnOpenPhoto(photo.id)) },
     ) {
@@ -171,51 +189,115 @@ internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modi
 }
 
 /**
- * The ready photos in the app's [PhotoViewer], with what this gallery adds for the photo on show: report
- * (not one's own), make it the cover (a stop's owners and editors, any photo of its grid), and delete (whoever may).
+ * Opens [viewModel]'s gallery in the app's [PhotoViewer] when a photo of it is opened ([State.openPhotoId]). The viewer
+ * lives on the app's [PhotoViewerLayer], not here: it stays open while the sheet this sits in slides away under it.
+ * [aboveSheet]: the sheet this sits in stays open instead, and the viewer opens above it (the Photos sheet and a pin's
+ * details sheet, Shahin 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
  */
 @Composable
-internal fun GalleryViewer(
-    state: State,
-    initialIndex: Int,
+internal fun GalleryViewerOpener(
+    viewModel: PhotosViewModel,
     coverPhotoId: String?,
     canManage: Boolean,
     onReport: (Photo) -> Unit,
-    onAction: (Action) -> Unit,
+    aboveSheet: Boolean = false,
+    onClosed: () -> Unit = {},
 ) {
-    PhotoViewer(
-        photos = state.viewable,
-        initialIndex = initialIndex,
-        onToggleLike = { onAction(Action.OnToggleLike(it)) },
-        onDismiss = { onAction(Action.OnClosePhoto) },
-    ) { current ->
-        if (state.myUserId == null || current.uploader?.id != state.myUserId) {
-            IconButton(onClick = { onReport(current) }) {
-                Icon(Icons.Outlined.Flag, contentDescription = stringResource(Res.string.map_place_image_report), tint = Color.White)
-            }
-        }
-        // Only a stop's owners and editors manage, and only a stop has a cover.
-        if (canManage) {
-            if (current.id == coverPhotoId) {
-                Text(
-                    text = stringResource(Res.string.map_photo_cover),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
-                )
-            } else {
-                TextButton(onClick = { onAction(Action.OnMakeCover(current.id)) }, enabled = !state.isSaving) {
-                    Text(stringResource(Res.string.map_photo_make_cover), color = Color.White)
-                }
-            }
-        }
-        if (state.canDelete(current, canManage)) {
-            IconButton(onClick = { onAction(Action.OnDeletePhoto(current)) }, enabled = !state.isSaving) {
-                Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.map_photo_delete), tint = Color.White)
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val layer = LocalPhotoViewerLayer.current
+    val sheet = LocalPhotoViewerSheet.current.takeIf { aboveSheet }
+    val cover = rememberUpdatedState(coverPhotoId)
+    val manage = rememberUpdatedState(canManage)
+    val report = rememberUpdatedState(onReport)
+    val closed = rememberUpdatedState(onClosed)
+    val isOpen = state.openPhotoId != null
+    LaunchedEffect(isOpen) {
+        if (isOpen) {
+            layer.show(viewModel, sheet) {
+                GalleryViewer(viewModel, coverPhotoId = cover.value, canManage = manage.value, onReport = { report.value(it) }, onClosed = { closed.value() })
             }
         }
     }
 }
+
+/**
+ * The ready photos in the app's [PhotoViewer], with what this gallery adds for the photo on show: report (not one's
+ * own), make it the cover (a stop's owners and editors, any photo of its grid), and delete (whoever may, red, at the end).
+ */
+@Composable
+private fun GalleryViewer(
+    viewModel: PhotosViewModel,
+    coverPhotoId: String?,
+    canManage: Boolean,
+    onReport: (Photo) -> Unit,
+    onClosed: () -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val onAction = viewModel::onAction
+    PhotoViewer(
+        photos = state.viewable,
+        openPhotoId = state.openPhotoId,
+        isFinding = state.isLoading || state.isFindingPhoto,
+        onToggleLike = { onAction(Action.OnToggleLike(it)) },
+        onClosed = {
+            onAction(Action.OnClosePhoto)
+            onClosed()
+        },
+        actions = { photo ->
+            if (state.myUserId != null && photo.uploader?.id == state.myUserId) {
+                emptyList()
+            } else {
+                listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
+            }
+        },
+        endActions = { photo ->
+            // Only a stop's owners and editors manage, and only a stop has a cover.
+            val cover = ViewerAction("cover") { shape ->
+                CoverJoinedButton(isCover = photo.id == coverPhotoId, shape = shape, enabled = !state.isSaving) { onAction(Action.OnMakeCover(photo.id)) }
+            }
+            val delete = ViewerAction("delete") { shape ->
+                JoinedButton(
+                    Icons.Outlined.Delete,
+                    stringResource(Res.string.map_photo_delete),
+                    shape,
+                    onClick = { onAction(Action.OnDeletePhoto(photo)) },
+                    enabled = !state.isSaving,
+                    colors = JoinedButtonDefaults.destructive(),
+                )
+            }
+            listOfNotNull(cover.takeIf { canManage }, delete.takeIf { state.canDelete(photo, canManage) })
+        },
+    )
+    // The sheet under it is away while it's open: the viewer says what went wrong, and asks before deleting.
+    ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
+    if (state.photoToDelete != null) DeletePhotoDialog(onAction)
+}
+
+/**
+ * One button for the cover, as Ask to join is one button for both its states (Shahin, 2026-12-07): "Make cover" with
+ * an empty star, and once it is the cover "Cover" with the grid's filled star, to read only (a stop always keeps a cover).
+ */
+@Composable
+private fun CoverJoinedButton(isCover: Boolean, shape: Shape, enabled: Boolean, onMakeCover: () -> Unit) {
+    val colors = JoinedButtonDefaults.neutral()
+    val content: @Composable () -> Unit = {
+        Row(
+            Modifier.height(JoinedButtonDefaults.Height).padding(horizontal = JoinedButtonDefaults.Padding).alpha(if (enabled || isCover) 1f else DISABLED_ALPHA),
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(if (isCover) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = null, modifier = Modifier.size(JoinedButtonDefaults.IconSize))
+            Text(stringResource(if (isCover) Res.string.map_photo_cover else Res.string.map_photo_make_cover), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    if (isCover) {
+        Surface(shape = shape, color = colors.container, contentColor = colors.content, content = content)
+    } else {
+        Surface(onClick = onMakeCover, enabled = enabled, shape = shape, color = colors.container, contentColor = colors.content, content = content)
+    }
+}
+
+private const val DISABLED_ALPHA = 0.38f
 
 /** A ready photo of this trip as the cover, one processing, one that failed (deletable), and each state of an upload. */
 @Preview

@@ -2,6 +2,8 @@ package com.falcon.tripingly.feature.map.presentation.map
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.photo.PickedImage
@@ -456,7 +458,7 @@ data class StopCardState(
     /** Someone else's public trip: the stop can be reported (in its details). */
     val canReport: Boolean,
     val routes: PinRoutesState = PinRoutesState(),
-    /** Go here, Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22). */
+    /** Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22); Go here always does (2026-12-07). */
     val canRoute: Boolean = true,
     /** [PinAdd.ToMyTrip] on a trip I only view; null otherwise. */
     val add: PinAdd? = null,
@@ -494,6 +496,8 @@ data class CameraState(
     val zoom: Float = 13f,
     /** A new map opens already fitted to this area (the open day's stops) instead of on [target] and [zoom]. */
     val openingBounds: GeoBounds? = null,
+    /** How much higher than usual the tapped pin sits (a big sheet under it): its card is lifted as much. */
+    val pinRaise: Dp = 0.dp,
 )
 
 @Immutable

@@ -12,6 +12,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -49,6 +50,9 @@ import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.LocalMessageBanner
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
+import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerLayer
+import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
+import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.network.ApiConfig
@@ -98,6 +102,8 @@ fun App(onStarted: () -> Unit = {}) {
     val sessionEvents = koinInject<SessionEvents>()
     val apiConfig = koinInject<ApiConfig>()
     TripinglyTheme {
+        // The full-screen photo viewer is drawn over every screen, in the same window (see PhotoViewer).
+        val photoViewerLayer = remember { PhotoViewerLayer() }
         // Links (legal documents and others) open in an in-app browser, not the external one.
         // Text and icons without a colour of their own take the background's "on" colour everywhere, also where no
         // Surface, Scaffold or sheet sets one, so nothing falls back to black in dark mode.
@@ -110,6 +116,7 @@ fun App(onStarted: () -> Unit = {}) {
             LocalReportNoteMaxChars provides config.reportNoteMaxChars,
             LocalAppealMaxChars provides config.appealMaxChars,
             LocalTripMaxDays provides config.tripMaxDays,
+            LocalPhotoViewerLayer provides photoViewerLayer,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
             // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
@@ -123,6 +130,7 @@ fun App(onStarted: () -> Unit = {}) {
                 } else {
                     AuthGate(onStarted = onStarted) { MainNavigation() }
                 }
+                PhotoViewerLayerHost(photoViewerLayer)
                 MessageBannerHost(
                     Modifier
                         .align(Alignment.TopCenter)
@@ -145,6 +153,10 @@ private fun MainNavigation() {
     val koin = getKoin()
     LaunchedEffect(koin) { koin.getAll<SignedInStart>().forEach { it.start() } }
     val backStack = rememberNavBackStack(NavConfig, Home)
+    // An open photo viewer belongs to the screen it was opened on: another screen (a push, a profile), or signing out, closes it.
+    val photoViewerLayer = LocalPhotoViewerLayer.current
+    LaunchedEffect(backStack.lastOrNull()) { photoViewerLayer.requestClose() }
+    DisposableEffect(photoViewerLayer) { onDispose { photoViewerLayer.requestClose() } }
     // Wherever the app names a person, it names me "You".
     val session by koinInject<SessionRepository>().session.collectAsState()
     val myUserId = (session as? SessionState.SignedIn)?.account?.id

@@ -9,11 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -84,8 +84,16 @@ fun <T : Any> AppBottomSheet(
     // The arrow or the system back started this close, not ✕, a swipe or a tap outside.
     val goingBack = remember { BooleanArray(1) }
     // A sheet is a window over everything: shown under another screen (e.g. the screen a back swipe goes back to), it
-    // would cover that screen and take its back gesture.
-    val visible = value.takeIf { LocalScreenOnTop.current }
+    // would cover that screen and take its back gesture. It would cover the full-screen photo viewer too, which is drawn
+    // in the app's own window: a sheet open when the viewer opens slides down and comes back once it has closed, while
+    // one opened from the viewer (Report) shows over it. A viewer opened above a sheet (the Photos sheet, see
+    // [PhotoViewerLayer.show]) hides none: that sheet stays open under it (Shahin, 2026-12-07).
+    val viewerLayer = LocalPhotoViewerLayer.current
+    val openedAt = remember(value != null) { viewerLayer.generation }
+    val isUnderViewer = viewerLayer.entry.let { it != null && it.sheet == null } && openedAt < viewerLayer.generation
+    // This sheet, for a photo viewer that opens above it.
+    val viewerSheet = remember { Any() }
+    val visible = value.takeIf { LocalScreenOnTop.current && !isUnderViewer }
     // A new sheet window, once, when the one opening never got its size (see below).
     var window by remember { mutableIntStateOf(0) }
     var reopened by remember { mutableStateOf(false) }
@@ -172,9 +180,19 @@ fun <T : Any> AppBottomSheet(
                 // by the status bar minus how far the sheet has moved down, so a sheet near full height changed height on every
                 // frame of a drag: its anchors moved, the drag snapped back up, and ✕'s slide restarted for seconds
                 // (Shahin, 2026-11-19). Padded outside the sheet, the status bar is already taken and the height stays put.
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).then(modifier),
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeTop).then(modifier),
+                // At the bottom it keeps Android's navigation bar's place even while the photo viewer hides the bar: the
+                // Photos sheet stays open under the viewer, and grew back up as the bar came back (Shahin, 2026-12-07).
+                // Without [followsKeyboard] it leaves the keyboard out altogether: Material's insets less the keyboard
+                // dropped the navigation bar's room while the keyboard showed, so a sheet a share of its room high (the
+                // comments) still moved a little as the keyboard came and went (Shahin, 2026-12-07).
                 contentWindowInsets = {
-                    if (followsKeyboard) BottomSheetDefaults.windowInsets else BottomSheetDefaults.windowInsets.exclude(WindowInsets.ime)
+                    val insets = if (followsKeyboard) {
+                        BottomSheetDefaults.windowInsets
+                    } else {
+                        WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical)
+                    }
+                    insets.union(WindowInsets.bottomSystemBar)
                 },
                 dragHandle = {
                     BottomSheetDefaults.DragHandle(
@@ -209,10 +227,16 @@ fun <T : Any> AppBottomSheet(
                     // it has arrived: a glide during the slide up made it stop low and then slide on (Shahin, 2026-12-02).
                     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
                     Column(Modifier.heightIn(max = windowHeight).then(if (arrived) Modifier.animateContentSize(SheetHeightGlide) else Modifier)) {
-                        CompositionLocalProvider(LocalSheetBack provides goBack, LocalOverscrollFactory provides null, LocalSheetArrived provides arrived) {
+                        CompositionLocalProvider(
+                            LocalSheetBack provides goBack,
+                            LocalOverscrollFactory provides null,
+                            LocalSheetArrived provides arrived,
+                            LocalPhotoViewerSheet provides viewerSheet,
+                        ) {
                             content(current, close)
                         }
                     }
+                    SheetPhotoViewerHost(viewerLayer, viewerSheet)
                 }
             }
         }

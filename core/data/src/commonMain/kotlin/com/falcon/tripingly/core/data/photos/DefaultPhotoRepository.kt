@@ -335,4 +335,5 @@ internal fun PhotoDto.toPhoto() = Photo(
     likedByMe = likedByMe,
     uploader = uploader?.toUser(),
     credit = credit?.let { ImageCredit(it.author, it.title, it.license, it.licenseUrl, it.sourceUrl) },
+    thumbCrop = thumbCrop?.toFloat(),
 )

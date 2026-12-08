@@ -143,6 +143,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.config.TransitArea
 import com.falcon.tripingly.core.model.route.TransitTime
@@ -1451,6 +1452,39 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `my stops are drawn as mine only on a trip shared with others, a stop at my spot always`() = runTest(testDispatcher) {
+        val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
+        val theirs = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
+        val atMySpot = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("My spot", GeoPoint(45.4, 9.19)))
+        val stored = backend.observeTrip(trip.trip.id).first()!!
+        val withPeople = { editors: Int ->
+            stored.copy(
+                trip = stored.trip.copy(editorCount = editors),
+                days = stored.days.map { day ->
+                    day.copy(
+                        markers = day.markers.map {
+                            when (it.id) {
+                                theirs.id -> it.copy(createdById = "someone-else")
+                                atMySpot.id -> it.copy(createdById = "someone-else", spotMadeById = mine.createdById)
+                                else -> it
+                            }
+                        },
+                    )
+                },
+            )
+        }
+        backend.seed(withPeople(0))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        // Only I am on the trip: every stop would be mine, so only the one at my own spot is.
+        assertEquals(listOf(false, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
+
+        backend.seed(withPeople(1))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(true, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
+    }
+
+    @Test
     fun `an editor deletes only their own stops`() = runTest(testDispatcher) {
         val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
@@ -2455,7 +2489,7 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a visitor's map shows only the trip's stops, without search, filter, places button, routes or Around, and all of it is back once the owner accepts`() = runTest(testDispatcher) {
+    fun `a visitor's map shows only the trip's stops, without search, filter, places button, Route from or Around but with Go here, and all of it is back once the owner accepts`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stephansdom", GeoPoint(48.2085, 16.3721)))
         val withStop = (backend.refreshTrip(trip.trip.id) as AppResult.Success).data
         backend.seed(withStop.copy(trip = withStop.trip.copy(role = TripRole.VIEWER)))
@@ -2486,6 +2520,26 @@ class MapViewModelTest {
         assertNull(state.search)
         assertTrue(state.arePlacesHidden)
         assertTrue(places.aroundRequests.isEmpty())
+
+        // Go here stays (Shahin, 2026-12-07): it routes from where I am, but its ends can't be picked again and Route from
+        // starts nothing.
+        fakeLocationRepository.locationResult = Coordinates(48.2000, 16.3700).asSuccess()
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.PinRoute.GoHere)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RouteBarState(UiText.Resource(Res.string.map_route_my_location), UiText.Server("Stephansdom")), viewModel.uiState.value.routeBar)
+        viewModel.onAction(MapAction.PinRoute.EditEnd(isFrom = true))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.search)
+        assertFalse(viewModel.uiState.value.routeBar!!.isEditing)
+        viewModel.onAction(MapAction.PinRoute.Close)
+        viewModel.onAction(MapAction.PinRoute.Route)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.routeBar)
+        // The route closed the card: open it again for the join below.
+        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
+        restOnTarget(viewModel)
 
         // Accepted: an editor now, everything is back at once and the places of the view load.
         backend.seed(withStop.copy(trip = withStop.trip.copy(role = TripRole.EDITOR)))
@@ -2741,8 +2795,9 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.MapView.LongClick(Coordinates(48.85, 2.35)))
         testScheduler.runCurrent()
-        // The pin shows at once; the card once the camera has centered it.
+        // The pin shows at once, in my own look; the card once the camera has centered it.
         assertEquals(PlaceCategory.Other, viewModel.uiState.value.layers.selectedPlace?.category)
+        assertEquals(true, viewModel.uiState.value.layers.selectedPlace?.isMine)
         assertNull(viewModel.uiState.value.newSpotCard)
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
         testScheduler.runCurrent()
@@ -4014,6 +4069,28 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a name search with My spots on shows every place named so, next to my spots`() = runTest(testDispatcher) {
+        spots.myPins = AppResult.Success(listOf(MY_BENCH))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Search.Open)
+        testScheduler.runCurrent()
+        viewModel.uiState.value.search!!.query.setTextAndPlaceCursorAtEnd("louv")
+        viewModel.onAction(MapAction.Search.QueryChanged("louv"))
+        viewModel.onAction(MapAction.Search.Submit)
+        testScheduler.advanceUntilIdle()
+
+        // Only the named squares load: My spots still shows no other places (Shahin, 2026-12-08: no results at all).
+        assertEquals(setOf("louv"), places.requests.last().map { it.name }.toSet())
+        val pins = viewModel.uiState.value.layers.placePins
+        assertEquals(listOf("Louvre"), pins.filter { it.isSearchResult }.map { it.place.name })
+        assertEquals(setOf("Benchie", "Louvre"), pins.map { it.place.name }.toSet())
+    }
+
+    @Test
     fun `My spots shows the kept spots without a connection, asks once per view, and a map opens without it`() = runTest(testDispatcher) {
         spots.cachedMyPins = listOf(MY_BENCH)
         spots.myPins = AppResult.Error(DataError.Network.NoInternet)
@@ -4339,6 +4416,49 @@ class MapViewModelTest {
         backend.deleteMarker(aroundStop.id, confirm = false)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.aroundRing, "its stop: Around closes")
+    }
+
+    @Test
+    fun `a pin tapped above a fully open route sheet goes a little higher, its card with it`() = runTest(testDispatcher) {
+        // A flag, no heights: the sheet rests fully open with a route (Shahin, 2026-12-07).
+        addStops(GeoPoint(48.8580, 2.2950), GeoPoint(48.8600, 2.3300))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        val stop = viewModel.uiState.value.layers.stops[0]
+
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.MapView.PinHigher(true))
+            expectNoEvents()
+            viewModel.onAction(MapAction.MapView.MarkerClick(stop))
+            testScheduler.advanceUntilIdle()
+            val higher = assertIs<CameraCommand.MoveTo>(expectMostRecentItem())
+            assertTrue(higher.target.latitude < stop.position.latitude, "the camera looks south of the pin, so it shows higher")
+            assertEquals(stop.position.longitude, higher.target.longitude, 1e-9)
+            assertEquals(40.dp, viewModel.uiState.value.camera.pinRaise, "its card is lifted as much")
+            restOnTarget(viewModel)
+            assertNotNull(viewModel.uiState.value.stopCard, "the card opens where the pin landed")
+
+            // The sheet down again: an open pin stays, the next tap goes to the usual place.
+            viewModel.onAction(MapAction.MapView.PinHigher(false))
+            expectNoEvents()
+            viewModel.onAction(MapAction.MapView.MarkerClick(stop))
+            testScheduler.advanceUntilIdle()
+            assertEquals(stop.position, assertIs<CameraCommand.MoveTo>(expectMostRecentItem()).target)
+            assertEquals(0.dp, viewModel.uiState.value.camera.pinRaise)
+        }
+    }
+
+    @Test
+    fun `Around opening frames its whole ring`() = runTest(testDispatcher) {
+        // So the ring shows well at once (Shahin, 2026-12-07).
+        val viewModel = openFirstStopCard()
+        viewModel.cameraCommands.test {
+            viewModel.onAction(MapAction.Around.Open)
+            testScheduler.advanceUntilIdle()
+            val ring = assertIs<CameraCommand.Fit>(expectMostRecentItem()).bounds
+            assertEquals(500.0 / 111_320 * 2, ring.north - ring.south, 1e-9, "the ring's height")
+            assertEquals(48.8580, (ring.north + ring.south) / 2, 1e-9, "around the stop")
+        }
     }
 
     @Test

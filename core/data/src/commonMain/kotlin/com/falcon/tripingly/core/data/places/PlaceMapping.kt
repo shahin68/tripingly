@@ -35,6 +35,7 @@ internal fun PlaceItemDto.toMapPlace(api: ApiConfig) = MapPlace(
     coverThumbUrl = coverThumbUrl,
     brand = brand?.toBrand(api),
     isNew = isNew == true,
+    isMine = isMine == true,
 )
 
 internal fun MySpotDto.toMySpot() = MySpot(
@@ -120,6 +121,7 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
         coverThumbUrl = coverThumbUrl,
         brand = brand?.toBrand(api),
         isNew = isNew == true,
+        isMine = isMine == true,
     ),
     hotByMe = hotByMe,
     showsHot = showsHot == true,

@@ -2,6 +2,7 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -41,7 +42,8 @@ import kotlin.math.roundToInt
 /*
  * The app's bloom (Shahin, 2026-11-24): a rounded box grows out of one corner, about a button's size at first, and goes
  * back into it, as the ⋮ menus do (AppDropdownMenu). Used for what appears in place on a screen: the top bar's search
- * row (out of the search button), Search's people box and its tip.
+ * row (out of the search button), Search's people box and its tip, and Explore's filter chips (sideways, and their
+ * changes in its timing).
  */
 
 /**
@@ -55,6 +57,9 @@ class BloomState internal constructor(visible: Boolean) {
     /** Open, or still on its way back into its corner. */
     var isShown by mutableStateOf(visible)
         private set
+
+    /** How far it is grown, from 0 (gone) to 1 (open). Read it in layout or drawing where you can. */
+    val fraction: Float get() = progress.value
 
     internal suspend fun animateTo(visible: Boolean) {
         if (visible) {
@@ -161,12 +166,19 @@ data class BloomShape(
 object BloomDefaults {
     /** The corner it starts from: about a button's size. */
     val Start = 40.dp
-    internal val ContentSlide = 12.dp
-    internal const val OPEN_MILLIS = 400
-    internal const val CLOSE_MILLIS = 300
+    /** How far the content slides down while it fades in. */
+    val ContentSlide = 12.dp
+    const val OPEN_MILLIS = 400
+    const val CLOSE_MILLIS = 300
 
     /** Material's emphasized decelerate, as the menus and the trip card. */
     val Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+    /** How content comes in with a bloom: from [CONTENT_START] into the opening to its end, for its fade and slide. */
+    fun <T> contentIn(): FiniteAnimationSpec<T> =
+        tween(OPEN_MILLIS - contentDelayMillis, delayMillis = contentDelayMillis, easing = Easing)
+
+    private val contentDelayMillis = (OPEN_MILLIS * CONTENT_START).toInt()
 }
 
 /** The content shows from this far into the bloom, once the box has room for it. */

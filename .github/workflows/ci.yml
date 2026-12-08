@@ -63,14 +63,27 @@ jobs:
           # The default branch (master) never runs CI, so the cache is saved from develop and read by PRs.
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
-      - name: Link the shared framework for the simulator
-        run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+      # Kotlin/Native keeps its toolchain and the link-ready copies of libraries (Compose, Skia...) here. Without it
+      # every run downloaded LLVM again and spent about 13 min per first link rebuilding them (Shahin, 2026-12-08).
+      - name: Keep Kotlin/Native's toolchain and caches between runs
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
 
+      # The iOS-only code and the tests compiled for iOS. The tests themselves run on the JVM in the Android job.
+      - name: Compile the iOS code and tests
+        run: ./gradlew compileKotlinIosSimulatorArm64 compileTestKotlinIosSimulatorArm64
+
+      # Native-only differences (formatting, regex, time zones) only, so once after a merge, not on every PR push.
       - name: Unit tests on the iOS simulator
+        if: github.event_name == 'push'
         # Two workers: three test binaries linking at once ran the 4 GB Gradle heap out of memory.
         run: ./gradlew iosSimulatorArm64Test --max-workers=2
 
-      # Compiles the app's Swift code (sign-in, Google Maps) against the shared framework.
+      # Compiles the app's Swift code (sign-in, Google Maps) against the shared framework. Its Gradle build phase
+      # (embedAndSignAppleFrameworkForXcode) links the framework itself, so there's no separate link step.
       - name: Build the iOS app for the simulator
         run: >
           xcodebuild build -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug

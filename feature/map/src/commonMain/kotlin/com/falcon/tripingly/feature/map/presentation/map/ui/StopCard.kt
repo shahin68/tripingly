@@ -192,10 +192,10 @@ internal fun PinCardScope.StopCard(
                     }
                 },
                 buttons = {
-                    // A visitor's map has no routes or Around from a stop (Shahin, 2026-11-22); when a join is accepted
-                    // they fade in and the row glides to fit.
+                    // A visitor's map has Go here but no Route or Around from a stop (Shahin, 2026-11-22; Go here back
+                    // 2026-12-07); when a join is accepted they fade in and the row glides to fit.
                     AnimatedContent(targetState = card.canRoute, transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform() }, label = "stop card route buttons") { canRoute ->
-                        PinCardButtons(listOf(photoButton(card.news, onOpenPhotos)) + (if (canRoute) routeButtons(card.routes, onGoHere, onRoute, onAround) else emptyList()), onOpenDetails, onDeleteShown, onAddShown, addLabel = addLabel)
+                        PinCardButtons(listOf(photoButton(card.news, onOpenPhotos)) + routeButtons(card.routes, onGoHere, onRoute.takeIf { canRoute }, onAround.takeIf { canRoute }), onOpenDetails, onDeleteShown, onAddShown, addLabel = addLabel)
                     }
                 },
             )

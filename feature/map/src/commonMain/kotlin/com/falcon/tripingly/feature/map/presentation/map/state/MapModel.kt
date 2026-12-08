@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.data.push.StopNews
 import com.falcon.tripingly.core.data.trips.MarkerChangeFailure
 import com.falcon.tripingly.core.location.model.Coordinates
@@ -193,6 +195,8 @@ internal data class CameraModel(
     val openingBounds: GeoBounds? = null,
     /** What the map shows, as it last rested: Around's ring first opens to fit in it. */
     val view: GeoBounds? = null,
+    /** How much higher than usual the camera put the tapped pin it last went to ([MapCamera.centerPin]); its card goes with it. */
+    val pinRaise: Dp = 0.dp,
 )
 
 /** The tapped stop or place, or a spot being made. Its card shows once the camera has centered it ([isCardShown]). */
