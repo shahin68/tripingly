@@ -21,9 +21,15 @@ import kotlin.math.tan
  *
  * The tapped place takes the room of its bigger copy, and its own pin under it counts as grown.
  * Pins kept as pins ([PlacePin.isKept]: route ends, search results, Around's pin) always grow and take their room
- * first; pins that are dots anyway ([PlacePin.isDot], while a route shows) take none. The rest go strictly best first,
- * whatever grew before: the same pins at the same zoom always grow the same, zooming in or out, so a pin that turned
- * into its dot comes back at the zoom it left (Shahin, 2026-12-08: a pin grown earlier kept a better one a dot).
+ * first; pins that are dots anyway ([PlacePin.isDot], while a route shows) take none.
+ *
+ * A full pin keeps its room for one more zoom level in (Shahin, 2026-12-08: pins must not flip between full and dot as
+ * you zoom in; a nearby one waits for real room). So the answer starts fresh, strictly best first, one zoom level below
+ * [zoom] (not below [floorZoom]) and walks up one [ROOM_ZOOM_STEPS] step at a time: a pin full at the step below goes
+ * first, the rest go best first into the room that is really free. Pins only spread apart as the zoom grows, so whatever
+ * was full a step lower still fits. After one level rank decides again, so a better pin never waits longer than that,
+ * and every zoom always shows the same pins, whichever way it was reached. (Keeping full pins from [floorZoom] up was
+ * tried and dropped: pins grown far out kept their room and photo pins hardly showed.)
  *
  * Distances on screen depend only on the zoom ([screenPoint]), not on where the camera is, so panning changes nothing.
  */
@@ -35,18 +41,36 @@ internal fun grownPinIds(
     floorZoom: Float,
 ): Set<String> {
     if (zoom < floorZoom) return emptySet()
-    val taken = ArrayList<Room>(stops.size + pins.size + 1)
+    val (kept, rest) = pins.filter { !it.isDot && it.place.id != selectedPlace?.id }.partition { it.isKept }
+    val best = rest.sortedWith(compareBy(PinOrder) { it.place })
+    val start = maxOf(floorZoom, zoom - 1f)
+    var grown = emptySet<String>()
+    for (step in 0..((zoom - start) * ROOM_ZOOM_STEPS).toInt()) {
+        grown = growAt(kept, best, stops, selectedPlace, start + step.toFloat() / ROOM_ZOOM_STEPS, first = grown)
+    }
+    return grown
+}
+
+/** One step of [grownPinIds]: kept pins, then the pins in [first] (grown a step lower), then the rest of [best]. */
+private fun growAt(
+    kept: List<PlacePin>,
+    best: List<PlacePin>,
+    stops: List<MapMarker>,
+    selectedPlace: MapPlace?,
+    zoom: Float,
+    first: Set<String>,
+): Set<String> {
+    val taken = ArrayList<Room>(stops.size + kept.size + best.size + 1)
     stops.forEach { taken += Room(screenPoint(it.position.latitude, it.position.longitude, zoom), stopPinRadius(it.coverPhotoId != null)) }
     selectedPlace?.let { taken += Room(screenPoint(it.location, zoom), SelectedPinSize / 2) }
-    val candidates = pins.filter { !it.isDot && it.place.id != selectedPlace?.id }
-    val (kept, rest) = candidates.partition { it.isKept }
     // The tapped place's own pin stays as it is under its bigger copy, and stays grown once the card closes.
     val result = HashSet<String>().apply { selectedPlace?.let { add(it.id) } }
     kept.forEach { pin ->
         taken += pin.room(zoom)
         result += pin.place.id
     }
-    rest.sortedWith(compareBy(PinOrder) { it.place }).forEach { pin ->
+    val (wasGrown, others) = best.partition { it.place.id in first }
+    (wasGrown + others).forEach { pin ->
         val room = pin.room(zoom)
         if (taken.none { it.touches(room) }) {
             taken += room
