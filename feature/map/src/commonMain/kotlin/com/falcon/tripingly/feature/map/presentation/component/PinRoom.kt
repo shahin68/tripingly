@@ -1,11 +1,14 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -58,7 +61,9 @@ internal fun grownPinIds(
 
 /**
  * The pins grown at the camera's [zoom] ([grownPinIds]), worked out again only when the pins, the stops or the tapped
- * place change, or the zoom crosses a [ROOM_ZOOM_STEPS] step: never while the map only pans.
+ * place change, or the zoom crosses a [ROOM_ZOOM_STEPS] step: never while the map only pans. Worked out off the main
+ * thread (Shahin, 2026-12-08), so zooming never waits for it: the map keeps the last answer until the new one is ready
+ * (a frame or two), an answer already out of date is dropped, and a map just opened shows dots for that moment.
  */
 @Composable
 internal fun rememberGrownPins(
@@ -68,9 +73,10 @@ internal fun rememberGrownPins(
     zoomStep: Float,
     floorZoom: Float,
 ): Set<String> {
-    return remember(pins, stops, selectedPlace, zoomStep, floorZoom) {
-        grownPinIds(pins, stops, selectedPlace, zoomStep, floorZoom)
+    val grown by produceState(emptySet<String>(), pins, stops, selectedPlace, zoomStep, floorZoom) {
+        value = withContext(Dispatchers.Default) { grownPinIds(pins, stops, selectedPlace, zoomStep, floorZoom) }
     }
+    return grown
 }
 
 /** [zoom] rounded down to a [ROOM_ZOOM_STEPS] step: the zoom the pins' room is worked out at. */
