@@ -26,14 +26,66 @@ class PinDragTest {
     private val dom = PinEnd.Place(MapPlace("p-dom", "Stephansdom", PlaceCategory("attraction"), GeoPoint(48.2085, 16.3731), isTripinly = false, hotCount = 0, prominence = 90))
 
     // At 1 px per dp: Stephansdom at (100, 400), the opera at (300, 400).
-    private val pins = listOf(ShownPin(stephansdom, Offset(100f, 400f), 22f), ShownPin(opera, Offset(300f, 400f), 22f))
+    private val pins = listOf(ShownPin(stephansdom, Offset(100f, 400f), 22f, PinLayer.Stop), ShownPin(opera, Offset(300f, 400f), 22f, PinLayer.Stop))
 
     @Test
     fun `a finger on a stop and a place holds the stop, drawn on top`() {
         val layers = MapLayersState(stops = persistentListOf(stephansdom.stop), selectedPlace = dom.place)
-        val shown = layers.shownPins(zoom = 15f, density = density) { Offset(100f, 400f) }
+        val shown = layers.shownPins(grown = emptySet(), density = density) { Offset(100f, 400f) }
         assertEquals(stephansdom, shown.pinAt(Offset(104f, 398f)))
         assertNull(shown.pinAt(Offset(160f, 400f)))
+    }
+
+    private fun place(id: String, lng: Double) = MapPlace(id, id, PlaceCategory("attraction"), GeoPoint(48.2, lng), isTripinly = false, hotCount = 0, prominence = 50)
+
+    // A full 36 dp pin "big"; a dot "under" it and a dot "beside" it. On screen (shownPins test): 100, 110 and 130 px.
+    private val big = PlacePin(place("big", 16.370), size = PinSizes[2])
+    private val under = PlacePin(place("under", 16.3701), size = PinSizes[0])
+    private val beside = PlacePin(place("beside", 16.3703), size = PinSizes[0])
+
+    @Test
+    fun `a finger on a full pin picks it, never a dot hidden under it`() {
+        val shown = listOf(
+            ShownPin(PinEnd.Place(big.place), Offset(100f, 400f), 24f, PinLayer.Full),
+            ShownPin(PinEnd.Place(under.place), Offset(110f, 400f), 10f, PinLayer.Dot),
+        )
+        // The finger right on the dot's middle, inside the big pin: the big pin, drawn on top.
+        assertEquals(PinEnd.Place(big.place), shown.pinAt(Offset(110f, 400f)))
+    }
+
+    @Test
+    fun `a dot under a full pin is left out, one beside it stays and is picked off the pin`() {
+        val layers = MapLayersState(placePins = persistentListOf(big, under, beside))
+        // 1 px per 0.00001° of longitude from 16.369: the big pin at 100 px, the dots 10 and 30 px from it.
+        val shown = layers.shownPins(grown = setOf("big"), density = density) { Offset(((it.longitude - 16.369) * 100_000).toFloat(), 400f) }
+        assertEquals(listOf("big" to PinLayer.Full, "beside" to PinLayer.Dot), shown.map { (it.end as PinEnd.Place).place.id to it.layer })
+        // Off the big pin (24 + 6 px), on the dot beside it: the dot.
+        assertEquals(PinEnd.Place(beside.place), shown.pinAt(Offset(133f, 400f)))
+    }
+
+    @Test
+    fun `of two dots the nearest one is picked`() {
+        val shown = listOf(
+            ShownPin(PinEnd.Place(under.place), Offset(100f, 400f), 10f, PinLayer.Dot),
+            ShownPin(PinEnd.Place(beside.place), Offset(108f, 400f), 10f, PinLayer.Dot),
+        )
+        assertEquals(PinEnd.Place(beside.place), shown.pinAt(Offset(105f, 400f)))
+    }
+
+    @Test
+    fun `the handle on a full pin targets it, not a nearer dot`() {
+        val shown = listOf(
+            ShownPin(PinEnd.Place(big.place), Offset(300f, 400f), 24f, PinLayer.Full),
+            ShownPin(PinEnd.Place(beside.place), Offset(318f, 400f), 10f, PinLayer.Dot),
+        )
+        val holder = PinHolder()
+        holder.start(stephansdom, Offset(100f, 400f))
+        // The handle at (316, 400): 2 px from the dot, 16 px from the big pin's middle, but on the big pin.
+        holder.move(Offset(316f, 456f), shown, density)
+        assertEquals(PinEnd.Place(big.place), holder.hold?.target?.end)
+        // Off every pin, within the snap distance: the nearest, as before.
+        holder.move(Offset(300f, 486f), shown, density)
+        assertEquals(PinEnd.Place(big.place), holder.hold?.target?.end)
     }
 
     @Test
@@ -54,7 +106,7 @@ class PinDragTest {
     @Test
     fun `the target holds on until another pin is clearly nearer`() {
         val graben = PinEnd.Place(MapPlace("p-graben", "Graben", PlaceCategory("attraction"), GeoPoint(48.2087, 16.3699), isTripinly = false, hotCount = 0, prominence = 70))
-        val near = listOf(ShownPin(opera, Offset(200f, 400f), 22f), ShownPin(graben, Offset(215f, 400f), 22f))
+        val near = listOf(ShownPin(opera, Offset(200f, 400f), 22f, PinLayer.Stop), ShownPin(graben, Offset(215f, 400f), 22f, PinLayer.Stop))
         val holder = PinHolder()
         holder.start(stephansdom, Offset(100f, 400f))
         holder.move(Offset(200f, 456f), near, density)
@@ -84,7 +136,7 @@ class PinDragTest {
     fun `neither the held pin nor its stop's own place is a target`() {
         val holder = PinHolder()
         holder.start(stephansdom, Offset(100f, 300f))
-        holder.move(Offset(100f, 456f), listOf(ShownPin(stephansdom, Offset(100f, 400f), 22f), ShownPin(dom, Offset(100f, 400f), 22f)), density)
+        holder.move(Offset(100f, 456f), listOf(ShownPin(stephansdom, Offset(100f, 400f), 22f, PinLayer.Stop), ShownPin(dom, Offset(100f, 400f), 22f, PinLayer.Full)), density)
         assertNull(holder.hold?.target)
     }
 

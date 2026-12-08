@@ -60,9 +60,6 @@ data class PlacePin(
     val isSearchResult: Boolean = false,
 )
 
-/** Drawn as its dot: zoomed out ([isZoomedOut]) unless it's kept, or a dot anyway while a route shows. */
-internal fun PlacePin.isDotAt(isZoomedOut: Boolean) = isDot || (isZoomedOut && !isKept)
-
 /**
  * The place pins for the squares in view: places inside [area] that aren't stops of the open day ([hiddenPlaceIds]),
  * liked places first (the most liked first), then the best known, at most [AppConfig.mapMaxPins]. Pins keep their
@@ -144,7 +141,7 @@ private fun MapPlace.showsPhoto(config: AppConfig): Boolean =
 fun placeClusters(squares: Collection<PlacesInView>, area: GeoBounds): List<PlaceCluster> =
     squares.flatMap { it.clusters }.filter { it.location in area }
 
-private val PinOrder = compareByDescending<MapPlace> { it.isTripinly }
+internal val PinOrder = compareByDescending<MapPlace> { it.isTripinly }
     .thenByDescending { it.hotCount }
     .thenByDescending { it.prominence }
     .thenBy { it.id }
@@ -180,7 +177,7 @@ val PhotoPinSize: Dp = 40.dp
 val SelectedPinSize: Dp = 44.dp
 
 /**
- * A pin while zoomed out below [AppConfig.pinDotBelowZoom], or while a route shows: a small dot, so route lines and
+ * A pin while zoomed out below [AppConfig.pinDotBelowZoom] or without room to grow ([grownPinIds]), or while a route shows: a small dot, so route lines and
  * stops stay readable. One size for both, so a route never swaps a dot's bitmap (Shahin, 2026-11-21: 8 dp, as the
  * route's dots were; zoomed-out dots were 10 dp).
  */

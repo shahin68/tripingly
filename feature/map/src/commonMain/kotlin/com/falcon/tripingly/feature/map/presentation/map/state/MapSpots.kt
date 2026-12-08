@@ -197,15 +197,21 @@ internal class MapSpots(
     }
 
     /**
-     * Agreed: nothing changes until the server answers (confirm-dialog rule); then the spot is gone from everywhere, with
-     * my stops on it, and the screen showing it goes back.
+     * Agreed: nothing changes until the server answers (confirm-dialog rule), the dialog spinning meanwhile; then the
+     * spot is gone from everywhere, its pin too at once, with my stops on it, and the screen showing it goes back
+     * (Shahin, 2026-12-08: the dialog closed at once and the pin stayed).
      */
     fun confirmDelete() {
         val dialog = context.model.value.dialog as? Dialog.DeleteSpot ?: return
-        context.update { it.copy(dialog = null) }
+        if (dialog.isDeleting) return
+        context.update { it.copy(dialog = dialog.copy(isDeleting = true)) }
         context.scope.launch {
-            when (val result = spotRepository.delete(dialog.placeId)) {
+            val result = spotRepository.delete(dialog.placeId)
+            context.update { model -> if (model.dialog is Dialog.DeleteSpot) model.copy(dialog = null) else model }
+            when (result) {
                 is AppResult.Success -> {
+                    // A pin already shown stays while the camera rests (MapPins keeps unlisted ones): it goes here.
+                    context.update { it.copy(pins = it.pins.copy(pins = it.pins.pins.filterNot { pin -> pin.place.id == dialog.placeId })) }
                     placeRepository.forget(dialog.placeId)
                     // My stops on it are gone; other people's are plain stops now.
                     if (context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
@@ -217,7 +223,8 @@ internal class MapSpots(
         }
     }
 
-    fun dismissDelete() = context.update { if (it.dialog is Dialog.DeleteSpot) it.copy(dialog = null) else it }
+    /** Cancel, or a tap beside the dialog: not while the delete is on its way. */
+    fun dismissDelete() = context.update { if ((it.dialog as? Dialog.DeleteSpot)?.isDeleting == false) it.copy(dialog = null) else it }
 
     /** Public off is saved: from Edit spot with its other changes, else from the details on its own. */
     fun confirmTakeOff() {
@@ -364,12 +371,24 @@ internal class MapSpots(
         onPlaceChanged(details)
         val isOffMap = details.mySpot?.isOnMap == false
         if (isOffMap) placeRepository.forget(details.id)
+        val shown = context.model.value.pins
+        // Put on the map: the squares in view don't list it yet, so they load again and its pin comes without reopening
+        // the map (Shahin, 2026-12-08).
+        if (details.mySpot?.isOnMap == true && shown.pins.none { it.place.id == details.id }) shown.area?.let { placeRepository.reload(it.squares) }
         context.update { model ->
             val selection = (model.selection as? Selection.Place)?.takeIf { it.place.id == details.id }
             model.copy(
                 // Gone from the pins shown too: a pin already shown stays while the camera rests (MapPins keeps unlisted ones).
-                // With "My spots" picked it stays: my private spots show there too.
-                pins = if (isOffMap && !model.placeFilter.showsMySpots) model.pins.copy(pins = model.pins.pins.filterNot { it.place.id == details.id }) else model.pins,
+                // With "My spots" picked it stays: my private spots show there too. Still shown: its new name and kind.
+                pins = model.pins.copy(
+                    pins = model.pins.pins.mapNotNull { pin ->
+                        when {
+                            pin.place.id != details.id -> pin
+                            isOffMap && !model.placeFilter.showsMySpots -> null
+                            else -> pin.copy(place = pin.place.copy(name = details.name, category = details.category))
+                        }
+                    },
+                ),
                 stopPlaces = if (details.id in model.stopPlaces) model.stopPlaces + (details.id to details) else model.stopPlaces,
                 selection = selection?.copy(
                     details = details,

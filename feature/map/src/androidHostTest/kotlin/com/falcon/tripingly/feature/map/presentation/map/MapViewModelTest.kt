@@ -105,7 +105,7 @@ import com.falcon.tripingly.feature.map.presentation.component.PinSizes
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.RouteDotAlpha
 import com.falcon.tripingly.feature.map.presentation.component.dotAlpha
-import com.falcon.tripingly.feature.map.presentation.component.isDotAt
+import com.falcon.tripingly.feature.map.presentation.component.isDotIn
 import com.falcon.tripingly.feature.map.presentation.component.RouteEndMark
 import com.falcon.tripingly.feature.map.presentation.component.lineColor
 import com.falcon.tripingly.feature.map.presentation.component.routeLine
@@ -1624,6 +1624,28 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)
         assertTrue(viewModel.uiState.value.layers.stops.isEmpty())
+    }
+
+    @Test
+    fun `my stop's delete dialog keeps its words when the trip reloads while it shows`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-08: a stop just added said "stays Private", then the reload made it "stays on the public map".
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        fun seed(onMap: Boolean) = backend.seed(
+            shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(spotMadeById = it.createdById, spotOnMap = onMap) }) }),
+        )
+        seed(onMap = false)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
+        testScheduler.advanceUntilIdle()
+        val asked = viewModel.uiState.value.dialog
+        assertEquals(MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 0, keepsPhotos = false), asked)
+
+        seed(onMap = true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(asked, viewModel.uiState.value.dialog)
     }
 
     @Test
@@ -3146,6 +3168,30 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Delete spot spins until the server answers, then its pin leaves the map at once`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-08: the dialog closed at once and the pin stayed after "deleted".
+        val viewModel = openMySpot(SpotState.PRIVATE)
+        val answer = CompletableDeferred<Unit>().also { spots.deleteGate = it }
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, (viewModel.uiState.value.dialog as? MapDialog.DeleteSpot)?.isBusy)
+        // Cancel or a tap beside it waits too, and a second Delete sends nothing.
+        viewModel.onAction(MapAction.Spot.DismissDelete)
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapDialog.DeleteSpot>(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.placePins.any { it.place.id == "fake-louvre" })
+
+        answer.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, spots.calls.count { it.startsWith("delete") })
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+    }
+
+    @Test
     fun `deleting my spot Around is around closes Around`() = runTest(testDispatcher) {
         val viewModel = openMySpot(SpotState.PRIVATE)
         val louvre = viewModel.pin("Louvre")
@@ -3271,6 +3317,23 @@ class MapViewModelTest {
         assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `my spot put back on the map loads the places in view again, so its pin comes without reopening the map`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
+        spots.details = louvreAnswer(SpotState.PRIVATE).let { it.copy(data = it.data.copy(mySpot = it.data.mySpot?.copy(sharedBefore = true))) }
+        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
+        places.reloads.clear()
+
+        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
+        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(places.reloads.isNotEmpty())
     }
 
     @Test
@@ -4940,7 +5003,7 @@ class MapViewModelTest {
         // Both ends are pins at any zoom, grown, though the map loaded neither, each in the route's halo.
         viewModel.uiState.value.layers.placePins.filter { it.place.id in setOf("a", "b") }.let { ends ->
             assertEquals(2, ends.size)
-            assertTrue(ends.all { it.isKept && it.size == SelectedPinSize && !it.isDotAt(isZoomedOut = true) })
+            assertTrue(ends.all { it.isKept && it.size == SelectedPinSize && !it.isDotIn(grown = emptySet()) })
         }
         assertEquals(
             listOf(RouteEndMark(to.location, SelectedPinSize, TravelMode.Walking.lineColor), RouteEndMark(from.location, SelectedPinSize, TravelMode.Walking.lineColor)),

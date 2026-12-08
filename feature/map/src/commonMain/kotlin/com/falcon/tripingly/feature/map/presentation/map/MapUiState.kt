@@ -604,7 +604,7 @@ sealed interface MapDialog {
      * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
      * first, or "this trip" when [isInThisTrip])?
      */
-    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : MapDialog
+    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false, val isBusy: Boolean = false) : MapDialog
 }
 
 /**

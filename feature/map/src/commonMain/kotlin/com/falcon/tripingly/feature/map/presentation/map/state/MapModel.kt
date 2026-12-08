@@ -428,8 +428,18 @@ internal sealed interface Dialog {
     data object DeleteDay : Dialog
     /** The owner deletes a stop someone else added, with everything on it, once they agree. */
     data class DeleteOthersStop(val markerId: String) : Dialog
-    /** My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). */
-    data class DeleteMyStop(val markerId: String) : Dialog
+    /**
+     * My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). Its facts are fixed
+     * when it opens, so a trip reload can't change its words while it shows (Shahin, 2026-12-08).
+     */
+    data class DeleteMyStop(
+        val markerId: String,
+        val spotName: String,
+        val isPublic: Boolean,
+        val isPrivate: Boolean,
+        val deletedPhotos: Int,
+        val keepsPhotos: Boolean,
+    ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {
         val message: UiText
@@ -451,5 +461,13 @@ internal sealed interface Dialog {
      * in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04). [isInThisTrip]: one of them is the open trip, which
      * the text then names "this trip" (Shahin, 2026-12-06).
      */
-    data class DeleteSpot(val placeId: String, val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false) : Dialog
+    data class DeleteSpot(
+        val placeId: String,
+        val name: String,
+        val tripTitle: String?,
+        val tripCount: Int,
+        val isInThisTrip: Boolean = false,
+        /** Delete was tapped: the dialog spins until the server answers (Shahin, 2026-12-08). */
+        val isDeleting: Boolean = false,
+    ) : Dialog
 }

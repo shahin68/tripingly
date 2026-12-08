@@ -152,6 +152,7 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
             },
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
+            isBusy = dialog.isBusy,
             onConfirm = { onAction(MapAction.Spot.ConfirmDelete) },
             onDismiss = { onAction(MapAction.Spot.DismissDelete) },
         )

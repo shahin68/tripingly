@@ -1,0 +1,118 @@
+{
+  "variant": "dark",
+  "backgroundColor": "#1a1c1e",
+  "styles": [
+    {
+      "id": "natural.land",
+      "geometry": {
+        "fillColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "natural.base",
+      "geometry": {
+        "fillColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "infrastructure.urbanArea",
+      "geometry": {
+        "fillColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "infrastructure.businessCorridor",
+      "geometry": {
+        "fillColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "political",
+      "label": {
+        "textFillColor": "#80868c",
+        "textStrokeColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "pointOfInterest",
+      "geometry": {
+        "fillColor": "#16181a"
+      },
+      "label": {
+        "visible": false
+      }
+    },
+    {
+      "id": "infrastructure.building",
+      "geometry": {
+        "visible": {
+          "z00": false,
+          "z17": true
+        },
+        "fillColor": "#24272a",
+        "strokeColor": "#383c40"
+      },
+      "label": {
+        "visible": false
+      }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road",
+      "geometry": {
+        "fillColor": "#3b3f43",
+        "strokeColor": "#25282b"
+      },
+      "label": {
+        "textFillColor": "#80868c",
+        "textStrokeColor": "#1a1c1e"
+      }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.arterial",
+      "geometry": {
+        "fillColor": "#4c5055"
+      },
+      "label": {
+        "textFillColor": "#80868c"
+      }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.highway",
+      "geometry": {
+        "fillColor": "#62686d",
+        "strokeColor": "#25282b"
+      },
+      "label": {
+        "textFillColor": "#a3a9af"
+      }
+    },
+    {
+      "id": "infrastructure.roadNetwork.roadShield",
+      "label": {
+        "visible": false
+      }
+    },
+    {
+      "id": "infrastructure.railwayTrack",
+      "geometry": {
+        "fillColor": "#383b3f"
+      }
+    },
+    {
+      "id": "infrastructure.transitStation",
+      "label": {
+        "visible": false
+      }
+    },
+    {
+      "id": "natural.water",
+      "geometry": {
+        "fillColor": "#000000"
+      },
+      "label": {
+        "textFillColor": "#34383c",
+        "textStrokeColor": "#1a1c1e"
+      }
+    }
+  ]
+}
