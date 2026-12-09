@@ -190,11 +190,11 @@ val AlongTheWayPinColor = Color(0xFF8A5AAB)
 val SearchResultPinColor = Color(0xFFE53935)
 
 /**
- * The look of [this] pin as a dot: only its color (and my own look) matters, so every dot of a color shares one bitmap. The same while a
+ * The look of [this] pin as a dot: only its color matters, so every dot of a color shares one bitmap. The same while a
  * route shows: its see-through is the marker's own opacity ([dotAlpha]), so a route turning on or off makes no new
  * markers (Shahin's recording, 2026-11-21: swapping ~150 dots' bitmaps stopped the map for a frame).
  */
-internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true, isMine = place.isMine)
+internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true)
 
 /** How much of [this] pin's dot shows: see-through while a route shows ([PlacePin.isDot]). */
 internal val PlacePin.dotAlpha: Float get() = if (isDot) RouteDotAlpha else 1f
@@ -378,8 +378,6 @@ internal data class PlacePinLook(
     val logoUrl: String? = null,
     /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
     val isNew: Boolean = false,
-    /** My own spot: the red edge and point ([drawPointedPin]), on the pin and its dot (Shahin, 2026-12-08). */
-    val isMine: Boolean = false,
 )
 
 /**

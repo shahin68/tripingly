@@ -50,8 +50,7 @@ import kotlin.math.roundToInt
  * the ring at 315°, stretched outwards to the left into a pill when the number is wider (Shahin, 2026-11-26). [isNew]:
  * a red dot on the ring at 45°, in a gap cut out of the pin so the map shows through, says something happened here
  * I haven't seen. [halo]: the day's route shows, so the pin stands in a soft halo of the route's colour (see
- * [STOP_HALO_WIDTH]). Every stop has the soft point at its bottom (see [pinPointPath]), in the ring's white, or with
- * [mineEdge] for a stop of mine, drawn in my own look, its red edge and point in this colour. The marker reaches as far on
+ * [STOP_HALO_WIDTH]). Every stop has the soft point at its bottom (see [pinPointPath]), in the ring's white. The marker reaches as far on
  * each side of the pin's middle as on the opposite one (see [stopMarkerHalfSize]); its anchor is the point's tip
  * ([stopMarkerAnchorY]), so the tip is on the stop.
  */
@@ -62,13 +61,12 @@ fun TripMarkerIcon(
     cover: ImageBitmap? = null,
     isNew: Boolean = false,
     halo: Color? = null,
-    mineEdge: Color? = null,
 ) {
     val hasCover = cover != null
     Layout(
         content = {
             val haloModifier = if (halo != null) Modifier.background(halo.copy(alpha = STOP_HALO_ALPHA), CircleShape).padding(STOP_HALO_WIDTH) else Modifier
-            Box(haloModifier) { PinBody(orderNumber, cover, mineEdge) }
+            Box(haloModifier) { PinBody(orderNumber, cover) }
             if (hasCover) NumberPill(orderNumber, height = COVER_BADGE_SIZE, fontSize = 11, padding = BADGE_NUMBER_PADDING)
         },
         modifier = if (isNew) modifier.newDot(hasCover) else modifier,
@@ -115,14 +113,13 @@ internal val STOP_HALO_WIDTH = 9.dp
 internal const val STOP_HALO_ALPHA = 0.32f
 
 @Composable
-private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
-    val ring = mineEdge ?: MapColors.PinStroke
-    val ringWidth = if (mineEdge != null) MINE_PIN_EDGE else PIN_STROKE
+private fun PinBody(orderNumber: Int, cover: ImageBitmap?) {
+    val ring = MapColors.PinStroke
     // The point under the circle, drawn behind it in the ring's colour.
     val point = Modifier.drawBehind { drawPath(pinPointPath(center, size.minDimension / 2, isDot = false), ring) }
     if (cover == null) {
         // No room added round the number: the pin stays a circle (a pill only past 4 digits, which no day has).
-        NumberPill(orderNumber, height = PIN_SIZE, fontSize = 13, padding = 0.dp, modifier = point, ring = ring, ringWidth = ringWidth)
+        NumberPill(orderNumber, height = PIN_SIZE, fontSize = 13, padding = 0.dp, modifier = point)
     } else {
         Image(
             bitmap = cover,
@@ -132,7 +129,7 @@ private fun PinBody(orderNumber: Int, cover: ImageBitmap?, mineEdge: Color?) {
                 .size(COVER_PIN_SIZE)
                 .then(point)
                 .background(ring, CircleShape)
-                .padding(ringWidth)
+                .padding(PIN_STROKE)
                 .clip(CircleShape),
         )
     }
@@ -255,8 +252,6 @@ private fun TripMarkerIconPreview() {
             TripMarkerIcon(orderNumber = 6, cover = ImageBitmap(64, 64), isNew = true)
             TripMarkerIcon(orderNumber = 4, halo = Color(0xFF1F9E6B))
             TripMarkerIcon(orderNumber = 5, cover = ImageBitmap(64, 64), isNew = true, halo = Color(0xFF1F9E6B))
-            TripMarkerIcon(orderNumber = 9, mineEdge = MinePinEdgeLight)
-            TripMarkerIcon(orderNumber = 10, cover = ImageBitmap(64, 64), isNew = true, mineEdge = MinePinEdgeLight)
         }
     }
 }

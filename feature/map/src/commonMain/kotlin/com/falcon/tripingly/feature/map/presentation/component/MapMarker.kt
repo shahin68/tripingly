@@ -40,9 +40,4 @@ data class MapMarker(
     val spotOnMap: Boolean = false,
     /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */
     val spotHidden: Boolean = false,
-    /**
-     * Mine, drawn in my own look (blood red edge and point, only I see it): a stop at a spot I made, or one I added on a
-     * trip shared with others (Shahin, 2026-12-08).
-     */
-    val isMine: Boolean = false,
 )

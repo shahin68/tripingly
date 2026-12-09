@@ -352,9 +352,8 @@ internal fun GoogleSdkMapView(
     val textMeasurer = rememberTextMeasurer()
     val pinPhotos = rememberPinPhotos(placePins)
     val brandLogos = rememberBrandLogos(placePins)
-    val mineEdge = minePinEdge
     // Each look's image with its anchor, the point's tip ([PinImage]).
-    val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, MarkerImage>() }
+    val pinIcons = remember(placeColor, hotSpotColor, density) { mutableMapOf<PlacePinLook, MarkerImage>() }
     fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
         val fill = when {
             look.isSearchResult -> SearchResultPinColor
@@ -382,7 +381,7 @@ internal fun GoogleSdkMapView(
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
+        }.let { look.finish(it, flame, density, layoutDirection) }
         MarkerImage(bitmap.bitmap.toUIImage(density.density), bitmap.anchorY)
     }
     // A photo pin that couldn't load its photo shows its icon.
@@ -390,8 +389,8 @@ internal fun GoogleSdkMapView(
     val clusterIcons = remember(hotSpotColor, density) { mutableMapOf<Int, UIImage>() }
 
     // A stop's pin is drawn once per number and color.
-    // By number, cover photo (once its thumbnail has loaded), "new" dot and my own look.
-    val stopIcons = remember(density, stopColor, stopHalo, mineEdge) { mutableMapOf<StopIconKey, MarkerImage>() }
+    // By number, cover photo (once its thumbnail has loaded), and "new" dot.
+    val stopIcons = remember(density, stopColor, stopHalo) { mutableMapOf<StopIconKey, MarkerImage>() }
     val coverThumbs = rememberCoverThumbs(markers)
     val stopTitles = markers.map { it.title.asString() }
     // The route ends' halos, one per pin size and way of travelling's colour.
@@ -402,12 +401,11 @@ internal fun GoogleSdkMapView(
     LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
         val stops = markers.mapIndexed { index, marker ->
             val icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
-                stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.isMine)) {
-                    val edge = mineEdge.takeIf { marker.isMine }
+                stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew)) {
                     if (cover == null) {
-                        drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                        drawTripPin(marker.orderNumber, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale)
                     } else {
-                        drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, edge, density.density, density.fontScale)
+                        drawCoverPin(marker.orderNumber, cover, marker.isNew, stopColor, onStopColor, stopHalo, density.density, density.fontScale)
                     }
                 }
             }
@@ -435,7 +433,7 @@ internal fun GoogleSdkMapView(
         val pins = placePins.mapNotNull { pin ->
             if (!pin.isReady(pinPhotos, brandLogos)) return@mapNotNull null
             val icon = pinIcon(
-                if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine),
+                if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew),
             )
             GoogleMapMarker(
                 key = PLACE_KEY + pin.place.id,
@@ -493,7 +491,6 @@ internal fun GoogleSdkMapView(
                     isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
                     logoUrl = it.shownLogo(brandLogos),
                     isNew = it.isNew,
-                    isMine = it.isMine,
                 ),
             )
             GoogleMapMarker(
@@ -632,5 +629,5 @@ private fun Coordinates.shiftedBy(offset: DpOffset, zoom: Float, bearing: Float 
     return shiftedEast(east, zoom).shiftedSouth(south, zoom)
 }
 
-/** A stop's pin image is drawn once per number, cover photo, "new" dot and my own look. */
-private data class StopIconKey(val orderNumber: Int, val coverPhotoId: String?, val isNew: Boolean, val isMine: Boolean)
+/** A stop's pin image is drawn once per number, cover photo, and "new" dot. */
+private data class StopIconKey(val orderNumber: Int, val coverPhotoId: String?, val isNew: Boolean)

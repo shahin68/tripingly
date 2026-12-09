@@ -319,9 +319,8 @@ actual fun GoogleMapView(
             val textMeasurer = rememberTextMeasurer()
             val pinPhotos = rememberPinPhotos(placePins)
             val brandLogos = rememberBrandLogos(placePins)
-            val mineEdge = minePinEdge
             // Each look's icon with its anchor, the point's tip ([PinImage]).
-            val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, Pair<BitmapDescriptor, Float>>() }
+            val pinIcons = remember(placeColor, hotSpotColor, density) { mutableMapOf<PlacePinLook, Pair<BitmapDescriptor, Float>>() }
             fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
                 val fill = when {
                     look.isSearchResult -> SearchResultPinColor
@@ -349,7 +348,7 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
+                }.let { look.finish(it, flame, density, layoutDirection) }
                 BitmapDescriptorFactory.fromBitmap(bitmap.bitmap.asAndroidBitmap()) to bitmap.anchorY
             }
             // A photo pin that couldn't load its photo shows its icon.
@@ -389,7 +388,7 @@ actual fun GoogleMapView(
             // costly part, so a pin coming back (a pan back, the route switched off) just shows again.
             val hiddenPins = rememberHiddenPins(readyPins)
             (readyPins.map { it to true } + hiddenPins.map { it to false }).forEach { (pin, isShown) ->
-                val look = PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew, isMine = pin.place.isMine)
+                val look = PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew)
                 val dotLook = pin.dotLook()
                 key(pin.place.id) {
                     PlacePinMarkers(
@@ -446,7 +445,6 @@ actual fun GoogleMapView(
                             isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
                             logoUrl = place.shownLogo(brandLogos),
                             isNew = place.isNew,
-                            isMine = place.isMine,
                         ),
                     )
                     Marker(
@@ -499,7 +497,6 @@ actual fun GoogleMapView(
                         marker.coverPhotoId.takeIf { cover != null }.orEmpty(),
                         marker.isNew,
                         layers.stopHalo ?: Color.Unspecified,
-                        mineEdge.takeIf { marker.isMine } ?: Color.Unspecified,
                         state = markerState,
                         title = marker.title.asString(),
                         // The point's tip on the stop (see stopMarkerAnchorY).
@@ -521,7 +518,6 @@ actual fun GoogleMapView(
                             cover = cover,
                             isNew = marker.isNew,
                             halo = layers.stopHalo,
-                            mineEdge = mineEdge.takeIf { marker.isMine },
                         )
                     }
                 }

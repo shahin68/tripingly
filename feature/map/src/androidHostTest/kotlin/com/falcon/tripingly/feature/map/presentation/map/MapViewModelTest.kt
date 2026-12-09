@@ -1479,39 +1479,6 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `my stops are drawn as mine only on a trip shared with others, a stop at my spot always`() = runTest(testDispatcher) {
-        val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
-        val theirs = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
-        val atMySpot = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("My spot", GeoPoint(45.4, 9.19)))
-        val stored = backend.observeTrip(trip.trip.id).first()!!
-        val withPeople = { editors: Int ->
-            stored.copy(
-                trip = stored.trip.copy(editorCount = editors),
-                days = stored.days.map { day ->
-                    day.copy(
-                        markers = day.markers.map {
-                            when (it.id) {
-                                theirs.id -> it.copy(createdById = "someone-else")
-                                atMySpot.id -> it.copy(createdById = "someone-else", spotMadeById = mine.createdById)
-                                else -> it
-                            }
-                        },
-                    )
-                },
-            )
-        }
-        backend.seed(withPeople(0))
-        val viewModel = viewModel()
-        testScheduler.advanceUntilIdle()
-        // Only I am on the trip: every stop would be mine, so only the one at my own spot is.
-        assertEquals(listOf(false, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
-
-        backend.seed(withPeople(1))
-        testScheduler.advanceUntilIdle()
-        assertEquals(listOf(true, false, true), viewModel.uiState.value.layers.stops.map { it.isMine })
-    }
-
-    @Test
     fun `an editor deletes only their own stops`() = runTest(testDispatcher) {
         val mine = backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Mine", GeoPoint(48.85, 2.35)))
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Theirs", GeoPoint(41.9, 12.49)))
@@ -2846,9 +2813,8 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.MapView.LongClick(Coordinates(48.85, 2.35)))
         testScheduler.runCurrent()
-        // The pin shows at once, in my own look; the card once the camera has centered it.
+        // The pin shows at once; the card once the camera has centered it.
         assertEquals(PlaceCategory.Other, viewModel.uiState.value.layers.selectedPlace?.category)
-        assertEquals(true, viewModel.uiState.value.layers.selectedPlace?.isMine)
         assertNull(viewModel.uiState.value.newSpotCard)
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
         testScheduler.runCurrent()

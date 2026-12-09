@@ -1,24 +1,18 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.MapColors
-import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.ceil
@@ -33,22 +27,9 @@ import kotlin.math.sin
  * everything that finds a pin on screen (taps, holds, the room pins grow in, the cards above them) lifts its circle by
  * [pinLift].
  *
- * My own pins (Shahin, 2026-12-08, the "My pins" canvas, Final board): my spots everywhere, and the stops I added on a
- * trip shared with others, are drawn with a blood red edge and point instead of the white ones, on the pin and on its dot
- * alike. Only I see them so: everyone sees their own.
+ * My own pins (my spots, the stops I added) have the same white ring as every pin (Shahin, 2026-12-09): the blood red
+ * edge of 2026-12-08 is gone.
  */
-
-/** The edge of my own pins, deep on the light map, lighter on the dark one. */
-internal val MinePinEdgeLight = Color(0xFF8A1C1C)
-internal val MinePinEdgeDark = Color(0xFFC0413B)
-
-/** The edge of my own pins in the theme's colour. */
-internal val minePinEdge: Color
-    @Composable get() = if (MaterialTheme.extendedColors.isDark) MinePinEdgeDark else MinePinEdgeLight
-
-/** How wide the red edge is: on a pin, and on a dot. */
-internal val MINE_PIN_EDGE = 1.5.dp
-internal val MINE_DOT_EDGE = 1.3.dp
 
 /** How far the point reaches below the circle, of its radius: on a pin, and on a dot (twice, so it still shows). */
 private const val PIN_POINT = 0.20f
@@ -106,41 +87,30 @@ internal fun pinPointPath(center: Offset, radius: Float, isDot: Boolean): Path {
 }
 
 /**
- * A place's [pin] (or its dot) with its point: in the colour of the pin's own [ring] under the pin, which keeps its
- * ring, or in my own look the red [mineEdge] with its point, and inside it what the pin shows, its own thin ring left
- * out. A brand's square pin gets the same point under its bottom edge. The bitmap grows by the point's height on every
+ * A place's [pin] (or its dot) with its point: in the colour of the pin's own [ring] under the pin. A brand's square pin gets the same point under its bottom edge. The bitmap grows by the point's height on every
  * side, so the pin's middle stays the bitmap's middle.
  */
-fun drawPointedPin(pin: ImageBitmap, isDot: Boolean, ring: Color, mineEdge: Color?, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
+fun drawPointedPin(pin: ImageBitmap, isDot: Boolean, ring: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
     val radius = pin.width / 2f
     val margin = ceil(pinPointHeight(radius, isDot)).toInt()
     val side = pin.width + margin * 2
     val bitmap = ImageBitmap(side, side)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(side.toFloat(), side.toFloat())) {
         val center = Offset(side / 2f, side / 2f)
-        drawPath(pinPointPath(center, radius, isDot), mineEdge ?: ring)
-        if (mineEdge == null) {
-            drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()))
-        } else {
-            // The pin inside the edge, through a round mask, so its own ring is left out and the edge stays smooth.
-            val width = with(density) { (if (isDot) MINE_DOT_EDGE else MINE_PIN_EDGE).toPx() }
-            drawContext.canvas.saveLayer(Rect(Offset.Zero, size), Paint())
-            drawCircle(Color.Black, radius = radius - width, center = center)
-            drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()), blendMode = BlendMode.SrcIn)
-            drawContext.canvas.restore()
-        }
+        drawPath(pinPointPath(center, radius, isDot), ring)
+        drawImage(pin, topLeft = Offset(margin.toFloat(), margin.toFloat()))
     }
     return bitmap
 }
 
 /**
  * The place's [pin] as its [PlacePinLook] finishes it: with its point ([drawPointedPin]) in the pins' white ring colour
- * (every pin, photo and brand pins too, Shahin 2026-12-09), in my own look when it's my spot (a brand's
- * square pin is never mine: my spots are custom spots), then with a new spot's flame badge; anchored at the point's tip.
+ * (every pin, photo, brand and my own pins too, Shahin 2026-12-09), then with a new spot's flame badge; anchored at the
+ * point's tip.
  */
-internal fun PlacePinLook.finish(pin: ImageBitmap, mineEdge: Color, flame: Painter, density: Density, layoutDirection: LayoutDirection): PinImage {
+internal fun PlacePinLook.finish(pin: ImageBitmap, flame: Painter, density: Density, layoutDirection: LayoutDirection): PinImage {
     val radius = pin.width / 2f
-    val pointed = drawPointedPin(pin, isDot, MapColors.PinStroke, mineEdge.takeIf { isMine && logoUrl == null }, density, layoutDirection)
+    val pointed = drawPointedPin(pin, isDot, MapColors.PinStroke, density, layoutDirection)
     val finished = if (isNew && !isDot) drawNewSpotBadge(pointed, flame, density, layoutDirection, radius = radius) else pointed
     return PinImage(finished, tipAnchorY(radius, isDot, finished.height))
 }
