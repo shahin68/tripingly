@@ -39,13 +39,13 @@ internal class MapAround(
     private var loadJob: Job? = null
 
     init {
-        context.scope.launch {
+        context.whileShown {
             // A route coming on closes Around, also when another route was already on (Around leaves it as it is): the
             // route's day line, start or ends changing while one shows.
             context.model.map { Triple(it.route.isDayRouteShown, it.route.start, it.route.between) }.distinctUntilChanged().drop(1)
                 .collect { if (context.model.value.route.isActive) dismiss() }
         }
-        context.scope.launch {
+        context.whileShown {
             // The stop it is around is gone (removed here, or by another member): Around closes (Shahin, 2026-12-06).
             // The trip is watched too: another member's delete changes only the trip, not the screen's model.
             combine(context.model, context.trip) { model, trip ->

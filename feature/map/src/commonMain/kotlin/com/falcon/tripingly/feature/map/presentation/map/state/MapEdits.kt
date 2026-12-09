@@ -72,7 +72,7 @@ internal class MapEdits(
         }
         // A name the server gave ends the wait; so does the stop going (deleted here or by someone else). A stop that
         // went ends its delete's spinner.
-        context.scope.launch {
+        context.whileShown {
             context.trip.collect { details ->
                 val markers = details?.days?.flatMap { it.markers }?.associateBy { it.id } ?: return@collect
                 context.model.value.namingStopIds.filter { markers[it]?.name?.isNotBlank() == true }.forEach(::stopNaming)

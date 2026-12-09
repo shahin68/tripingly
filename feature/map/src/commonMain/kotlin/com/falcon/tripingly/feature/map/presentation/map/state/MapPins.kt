@@ -65,6 +65,9 @@ internal class MapPins(
      */
     private val myAnswers = mutableListOf<Pair<GeoBounds, TimeSource.Monotonic.ValueTimeMark>>()
 
+    /** The trip's stops' places the last time the trip was read here. */
+    private var tripStopPlaceIds: Set<String>? = null
+
     init {
         // A spot of mine shown changed (renamed, moved, deleted): the view asks again.
         context.scope.launch {
@@ -77,32 +80,33 @@ internal class MapPins(
         // Pins change when a square in view reloads with new places, and when the open day's stops come or go or another
         // day opens (a stop hides its place on its own day only).
         // A reload changes many squares at once: one pass covers all the ones that came meanwhile.
-        context.scope.launch {
+        context.whileShown {
+            // Squares that reloaded while another map covered this one show now.
+            show()
             placeRepository.changedSquares
                 .filter { square -> context.model.value.pins.area?.squares?.contains(square) == true }
                 .conflate()
                 .collect { show() }
         }
-        context.scope.launch {
+        context.whileShown {
             combine(context.trip, context.model.map { it.activeDayIndex }.distinctUntilChanged()) { trip, _ -> trip }
                 .map { trip -> context.activeDay().let { day -> stopPlaceIds(day) to tripStopPlaces(trip?.days.orEmpty(), day) } }
                 .distinctUntilChanged().drop(1).collect { show() }
         }
         // A stop that leaves the trip shows its place again; a spot made public after its square loaded isn't in it,
         // so the squares in view load again (Shahin, 2026-11-30: the spot's pin came back only when the map opened again).
-        context.scope.launch {
-            var before: Set<String>? = null
+        context.whileShown {
             context.trip.map { trip -> trip?.days.orEmpty().flatMapTo(HashSet()) { day -> day.markers.map { it.placeId } } }
                 .distinctUntilChanged()
                 .collect { now ->
-                    val isStopGone = before?.any { it !in now } == true
-                    before = now
+                    val isStopGone = tripStopPlaceIds?.any { it !in now } == true
+                    tripStopPlaceIds = now
                     if (isStopGone) context.model.value.pins.area?.let { placeRepository.reload(it.squares) }
                 }
         }
         // A visitor joined (the trip reloads once the owner accepts): the places of the camera's last rest load, as when
         // hidden places show again.
-        context.scope.launch {
+        context.whileShown {
             context.trip.map { it?.trip?.role == TripRole.VIEWER }.distinctUntilChanged().drop(1).collect { isVisitor ->
                 if (!isVisitor) lastRest?.let { (view, zoom) -> onCameraRest(view, zoom) }
             }

@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -78,6 +77,8 @@ import com.falcon.tripingly.feature.settings.presentation.SettingsRoute
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
 import com.falcon.tripingly.feature.trips.presentation.members.TripMembersSheets
 import com.falcon.tripingly.shell.KeepMapSceneStrategy
+import com.falcon.tripingly.shell.entryKey
+import com.falcon.tripingly.shell.rememberAwakeMapsNavEntryDecorator
 import com.falcon.tripingly.shell.MainTabs
 import com.falcon.tripingly.shell.ScreenTransitions
 import kotlinx.coroutines.delay
@@ -207,10 +208,10 @@ private fun MainNavigation() {
         backStack = backStack,
         onBack = { goBack() },
         // Each screen's ViewModels live while it is on the back stack; leaving it, or signing out
-        // (this whole display goes away), clears them. Rotation keeps them.
+        // (this whole display goes away), clears them. Rotation keeps them. Only the last three maps keep theirs.
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
-            rememberViewModelStoreNavEntryDecorator(),
+            rememberAwakeMapsNavEntryDecorator(backStack),
         ),
         // The trip map stays composed under the screens opened over it, so going back to it is instant.
         sceneStrategies = listOf(remember { KeepMapSceneStrategy<NavKey>() }),
@@ -227,7 +228,7 @@ private fun MainNavigation() {
             }
         },
     ) { route ->
-        NavEntry(route, metadata = if (route is TripMap || route is SpotMap) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
+        NavEntry(route, contentKey = route.entryKey(), metadata = if (route is TripMap || route is SpotMap) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
             // Once this screen's slide in has ended, and from then on.
             val transition = LocalNavAnimatedContentScope.current.transition
             val arrived by produceState(false, transition) {

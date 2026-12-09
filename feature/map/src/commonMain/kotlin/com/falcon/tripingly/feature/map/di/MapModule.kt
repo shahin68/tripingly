@@ -18,6 +18,7 @@ val mapModule = module {
             stopId = params[1],
             showMembers = params[2],
             showComments = params[3],
+            keptCamera = params[4],
             tripRepository = get(),
             markerRepository = get(),
             placeRepository = get(),

@@ -80,6 +80,7 @@ class MapFlowTest {
         stopId = null,
         showMembers = false,
         showComments = false,
+        keptCamera = null,
         tripRepository = backend,
         markerRepository = backend,
         placeRepository = FakePlaceRepository(),
