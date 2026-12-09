@@ -17,6 +17,9 @@ internal class MapContext(
     val trip: StateFlow<TripDetails?>,
     val model: MutableStateFlow<MapModel> = MutableStateFlow(MapModel()),
 ) {
+    /** The trip on screen, left out of a place's "In N other trips"; null on the spot map. */
+    val shownTripId: String? get() = tripId.ifEmpty { null }
+
     fun days(): List<TripDay> = trip.value?.days.orEmpty()
 
     /** The open day; the first one if it's gone. */

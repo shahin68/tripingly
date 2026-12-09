@@ -45,12 +45,13 @@ interface SpotsApi {
     @DELETE("places/{id}")
     suspend fun delete(@Path("id") placeId: String): AppResult<Unit, DataError.Network>
 
-    /** Public trips with the spot, most liked first. */
+    /** Trips with the spot, most liked first: mine (private too) and others' public ones, never [tripId] (the trip on screen). */
     @GET("places/{id}/trips")
     suspend fun trips(
         @Path("id") placeId: String,
         @Query("cursor") cursor: String?,
         @Query("limit") limit: Int,
+        @Query("tripId") tripId: String? = null,
     ): AppResult<TripSummaryPageDto, DataError.Network>
 
     /** Every spot of mine that was ever shared, most flames first, each with its mySpot. */

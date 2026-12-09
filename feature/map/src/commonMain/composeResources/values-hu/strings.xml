@@ -271,7 +271,6 @@
     <string name="map_spot_card_type">Típus</string>
     <string name="map_spot_card_flames">Lángok</string>
     <string name="map_spot_card_in_trips">Utakban</string>
-    <string name="map_spot_card_in_other_trips">Más utakban</string>
     <string name="map_error_load_spot">Nem sikerült betölteni a helyet.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d hozzászólás</item>
@@ -388,5 +387,4 @@
     <string name="map_delete_my_stop_private">%1$s %2$s Privátként megmarad a Helyeid között.</string>
     <string name="map_delete_my_stop_kept">%1$s megmarad a Helyeid között.</string>
     <string name="map_delete_my_stop_public">%1$s a nyilvános térképen marad.</string>
-    <string name="map_delete_my_stop_public_photos">A fotói a(z) %1$s hellyel együtt a nyilvános térképen maradnak.</string>
 </resources>

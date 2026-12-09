@@ -272,7 +272,6 @@
     <string name="map_spot_card_type">Type</string>
     <string name="map_spot_card_flames">Flames</string>
     <string name="map_spot_card_in_trips">In trips</string>
-    <string name="map_spot_card_in_other_trips">In other trips</string>
     <string name="map_error_load_spot">Couldn’t load this spot.</string>
     <plurals name="map_stop_comments_count">
         <item quantity="one">%1$d comment</item>
@@ -389,5 +388,4 @@
     <string name="map_delete_my_stop_private">%1$s stays in your Spots as %2$s Private.</string>
     <string name="map_delete_my_stop_kept">%1$s stays in your Spots.</string>
     <string name="map_delete_my_stop_public">%1$s stays on the public map.</string>
-    <string name="map_delete_my_stop_public_photos">Its photos stay with %1$s on the public map.</string>
 </resources>

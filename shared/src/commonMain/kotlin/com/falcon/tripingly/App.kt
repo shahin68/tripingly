@@ -256,7 +256,7 @@ private fun MainNavigation() {
                             onOpenAppeal = openAppeal,
                             onOpenTrip = { backStack.openOnce(TripMap(it)) },
                             onOpenPaywall = { backStack.openOnce(Paywall) },
-                            membersContent = { tripId, onDismiss -> TripMembersSheets(tripId = tripId, onDismiss = onDismiss) },
+                            membersContent = { tripId, onDismiss -> TripMembersSheets(tripId = tripId, onDismiss = onDismiss, onOpenProfile = { backStack.openOnce(Profile(it)) }) },
                         )
                     }
                     is SpotMap -> SpotMapRoute(

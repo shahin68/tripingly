@@ -430,6 +430,8 @@ data class PlaceCardState(
     val images: List<PlaceImage>? = null,
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
+    /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
+    val inOtherTrips: Boolean = false,
 )
 
 /**
@@ -469,6 +471,8 @@ data class StopCardState(
     val news: StopCardNews = StopCardNews(),
     /** My spot's Take off / Put back is on its way: its row spins. */
     val isSendingPublicMap: Boolean = false,
+    /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
+    val inOtherTrips: Boolean = false,
 ) {
     /** The stop's kind of place: it comes with the stop, so the card never waits for [place] to show it. */
     val category: PlaceCategory? get() = stop.category ?: place?.category
@@ -541,7 +545,7 @@ sealed interface MapSheet {
     data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
         override val hasBack get() = isRename
     }
-    /** A spot going on the map from a trip that isn't public: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
+    /** A spot going on the map: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
     data class WhatGoesPublic(
         val name: String,
         val category: PlaceCategory,
@@ -551,6 +555,8 @@ sealed interface MapSheet {
         val description: String?,
         val username: String?,
         val isEdit: Boolean = false,
+        /** The trip on screen isn't public (or there is none): the note that it stays private shows. */
+        val isPrivateTrip: Boolean = true,
         /** Put on the map spins: the server is saving it (from Edit spot). */
         val isSaving: Boolean = false,
     ) : MapSheet {
@@ -559,7 +565,7 @@ sealed interface MapSheet {
     /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
     data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
     /** A spot's public trips; a tap opens one. */
-    data class SpotTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false, override val hasBack: Boolean = false) : MapSheet
+    data class SpotTrips(val placeId: String, val count: Int, val tripId: String? = null, override val hasBack: Boolean = false) : MapSheet
     /** The public transport route step by step, opened from the route card; its back arrow goes back to the plan. */
     data class TransitSteps(
         /** "24 min · 1 change". */
@@ -584,10 +590,10 @@ sealed interface MapDialog {
     /** The owner deletes a stop someone else added: [stopName] and everything on it goes for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
     /**
-     * My own stop at a spot I made ([spotName]): a public spot stays on the map, with its photos when [keepsPhotos]; a
+     * My own stop at a spot I made ([spotName]): a public spot stays on the map; a
      * private one stays in my Spots ([isPrivate]: as Private) and its [deletedPhotos] go with the stop.
      */
-    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int, val keepsPhotos: Boolean) : MapDialog
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int) : MapDialog
     /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */

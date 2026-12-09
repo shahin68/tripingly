@@ -93,12 +93,12 @@ import org.koin.core.parameter.parametersOf
  * composition while closed, so the sheet can slide away.
  */
 @Composable
-fun TripMembersSheets(tripId: String?, onDismiss: () -> Unit) {
+fun TripMembersSheets(tripId: String?, onDismiss: () -> Unit, onOpenProfile: (username: String) -> Unit) {
     // The trip stays while its sheet slides away.
     var shownTripId by remember { mutableStateOf(tripId) }
     if (tripId != null && tripId != shownTripId) shownTripId = tripId
     val id = tripId ?: shownTripId ?: return
-    TripMembersRoute(tripId = id, isOpen = tripId != null, onDismiss = onDismiss)
+    TripMembersRoute(tripId = id, isOpen = tripId != null, onDismiss = onDismiss, onOpenProfile = onOpenProfile)
 }
 
 @Composable
@@ -106,6 +106,7 @@ private fun TripMembersRoute(
     tripId: String,
     isOpen: Boolean,
     onDismiss: () -> Unit,
+    onOpenProfile: (username: String) -> Unit,
     viewModel: TripMembersViewModel = koinViewModel(key = "members:$tripId") { parametersOf(tripId) },
     shareManager: ShareManager = koinInject(),
 ) {
@@ -147,13 +148,13 @@ private fun TripMembersRoute(
     }
     AppBottomSheet(value = tripId.takeIf { isOpen && state.isReady && state.search == null }, onDismiss = closeAll, followsKeyboard = false) { _, close ->
         Box {
-            TripMembersScreen(state = state, onAction = onAction, onClose = close)
+            TripMembersScreen(state = state, onAction = onAction, onClose = close, onOpenProfile = onOpenProfile)
             MessageBannerHost(Modifier.align(Alignment.TopCenter))
         }
     }
     AppBottomSheet(value = state.search?.takeIf { isOpen }, onDismiss = closeAll, onBack = { onAction(Action.Search.Close) }) { search, close ->
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.bottomSystemBar)) {
-            AddPeoplePage(state, search, onAction, onClose = close)
+            AddPeoplePage(state, search, onAction, onClose = close, onOpenProfile = onOpenProfile)
             MessageBannerHost(Modifier.align(Alignment.TopCenter))
         }
     }
@@ -172,12 +173,14 @@ fun TripMembersScreen(
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A tap on someone opens their profile, over the sheet (Shahin, 2026-12-08). */
+    onOpenProfile: (username: String) -> Unit = {},
 ) {
-    MembersPage(state, onAction, onClose, modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.bottomSystemBar))
+    MembersPage(state, onAction, onClose, onOpenProfile, modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.bottomSystemBar))
 }
 
 @Composable
-private fun MembersPage(state: State, onAction: (Action) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun MembersPage(state: State, onAction: (Action) -> Unit, onClose: () -> Unit, onOpenProfile: (username: String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier) {
         SheetHeader(
             title = stringResource(Res.string.members_title),
@@ -203,7 +206,7 @@ private fun MembersPage(state: State, onAction: (Action) -> Unit, onClose: () ->
             // An editor has no pill: the last card keeps the pill's gap to the sheet's bottom.
             contentPadding = PaddingValues(bottom = if (state.canManage) 0.dp else MaterialTheme.spacing.medium),
         ) {
-            if (state.isLoading) skeletonCards(state) else memberCards(state, onAction)
+            if (state.isLoading) skeletonCards(state) else memberCards(state, onAction, onOpenProfile)
         }
         if (state.canManage) {
             InvitePill(
@@ -215,7 +218,7 @@ private fun MembersPage(state: State, onAction: (Action) -> Unit, onClose: () ->
     }
 }
 
-private fun LazyListScope.memberCards(state: State, onAction: (Action) -> Unit) {
+private fun LazyListScope.memberCards(state: State, onAction: (Action) -> Unit, onOpenProfile: (username: String) -> Unit) {
     val requests = state.joinRequests.requests
     if (state.canManage && requests.isNotEmpty()) {
         card(
@@ -223,6 +226,7 @@ private fun LazyListScope.memberCards(state: State, onAction: (Action) -> Unit) 
             title = { CardTitle("${stringResource(Res.string.members_join_requests_title)} · ${requests.size}", hasNews = true) },
             entries = requests,
             entryKey = JoinRequest::id,
+            onEntryClick = { onOpenProfile(it.user.username) },
         ) { request ->
             JoinRequestRow(
                 request = request,
@@ -238,6 +242,7 @@ private fun LazyListScope.memberCards(state: State, onAction: (Action) -> Unit) 
         title = { CardTitle("${stringResource(Res.string.members_on_trip_title)} · ${state.members.size}") },
         entries = state.members,
         entryKey = { it.user.username },
+        onEntryClick = { onOpenProfile(it.user.username) },
     ) { member ->
         MemberRow(
             member = member,
@@ -306,7 +311,7 @@ private fun SkeletonCard(rows: Int, row: @Composable (index: Int) -> Unit) {
  * header's arrow or the system back) returns to the members; ✕ closes both sheets.
  */
 @Composable
-private fun AddPeoplePage(state: State, search: SearchState, onAction: (Action) -> Unit, onClose: () -> Unit) {
+private fun AddPeoplePage(state: State, search: SearchState, onAction: (Action) -> Unit, onClose: () -> Unit, onOpenProfile: (username: String) -> Unit) {
     val focus = rememberOpeningFocus()
     val query = search.query.text.trim().removePrefix("@").toString()
     val friends = state.friends.orEmpty().filter { query.isEmpty() || it.username.contains(query, ignoreCase = true) || it.displayName.contains(query, ignoreCase = true) }
@@ -334,12 +339,12 @@ private fun AddPeoplePage(state: State, search: SearchState, onAction: (Action) 
         Spacer(Modifier.height(MaterialTheme.spacing.small))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = MaterialTheme.spacing.medium)) {
             if (friends.isNotEmpty()) {
-                card(key = "friends", title = { CardTitle(stringResource(Res.string.members_friends_title)) }, entries = friends, entryKey = UserSummary::id) { user ->
+                card(key = "friends", title = { CardTitle(stringResource(Res.string.members_friends_title)) }, entries = friends, entryKey = UserSummary::id, onEntryClick = { onOpenProfile(it.username) }) { user ->
                     FoundPersonRow(user, status(user), onAdd = { onAction(Action.AddPerson(user)) })
                 }
             }
             if (everyone.isNotEmpty()) {
-                card(key = "everyone", title = { CardTitle(stringResource(Res.string.members_search_everyone)) }, entries = everyone, entryKey = UserSummary::id) { user ->
+                card(key = "everyone", title = { CardTitle(stringResource(Res.string.members_search_everyone)) }, entries = everyone, entryKey = UserSummary::id, onEntryClick = { onOpenProfile(it.username) }) { user ->
                     FoundPersonRow(user, status(user), onAdd = { onAction(Action.AddPerson(user)) })
                 }
             }

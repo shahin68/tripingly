@@ -152,7 +152,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         Gliding(card.addedBy) { AddedByFact(it, it.text(), openProfile) }
         Gliding(card.spotBy) { AddedByFact(it, it.spotText(), openProfile) }
         PlaceFacts(addedBy = null, card.place?.openingHours, card.place?.website, openProfile)
-        SpotTripsFact(card.place, onAction)
+        SpotTripsFact(card.place, other = true, onAction)
         // One report row (board 4 F): at someone else's custom spot it reports the spot, else a viewer reports the stop.
         val reportsSpot = card.place.isOthersSpot()
         GlidingIf(card.canReport && !reportsSpot) {
@@ -211,7 +211,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
         photoStrip = photoStrip,
     ) {
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
-        SpotTripsFact(card.details, onAction)
+        SpotTripsFact(card.details, other = card.inOtherTrips, onAction)
         ReportSpotFact(card.details, onAction)
         EditSpotFact(card.details?.mySpot) { card.details?.let { onAction(MapAction.Spot.Edit(it.id)) } }
         PublicMapFact(
@@ -337,19 +337,19 @@ private fun StateLine(icon: ImageVector, text: String, color: Color, button: @Co
     }
 }
 
-/** "In N trips" with the covers of the first three: a place's public trips, in a sheet of their own (none: no line). */
+/** "In N trips" with the covers of the first three: a place's trips, in a sheet of their own (none: no line). */
 @Composable
-private fun SpotTripsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
+private fun SpotTripsFact(place: PlaceDetails?, other: Boolean, onAction: (MapAction) -> Unit) {
     place ?: return
-    SpotTripsFact(place.tripCount, place.tripCovers, place.inMyTrips) { onAction(MapAction.PlaceCard.OpenTrips(place.id, place.tripCount, place.inMyTrips)) }
+    SpotTripsFact(place.tripCount, place.tripCovers, other) { onAction(MapAction.PlaceCard.OpenTrips(place.id, place.tripCount)) }
 }
 
-/** "In N trips" (or "In N other trips", [inMyTrips]) with the covers of the first three trips; [ring] is the surface they sit on. */
+/** "In N trips" (or "In N other trips" on a trip map, [other]) with the covers of the first three trips; [ring] is the surface they sit on. */
 @Composable
-internal fun SpotTripsFact(count: Int, covers: List<String>, inMyTrips: Boolean, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
+internal fun SpotTripsFact(count: Int, covers: List<String>, other: Boolean, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
     Gliding((count to covers).takeIf { count > 0 }) { (shown, shownCovers) ->
-        Fact(Icons.Outlined.Luggage, inTripsText(shown, inMyTrips), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) }) { modifier ->
-            InTripsText(shown, inMyTrips, MaterialTheme.typography.bodyMedium, modifier)
+        Fact(Icons.Outlined.Luggage, inTripsText(shown, other), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) }) { modifier ->
+            InTripsText(shown, other, MaterialTheme.typography.bodyMedium, modifier)
         }
     }
 }

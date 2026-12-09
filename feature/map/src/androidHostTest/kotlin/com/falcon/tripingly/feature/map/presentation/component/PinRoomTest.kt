@@ -31,8 +31,16 @@ class PinRoomTest {
     /** Web Mercator dp per degree of longitude at zoom 15: 256 dp × 2^15 / 360. */
     private val dpPerDegreeAtZoom15 = 256.0 * 32768 / 360
 
-    private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null) =
-        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f)
+    private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null, allFromZoom: Float = 23f) =
+        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f, allFromZoom = allFromZoom)
+
+    @Test
+    fun `from the grow-all zoom every pin is full, room or not, and below it rank and room still decide`() {
+        assertEquals(setOf("hot", "far"), grown(known, far, hot, zoom = 15f, allFromZoom = 18f))
+        assertEquals(setOf("hot", "far", "known"), grown(known, far, hot, zoom = 18f, allFromZoom = 18f))
+        // A dot while a route shows stays a dot.
+        assertEquals(setOf("hot", "far"), grown(known.copy(isDot = true), far, hot, zoom = 18f, allFromZoom = 18f))
+    }
 
     @Test
     fun `of two pins that would touch only the better one grows, in any list order`() {
@@ -72,7 +80,7 @@ class PinRoomTest {
         var before = emptySet<String>()
         for (step in 0..32) {
             val zoom = 14f + step / 4f
-            val now = zooms.grownAt(zoom, floorZoom = 14f)
+            val now = zooms.grownAt(zoom, floorZoom = 14f, allFromZoom = 23f)
             assertTrue(now.containsAll(before), "a pin full at ${zoom - 0.25f} is a dot at $zoom")
             val shown = pins.filter { it.place.id in now }
             shown.forEachIndexed { i, a ->
@@ -86,8 +94,20 @@ class PinRoomTest {
         val scale = 256.0 * 2.0.pow(zoom.toDouble())
         fun y(lat: Double) = (1 - ln(tan(PI / 4 + lat * PI / 360)) / PI) / 2 * scale
         val dx = (a.place.location.lng - b.place.location.lng) / 360 * scale
-        val dy = y(a.place.location.lat) - y(b.place.location.lat)
+        // Each circle sits its lift above its place (the point's tip is on the place).
+        val dy = (y(a.place.location.lat) - pinLift(a.size).value) - (y(b.place.location.lat) - pinLift(b.size).value)
         return hypot(dx, dy) < (a.size / 2 + b.size / 2 + PinGap).value - 1e-3
+    }
+
+    @Test
+    fun `a big pin parts later from a small one just north of it than from one just south, its circle lifted toward it`() {
+        // Same longitude, the smaller one north of the bigger one: the bigger circle sits higher above its place, so
+        // their circles are closer than their places and they part later than flat circles would; one south of it parts sooner.
+        val big = pin("big", lng = 16.370, hotCount = 5).copy(size = PinSizes.last())
+        val north = PlacePin(MapPlace("north", "north", PlaceCategory("attraction"), GeoPoint(48.2003, 16.370), isTripinly = false, hotCount = 0, prominence = 10), size = PinSizes[0])
+        val south = PlacePin(MapPlace("south", "south", PlaceCategory("attraction"), GeoPoint(48.1997, 16.370), isTripinly = false, hotCount = 0, prominence = 10), size = PinSizes[0])
+        val zooms = growZooms(listOf(big, north, south), stops = emptyList(), selectedPlace = null)
+        assertTrue(zooms.getValue("north") > zooms.getValue("south"), "north ${zooms["north"]}, south ${zooms["south"]}")
     }
 
     @Test

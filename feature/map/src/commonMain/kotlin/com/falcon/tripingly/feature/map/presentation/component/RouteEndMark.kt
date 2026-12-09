@@ -19,7 +19,10 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 @Immutable
 data class RouteEndMark(val position: GeoPoint, val pinSize: Dp, val color: Color)
 
-/** Draws [RouteEndMark]'s halo: a disc [STOP_HALO_WIDTH] wider than the pin all round, centred on the end, under its pin. */
+/**
+ * Draws [RouteEndMark]'s halo: a disc [STOP_HALO_WIDTH] wider than the pin all round, round the pin's circle, under its
+ * pin. Anchored at [routeEndAnchorY], so it sits round the circle above the point's tip.
+ */
 fun drawRouteEndHalo(pinSize: Dp, color: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
     val px = with(density) { (pinSize + STOP_HALO_WIDTH * 2).roundToPx() }
     val bitmap = ImageBitmap(px, px)
@@ -28,3 +31,6 @@ fun drawRouteEndHalo(pinSize: Dp, color: Color, density: Density, layoutDirectio
     }
     return bitmap
 }
+
+/** The halo's anchor, a share of its height: the tip of its pin's point, [pinLift] below the halo's middle. */
+internal fun Density.routeEndAnchorY(pinSize: Dp): Float = 0.5f + pinLift(pinSize).toPx() / (pinSize + STOP_HALO_WIDTH * 2).roundToPx()

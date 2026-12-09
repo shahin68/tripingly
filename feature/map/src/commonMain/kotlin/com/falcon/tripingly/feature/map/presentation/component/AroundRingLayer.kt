@@ -43,7 +43,7 @@ import kotlin.math.sin
 
 /**
  * The Around ring over the map, drawn by Compose on both platforms (the map SDKs' own circles differ): a faint purple disc
- * with a dashed edge, and on it a handle to drag it bigger or smaller, with the ring's size in a tag above it. The handle
+ * with a dashed edge, a dot in its middle with a faint line to the handle, and on the edge a handle to drag it bigger or smaller, with the ring's size in a tag above it. The handle
  * follows the finger around the ring and stays where it was let go; dragging ticks like a ratchet and taps sharply at the ends (Shahin, 2026-11-17).
  * [project] places a point on the map view in px and must read the camera's state, so the ring follows the camera.
  * [onRadius] gets the new size in metres while the handle is dragged, and once more as final when it is let go.
@@ -79,10 +79,14 @@ internal fun AroundRingLayer(ring: () -> AroundRing?, project: (Coordinates) -> 
         Modifier.fillMaxSize().drawWithCache {
             val edge = Stroke(EdgeWidth.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashLength.toPx(), DashGap.toPx())))
             val disc = color.copy(alpha = DISC_ALPHA)
+            val line = color.copy(alpha = CENTER_LINE_ALPHA)
             onDrawBehind {
                 val (center, radius) = geometry() ?: return@onDrawBehind
                 drawCircle(disc, radius, center)
                 drawCircle(color, radius, center, style = edge)
+                // The ring's middle, and a faint line from it to the handle (Shahin, 2026-12-08): under the handle, over pins.
+                drawLine(line, center, handleCenter(center, radius), CenterLineWidth.toPx())
+                drawCircle(color, CenterDotSize.toPx() / 2, center)
             }
         },
     )
@@ -186,6 +190,10 @@ private const val DISC_ALPHA = 0.08f
 private val EdgeWidth = 2.dp
 private val DashLength = 8.dp
 private val DashGap = 6.dp
+/** The dot in the ring's middle, and the faint line from it to the handle (Shahin, 2026-12-08: "even fainter"). */
+private val CenterDotSize = 6.dp
+private val CenterLineWidth = 1.dp
+private const val CENTER_LINE_ALPHA = 0.25f
 private val HandleSize = 22.dp
 private val HandleBorder = 3.dp
 /** The handle's touch area: a finger's size. */

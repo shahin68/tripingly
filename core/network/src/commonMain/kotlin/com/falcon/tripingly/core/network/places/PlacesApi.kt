@@ -42,9 +42,9 @@ interface PlacesApi {
         @Query("q") name: String? = null,
     ): AppResult<TilesResponseDto, DataError.Network>
 
-    /** One place, with its OpenStreetMap details. */
+    /** One place, with its OpenStreetMap details; [tripId], the trip on screen, is left out of its trips row. */
     @GET("places/{id}")
-    suspend fun place(@Path("id") id: String): AppResult<PlaceDetailDto, DataError.Network>
+    suspend fun place(@Path("id") id: String, @Query("tripId") tripId: String? = null): AppResult<PlaceDetailDto, DataError.Network>
 
     /**
      * Tripinly Pro (`403 PREMIUM_REQUIRED` otherwise): every place within [radiusMeters] (50–5000) of [lat], [lng],

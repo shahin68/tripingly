@@ -45,6 +45,26 @@ class PlacePinsTest {
     }
 
     @Test
+    fun `zoomed in deep, every place with a photo shows it once loaded, and its icon again further out`() {
+        val pins = placePins(
+            listOf(PlacesInView(listOf(place("quiet", prominence = 10), place("cathedral", prominence = 95), place("no photo", photo = false)), emptyList())),
+            area,
+            emptySet(),
+            AppConfig(),
+        )
+        assertEquals(listOf("quiet"), pins.filter { it.deepPhoto }.map { it.place.id })
+
+        val loaded = setOf("image-quiet", "image-cathedral")
+        val deep = pins.drawnAt(isDeep = true, loaded = loaded)
+        assertEquals(listOf("cathedral", "quiet"), deep.filter { it.photo }.map { it.place.id })
+        assertEquals(PhotoPinSize, deep.single { it.place.id == "quiet" }.size)
+
+        assertEquals(pins, pins.drawnAt(isDeep = false, loaded = loaded))
+        // Its icon until its photo has loaded.
+        assertEquals(false, pins.drawnAt(isDeep = true, loaded = emptySet()).single { it.place.id == "quiet" }.photo)
+    }
+
+    @Test
     fun `photo pins are capped in pin order and drawn at the photo size`() {
         val config = AppConfig(mapMaxPhotoPins = 2)
         val places = arrayOf(place("a", prominence = 95), place("b", hotCount = 5), place("c", hotCount = 9))
@@ -127,13 +147,6 @@ class PlacePinsTest {
         assertEquals(listOf("big", "small"), placePins(squares, area, emptySet(), config, shown, keepUnlisted = true).map { it.place.id })
         assertEquals(listOf("big"), placePins(squares, area, setOf("small"), config, shown, keepUnlisted = true).map { it.place.id })
         assertEquals(listOf("big"), placePins(squares, area, emptySet(), config, shown).map { it.place.id })
-    }
-
-    @Test
-    fun `my own spot's dot keeps my own look`() {
-        val pin = PlacePin(place("cafe").copy(isMine = true), PinSizes[0])
-        assertEquals(true, pin.dotLook().isMine)
-        assertEquals(false, PlacePin(place("cafe"), PinSizes[0]).dotLook().isMine)
     }
 
     @Test

@@ -73,7 +73,7 @@ class FakePlaceRepository : PlaceRepository {
         sights = sights.filterNot { it.id == placeId }
     }
 
-    override suspend fun place(id: String): AppResult<PlaceDetails, DataError.Network> {
+    override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
         val place = sights.firstOrNull { it.id == id } ?: return AppResult.Error(DataError.Network.Api(404, "NOT_FOUND", "This place isn't available."))
         return AppResult.Success(PlaceDetails(place.id, place.name, place.category, place.hotCount, "Mo-Su 09:00-18:00", null, images = emptyList(), pin = place, showsHot = true, canMarkHot = true))
     }

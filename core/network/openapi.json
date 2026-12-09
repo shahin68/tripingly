@@ -2191,6 +2191,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "tripId",
+            "required": false,
+            "in": "query",
+            "description": "The trip on screen: left out of tripCount and tripCovers (\"In N other trips\")",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2638,7 +2648,7 @@
     },
     "/v1/places/{id}/trips": {
       "get": {
-        "description": "Most liked first. Not trips of people with a block with me either way, nor hidden or suspended owners. 404 for a place I cannot see.",
+        "description": "Most liked first: my own trips (owned or joined, private too) and everyone else's public trips, leaving out the trip given as tripId (the one on screen). Not trips of people with a block with me either way, nor hidden trips or suspended owners of others. 404 for a place I cannot see.",
         "operationId": "Spots_trips",
         "parameters": [
           {
@@ -2669,6 +2679,16 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "tripId",
+            "required": false,
+            "in": "query",
+            "description": "The trip on screen, left out of the list",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -2688,7 +2708,7 @@
             "bearer": []
           }
         ],
-        "summary": "Public trips that have this place",
+        "summary": "Trips that have this place",
         "tags": [
           "places"
         ]
@@ -5873,6 +5893,11 @@
             "example": 14,
             "description": "Below this camera zoom (0–22), the app draws place pins as small dots, growing back to pins when zoomed in; the tapped place stays a pin."
           },
+          "pinGrowAllFromZoom": {
+            "type": "number",
+            "example": 18,
+            "description": "From this camera zoom (0–22) on, every place pin grows to full size, even where its rank and room would keep it a dot, so small places show what they are when zoomed in deep."
+          },
           "transitAreas": {
             "description": "Where public transport routes (mode=transit) work. The tram button is dimmed where a route would start or end outside every area, and everywhere when this is empty (switched off). Grows as cities are added on the server, without an app update.",
             "type": "array",
@@ -8417,7 +8442,7 @@
           },
           "tripCount": {
             "type": "number",
-            "description": "Public, visible trips with a visible stop here that you are not part of (neither owner nor member: \"In N other trips\" when inMyTrips), not counting trips of people with a block with you either way. 0 for a custom spot that is not on the map (new or hot)"
+            "description": "Trips with a visible stop here: my own (owned or joined, private too) and everyone else's public, visible trips, not of people with a block with me either way; the trip given as tripId (the one on screen) left out. 0 for a custom spot that is not on the map (new or hot)"
           },
           "tripCovers": {
             "description": "Cover thumbnails of the first three of those trips, most liked first (the 'In N trips' row); trips without a cover are left out",
@@ -8464,10 +8489,6 @@
             "nullable": true,
             "example": "© OpenStreetMap contributors",
             "description": "Set for OSM-derived places"
-          },
-          "inMyTrips": {
-            "type": "boolean",
-            "description": "This place is on a stop in a trip of mine (owned or joined, public or private): the app says \"In N other trips\" instead of \"In N trips\""
           }
         },
         "required": [

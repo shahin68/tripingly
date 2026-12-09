@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.trips.presentation.members
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +86,7 @@ import com.falcon.tripingly.core.designsystem.component.Tag
 /**
  * A card in a lazy list: its [title] on top, then one item per entry of [entries] (each animating in place), the card's
  * round corners on its first and last item. Nothing but the title shows while [entries] is empty, unless [empty] does.
+ * [onEntryClick] makes each entry's whole slice tappable, its ripple out to the card's edges and round corners.
  */
 internal fun <T> LazyListScope.card(
     key: String,
@@ -91,6 +94,7 @@ internal fun <T> LazyListScope.card(
     entries: List<T>,
     entryKey: (T) -> Any,
     empty: (@Composable () -> Unit)? = null,
+    onEntryClick: ((T) -> Unit)? = null,
     entry: @Composable (T) -> Unit,
 ) {
     item(key = "$key:title") {
@@ -111,34 +115,39 @@ internal fun <T> LazyListScope.card(
         CardPart(
             isFirst = false,
             isLast = index == entries.lastIndex,
-            Modifier.animateItem()
+            Modifier.animateItem(),
+            onClick = onEntryClick?.let { onClick -> { onClick(it) } },
         ) { entry(it) }
     }
     item(key = "$key:gap") { Spacer(Modifier.padding(top = MaterialTheme.spacing.small)) }
 }
 
-/** One slice of a card: the card's colour, its top corners on the [isFirst] slice and its bottom ones on the [isLast]. */
+/**
+ * One slice of a card: the card's colour, its top corners on the [isFirst] slice and its bottom ones on the [isLast].
+ * With [onClick] the whole slice is tappable and ripples to the card's edges, round corners included (Shahin, 2026-12-08).
+ */
 @Composable
 internal fun CardPart(
     isFirst: Boolean,
     isLast: Boolean,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val radius = CardRadius
+    val shape = RoundedCornerShape(
+        topStart = if (isFirst) radius else 0.dp,
+        topEnd = if (isFirst) radius else 0.dp,
+        bottomStart = if (isLast) radius else 0.dp,
+        bottomEnd = if (isLast) radius else 0.dp,
+    )
     Box(
         modifier
             .fillMaxWidth()
             .padding(horizontal = MaterialTheme.spacing.medium)
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerLowest,
-                RoundedCornerShape(
-                    topStart = if (isFirst) radius else 0.dp,
-                    topEnd = if (isFirst) radius else 0.dp,
-                    bottomStart = if (isLast) radius else 0.dp,
-                    bottomEnd = if (isLast) radius else 0.dp,
-                ),
-            )
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(
                 start = CardPadding,
                 end = CardPadding,

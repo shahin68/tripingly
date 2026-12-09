@@ -108,7 +108,7 @@ internal fun PinHoldLayer(
             val now = withFrameNanos { it }
             val seconds = (now - last) / 1_000_000_000f
             last = now
-            val pin = currentProject(hold.from.position)
+            val pin = currentProject(hold.from.position)?.lifted(hold.lift)
             val isStill = !hold.hasMoved || pin != null && (hold.finger - pin).getDistance() < with(density) { PAN_STILL_AROUND_PIN.toPx() }
             val velocity = if (isStill) Offset.Zero else edgePanVelocity(hold.finger, currentFree, density)
             if (velocity == Offset.Zero && lastVelocity == Offset.Zero) continue
@@ -146,7 +146,7 @@ internal fun PinHoldLayer(
     LaunchedEffect(hold) { pop.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)) }
 
     Canvas(Modifier.fillMaxSize()) {
-        val pin = currentProject(hold.from.position) ?: return@Canvas
+        val pin = currentProject(hold.from.position)?.lifted(hold.lift) ?: return@Canvas
         drawDots(from = pin, to = lineEnd(), startGap = PIN_SIZE.toPx() / 2, endGap = HANDLE_SIZE.toPx() / 2, color = color)
         leavingPin?.let { drawRing(it, leave.value, currentProject, color) }
         ringPin?.let { drawRing(it, ring.value, currentProject, color) }
@@ -176,7 +176,7 @@ internal fun PinHoldLayer(
             tint = MaterialTheme.extendedColors.onStopIcon,
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 // Along the line, from the pin out through the handle.
-                val pin = currentProject(hold.from.position)
+                val pin = currentProject(hold.from.position)?.lifted(hold.lift)
                 val handle = handleOf(hold.finger, density)
                 if (pin != null) rotationZ = atan2(handle.y - pin.y, handle.x - pin.x) * 180f / PI.toFloat() + 90f
                 scaleX = 0.6f
@@ -190,7 +190,7 @@ internal fun PinHoldLayer(
 private fun DrawScope.drawRing(shown: ShownPin, grow: Float, project: (Coordinates) -> Offset?, color: Color) {
     val fade = grow.coerceIn(0f, 1f)
     if (fade <= 0f) return
-    val at = project(shown.end.position) ?: return
+    val at = project(shown.end.position)?.lifted(shown.lift) ?: return
     val pinRadius = shown.radius - PIN_TOUCH_SLOP.toPx()
     val radius = pinRadius + RING_GAP.toPx() + pinRadius * RING_GROW_SHARE * grow
     val stroke = (RING_STROKE + (RING_STROKE_HELD - RING_STROKE) * fade).toPx()

@@ -93,6 +93,8 @@ internal class DefaultAppConfigRepository(
         photoPinMinProminence = photoPinMinProminence.toInt(),
         mapMaxPhotoPins = mapMaxPhotoPins.toInt(),
         pinDotBelowZoom = pinDotBelowZoom.toFloat(),
+        // Optional, so a server from before the setting still sends a config the app reads.
+        pinGrowAllFromZoom = pinGrowAllFromZoom?.toFloat() ?: 18f,
         // Optional, so a server from before the switch still sends a config the app reads.
         osmPinsEnabled = osmPinsEnabled ?: true,
         transitAreas = transitAreas.map { area -> TransitArea(area.id, area.name, area.south, area.west, area.north, area.east) },

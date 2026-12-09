@@ -403,7 +403,7 @@ internal sealed interface Sheet {
      */
     data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false, val putBack: Boolean = false) : Sheet
     /** A spot's public trips ("In N trips", [count] as its details showed it). */
-    data class SpotTrips(val placeId: String, val count: Int, val inMyTrips: Boolean = false, override val fromDetails: Boolean = false) : Sheet
+    data class SpotTrips(val placeId: String, val count: Int, val tripId: String? = null, override val fromDetails: Boolean = false) : Sheet
     data class AddToTrip(
         val item: CopyItem,
         val trips: List<Trip>,
@@ -438,7 +438,6 @@ internal sealed interface Dialog {
         val isPublic: Boolean,
         val isPrivate: Boolean,
         val deletedPhotos: Int,
-        val keepsPhotos: Boolean,
     ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {

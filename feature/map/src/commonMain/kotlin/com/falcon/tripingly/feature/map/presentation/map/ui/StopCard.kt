@@ -186,7 +186,8 @@ internal fun PinCardScope.StopCard(
                             line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap, myDaysLeft = card.place?.mySpot?.daysLeft),
                             tripCount = card.place?.tripCount ?: 0,
                             tripCovers = card.place?.tripCovers.orEmpty(),
-                            inMyTrips = card.place?.inMyTrips == true,
+                            // A stop is always on a trip map, whose own trip is left out.
+                            other = true,
                             onOpenTrips = onOpenTrips,
                         )
                     }

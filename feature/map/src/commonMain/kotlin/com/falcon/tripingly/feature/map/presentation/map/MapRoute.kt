@@ -177,7 +177,7 @@ internal fun MapSheets(
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
             is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
-            is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.inMyTrips, onOpenTrip, onClose = close)
+            is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.tripId, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit
         }
     }

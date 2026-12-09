@@ -110,6 +110,8 @@ data class MapLayersState(
     val selectedStopId: String? = null,
     /** While Around shows: its places and the stop or place it is around, clear while the rest dims (Shahin, 2026-11-21). */
     val aroundIds: ImmutableSet<String> = persistentSetOf(),
+    /** From this camera zoom on every place pin is full, room or not (server value). */
+    val pinGrowAllFromZoom: Float = 18f,
 )
 
 /** How much of [stop] shows: clear while its card is open or Around is around it, else as everything that isn't a search result. */

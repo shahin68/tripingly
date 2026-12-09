@@ -47,7 +47,7 @@ class FakeSpotRepository : SpotRepository {
         deleteGate?.await()
         return unit
     }
-    override suspend fun trips(placeId: String, cursor: String?) = trips.also { calls += "trips:$placeId" }
+    override suspend fun trips(placeId: String, cursor: String?, tripId: String?) = trips.also { calls += "trips:$placeId" + tripId?.let { " without $it" }.orEmpty() }
     override suspend fun mySpots(cursor: String?) = spots.also { calls += "mySpots" }
     override suspend fun myPinsIn(bounds: GeoBounds) = myPins.also { calls += "myPinsIn" }
     /** What [cachedMyPinsIn] answers, as the real one would have kept from earlier answers. */

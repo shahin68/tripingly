@@ -48,6 +48,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun PinCardScope.PlaceCard(
     place: MapPlace,
     details: PlaceDetails?,
+    /** On a trip map: its trips row leaves the trip on screen out, "In N other trips". */
+    inOtherTrips: Boolean,
     /** For an address from search: shown instead of the category. */
     address: String?,
     add: PinAdd?,
@@ -92,7 +94,7 @@ internal fun PinCardScope.PlaceCard(
                     line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true, myDaysLeft = details?.mySpot?.daysLeft),
                     tripCount = details?.tripCount ?: 0,
                     tripCovers = details?.tripCovers.orEmpty(),
-                    inMyTrips = details?.inMyTrips == true,
+                    other = inOtherTrips,
                     onOpenTrips = onOpenTrips,
                 )
             }
@@ -146,7 +148,7 @@ internal fun PinCardScope.PlaceViewCard(
                     line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true, myDaysLeft = card.details?.mySpot?.daysLeft),
                     tripCount = 0,
                     tripCovers = emptyList(),
-                    inMyTrips = false,
+                    other = false,
                     onOpenTrips = null,
                 )
             }
@@ -205,6 +207,7 @@ private fun PlaceCardPreviewContent(card: PlaceCardPreview) {
             PlaceCard(
                 place = shown.place,
                 details = shown.details,
+                inOtherTrips = true,
                 address = shown.address,
                 add = shown.add,
                 addedBy = shown.details?.addedBy?.let { AddedBy(it, isMe = false) },

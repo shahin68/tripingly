@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.toSize
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
+import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.component.stopPinRadius
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.NewSpotCardState
@@ -47,13 +48,14 @@ internal fun MapPinCards(
         PinCard(
             card = placeCard,
             key = { it.place.id to it.place.location },
-            pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
+            pinClearance = pinTop(SelectedPinSize) + MaterialTheme.spacing.small,
             pinBelowMiddle = pinBelowMiddle,
             modifier = Modifier.onGloballyPositioned { onPlaceCardBounds(it.unclippedBounds()) },
         ) { card ->
             PlaceCard(
                 place = card.place,
                 details = card.details,
+                inOtherTrips = card.inOtherTrips,
                 address = card.address,
                 add = card.add,
                 addedBy = card.addedBy,
@@ -67,13 +69,13 @@ internal fun MapPinCards(
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
-                onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount, it.inMyTrips)) } },
+                onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
             )
         }
         PinCard(
             card = stopCard,
             key = { it.stop.id },
-            pinClearance = stopPinRadius(hasCover = stopCard?.stop?.coverPhotoId != null) + MaterialTheme.spacing.small,
+            pinClearance = pinTop(stopPinRadius(hasCover = stopCard?.stop?.coverPhotoId != null) * 2) + MaterialTheme.spacing.small,
             pinBelowMiddle = pinBelowMiddle,
             modifier = Modifier.onGloballyPositioned { onStopCardBounds(it.unclippedBounds()) },
         ) { card ->
@@ -89,13 +91,13 @@ internal fun MapPinCards(
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
                 onRoute = { onAction(MapAction.PinRoute.Route) },
                 onAround = { onAction(MapAction.Around.Open) },
-                onOpenTrips = { card.place?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount, it.inMyTrips)) } },
+                onOpenTrips = { card.place?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
             )
         }
         PinCard(
             card = newSpotCard,
             key = { it.location },
-            pinClearance = SelectedPinSize / 2 + MaterialTheme.spacing.small,
+            pinClearance = pinTop(SelectedPinSize) + MaterialTheme.spacing.small,
             pinBelowMiddle = pinBelowMiddle,
             fitsAbovePin = false,
             modifier = Modifier.onGloballyPositioned { onNewSpotCardBounds(it.unclippedBounds()) },

@@ -11,19 +11,21 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.log2
 import kotlin.math.pow
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /**
  * Rank and room (Shahin, 2026-12-08): from [floorZoom] on, a pin grows from its dot only where its full size has room,
  * the best first ([PinOrder]: ours, then flames, then the best known), like Google Maps grows its icons. A pin that would
  * touch a stop, the tapped place or a better pin already grown (with [PinGap] between) stays a dot. Below [floorZoom]
- * every pin is a dot, as before.
+ * every pin is a dot, as before. From [allFromZoom] on every pin is full, room or not, so the small ones show what they
+ * are when zoomed in deep (Shahin, 2026-12-09).
  *
  * Each pin has one grow zoom ([growZooms]): it is full at that zoom and every zoom above, a dot below, so a pin never
  * flips between full and dot, zooming in or out (Shahin picked "one grow zoom per pin", 2026-12-08).
@@ -34,7 +36,8 @@ internal fun grownPinIds(
     selectedPlace: MapPlace?,
     zoom: Float,
     floorZoom: Float,
-): Set<String> = growZooms(pins, stops, selectedPlace).grownAt(zoom, floorZoom)
+    allFromZoom: Float,
+): Set<String> = growZooms(pins, stops, selectedPlace).grownAt(zoom, floorZoom, allFromZoom)
 
 /**
  * The zoom each pin grows from, worked out once for the pins, stops and tapped place, never per zoom.
@@ -51,13 +54,13 @@ internal fun grownPinIds(
  */
 internal fun growZooms(pins: List<PlacePin>, stops: List<MapMarker>, selectedPlace: MapPlace?): Map<String, Float> {
     val always = ArrayList<Room>(stops.size + pins.size + 1)
-    stops.forEach { always += Room(screenPoint(it.position.latitude, it.position.longitude, 0f), stopPinRadius(it.coverPhotoId != null)) }
+    stops.forEach { always += Room(screenPoint(it.position.latitude, it.position.longitude, 0f), stopPinRadius(it.coverPhotoId != null) * 2) }
     val candidates = pins.filter { !it.isDot && it.place.id != selectedPlace?.id }
     val (kept, rest) = candidates.partition { it.isKept }
     val result = HashMap<String, Float>(pins.size + 1)
     // The tapped place's own pin stays as it is under its bigger copy, and stays grown once the card closes.
     selectedPlace?.let {
-        always += Room(screenPoint(it.location, 0f), SelectedPinSize / 2)
+        always += Room(screenPoint(it.location, 0f), SelectedPinSize)
         result[it.id] = Float.NEGATIVE_INFINITY
     }
     kept.forEach { pin ->
@@ -79,9 +82,12 @@ internal fun growZooms(pins: List<PlacePin>, stops: List<MapMarker>, selectedPla
     return result
 }
 
-/** The pins full at [zoom]: none below [floorZoom], else those whose grow zoom ([growZooms]) is reached. */
-internal fun Map<String, Float>.grownAt(zoom: Float, floorZoom: Float): Set<String> =
-    if (zoom < floorZoom) emptySet() else filterValues { it <= zoom }.keys
+/** The pins full at [zoom]: none below [floorZoom], every pin from [allFromZoom] on, else those whose grow zoom ([growZooms]) is reached. */
+internal fun Map<String, Float>.grownAt(zoom: Float, floorZoom: Float, allFromZoom: Float): Set<String> = when {
+    zoom < floorZoom -> emptySet()
+    zoom >= allFromZoom -> keys
+    else -> filterValues { it <= zoom }.keys
+}
 
 /**
  * The pins grown at the camera's zoom step ([grownPinIds]). The grow zooms are worked out off the main thread
@@ -95,11 +101,12 @@ internal fun rememberGrownPins(
     selectedPlace: MapPlace?,
     zoomStep: Float,
     floorZoom: Float,
+    allFromZoom: Float,
 ): Set<String> {
     val growZooms by produceState(emptyMap<String, Float>(), pins, stops, selectedPlace) {
         value = withContext(Dispatchers.Default) { growZooms(pins, stops, selectedPlace) }
     }
-    return remember(growZooms, zoomStep, floorZoom) { growZooms.grownAt(zoomStep, floorZoom) }
+    return remember(growZooms, zoomStep, floorZoom, allFromZoom) { growZooms.grownAt(zoomStep, floorZoom, allFromZoom) }
 }
 
 /** [zoom] rounded down to a [ROOM_ZOOM_STEPS] step: the zoom the pins' room is worked out at. */
@@ -114,24 +121,42 @@ internal val PinGap: Dp = 4.dp
 /** The pins' room is worked out again every quarter zoom step. */
 private const val ROOM_ZOOM_STEPS = 4
 
-/** A circle on screen in dp: where a pin is and how far it reaches. */
-private class Room(val x: Double, val y: Double, val radius: Dp) {
-    constructor(point: Pair<Double, Double>, radius: Dp) : this(point.first, point.second, radius)
+/**
+ * A pin's circle on screen in dp: where its place is at zoom 0, how far the circle reaches and how far its middle is
+ * above the place ([pinLift]: the point's tip is on the place), for a pin [size] across.
+ */
+private class Room(val x: Double, val y: Double, size: Dp) {
+    constructor(point: Pair<Double, Double>, size: Dp) : this(point.first, point.second, size)
+
+    val radius = size / 2
+    val lift = pinLift(size)
 
     /**
-     * The first [ROOM_ZOOM_STEPS] step from which the two no longer touch (with [PinGap] between); both at zoom 0.
-     * Never for two at the same spot.
+     * The first [ROOM_ZOOM_STEPS] step from which the two circles no longer touch (with [PinGap] between), for good.
+     * At zoom z the places are 2^z = s times as far apart as at zoom 0 and the circles sit their lifts above them, so
+     * the circles' middles are (dx·s, dy·s − d) apart, d the lifts' difference: they are apart once
+     * (dx² + dy²)·s² − 2·dy·d·s + d² − reach² ≥ 0, from the larger root on. Never for two at the same spot unless
+     * their lifts alone keep them apart.
      */
     fun apartZoom(other: Room): Float {
-        val atZero = hypot(x - other.x, y - other.y)
-        if (atZero == 0.0) return Float.POSITIVE_INFINITY
-        val zoom = log2((radius + other.radius + PinGap).value / atZero)
-        return (ceil(zoom * ROOM_ZOOM_STEPS) / ROOM_ZOOM_STEPS).toFloat()
+        val dx = x - other.x
+        val dy = y - other.y
+        val d = (lift - other.lift).value.toDouble()
+        val reach = (radius + other.radius + PinGap).value.toDouble()
+        val a = dx * dx + dy * dy
+        if (a == 0.0) return if (abs(d) >= reach) Float.NEGATIVE_INFINITY else Float.POSITIVE_INFINITY
+        val b = -2 * dy * d
+        val c = d * d - reach * reach
+        val discriminant = b * b - 4 * a * c
+        if (discriminant < 0) return Float.NEGATIVE_INFINITY
+        val scale = (-b + sqrt(discriminant)) / (2 * a)
+        if (scale <= 0) return Float.NEGATIVE_INFINITY
+        return (ceil(log2(scale) * ROOM_ZOOM_STEPS) / ROOM_ZOOM_STEPS).toFloat()
     }
 }
 
-/** Where the pin is and how far it reaches, at zoom 0. */
-private fun PlacePin.room() = Room(screenPoint(place.location, 0f), size / 2)
+/** Where the pin is and how big it is, at zoom 0. */
+private fun PlacePin.room() = Room(screenPoint(place.location, 0f), size)
 
 private fun screenPoint(location: GeoPoint, zoom: Float) = screenPoint(location.lat, location.lng, zoom)
 

@@ -38,9 +38,9 @@ class PinDragTest {
 
     private fun place(id: String, lng: Double) = MapPlace(id, id, PlaceCategory("attraction"), GeoPoint(48.2, lng), isTripinly = false, hotCount = 0, prominence = 50)
 
-    // A full 36 dp pin "big"; a dot "under" it and a dot "beside" it. On screen (shownPins test): 100, 110 and 130 px.
+    // A full 36 dp pin "big"; a dot "under" it and a dot "beside" it. On screen (shownPins test): 100, 105 and 130 px.
     private val big = PlacePin(place("big", 16.370), size = PinSizes[2])
-    private val under = PlacePin(place("under", 16.3701), size = PinSizes[0])
+    private val under = PlacePin(place("under", 16.37005), size = PinSizes[0])
     private val beside = PlacePin(place("beside", 16.3703), size = PinSizes[0])
 
     @Test
@@ -56,11 +56,34 @@ class PinDragTest {
     @Test
     fun `a dot under a full pin is left out, one beside it stays and is picked off the pin`() {
         val layers = MapLayersState(placePins = persistentListOf(big, under, beside))
-        // 1 px per 0.00001° of longitude from 16.369: the big pin at 100 px, the dots 10 and 30 px from it.
+        // 1 px per 0.00001° of longitude from 16.369: the big pin at 100 px, the dots 5 and 30 px from it. Each circle sits
+        // above its place: the big one 21.6 px (18 + its point's 3.6), a dot 5.6 px (4 + its point's 1.6).
         val shown = layers.shownPins(grown = setOf("big"), density = density) { Offset(((it.longitude - 16.369) * 100_000).toFloat(), 400f) }
         assertEquals(listOf("big" to PinLayer.Full, "beside" to PinLayer.Dot), shown.map { (it.end as PinEnd.Place).place.id to it.layer })
         // Off the big pin (24 + 6 px), on the dot beside it: the dot.
         assertEquals(PinEnd.Place(beside.place), shown.pinAt(Offset(133f, 400f)))
+        // The circles' middles, lifted above their places.
+        assertEquals(378.4f, shown[0].middle.y, 0.001f)
+        assertEquals(394.4f, shown[1].middle.y, 0.001f)
+    }
+
+    @Test
+    fun `a finger on a pin's circle above its place picks it, one below the tip doesn't`() {
+        val layers = MapLayersState(placePins = persistentListOf(big))
+        val shown = layers.shownPins(grown = setOf("big"), density = density) { Offset(100f, 400f) }
+        // The circle's middle is 21.6 px above the place: its top edge, 18 px further up, still holds.
+        assertEquals(PinEnd.Place(big.place), shown.pinAt(Offset(100f, 362f)))
+        // 30 px below the place: off the pin, though as far from the place as the top edge.
+        assertNull(shown.pinAt(Offset(100f, 430f)))
+    }
+
+    @Test
+    fun `a held pin's line starts at its lifted circle`() {
+        val holder = PinHolder()
+        val shown = ShownPin(stephansdom, Offset(100f, 380.8f), 22f, PinLayer.Stop, lift = 19.2f)
+        holder.start(shown, Offset(100f, 381f))
+        assertEquals(19.2f, holder.hold?.lift)
+        assertEquals(stephansdom, holder.hold?.from)
     }
 
     @Test

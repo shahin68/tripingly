@@ -143,7 +143,7 @@ internal fun MainTabs(
             val isSettled = pagerState.settledPage == page
             tabStates.SaveableStateProvider(tab.name) {
                 when (tab) {
-                    MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, barsPadding = barsPadding)
+                    MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, onOpenProfile = onOpenProfile, barsPadding = barsPadding)
                     MainTab.Explore -> ExploreRoute(
                         onOpenTrip = onOpenTrip,
                         onOpenProfile = onOpenProfile,

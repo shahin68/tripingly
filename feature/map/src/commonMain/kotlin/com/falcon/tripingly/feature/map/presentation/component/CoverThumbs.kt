@@ -33,11 +33,14 @@ internal fun rememberCoverThumbs(markers: List<MapMarker>): Map<String, ImageBit
         }.toMap(),
     )
 
-/** The photos of the photo pins in [pins] by image ID ([MapPlace.coverImageId]), null when one failed to load. */
+/**
+ * The photos of the photo pins in [pins] by image ID ([MapPlace.coverImageId]), null when one failed to load; [withDeep]
+ * (zoomed in deep) the deep ones too ([PlacePin.deepPhoto]), which load only then.
+ */
 @Composable
-internal fun rememberPinPhotos(pins: List<PlacePin>): Map<String, ImageBitmap?> =
+internal fun rememberPinPhotos(pins: List<PlacePin>, withDeep: Boolean = false): Map<String, ImageBitmap?> =
     rememberThumbs(
-        pins.filter { it.photo }.mapNotNull { pin ->
+        pins.filter { it.photo || withDeep && it.deepPhoto }.mapNotNull { pin ->
             val id = pin.place.coverImageId ?: return@mapNotNull null
             pin.place.coverThumbUrl?.let { id to it }
         }.toMap(),

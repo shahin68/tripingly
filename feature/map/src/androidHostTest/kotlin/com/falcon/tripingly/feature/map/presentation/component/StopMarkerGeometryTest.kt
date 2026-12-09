@@ -18,7 +18,13 @@ class StopMarkerGeometryTest {
     }
 
     @Test
-    fun `my own stop's point makes the marker reach as far below the stop and above it`() {
+    fun `the anchor is the point's tip, the pin's radius and point below the marker's middle`() {
+        // A 32 dp pin alone: 16 + 3.2 = 19.2 below the middle of a marker 2 × 20 = 40 px tall (19.2 rounded up per side).
+        assertEquals(0.5f + 19.2f / 40f, with(density) { stopMarkerAnchorY(hasCover = false, isNew = false, hasHalo = false) }, 0.0001f)
+    }
+
+    @Test
+    fun `every stop's point makes the marker reach as far below the stop and above it`() {
         // A 32 dp pin: the point reaches 20% of its 16 dp radius below the circle.
         assertEquals(Size(16f, 16f + 3.2f), with(density) { stopMarkerHalfSize(hasCover = false, isNew = false, body = numbered, badgeWidth = 0f, point = 3.2f) })
     }

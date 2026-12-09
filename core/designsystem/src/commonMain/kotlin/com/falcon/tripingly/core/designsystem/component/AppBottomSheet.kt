@@ -158,6 +158,21 @@ fun <T : Any> AppBottomSheet(
         snapshotFlow { sheetState.targetValue == SheetValue.Hidden && sheetState.isAnimationRunning }
             .collect { isClosing -> if (isClosing) dismiss() }
     }
+    // Once a sheet has come to rest hidden with nothing left to show, its window goes. A slide down that was cut short
+    // (the route changing while the transit steps sheet closed) left an invisible window over the screen that took
+    // every tap while the map under it still moved (Shahin, 2026-12-09).
+    LaunchedEffect(sheetState) {
+        snapshotFlow {
+            latestVisible == null && shown != null &&
+                sheetState.currentValue == SheetValue.Hidden && sheetState.targetValue == SheetValue.Hidden &&
+                !sheetState.isAnimationRunning
+        }.collect { isLeftOver ->
+            if (isLeftOver) {
+                shown = null
+                reopened = false
+            }
+        }
+    }
     val current = visible ?: shown ?: return
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() } }

@@ -58,6 +58,8 @@ data class PlacePin(
     val isKept: Boolean = false,
     /** Found by the map searched by name: red, while everything else is see-through ([SearchDimAlpha]). */
     val isSearchResult: Boolean = false,
+    /** Has a photo it shows only zoomed in deep ([drawnAt]): a place with a photo that isn't ours or well known. */
+    val deepPhoto: Boolean = false,
 )
 
 /**
@@ -110,7 +112,17 @@ fun placePins(
 }
 
 private fun pin(place: MapPlace, photo: Boolean, config: AppConfig) =
-    PlacePin(place, if (photo) PhotoPinSize else placePinSize(place, config), photo)
+    PlacePin(place, if (photo) PhotoPinSize else placePinSize(place, config), photo, deepPhoto = !photo && place.showsPhoto(config, isDeep = true))
+
+/**
+ * The pins as drawn: zoomed in deep ([isDeep], the camera's live zoom at [AppConfig.pinGrowAllFromZoom] or closer, as
+ * the pins grow), every place with a photo shows it ([PlacePin.deepPhoto]) once it has loaded ([loaded], image IDs),
+ * its icon until then. It follows the pinch both ways, as growing does (Shahin, 2026-12-09).
+ */
+internal fun List<PlacePin>.drawnAt(isDeep: Boolean, loaded: Set<String>): List<PlacePin> =
+    if (!isDeep) this else map { pin ->
+        if (pin.deepPhoto && pin.place.coverImageId in loaded) pin.copy(photo = true, size = PhotoPinSize) else pin
+    }
 
 /**
  * Pins put together without the map's own squares (the spot map shows none): each one that passes the trip map's photo
@@ -133,9 +145,12 @@ fun List<PlacePin>.withPhotos(config: AppConfig): List<PlacePin> {
     }
 }
 
-/** A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or well known (Shahin, 2026-11-30). */
-private fun MapPlace.showsPhoto(config: AppConfig): Boolean =
-    coverImageId != null && coverThumbUrl != null && (isTripinly || prominence >= config.photoPinMinProminence)
+/**
+ * A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or
+ * well known (Shahin, 2026-11-30), and zoomed in deep ([isDeep]) whatever it is (Shahin, 2026-12-09).
+ */
+private fun MapPlace.showsPhoto(config: AppConfig, isDeep: Boolean = false): Boolean =
+    coverImageId != null && coverThumbUrl != null && (isDeep || isTripinly || prominence >= config.photoPinMinProminence)
 
 /** The clusters of liked places inside [area]. */
 fun placeClusters(squares: Collection<PlacesInView>, area: GeoBounds): List<PlaceCluster> =
@@ -190,11 +205,11 @@ val AlongTheWayPinColor = Color(0xFF8A5AAB)
 val SearchResultPinColor = Color(0xFFE53935)
 
 /**
- * The look of [this] pin as a dot: only its color (and my own look) matters, so every dot of a color shares one bitmap. The same while a
+ * The look of [this] pin as a dot: only its color matters, so every dot of a color shares one bitmap. The same while a
  * route shows: its see-through is the marker's own opacity ([dotAlpha]), so a route turning on or off makes no new
  * markers (Shahin's recording, 2026-11-21: swapping ~150 dots' bitmaps stopped the map for a frame).
  */
-internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true, isMine = place.isMine)
+internal fun PlacePin.dotLook() = PlacePinLook(PlaceCategory.Other, place.isTripinly, PlaceDotSize, isAlongTheWay = isAlongTheWay, isDot = true)
 
 /** How much of [this] pin's dot shows: see-through while a route shows ([PlacePin.isDot]). */
 internal val PlacePin.dotAlpha: Float get() = if (isDot) RouteDotAlpha else 1f
@@ -238,14 +253,14 @@ fun drawPlacePin(
 }
 
 /**
- * Draws a brand store's pin into a bitmap: a rounded square, the brand's [logo] on white inside one thin ring of the pin's
- * [fill] colour, with a very small margin (Shahin, 2026-11-20: square pins behave like the others, only square; the logo
- * fits inside with a very small spacing). The tile stays white in dark mode too: logos are made for white.
+ * Draws a brand store's pin into a bitmap: a rounded square, the brand's [logo] on white inside the pins' thin white ring
+ * (Shahin, 2026-12-09: white like every pin's ring), with a very small margin (Shahin, 2026-11-20: square pins behave
+ * like the others, only square; the logo fits inside with a very small spacing). The tile stays white in dark mode too:
+ * logos are made for white.
  */
 fun drawPlaceLogoPin(
     logo: ImageBitmap,
     size: Dp,
-    fill: Color,
     density: Density,
     layoutDirection: LayoutDirection,
 ): ImageBitmap {
@@ -255,7 +270,7 @@ fun drawPlaceLogoPin(
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
         val corner = this.size.minDimension * LOGO_PIN_CORNER
-        drawRoundRect(fill, cornerRadius = CornerRadius(corner))
+        drawRoundRect(MapColors.PinStroke, cornerRadius = CornerRadius(corner))
         val tile = Rect(border, border, this.size.width - border, this.size.height - border)
         val tileCorner = CornerRadius((corner - border).coerceAtLeast(0f))
         drawRoundRect(Color.White, topLeft = tile.topLeft, size = tile.size, cornerRadius = tileCorner)
@@ -284,7 +299,7 @@ fun drawNewSpotBadge(
     flame: Painter,
     density: Density,
     layoutDirection: LayoutDirection,
-    /** The pin's own round edge, from its centre: smaller than half the bitmap when the pin has my own look's point. */
+    /** The pin's own round edge, from its centre: smaller than half the bitmap, which has room for the pin's point. */
     radius: Float = pin.width / 2f,
 ): ImageBitmap {
     val badge = with(density) { NEW_SPOT_BADGE.toPx() }
@@ -297,15 +312,15 @@ fun drawNewSpotBadge(
         val reach = radius * DIAGONAL
         val center = Offset(side / 2f + if (layoutDirection == LayoutDirection.Rtl) -reach else reach, side / 2f + reach)
         drawCircle(MapColors.PinStroke, radius = badge / 2, center = center)
-        val icon = badge * NEW_SPOT_FLAME
+        val icon = with(density) { NEW_SPOT_FLAME.toPx() }
         translate(center.x - icon / 2, center.y - icon / 2) { with(flame) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(MapColors.SpotBadge)) } }
     }
     return bitmap
 }
 
-/** A new spot's flame badge, and how much of it the flame fills. */
-private val NEW_SPOT_BADGE = 18.dp
-private const val NEW_SPOT_FLAME = 0.75f
+/** A new spot's flame badge and its flame: a thin white rim round the flame (Shahin, 2026-12-09: 18 dp circle was too big). */
+private val NEW_SPOT_BADGE = 16.dp
+private val NEW_SPOT_FLAME = 13.5.dp
 private const val DIAGONAL = 0.7071f
 
 /** How round a brand pin's corners are, of its side: a rounded square like Google Maps' brand pins. */
@@ -331,14 +346,12 @@ fun drawPlaceDot(size: Dp, fill: Color, density: Density, layoutDirection: Layou
 }
 
 /**
- * Draws a photo pin into a bitmap: the place's photo, cropped to a circle, in one thin ring of the pin's [fill] color, so
- * a hot spot or a place along the way still tells itself apart (Shahin, 2026-11-15: a single stroke, not a white and a
- * coloured one; "make these thin strokes colored").
+ * Draws a photo pin into a bitmap: the place's photo, cropped to a circle, in the pins' one thin white ring (Shahin,
+ * 2026-12-09, the stroke colours board: white like every pin's ring; it was the pin's colour since 2026-11-15).
  */
 fun drawPlacePhotoPin(
     photo: ImageBitmap,
     size: Dp,
-    fill: Color,
     density: Density,
     layoutDirection: LayoutDirection,
 ): ImageBitmap {
@@ -346,7 +359,7 @@ fun drawPlacePhotoPin(
     val border = with(density) { PIN_STROKE.toPx() }
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
-        drawCircle(fill)
+        drawCircle(MapColors.PinStroke)
         val inset = border.roundToInt().coerceAtLeast(1)
         val side = px - inset * 2
         val crop = minOf(photo.width, photo.height)
@@ -380,8 +393,6 @@ internal data class PlacePinLook(
     val logoUrl: String? = null,
     /** A custom spot new on the map: the small flame badge ([drawNewSpotBadge]). */
     val isNew: Boolean = false,
-    /** My own spot: the red edge and point ([drawMinePin]), on the pin and its dot (Shahin, 2026-12-08). */
-    val isMine: Boolean = false,
 )
 
 /**

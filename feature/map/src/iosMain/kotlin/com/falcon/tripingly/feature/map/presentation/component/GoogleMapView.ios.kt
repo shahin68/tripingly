@@ -49,6 +49,7 @@ actual fun GoogleMapView(
             markers = layers.stops,
             placePins = layers.placePins,
             pinDotBelowZoom = layers.pinDotBelowZoom,
+            pinGrowAllFromZoom = layers.pinGrowAllFromZoom,
             placeClusters = layers.placeClusters,
             selectedPlace = layers.selectedPlace,
             line = layers.line,
