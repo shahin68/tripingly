@@ -322,7 +322,7 @@ actual fun GoogleMapView(
             val mineEdge = minePinEdge
             // Each look's icon with its anchor, the point's tip ([PinImage]).
             val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, Pair<BitmapDescriptor, Float>>() }
-            fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
+            fun pinImage(look: PlacePinLook): PinImage {
                 val fill = when {
                     look.isSearchResult -> SearchResultPinColor
                     look.isAlongTheWay -> AlongTheWayPinColor
@@ -349,9 +349,11 @@ actual fun GoogleMapView(
                         density = density,
                         layoutDirection = layoutDirection,
                     )
-                }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
-                BitmapDescriptorFactory.fromBitmap(bitmap.bitmap.asAndroidBitmap()) to bitmap.anchorY
+                }
+                return look.finish(bitmap, mineEdge, flame, density, layoutDirection)
             }
+            fun PinImage.icon() = BitmapDescriptorFactory.fromBitmap(bitmap.asAndroidBitmap()) to anchorY
+            fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) { pinImage(look).icon() }
             // A photo pin that couldn't load its photo shows its icon.
             fun photoId(place: MapPlace, photo: Boolean) = place.coverImageId?.takeIf { photo && pinPhotos[it] != null }
             val clusterIcons = remember(hotSpotColor, density) { mutableMapOf<Int, BitmapDescriptor>() }
@@ -436,24 +438,45 @@ actual fun GoogleMapView(
             // The tapped place, bigger and on top.
             selectedPlace?.let { place ->
                 key(place.id) {
-                    val (icon, anchorY) = pinIcon(
-                        PlacePinLook(
-                            place.category,
-                            place.isTripinly,
-                            SelectedPinSize,
-                            photoId(place, placePins.any { it.photo && it.place.id == place.id }),
-                            isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
-                            isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
-                            logoUrl = place.shownLogo(brandLogos),
-                            isNew = place.isNew,
-                            isMine = place.isMine,
-                        ),
+                    val look = PlacePinLook(
+                        place.category,
+                        place.isTripinly,
+                        SelectedPinSize,
+                        photoId(place, placePins.any { it.photo && it.place.id == place.id }),
+                        isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
+                        isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
+                        logoUrl = place.shownLogo(brandLogos),
+                        isNew = place.isNew,
+                        isMine = place.isMine,
                     )
+                    val (icon, anchorY) = pinIcon(look)
+                    val position = LatLng(place.location.lat, place.location.lng)
+                    // It grows once out of the pin as it is on screen (rememberPinBounce). Changing a marker's icon makes
+                    // every pin blink, so each frame is its own marker, shown in turn, and they go once it's grown.
+                    val startSize = remember { placePins.tappedPinSize(place.id, grown) }
+                    val frame by rememberPinBounce(place.id, startSize)
+                    val frames = remember { if (frame == null || startSize == null) emptyList() else bounceScales(startSize).map { pinImage(look).scaledBy(it).icon() } }
+                    if (frame != null) {
+                        frames.forEachIndexed { index, (frameIcon, frameAnchorY) ->
+                            key("bounce", index) {
+                                Marker(
+                                    state = rememberUpdatedMarkerState(position = position),
+                                    icon = frameIcon,
+                                    title = place.name,
+                                    anchor = Offset(0.5f, frameAnchorY),
+                                    visible = frame == index,
+                                    zIndex = 2f,
+                                    onClick = { true },
+                                )
+                            }
+                        }
+                    }
                     Marker(
-                        state = rememberUpdatedMarkerState(position = LatLng(place.location.lat, place.location.lng)),
+                        state = rememberUpdatedMarkerState(position = position),
                         icon = icon,
                         title = place.name,
                         anchor = Offset(0.5f, anchorY),
+                        visible = frame == null || frames.isEmpty(),
                         zIndex = 2f,
                         onClick = { true },
                     )
