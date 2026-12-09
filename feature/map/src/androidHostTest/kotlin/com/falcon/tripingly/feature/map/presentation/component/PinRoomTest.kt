@@ -31,8 +31,16 @@ class PinRoomTest {
     /** Web Mercator dp per degree of longitude at zoom 15: 256 dp × 2^15 / 360. */
     private val dpPerDegreeAtZoom15 = 256.0 * 32768 / 360
 
-    private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null) =
-        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f)
+    private fun grown(vararg pins: PlacePin, zoom: Float, stops: List<MapMarker> = emptyList(), selected: MapPlace? = null, allFromZoom: Float = 23f) =
+        grownPinIds(pins.toList(), stops, selected, zoom, floorZoom = 14f, allFromZoom = allFromZoom)
+
+    @Test
+    fun `from the grow-all zoom every pin is full, room or not, and below it rank and room still decide`() {
+        assertEquals(setOf("hot", "far"), grown(known, far, hot, zoom = 15f, allFromZoom = 18f))
+        assertEquals(setOf("hot", "far", "known"), grown(known, far, hot, zoom = 18f, allFromZoom = 18f))
+        // A dot while a route shows stays a dot.
+        assertEquals(setOf("hot", "far"), grown(known.copy(isDot = true), far, hot, zoom = 18f, allFromZoom = 18f))
+    }
 
     @Test
     fun `of two pins that would touch only the better one grows, in any list order`() {
@@ -72,7 +80,7 @@ class PinRoomTest {
         var before = emptySet<String>()
         for (step in 0..32) {
             val zoom = 14f + step / 4f
-            val now = zooms.grownAt(zoom, floorZoom = 14f)
+            val now = zooms.grownAt(zoom, floorZoom = 14f, allFromZoom = 23f)
             assertTrue(now.containsAll(before), "a pin full at ${zoom - 0.25f} is a dot at $zoom")
             val shown = pins.filter { it.place.id in now }
             shown.forEachIndexed { i, a ->

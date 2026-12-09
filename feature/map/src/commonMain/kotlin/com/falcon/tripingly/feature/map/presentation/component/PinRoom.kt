@@ -24,7 +24,8 @@ import kotlin.math.tan
  * Rank and room (Shahin, 2026-12-08): from [floorZoom] on, a pin grows from its dot only where its full size has room,
  * the best first ([PinOrder]: ours, then flames, then the best known), like Google Maps grows its icons. A pin that would
  * touch a stop, the tapped place or a better pin already grown (with [PinGap] between) stays a dot. Below [floorZoom]
- * every pin is a dot, as before.
+ * every pin is a dot, as before. From [allFromZoom] on every pin is full, room or not, so the small ones show what they
+ * are when zoomed in deep (Shahin, 2026-12-09).
  *
  * Each pin has one grow zoom ([growZooms]): it is full at that zoom and every zoom above, a dot below, so a pin never
  * flips between full and dot, zooming in or out (Shahin picked "one grow zoom per pin", 2026-12-08).
@@ -35,7 +36,8 @@ internal fun grownPinIds(
     selectedPlace: MapPlace?,
     zoom: Float,
     floorZoom: Float,
-): Set<String> = growZooms(pins, stops, selectedPlace).grownAt(zoom, floorZoom)
+    allFromZoom: Float,
+): Set<String> = growZooms(pins, stops, selectedPlace).grownAt(zoom, floorZoom, allFromZoom)
 
 /**
  * The zoom each pin grows from, worked out once for the pins, stops and tapped place, never per zoom.
@@ -80,9 +82,12 @@ internal fun growZooms(pins: List<PlacePin>, stops: List<MapMarker>, selectedPla
     return result
 }
 
-/** The pins full at [zoom]: none below [floorZoom], else those whose grow zoom ([growZooms]) is reached. */
-internal fun Map<String, Float>.grownAt(zoom: Float, floorZoom: Float): Set<String> =
-    if (zoom < floorZoom) emptySet() else filterValues { it <= zoom }.keys
+/** The pins full at [zoom]: none below [floorZoom], every pin from [allFromZoom] on, else those whose grow zoom ([growZooms]) is reached. */
+internal fun Map<String, Float>.grownAt(zoom: Float, floorZoom: Float, allFromZoom: Float): Set<String> = when {
+    zoom < floorZoom -> emptySet()
+    zoom >= allFromZoom -> keys
+    else -> filterValues { it <= zoom }.keys
+}
 
 /**
  * The pins grown at the camera's zoom step ([grownPinIds]). The grow zooms are worked out off the main thread
@@ -96,11 +101,12 @@ internal fun rememberGrownPins(
     selectedPlace: MapPlace?,
     zoomStep: Float,
     floorZoom: Float,
+    allFromZoom: Float,
 ): Set<String> {
     val growZooms by produceState(emptyMap<String, Float>(), pins, stops, selectedPlace) {
         value = withContext(Dispatchers.Default) { growZooms(pins, stops, selectedPlace) }
     }
-    return remember(growZooms, zoomStep, floorZoom) { growZooms.grownAt(zoomStep, floorZoom) }
+    return remember(growZooms, zoomStep, floorZoom, allFromZoom) { growZooms.grownAt(zoomStep, floorZoom, allFromZoom) }
 }
 
 /** [zoom] rounded down to a [ROOM_ZOOM_STEPS] step: the zoom the pins' room is worked out at. */

@@ -391,6 +391,7 @@ internal class MapStateMapper(
             stops = stops.toImmutableList(),
             placePins = placePins.toImmutableList(),
             pinDotBelowZoom = config.pinDotBelowZoom,
+            pinGrowAllFromZoom = config.pinGrowAllFromZoom,
             placeClusters = model.pins.clusters.takeUnless { arePlacesOff }.orEmpty().toImmutableList(),
             // A place from search knows no cover image, so its pin's place draws it, photo included.
             selectedPlace = when (val selection = model.selection) {

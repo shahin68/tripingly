@@ -73,6 +73,7 @@ internal fun GoogleSdkMapView(
     markers: List<MapMarker>,
     placePins: List<PlacePin>,
     pinDotBelowZoom: Float,
+    pinGrowAllFromZoom: Float,
     placeClusters: List<PlaceCluster>,
     selectedPlace: MapPlace?,
     line: MapLine?,
@@ -138,7 +139,7 @@ internal fun GoogleSdkMapView(
     // Pins grow from their dots where they have room, the best first (rank and room, see grownPinIds). Read at quarter
     // zoom steps, so the camera's moves don't recompose this.
     val zoomStep by remember { derivedStateOf { roomZoomStep(liveZoom) } }
-    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom)
+    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom, pinGrowAllFromZoom)
     val currentGrown by rememberUpdatedState(grown)
     // Counts the camera's moves, read where something on top of the map has to follow it.
     var cameraFrame by remember { mutableStateOf(0) }

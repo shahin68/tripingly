@@ -124,7 +124,7 @@ actual fun GoogleMapView(
     // Pins grow from their dots where they have room, the best first (rank and room, see grownPinIds). Read at quarter
     // zoom steps, so the map's moves don't recompose this.
     val zoomStep by remember { derivedStateOf { roomZoomStep(cameraPositionState.position.zoom) } }
-    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom)
+    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom, layers.pinGrowAllFromZoom)
     val currentGrown by rememberUpdatedState(grown)
 
     // Where the last touch began on the map, to tell which of two overlapping pins the finger was aimed at.
