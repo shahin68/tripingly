@@ -146,12 +146,6 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
         markers = kept
     }
 
-    func setMarkerIcon(key: String, icon: UIImage, anchorY: Double) {
-        guard let marker = markers[key] else { return }
-        marker.icon = icon
-        marker.groundAnchor = CGPoint(x: 0.5, y: anchorY)
-    }
-
     func setLine(points: [GoogleMapPoint], color: UIColor, width: Double, arrows: [GoogleMapArrow], arrowIcon: UIImage?, capIcon: UIImage?) {
         line?.map = nil
         line = nil

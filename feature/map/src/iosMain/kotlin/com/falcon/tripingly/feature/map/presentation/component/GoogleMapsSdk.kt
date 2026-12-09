@@ -40,9 +40,6 @@ interface GoogleMap {
     /** Replaces the markers; a marker with the same key is moved or updated. */
     fun setMarkers(markers: List<GoogleMapMarker>)
 
-    /** Changes only the icon (and its anchor) of the marker with [key], if it's on the map: one pin's animation frame. */
-    fun setMarkerIcon(key: String, icon: UIImage, anchorY: Double)
-
     /**
      * Replaces the line drawn under the markers (a route, or the stops joined in order) and its [arrows]: flat
      * markers showing [arrowIcon] (pointing north) turned by their bearing. [capIcon], a dot as wide as the line,

@@ -355,7 +355,7 @@ internal fun GoogleSdkMapView(
     val mineEdge = minePinEdge
     // Each look's image with its anchor, the point's tip ([PinImage]).
     val pinIcons = remember(placeColor, hotSpotColor, mineEdge, density) { mutableMapOf<PlacePinLook, MarkerImage>() }
-    fun pinImage(look: PlacePinLook): PinImage {
+    fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) {
         val fill = when {
             look.isSearchResult -> SearchResultPinColor
             look.isAlongTheWay -> AlongTheWayPinColor
@@ -382,36 +382,12 @@ internal fun GoogleSdkMapView(
                 density = density,
                 layoutDirection = layoutDirection,
             )
-        }
-        return look.finish(bitmap, mineEdge, flame, density, layoutDirection)
+        }.let { look.finish(it, mineEdge, flame, density, layoutDirection) }
+        MarkerImage(bitmap.bitmap.toUIImage(density.density), bitmap.anchorY)
     }
-    fun PinImage.icon() = MarkerImage(bitmap.toUIImage(density.density), anchorY)
-    fun pinIcon(look: PlacePinLook) = pinIcons.getOrPutBounded(look, MAX_PIN_ICONS) { pinImage(look).icon() }
     // A photo pin that couldn't load its photo shows its icon.
     fun photoId(place: MapPlace, photo: Boolean) = place.coverImageId?.takeIf { photo && pinPhotos[it] != null }
     val clusterIcons = remember(hotSpotColor, density) { mutableMapOf<Int, UIImage>() }
-    // The tapped place, bigger and on top.
-    val selectedLook = selectedPlace?.let {
-        PlacePinLook(
-            it.category,
-            it.isTripinly,
-            SelectedPinSize,
-            photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
-            isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
-            isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
-            logoUrl = it.shownLogo(brandLogos),
-            isNew = it.isNew,
-            isMine = it.isMine,
-        )
-    }
-    // It grows once out of the pin as it is on screen (rememberPinBounce): only its icon changes, frame by frame.
-    val bounceStartSize = remember(selectedPlace?.id) { selectedPlace?.let { placePins.tappedPinSize(it.id, grown) } }
-    val bounceFrame by rememberPinBounce(selectedPlace?.id, bounceStartSize)
-    val bounceFrames = remember(selectedPlace?.id) {
-        if (bounceFrame == null || bounceStartSize == null || selectedLook == null) emptyList()
-        else bounceScales(bounceStartSize).map { pinImage(selectedLook).scaledBy(it).icon() }
-    }
-    fun selectedIcon(look: PlacePinLook) = bounceFrames.getOrNull(bounceFrame ?: -1) ?: pinIcon(look)
 
     // A stop's pin is drawn once per number and color.
     // By number, cover photo (once its thumbnail has loaded), "new" dot and my own look.
@@ -507,7 +483,19 @@ internal fun GoogleSdkMapView(
         // The tapped place, bigger and on top. No info window and no camera move of the map's own: the
         // card and the camera are ours.
         val place = selectedPlace?.let {
-            val icon = selectedIcon(selectedLook ?: return@let null)
+            val icon = pinIcon(
+                PlacePinLook(
+                    it.category,
+                    it.isTripinly,
+                    SelectedPinSize,
+                    photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
+                    isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
+                    isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
+                    logoUrl = it.shownLogo(brandLogos),
+                    isNew = it.isNew,
+                    isMine = it.isMine,
+                ),
+            )
             GoogleMapMarker(
                 key = SELECTED_PLACE_KEY,
                 latitude = it.location.lat,
@@ -567,12 +555,6 @@ internal fun GoogleSdkMapView(
             )
         }
         map.setMarkers(marks + pins + clusters + stops + listOfNotNull(place) + ends)
-    }
-    // The bounce's next frame on the tapped pin alone, after the markers above (set with the frame shown then).
-    LaunchedEffect(bounceFrame) {
-        if (bounceFrames.isEmpty() || selectedLook == null) return@LaunchedEffect
-        val icon = selectedIcon(selectedLook)
-        map.setMarkerIcon(SELECTED_PLACE_KEY, icon.image, icon.anchorY.toDouble())
     }
 
     // Stopped (another screen covers the map, or the app is in the background): the map draws nothing.
