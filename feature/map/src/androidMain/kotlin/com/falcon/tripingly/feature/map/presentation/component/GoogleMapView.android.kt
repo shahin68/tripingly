@@ -358,7 +358,7 @@ actual fun GoogleMapView(
             // Place pins are markers, so they keep their size on screen while the camera zooms. The first ones
             // (the most liked, then the best known) are drawn on top; a new pin fades in. Changing a pin's icon makes
             // every pin on the map blink, so a pin whose look changes comes back as a new pin, a photo pin waits for its
-            // photo (and a brand store's pin for its logo), and the tapped place's pin stays as it is under a bigger copy.
+            // photo (and a brand store's pin for its logo), and the tapped place's pin is hidden under a bigger copy.
             //
             val readyPins = placePins.filter { it.isReady(pinPhotos, brandLogos) }
 
@@ -397,7 +397,9 @@ actual fun GoogleMapView(
                         icon = pinIcon(look),
                         dotLook = dotLook,
                         dotIcon = pinIcon(dotLook),
-                        isShown = isShown,
+                        // The tapped place's own pin is hidden under its bigger copy, so it never peeks out below it
+                        // (Shahin, 2026-12-09); it shows again once the card closes. Only hidden: no marker changes its icon.
+                        isShown = isShown && pin.place.id != selectedPlace?.id,
                         // A pin without room (see grown above), or every pin below pinDotBelowZoom, is its dot. Each pin has
                         // its dot marker from the start, hidden, so the swap only shows one and hides the other, at once:
                         // no markers are made or dropped while the fingers move.

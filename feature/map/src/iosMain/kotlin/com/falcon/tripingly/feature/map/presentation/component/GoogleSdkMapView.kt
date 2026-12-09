@@ -427,7 +427,7 @@ internal fun GoogleSdkMapView(
             )
         }
         // The first pins (the most liked, then the best known) on top. A photo pin waits for its photo. The tapped
-        // place's pin stays as it is and a bigger copy is drawn over it below, as on Android. Without room (see grown
+        // place's pin is hidden (see-through) and a bigger copy is drawn over it below, as on Android. Without room (see grown
         // above), zoomed out below pinDotBelowZoom, or while a route shows ([PlacePin.isDot]), a pin is its dot; the map
         // fades a pin into its new look.
         val pins = placePins.mapNotNull { pin ->
@@ -457,8 +457,12 @@ internal fun GoogleSdkMapView(
                 // Places along the way show at once with their route (Shahin, 2026-11-10).
                 fadesIn = !pin.isAlongTheWay,
                 // While the map is searched by name or Around shows, only the results and Around's places stay clear; a dot
-                // is see-through while a route shows.
-                opacity = (if (pin.isClearWhileDimmed(aroundIds)) 1f else dimAlpha) * (if (pin.isDotIn(grown)) pin.dotAlpha else 1f),
+                // is see-through while a route shows. The tapped place's own pin is hidden under its bigger copy, so it never
+                // peeks out below it (Shahin, 2026-12-09); the same marker shows again once the card closes.
+                opacity = when {
+                    pin.place.id == selectedPlace?.id -> 0f
+                    else -> (if (pin.isClearWhileDimmed(aroundIds)) 1f else dimAlpha) * (if (pin.isDotIn(grown)) pin.dotAlpha else 1f)
+                },
             )
         }
         val clusters = placeClusters.map { cluster ->
