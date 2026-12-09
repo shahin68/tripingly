@@ -9,7 +9,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_k
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_photos
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_private
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public_photos
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_title
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_message_public
 import com.falcon.tripingly.feature.map.generated.resources.map_my_spots_stay
@@ -200,8 +199,8 @@ private fun withMySpotsLine(text: String, hasMySpots: Boolean): String =
     if (hasMySpots) "$text ${stringResource(Res.string.map_my_spots_stay)}" else text
 
 /**
- * Deleting my own stop at a spot I made: what stays of the spot. A public one stays on the map, with its photos; a
- * private one stays in my Spots, and the stop's photos go (Shahin, 2026-12-05).
+ * Deleting my own stop at a spot I made: what stays of the spot. A public one stays on the map, said in one line with no
+ * photo talk (Shahin, 2026-12-09); a private one stays in my Spots, and the stop's photos go (Shahin, 2026-12-05).
  */
 @Composable
 private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAction) -> Unit) = AppDialog(
@@ -212,7 +211,6 @@ private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAct
     onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
 ) {
     val text = when {
-        dialog.isPublic && dialog.keepsPhotos -> stringResource(Res.string.map_delete_my_stop_public_photos, dialog.spotName)
         dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
         else -> listOfNotNull(
             dialog.deletedPhotos.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.map_delete_my_stop_photos, it, it) },

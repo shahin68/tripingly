@@ -438,7 +438,6 @@ internal sealed interface Dialog {
         val isPublic: Boolean,
         val isPrivate: Boolean,
         val deletedPhotos: Int,
-        val keepsPhotos: Boolean,
     ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {

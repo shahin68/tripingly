@@ -387,5 +387,4 @@
     <string name="map_delete_my_stop_private">%1$s bleibt als %2$s Privat in deinen Spots.</string>
     <string name="map_delete_my_stop_kept">%1$s bleibt in deinen Spots.</string>
     <string name="map_delete_my_stop_public">%1$s bleibt auf der öffentlichen Karte.</string>
-    <string name="map_delete_my_stop_public_photos">Seine Fotos bleiben bei %1$s auf der öffentlichen Karte.</string>
 </resources>
