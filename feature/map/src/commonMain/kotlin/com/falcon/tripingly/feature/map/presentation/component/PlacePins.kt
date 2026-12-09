@@ -73,6 +73,9 @@ data class PlacePin(
  * With [keepUnlisted] (the same zoom or closer than when they showed) a shown pin in [area] stays even when the squares
  * don't list it any more: the server picks each square's places per zoom, so a zoom step or a reload can leave out a
  * small place the map already shows. Zooming out drops the ones the farther squares don't list (Shahin, 2026-11-10).
+ *
+ * [isDeep] (the camera rests at [AppConfig.pinGrowAllFromZoom] or closer): every place with a photo shows it, well
+ * known or not, an icon pin already shown too, up to the same cap (Shahin, 2026-12-09).
  */
 fun placePins(
     squares: Collection<PlacesInView>,
@@ -81,6 +84,7 @@ fun placePins(
     config: AppConfig,
     shown: List<PlacePin> = emptyList(),
     keepUnlisted: Boolean = false,
+    isDeep: Boolean = false,
 ): List<PlacePin> {
     val inView = squares.asSequence()
         .flatMap { it.places }
@@ -96,13 +100,19 @@ fun placePins(
         .toList()
     val kept = inView.filter { it.id in shownPhoto } + unlisted
     val keptIds = kept.mapTo(HashSet()) { it.id }
-    var photos = kept.count { shownPhoto.getValue(it.id) && it.showsPhoto(config) }
-    val pins = kept.map { place -> pin(place, shownPhoto.getValue(place.id) && place.showsPhoto(config), config) } +
+    var photos = kept.count { shownPhoto.getValue(it.id) && it.showsPhoto(config, isDeep) }
+    val pins = kept.map { place ->
+        val wasPhoto = shownPhoto.getValue(place.id)
+        // Zoomed in deep, a pin that showed its icon takes its photo while there is room under the cap.
+        val photo = place.showsPhoto(config, isDeep) && (wasPhoto || isDeep && photos < config.mapMaxPhotoPins)
+        if (photo && !wasPhoto) photos++
+        pin(place, photo, config)
+    } +
         inView.asSequence()
             .filter { it.id !in keptIds }
             .take((config.mapMaxPins - kept.size).coerceAtLeast(0))
             .map { place ->
-                val photo = photos < config.mapMaxPhotoPins && place.showsPhoto(config)
+                val photo = photos < config.mapMaxPhotoPins && place.showsPhoto(config, isDeep)
                 if (photo) photos++
                 pin(place, photo, config)
             }
@@ -133,9 +143,12 @@ fun List<PlacePin>.withPhotos(config: AppConfig): List<PlacePin> {
     }
 }
 
-/** A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or well known (Shahin, 2026-11-30). */
-private fun MapPlace.showsPhoto(config: AppConfig): Boolean =
-    coverImageId != null && coverThumbUrl != null && (isTripinly || prominence >= config.photoPinMinProminence)
+/**
+ * A place with a photo shows it on its pin when it's ours (a spot on the map, a place with flames; no flames needed) or
+ * well known (Shahin, 2026-11-30), and zoomed in deep ([isDeep]) whatever it is (Shahin, 2026-12-09).
+ */
+private fun MapPlace.showsPhoto(config: AppConfig, isDeep: Boolean = false): Boolean =
+    coverImageId != null && coverThumbUrl != null && (isDeep || isTripinly || prominence >= config.photoPinMinProminence)
 
 /** The clusters of liked places inside [area]. */
 fun placeClusters(squares: Collection<PlacesInView>, area: GeoBounds): List<PlaceCluster> =

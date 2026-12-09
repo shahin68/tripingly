@@ -45,6 +45,29 @@ class PlacePinsTest {
     }
 
     @Test
+    fun `zoomed in deep, every place with a photo shows it, also one already shown with its icon`() {
+        val squares = listOf(PlacesInView(listOf(place("quiet", prominence = 10), place("no photo", photo = false)), emptyList()))
+        val far = placePins(squares, area, emptySet(), AppConfig())
+        assertEquals(emptyList(), far.filter { it.photo }.map { it.place.id })
+
+        val deep = placePins(squares, area, emptySet(), AppConfig(), shown = far, isDeep = true)
+        assertEquals(listOf("quiet"), deep.filter { it.photo }.map { it.place.id })
+        assertEquals(PhotoPinSize, deep.single { it.place.id == "quiet" }.size)
+
+        val back = placePins(squares, area, emptySet(), AppConfig(), shown = deep)
+        assertEquals(emptyList(), back.filter { it.photo }.map { it.place.id })
+    }
+
+    @Test
+    fun `zoomed in deep, icon pins taking their photo stay under the cap`() {
+        val squares = listOf(PlacesInView(listOf(place("a", prominence = 3), place("b", prominence = 2), place("c", prominence = 1)), emptyList()))
+        val config = AppConfig(mapMaxPhotoPins = 2)
+        val far = placePins(squares, area, emptySet(), config)
+
+        assertEquals(2, placePins(squares, area, emptySet(), config, shown = far, isDeep = true).count { it.photo })
+    }
+
+    @Test
     fun `photo pins are capped in pin order and drawn at the photo size`() {
         val config = AppConfig(mapMaxPhotoPins = 2)
         val places = arrayOf(place("a", prominence = 95), place("b", hotCount = 5), place("c", hotCount = 9))
