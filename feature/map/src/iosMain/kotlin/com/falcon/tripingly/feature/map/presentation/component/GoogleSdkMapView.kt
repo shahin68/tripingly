@@ -140,9 +140,6 @@ internal fun GoogleSdkMapView(
     val zoomStep by remember { derivedStateOf { roomZoomStep(liveZoom) } }
     val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom)
     val currentGrown by rememberUpdatedState(grown)
-    // The place whose card just closed shrinks back into its pin (rememberLeavingPin).
-    val leaving = rememberLeavingPin(selectedPlace, placePins, grown)
-    val currentLeaving by rememberUpdatedState(leaving)
     // Counts the camera's moves, read where something on top of the map has to follow it.
     var cameraFrame by remember { mutableStateOf(0) }
     // A pin held to pull a route from it (see PinHoldLayer), started by the map's long press on a pin.
@@ -248,8 +245,6 @@ internal fun GoogleSdkMapView(
                         // The open place's own pin, drawn bigger on top: a tap on it opens its card again, as on any pin.
                         // A second tap within the double-tap time comes this way, not as the quick tap (Shahin, 2026-11-11).
                         key == SELECTED_PLACE_KEY -> selected?.let(currentOnPlacePinClick)
-                        // The closed place while it shrinks: opens its card again, growing it from where it is.
-                        key == LEAVING_PLACE_KEY -> currentLeaving?.place?.let(currentOnPlacePinClick)
                         key.startsWith(PLACE_KEY) ->
                             currentPlacePins.find { PLACE_KEY + it.place.id == key }?.let { currentOnPlacePinClick(it.place) }
                         key.startsWith(CLUSTER_KEY) ->
@@ -396,31 +391,27 @@ internal fun GoogleSdkMapView(
     fun photoId(place: MapPlace, photo: Boolean) = place.coverImageId?.takeIf { photo && pinPhotos[it] != null }
     val clusterIcons = remember(hotSpotColor, density) { mutableMapOf<Int, UIImage>() }
     // The tapped place, bigger and on top.
-    fun placeLook(place: MapPlace) = PlacePinLook(
-        place.category,
-        place.isTripinly,
-        SelectedPinSize,
-        photoId(place, placePins.any { it.photo && it.place.id == place.id }),
-        isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
-        isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
-        logoUrl = place.shownLogo(brandLogos),
-        isNew = place.isNew,
-        isMine = place.isMine,
-    )
-    val selectedLook = selectedPlace?.let(::placeLook)
-    // It grows once out of the pin as it is on screen (rememberPinBounce): only its icon changes, frame by frame.
-    val bounceStartSize = remember(selectedPlace?.id) {
-        selectedPlace?.let { place -> leaving?.takeIf { it.place.id == place.id }?.size ?: placePins.tappedPinSize(place.id, grown) }
+    val selectedLook = selectedPlace?.let {
+        PlacePinLook(
+            it.category,
+            it.isTripinly,
+            SelectedPinSize,
+            photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
+            isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
+            isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
+            logoUrl = it.shownLogo(brandLogos),
+            isNew = it.isNew,
+            isMine = it.isMine,
+        )
     }
+    // It grows once out of the pin as it is on screen (rememberPinBounce): only its icon changes, frame by frame.
+    val bounceStartSize = remember(selectedPlace?.id) { selectedPlace?.let { placePins.tappedPinSize(it.id, grown) } }
     val bounceFrame by rememberPinBounce(selectedPlace?.id, bounceStartSize)
     val bounceFrames = remember(selectedPlace?.id) {
         if (bounceFrame == null || bounceStartSize == null || selectedLook == null) emptyList()
         else bounceScales(bounceStartSize).map { pinImage(selectedLook).scaledBy(it).icon() }
     }
     fun selectedIcon(look: PlacePinLook) = bounceFrames.getOrNull(bounceFrame ?: -1) ?: pinIcon(look)
-    val leavingFrames = remember(leaving?.place?.id, leaving?.endSize) {
-        leaving?.let { gone -> shrinkScales(gone.endSize).map { pinImage(placeLook(gone.place)).scaledBy(it).icon() } }.orEmpty()
-    }
 
     // A stop's pin is drawn once per number and color.
     // By number, cover photo (once its thumbnail has loaded), "new" dot and my own look.
@@ -432,7 +423,7 @@ internal fun GoogleSdkMapView(
     // Public transport: the rides' badges and their rings, one icon per look.
     val lineMarks = themedLine?.marks.orEmpty()
     val markIcons = remember(density) { mutableMapOf<LineMark, UIImage>() }
-    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds, leaving?.place?.id) {
+    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
         val stops = markers.mapIndexed { index, marker ->
             val icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
                 stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew, marker.isMine)) {
@@ -531,22 +522,6 @@ internal fun GoogleSdkMapView(
                 fadesIn = false,
             )
         }
-        // The closed place while it shrinks, under the tapped one.
-        val gone = leaving?.let { left ->
-            val icon = leavingFrames.getOrNull(left.frame) ?: return@let null
-            GoogleMapMarker(
-                key = LEAVING_PLACE_KEY,
-                latitude = left.place.location.lat,
-                longitude = left.place.location.lng,
-                title = left.place.name,
-                icon = icon.image,
-                anchorX = 0.5,
-                anchorY = icon.anchorY.toDouble(),
-                zIndex = 3,
-                showsInfoWindow = false,
-                fadesIn = false,
-            )
-        }
         // The route's ends: a halo under each end's pin, in the route's colour.
         val ends = routeEnds.mapIndexed { index, end ->
             GoogleMapMarker(
@@ -591,13 +566,7 @@ internal fun GoogleSdkMapView(
                 opacity = dimAlpha,
             )
         }
-        map.setMarkers(marks + pins + clusters + stops + listOfNotNull(gone, place) + ends)
-    }
-    // The shrink's next frame on the closing pin alone.
-    LaunchedEffect(leaving?.frame) {
-        val left = leaving ?: return@LaunchedEffect
-        val icon = leavingFrames.getOrNull(left.frame) ?: return@LaunchedEffect
-        map.setMarkerIcon(LEAVING_PLACE_KEY, icon.image, icon.anchorY.toDouble())
+        map.setMarkers(marks + pins + clusters + stops + listOfNotNull(place) + ends)
     }
     // The bounce's next frame on the tapped pin alone, after the markers above (set with the frame shown then).
     LaunchedEffect(bounceFrame) {
@@ -647,7 +616,6 @@ private fun PlaceCluster.key() = "$CLUSTER_KEY${location.lat},${location.lng}"
 
 // Marker keys that aren't stop ids: stop ids are UUIDs.
 private const val SELECTED_PLACE_KEY = "selected-place"
-private const val LEAVING_PLACE_KEY = "leaving-place"
 private const val ROUTE_END_KEY = "route-end:"
 private const val LINE_MARK_KEY = "line-mark:"
 

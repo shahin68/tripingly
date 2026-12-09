@@ -436,54 +436,24 @@ actual fun GoogleMapView(
             if (line != null && line.points.size > 1) MapLineView(line.themed(), alpha = dimAlpha)
 
             // The tapped place, bigger and on top.
-            fun placeLook(place: MapPlace) = PlacePinLook(
-                place.category,
-                place.isTripinly,
-                SelectedPinSize,
-                photoId(place, placePins.any { it.photo && it.place.id == place.id }),
-                isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
-                isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
-                logoUrl = place.shownLogo(brandLogos),
-                isNew = place.isNew,
-                isMine = place.isMine,
-            )
-            // The place whose card just closed shrinks back into its pin (rememberLeavingPin), frame markers as below.
-            val leaving = rememberLeavingPin(selectedPlace, placePins, grown)
-            leaving?.let { gone ->
-                key("leaving", gone.place.id) {
-                    val look = placeLook(gone.place)
-                    val frames = remember(gone.endSize) { shrinkScales(gone.endSize).map { pinImage(look).scaledBy(it).icon() } }
-                    val position = LatLng(gone.place.location.lat, gone.place.location.lng)
-                    frames.forEachIndexed { index, (frameIcon, frameAnchorY) ->
-                        key(index) {
-                            Marker(
-                                state = rememberUpdatedMarkerState(position = position),
-                                icon = frameIcon,
-                                title = gone.place.name,
-                                anchor = Offset(0.5f, frameAnchorY),
-                                visible = gone.frame == index,
-                                zIndex = 2f,
-                                // A tap on it opens its card again, growing it from where it is.
-                                onClick = {
-                                    if (!isTapHandled) {
-                                        haptics.tick()
-                                        currentOnPlacePinClick(gone.place)
-                                    }
-                                    true
-                                },
-                            )
-                        }
-                    }
-                }
-            }
             selectedPlace?.let { place ->
                 key(place.id) {
-                    val look = placeLook(place)
+                    val look = PlacePinLook(
+                        place.category,
+                        place.isTripinly,
+                        SelectedPinSize,
+                        photoId(place, placePins.any { it.photo && it.place.id == place.id }),
+                        isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
+                        isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
+                        logoUrl = place.shownLogo(brandLogos),
+                        isNew = place.isNew,
+                        isMine = place.isMine,
+                    )
                     val (icon, anchorY) = pinIcon(look)
                     val position = LatLng(place.location.lat, place.location.lng)
                     // It grows once out of the pin as it is on screen (rememberPinBounce). Changing a marker's icon makes
                     // every pin blink, so each frame is its own marker, shown in turn, and they go once it's grown.
-                    val startSize = remember { leaving?.takeIf { it.place.id == place.id }?.size ?: placePins.tappedPinSize(place.id, grown) }
+                    val startSize = remember { placePins.tappedPinSize(place.id, grown) }
                     val frame by rememberPinBounce(place.id, startSize)
                     val frames = remember { if (frame == null || startSize == null) emptyList() else bounceScales(startSize).map { pinImage(look).scaledBy(it).icon() } }
                     if (frame != null) {
