@@ -3147,10 +3147,11 @@ class MapViewModelTest {
         sheet.form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
         viewModel.onAction(MapAction.Spot.SetPublic(true))
         viewModel.onAction(MapAction.Spot.Save)
+        testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true), spots.lastEdits.single())
+        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true, confirmed = true), spots.lastEdits.single())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
