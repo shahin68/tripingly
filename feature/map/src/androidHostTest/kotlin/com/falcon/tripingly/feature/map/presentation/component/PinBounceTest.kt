@@ -54,4 +54,20 @@ class PinBounceTest {
     fun `a pin bigger than the tapped size never starts above full`() {
         assertClose(BounceScale(1f, 1f), bounceScales(60.dp).first())
     }
+
+    @Test
+    fun `the shrink starts at the full pin and ends at the pin's size on screen, getting smaller every frame`() {
+        val frames = shrinkScales(PlaceDotSize)
+        assertEquals(SHRINK_FRAMES, frames.size)
+        assertClose(BounceScale(1f, 1f), frames.first())
+        assertClose(BounceScale(PlaceDotSize / SelectedPinSize, PlaceDotSize / SelectedPinSize), frames.last())
+        assertTrue(frames.zipWithNext().all { (a, b) -> b.x < a.x && a.x == a.y })
+    }
+
+    @Test
+    fun `a pin tapped again while it shrinks grows from where it is`() {
+        val place = pin("p", PinSizes[0]).place
+        assertEquals(SelectedPinSize, LeavingPin(place, PinSizes[0], frame = 0).size)
+        assertTrue(LeavingPin(place, PinSizes[0], frame = 4).size in PinSizes[0]..SelectedPinSize)
+    }
 }
