@@ -5,7 +5,6 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.trips.SpotShared
 import com.falcon.tripingly.core.model.account.Account
-import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_failed
@@ -184,10 +183,10 @@ internal class MapEdits(
         addSpot(spot, putOnMap = putOnMap)
     }
 
-    /** Public from a private trip asks first what goes public; else the spot is added. */
+    /** Public asks first what goes public, on any trip; else the spot is added. */
     private fun putSpot(confirmed: Boolean) {
         val spot = newSpot() ?: return
-        if (spot.isPublic && context.trip.value?.trip?.visibility == TripVisibility.PRIVATE) {
+        if (spot.isPublic) {
             context.update { it.copy(sheet = Sheet.WhatGoesPublic(account()?.username)) }
         } else {
             addSpot(spot, putOnMap = spot.isPublic, confirmed = confirmed)

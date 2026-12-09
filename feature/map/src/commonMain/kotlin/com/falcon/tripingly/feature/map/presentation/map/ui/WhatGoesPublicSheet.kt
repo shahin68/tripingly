@@ -62,8 +62,8 @@ import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A new spot going on the map from a private trip: everything about the spot goes public (its name, place and kind,
- * photos now and later, description and my name), only the trip stays private. Not now keeps the spot private; Put on
+ * A new spot going on the map: everything about the spot goes public (its name, place and kind, photos now and later,
+ * description and my name). On a trip that isn't public, a note says the trip stays private. Not now keeps the spot private; Put on
  * the map makes it public. From Edit spot (its Public switched on), Not now goes back to it with Public off.
  */
 @Composable
@@ -95,8 +95,8 @@ internal fun WhatGoesPublicSheet(sheet: MapSheet.WhatGoesPublic, onAction: (MapA
                 }
                 PublicFact(Icons.AutoMirrored.Outlined.Notes, stringResource(Res.string.map_public_description), sheet.description ?: stringResource(Res.string.map_public_description_none))
                 sheet.username?.let { PublicFact(Icons.Outlined.Person, stringResource(Res.string.map_public_your_name), stringResource(Res.string.map_spot_by, it)) }
-                // What stays private, in its own box above the buttons (board 2 D).
-                NoteCard(Icons.Outlined.Lock, stringResource(Res.string.map_public_trip_private))
+                // What stays private, in its own box above the buttons (board 2 D); a public trip has nothing to keep private.
+                if (sheet.isPrivateTrip) NoteCard(Icons.Outlined.Lock, stringResource(Res.string.map_public_trip_private))
             }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.large).padding(top = MaterialTheme.spacing.large),
@@ -174,6 +174,12 @@ private fun WhatGoesPublicSheetPreview() {
 @Composable
 private fun WhatGoesPublicSheetDarkPreview() {
     TripinglyTheme(darkTheme = true) { WhatGoesPublicSheetPreviewContent(previewSheet.copy(description = null)) }
+}
+
+@Preview
+@Composable
+private fun WhatGoesPublicSheetPublicTripPreview() {
+    TripinglyTheme { WhatGoesPublicSheetPreviewContent(previewSheet.copy(isPrivateTrip = false)) }
 }
 
 @Preview(widthDp = 800, heightDp = 360)

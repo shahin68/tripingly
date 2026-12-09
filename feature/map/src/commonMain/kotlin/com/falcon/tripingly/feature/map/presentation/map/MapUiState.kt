@@ -545,7 +545,7 @@ sealed interface MapSheet {
     data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
         override val hasBack get() = isRename
     }
-    /** A spot going on the map from a trip that isn't public: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
+    /** A spot going on the map: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
     data class WhatGoesPublic(
         val name: String,
         val category: PlaceCategory,
@@ -555,6 +555,8 @@ sealed interface MapSheet {
         val description: String?,
         val username: String?,
         val isEdit: Boolean = false,
+        /** The trip on screen isn't public (or there is none): the note that it stays private shows. */
+        val isPrivateTrip: Boolean = true,
         /** Put on the map spins: the server is saving it (from Edit spot). */
         val isSaving: Boolean = false,
     ) : MapSheet {

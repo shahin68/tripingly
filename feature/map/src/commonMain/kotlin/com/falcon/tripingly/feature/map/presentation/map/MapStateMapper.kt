@@ -478,6 +478,7 @@ internal class MapStateMapper(
                 description = form.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
                 isEdit = true,
+                isPrivateTrip = details?.trip?.visibility != TripVisibility.PUBLIC,
                 isSaving = form.isSaving,
             )
         } ?: (model.selection as? Selection.NewSpot)?.let { spot ->
@@ -487,6 +488,7 @@ internal class MapStateMapper(
                 pickedPhoto = spot.photo,
                 description = spot.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
+                isPrivateTrip = details?.trip?.visibility != TripVisibility.PUBLIC,
             )
         }
         is Sheet.EditSpot -> MapSheet.EditSpot(sheet.form.toState(), hasBack = sheet.fromOpenDetails)

@@ -10,7 +10,6 @@ import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.data.trips.hasCode
 import com.falcon.tripingly.core.model.account.Account
-import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.canPutBack
@@ -134,13 +133,13 @@ internal class MapSpots(
         val edit = form.changes()
         when {
             edit.isEmpty -> context.update { it.copy(sheet = sheet.closed(it)) }
-            edit.goesPublicFromPrivateTrip() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
+            edit.goesPublic() && !form.sharedBefore -> checkThenShowWhatGoesPublic(sheet)
             edit.isPublic == false -> context.update { it.copy(dialog = Dialog.TakeSpotOff(form.placeId, form.savedName, myTripCount(form.placeId))) }
             else -> send(sheet, edit)
         }
     }
 
-    private fun SpotEdit.goesPublicFromPrivateTrip() = isPublic == true && context.trip.value?.trip?.visibility != TripVisibility.PUBLIC
+    private fun SpotEdit.goesPublic() = isPublic == true
 
     /** Save spins while spots like mine are looked for: found ones show (Keep mine goes on), else what goes public. */
     private fun checkThenShowWhatGoesPublic(sheet: Sheet.EditSpot) {
@@ -257,11 +256,11 @@ internal class MapSpots(
 
     fun dismissTakeOff() = context.update { if (it.dialog is Dialog.TakeSpotOff) it.copy(dialog = null) else it }
 
-    /** A rename's similar spots: keep my name anyway; going public from a private trip shows what goes public next. */
+    /** A rename's similar spots: keep my name anyway; going public shows what goes public next. */
     fun keepName() {
         val sheet = (context.model.value.sheet as? Sheet.SimilarSpots)?.rename ?: return
         val edit = sheet.form.changes()
-        if (edit.goesPublicFromPrivateTrip()) {
+        if (edit.goesPublic()) {
             context.update { it.copy(sheet = Sheet.WhatGoesPublic(account()?.username, edit = sheet)) }
         } else {
             send(sheet, edit, confirmed = true)

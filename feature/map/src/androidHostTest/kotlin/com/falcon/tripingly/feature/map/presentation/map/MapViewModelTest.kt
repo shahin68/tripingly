@@ -3536,6 +3536,9 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.NewSpot.MineIsNew)
         testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
+        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.sheet)
         val added = assertNotNull(backend.lastNewMarker)
@@ -3543,6 +3546,26 @@ class MapViewModelTest {
         assertEquals("Under the chestnut", added.description)
         assertTrue(added.putOnMap)
         assertTrue(added.newSpotConfirmed)
+    }
+
+    @Test
+    fun `Public from a public trip shows what goes public too, without the trip-stays-private note`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PUBLIC)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        newSpotCard(viewModel, "Bench")
+        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isPrivateTrip)
+        assertNull(backend.lastNewMarker)
+
+        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = true))
+        testScheduler.advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.sheet)
+        assertTrue(assertNotNull(backend.lastNewMarker).putOnMap)
     }
 
     @Test
@@ -3558,6 +3581,7 @@ class MapViewModelTest {
         val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
         assertEquals("Bench", sheet.name)
         assertNull(sheet.description)
+        assertTrue(sheet.isPrivateTrip)
         assertNull(backend.lastNewMarker)
 
         viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = false))
