@@ -141,6 +141,11 @@ internal fun GoogleSdkMapView(
     val zoomStep by remember { derivedStateOf { roomZoomStep(liveZoom) } }
     val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom, pinGrowAllFromZoom)
     val currentGrown by rememberUpdatedState(grown)
+    // Zoomed in deep, every place with a photo shows it, following the pinch as growing does (see drawnAt).
+    val isDeep = zoomStep >= pinGrowAllFromZoom
+    val pinPhotos = rememberPinPhotos(placePins, withDeep = isDeep)
+    val drawnPins = remember(placePins, isDeep, pinPhotos) { placePins.drawnAt(isDeep, pinPhotos.filterValues { it != null }.keys) }
+    val currentDrawnPins by rememberUpdatedState(drawnPins)
     // Counts the camera's moves, read where something on top of the map has to follow it.
     var cameraFrame by remember { mutableStateOf(0) }
     // A pin held to pull a route from it (see PinHoldLayer), started by the map's long press on a pin.
@@ -153,7 +158,7 @@ internal fun GoogleSdkMapView(
         map.screenPoint(point.latitude, point.longitude).let { Offset(it.x.toFloat() * density.density, it.y.toFloat() * density.density) }
     fun shownPins(): List<ShownPin> = MapLayersState(
         stops = currentMarkers.toImmutableList(),
-        placePins = currentPlacePins.toImmutableList(),
+        placePins = currentDrawnPins.toImmutableList(),
         selectedPlace = currentSelectedPlace,
     ).shownPins(currentGrown, density, ::project)
     fun reportRest() {
@@ -351,7 +356,6 @@ internal fun GoogleSdkMapView(
         map.setLineSweep(emptyList(), sweepColor, width)
     }
     val textMeasurer = rememberTextMeasurer()
-    val pinPhotos = rememberPinPhotos(placePins)
     val brandLogos = rememberBrandLogos(placePins)
     // Each look's image with its anchor, the point's tip ([PinImage]).
     val pinIcons = remember(placeColor, hotSpotColor, density) { mutableMapOf<PlacePinLook, MarkerImage>() }
@@ -399,7 +403,7 @@ internal fun GoogleSdkMapView(
     // Public transport: the rides' badges and their rings, one icon per look.
     val lineMarks = themedLine?.marks.orEmpty()
     val markIcons = remember(density) { mutableMapOf<LineMark, UIImage>() }
-    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, placePins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
+    LaunchedEffect(markers, stopTitles, coverThumbs, pinPhotos, brandLogos, selectedPlace, drawnPins, placeClusters, pinIcons, clusterIcons, grown, routeEnds, lineMarks, stopIcons, dimAlpha, selectedStopId, aroundIds) {
         val stops = markers.mapIndexed { index, marker ->
             val icon = marker.coverPhotoId?.let { coverThumbs[it] }.let { cover ->
                 stopIcons.getOrPut(StopIconKey(marker.orderNumber, marker.coverPhotoId.takeIf { cover != null }, marker.isNew)) {
@@ -431,7 +435,7 @@ internal fun GoogleSdkMapView(
         // place's pin is hidden (see-through) and a bigger copy is drawn over it below, as on Android. Without room (see grown
         // above), zoomed out below pinDotBelowZoom, or while a route shows ([PlacePin.isDot]), a pin is its dot; the map
         // fades a pin into its new look.
-        val pins = placePins.mapNotNull { pin ->
+        val pins = drawnPins.mapNotNull { pin ->
             if (!pin.isReady(pinPhotos, brandLogos)) return@mapNotNull null
             val icon = pinIcon(
                 if (pin.isDotIn(grown)) pin.dotLook() else PlacePinLook(pin.place.category, pin.place.isTripinly, pin.size, photoId(pin.place, pin.photo), pin.isAlongTheWay, isSearchResult = pin.isSearchResult, logoUrl = pin.place.shownLogo(brandLogos), isNew = pin.place.isNew),
@@ -491,7 +495,7 @@ internal fun GoogleSdkMapView(
                     it.category,
                     it.isTripinly,
                     SelectedPinSize,
-                    photoId(it, placePins.any { pin -> pin.photo && pin.place.id == it.id }),
+                    photoId(it, drawnPins.any { pin -> pin.photo && pin.place.id == it.id }),
                     isAlongTheWay = placePins.any { pin -> pin.isAlongTheWay && pin.place.id == it.id },
                     isSearchResult = placePins.any { pin -> pin.isSearchResult && pin.place.id == it.id },
                     logoUrl = it.shownLogo(brandLogos),

@@ -70,6 +70,7 @@ import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.Polyline
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -126,6 +127,11 @@ actual fun GoogleMapView(
     val zoomStep by remember { derivedStateOf { roomZoomStep(cameraPositionState.position.zoom) } }
     val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom, layers.pinGrowAllFromZoom)
     val currentGrown by rememberUpdatedState(grown)
+    // Zoomed in deep, every place with a photo shows it, following the pinch as growing does (see drawnAt).
+    val isDeep = zoomStep >= layers.pinGrowAllFromZoom
+    val pinPhotos = rememberPinPhotos(placePins, withDeep = isDeep)
+    val drawnPins = remember(placePins, isDeep, pinPhotos) { placePins.drawnAt(isDeep, pinPhotos.filterValues { it != null }.keys) }
+    val currentDrawnPins by rememberUpdatedState(drawnPins)
 
     // Where the last touch began on the map, to tell which of two overlapping pins the finger was aimed at.
     var lastTouch by remember { mutableStateOf<Offset?>(null) }
@@ -147,7 +153,7 @@ actual fun GoogleMapView(
     var isTapHandled by remember { mutableStateOf(false) }
     fun project(point: Coordinates): Offset? =
         cameraPositionState.projection?.toScreenLocation(LatLng(point.latitude, point.longitude))?.let { Offset(it.x.toFloat(), it.y.toFloat()) }
-    fun shownPins(): List<ShownPin> = currentLayers.shownPins(currentGrown, density, ::project)
+    fun shownPins(): List<ShownPin> = currentLayers.copy(placePins = currentDrawnPins.toImmutableList()).shownPins(currentGrown, density, ::project)
     /** A tap on a pin at [touch]: a tick and the pin opens at once. False when no pin is there. */
     fun tapPin(touch: Offset): Boolean {
         val pin = shownPins().pinAt(touch) ?: return false
@@ -317,7 +323,6 @@ actual fun GoogleMapView(
             val onHotSpotColor = MaterialTheme.colorScheme.onTertiary
             val layoutDirection = LocalLayoutDirection.current
             val textMeasurer = rememberTextMeasurer()
-            val pinPhotos = rememberPinPhotos(placePins)
             val brandLogos = rememberBrandLogos(placePins)
             // Each look's icon with its anchor, the point's tip ([PinImage]).
             val pinIcons = remember(placeColor, hotSpotColor, density) { mutableMapOf<PlacePinLook, Pair<BitmapDescriptor, Float>>() }
@@ -360,7 +365,7 @@ actual fun GoogleMapView(
             // every pin on the map blink, so a pin whose look changes comes back as a new pin, a photo pin waits for its
             // photo (and a brand store's pin for its logo), and the tapped place's pin is hidden under a bigger copy.
             //
-            val readyPins = placePins.filter { it.isReady(pinPhotos, brandLogos) }
+            val readyPins = drawnPins.filter { it.isReady(pinPhotos, brandLogos) }
 
             // The map hands a tap on overlapping pins to the one on top; the finger picks as everywhere else ([pinAt]):
             // the top drawn pin it's on, so a dot hidden under a big pin never takes the tap (Shahin, 2026-12-08).
@@ -442,7 +447,7 @@ actual fun GoogleMapView(
                             place.category,
                             place.isTripinly,
                             SelectedPinSize,
-                            photoId(place, placePins.any { it.photo && it.place.id == place.id }),
+                            photoId(place, drawnPins.any { it.photo && it.place.id == place.id }),
                             isAlongTheWay = placePins.any { it.isAlongTheWay && it.place.id == place.id },
                             isSearchResult = placePins.any { it.isSearchResult && it.place.id == place.id },
                             logoUrl = place.shownLogo(brandLogos),

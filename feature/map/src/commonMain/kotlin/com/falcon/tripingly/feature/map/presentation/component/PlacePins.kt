@@ -58,6 +58,8 @@ data class PlacePin(
     val isKept: Boolean = false,
     /** Found by the map searched by name: red, while everything else is see-through ([SearchDimAlpha]). */
     val isSearchResult: Boolean = false,
+    /** Has a photo it shows only zoomed in deep ([drawnAt]): a place with a photo that isn't ours or well known. */
+    val deepPhoto: Boolean = false,
 )
 
 /**
@@ -73,9 +75,6 @@ data class PlacePin(
  * With [keepUnlisted] (the same zoom or closer than when they showed) a shown pin in [area] stays even when the squares
  * don't list it any more: the server picks each square's places per zoom, so a zoom step or a reload can leave out a
  * small place the map already shows. Zooming out drops the ones the farther squares don't list (Shahin, 2026-11-10).
- *
- * [isDeep] (the camera rests at [AppConfig.pinGrowAllFromZoom] or closer): every place with a photo shows it, well
- * known or not, an icon pin already shown too, up to the same cap (Shahin, 2026-12-09).
  */
 fun placePins(
     squares: Collection<PlacesInView>,
@@ -84,7 +83,6 @@ fun placePins(
     config: AppConfig,
     shown: List<PlacePin> = emptyList(),
     keepUnlisted: Boolean = false,
-    isDeep: Boolean = false,
 ): List<PlacePin> {
     val inView = squares.asSequence()
         .flatMap { it.places }
@@ -100,19 +98,13 @@ fun placePins(
         .toList()
     val kept = inView.filter { it.id in shownPhoto } + unlisted
     val keptIds = kept.mapTo(HashSet()) { it.id }
-    var photos = kept.count { shownPhoto.getValue(it.id) && it.showsPhoto(config, isDeep) }
-    val pins = kept.map { place ->
-        val wasPhoto = shownPhoto.getValue(place.id)
-        // Zoomed in deep, a pin that showed its icon takes its photo while there is room under the cap.
-        val photo = place.showsPhoto(config, isDeep) && (wasPhoto || isDeep && photos < config.mapMaxPhotoPins)
-        if (photo && !wasPhoto) photos++
-        pin(place, photo, config)
-    } +
+    var photos = kept.count { shownPhoto.getValue(it.id) && it.showsPhoto(config) }
+    val pins = kept.map { place -> pin(place, shownPhoto.getValue(place.id) && place.showsPhoto(config), config) } +
         inView.asSequence()
             .filter { it.id !in keptIds }
             .take((config.mapMaxPins - kept.size).coerceAtLeast(0))
             .map { place ->
-                val photo = photos < config.mapMaxPhotoPins && place.showsPhoto(config, isDeep)
+                val photo = photos < config.mapMaxPhotoPins && place.showsPhoto(config)
                 if (photo) photos++
                 pin(place, photo, config)
             }
@@ -120,7 +112,17 @@ fun placePins(
 }
 
 private fun pin(place: MapPlace, photo: Boolean, config: AppConfig) =
-    PlacePin(place, if (photo) PhotoPinSize else placePinSize(place, config), photo)
+    PlacePin(place, if (photo) PhotoPinSize else placePinSize(place, config), photo, deepPhoto = !photo && place.showsPhoto(config, isDeep = true))
+
+/**
+ * The pins as drawn: zoomed in deep ([isDeep], the camera's live zoom at [AppConfig.pinGrowAllFromZoom] or closer, as
+ * the pins grow), every place with a photo shows it ([PlacePin.deepPhoto]) once it has loaded ([loaded], image IDs),
+ * its icon until then. It follows the pinch both ways, as growing does (Shahin, 2026-12-09).
+ */
+internal fun List<PlacePin>.drawnAt(isDeep: Boolean, loaded: Set<String>): List<PlacePin> =
+    if (!isDeep) this else map { pin ->
+        if (pin.deepPhoto && pin.place.coverImageId in loaded) pin.copy(photo = true, size = PhotoPinSize) else pin
+    }
 
 /**
  * Pins put together without the map's own squares (the spot map shows none): each one that passes the trip map's photo

@@ -286,16 +286,14 @@ internal class MapPins(
         val hidden = stopPlaceIds(day)
         val config = appConfigRepository.config.value
         val shown = context.model.value.pins
-        // Zoomed in deep, every place with a photo shows it (Shahin, 2026-12-09).
-        val isDeep = (lastRest?.second ?: 0f) >= config.pinGrowAllFromZoom
         val (pins, clusters) = withContext(computation) {
             val found = if (named == null) emptyList() else {
-                placePins(results, area.bounds, hidden, config, shown = shown.pins.filter { it.isSearchResult }, keepUnlisted = keepUnlisted, isDeep = isDeep)
+                placePins(results, area.bounds, hidden, config, shown = shown.pins.filter { it.isSearchResult }, keepUnlisted = keepUnlisted)
                     .map { it.copy(isSearchResult = true) }
             }
             val foundIds = found.mapTo(HashSet()) { it.place.id }
             // The results first: the rest fill up to the map's most pins.
-            val others = placePins(all, area.bounds, hidden + foundIds, config, shown = shown.pins.filter { !it.isSearchResult }, keepUnlisted = keepUnlisted, isDeep = isDeep)
+            val others = placePins(all, area.bounds, hidden + foundIds, config, shown = shown.pins.filter { !it.isSearchResult }, keepUnlisted = keepUnlisted)
                 .let { if (found.isEmpty()) it else it.take((config.mapMaxPins - found.size).coerceAtLeast(0)) }
             val pins = found + others
             // "My spots" counts no other places, so no clusters.
