@@ -297,15 +297,15 @@ fun drawNewSpotBadge(
         val reach = radius * DIAGONAL
         val center = Offset(side / 2f + if (layoutDirection == LayoutDirection.Rtl) -reach else reach, side / 2f + reach)
         drawCircle(MapColors.PinStroke, radius = badge / 2, center = center)
-        val icon = badge * NEW_SPOT_FLAME
+        val icon = with(density) { NEW_SPOT_FLAME.toPx() }
         translate(center.x - icon / 2, center.y - icon / 2) { with(flame) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(MapColors.SpotBadge)) } }
     }
     return bitmap
 }
 
-/** A new spot's flame badge, and how much of it the flame fills. */
-private val NEW_SPOT_BADGE = 18.dp
-private const val NEW_SPOT_FLAME = 0.75f
+/** A new spot's flame badge and its flame: a thin white rim round the flame (Shahin, 2026-12-09: 18 dp circle was too big). */
+private val NEW_SPOT_BADGE = 16.dp
+private val NEW_SPOT_FLAME = 13.5.dp
 private const val DIAGONAL = 0.7071f
 
 /** How round a brand pin's corners are, of its side: a rounded square like Google Maps' brand pins. */
