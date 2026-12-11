@@ -27,6 +27,10 @@ import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.data.trips.FakeTripBackend
+import com.falcon.tripingly.core.data.trips.TripRepository
+import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
 import com.falcon.tripingly.core.location.LocationRepository
 import com.falcon.tripingly.core.location.model.Coordinates
@@ -398,12 +402,17 @@ class MapViewModelTest {
         showComments: Boolean = false,
         config: AppConfig = AppConfig(placeKinds = TestKinds),
         configRepository: FakeAppConfigRepository = FakeAppConfigRepository(config),
+        keptCamera: KeptCamera? = null,
+        tripRepository: TripRepository = backend,
+        /** Whether the screen collects the map's state from the start, as a map on screen does. */
+        isShown: Boolean = true,
     ) = MapViewModel(
         tripId = tripId,
         stopId = stopId,
         showMembers = showMembers,
         showComments = showComments,
-        tripRepository = backend,
+        keptCamera = keptCamera,
+        tripRepository = tripRepository,
         markerRepository = backend,
         placeRepository = places,
         spotRepository = spots,
@@ -417,7 +426,7 @@ class MapViewModelTest {
         newActivityRepository = newActivity,
         photoRepository = photos,
         computation = testDispatcher,
-    ).also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
+    ).also { viewModel -> if (isShown) backgroundScope.launch { viewModel.uiState.collect {} } }
 
     /** The place of the pin named [name] on the map. */
     /** Where the route's ends stand in their halos. */
@@ -446,6 +455,72 @@ class MapViewModelTest {
     }
 
     private fun MapUiState.assertStopPath() = assertEquals(stopPathShape(stopPositions), layers.line)
+
+    @Test
+    fun `a map not on screen yet watches no trip and asks for nothing`() = runTest(testDispatcher) {
+        val trips = WatchedTrips(backend)
+        viewModel(tripRepository = trips, isShown = false)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(0, trips.watching)
+        assertEquals(0, trips.refreshes)
+    }
+
+    @Test
+    fun `a map on screen watches its trip and asks for it once`() = runTest(testDispatcher) {
+        val trips = WatchedTrips(backend)
+        val viewModel = viewModel(tripRepository = trips)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(1, trips.watching)
+        assertEquals(1, trips.refreshes)
+        assertEquals(3, viewModel.uiState.value.dayTabs.days.size)
+    }
+
+    @Test
+    fun `a covered map stops watching its trip 5 s later and keeps what it shows`() = runTest(testDispatcher) {
+        val trips = WatchedTrips(backend)
+        val viewModel = viewModel(tripRepository = trips, isShown = false)
+        val screen = backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+
+        screen.cancel()
+        testScheduler.advanceTimeBy(4_000)
+        assertEquals(1, trips.watching)
+        testScheduler.advanceTimeBy(2_000)
+        testScheduler.runCurrent()
+        assertEquals(0, trips.watching)
+        assertEquals(3, viewModel.uiState.value.dayTabs.days.size)
+    }
+
+    @Test
+    fun `a map shown again watches its trip again and asks for it again`() = runTest(testDispatcher) {
+        val trips = WatchedTrips(backend)
+        val viewModel = viewModel(tripRepository = trips, isShown = false)
+        val screen = backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        screen.cancel()
+        testScheduler.advanceTimeBy(6_000)
+        testScheduler.runCurrent()
+
+        // runCurrent, not advanceUntilIdle: in the test scheduler, advanceUntilIdle after a stop doesn't let a new
+        // collector start the shared state again (checked with a bare stateIn).
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.runCurrent()
+        assertEquals(1, trips.watching)
+        assertEquals(2, trips.refreshes)
+    }
+
+    @Test
+    fun `a map with a new view model opens where its camera was, the push it opened on done already`() = runTest(testDispatcher) {
+        val kept = KeptCamera(Coordinates(48.2, 16.37), 11f)
+        val viewModel = viewModel(stopId = "gone-stop", showComments = true, keptCamera = kept)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(kept.target, viewModel.uiState.value.camera.target)
+        assertEquals(kept.zoom, viewModel.uiState.value.camera.zoom)
+        assertNull(viewModel.uiState.value.sheet)
+    }
 
     @Test
     fun `opening a trip shows its days from the server`() = runTest(testDispatcher) {
@@ -5249,5 +5324,19 @@ class MapViewModelTest {
 
         val wide = CameraCommand.fit(listOf(Coordinates(48.0, 16.0), Coordinates(48.5, 16.6)))
         assertEquals(GeoBounds(48.0, 16.0, 48.5, 16.6), wide.bounds)
+    }
+}
+
+/** The trips of [backend], counting how many watch a trip now and how often a trip was asked for. */
+private class WatchedTrips(private val backend: FakeTripBackend) : TripRepository by backend {
+    var watching = 0
+    var refreshes = 0
+
+    override fun observeTrip(tripId: String): Flow<TripDetails?> =
+        backend.observeTrip(tripId).onStart { watching++ }.onCompletion { watching-- }
+
+    override suspend fun refreshTrip(tripId: String): AppResult<TripDetails, DataError.Network> {
+        refreshes++
+        return backend.refreshTrip(tripId)
     }
 }

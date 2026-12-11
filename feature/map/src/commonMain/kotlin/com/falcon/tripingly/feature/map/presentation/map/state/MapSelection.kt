@@ -42,7 +42,7 @@ internal class MapSelection(
         // A stop just added opens before the server has its place (a new spot gets its place id with the answer), so
         // its place is asked for once it's known; else its spot's line, Edit spot and Delete spot only came on the next
         // open (Shahin, 2026-11-30).
-        context.scope.launch {
+        context.whileShown {
             context.trip.collect { details ->
                 val markerId = selectedMarkerId ?: return@collect
                 val placeId = details?.days?.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } }?.placeId?.ifEmpty { null }

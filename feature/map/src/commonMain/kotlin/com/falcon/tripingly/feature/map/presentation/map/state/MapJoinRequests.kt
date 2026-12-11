@@ -20,12 +20,12 @@ internal class MapJoinRequests(
     private val repository: TripRepository,
     private val mapViews: TripMapViewRepository,
 ) {
-    fun start() {
+    init {
         context.scope.launch {
             val seen = mapViews.seenJoinRequesters(context.tripId)
             context.update { it.copy(seenJoinRequesterIds = seen) }
         }
-        context.scope.launch {
+        context.whileShown {
             context.trip.map { it?.pendingJoinRequestCount ?: 0 }.distinctUntilChanged().collectLatest { count ->
                 if (count == 0) {
                     context.update { it.copy(joinRequesters = emptyList()) }

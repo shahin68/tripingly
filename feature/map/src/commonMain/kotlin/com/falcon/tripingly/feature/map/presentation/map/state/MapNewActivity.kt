@@ -27,18 +27,19 @@ internal class MapNewActivity(
     /** Still shown, though read: the stop a push opened the map on, until it is seen here. */
     private var pushed = pushedStopId?.let { StopNews(it, if (pushedAboutComments) NewsKind.Comments else NewsKind.Other) }
 
-    fun start() {
+    init {
         pushed?.let(::mark)
-        context.scope.launch { load() }
-        context.scope.launch { repository.newActivity(context.tripId).collect(::mark) }
-        context.scope.launch { repository.marksChanged(context.tripId).collect { load() } }
-        context.scope.launch {
+        // Loaded again each time the map shows: news that came while another map covered it shows then.
+        context.whileShown { load() }
+        context.whileShown { repository.newActivity(context.tripId).collect(::mark) }
+        context.whileShown { repository.marksChanged(context.tripId).collect { load() } }
+        context.whileShown {
             context.model.map { (it.selection as? Selection.Stop)?.markerId }.distinctUntilChanged().filterNotNull().collect { seen(StopNews(it, NewsKind.Other)) }
         }
-        context.scope.launch {
+        context.whileShown {
             context.model.map { (it.sheet as? Sheet.StopComments)?.markerId }.distinctUntilChanged().filterNotNull().collect { seen(StopNews(it, NewsKind.Comments)) }
         }
-        context.scope.launch {
+        context.whileShown {
             context.model.map { (it.sheet as? Sheet.StopPhotos)?.markerId }.distinctUntilChanged().filterNotNull().collect { seen(StopNews(it, NewsKind.Photos)) }
         }
     }

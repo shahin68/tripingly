@@ -19,8 +19,8 @@ import kotlinx.coroutines.launch
 internal class MapCardPhotos(private val context: MapContext, private val photoRepository: PhotoRepository) {
     private val asked = mutableSetOf<PhotoOwner>()
 
-    fun start() {
-        context.scope.launch {
+    init {
+        context.whileShown {
             context.model.map { it.selection?.photoOwner() }
                 .distinctUntilChanged()
                 .collectLatest { owner ->

@@ -5,7 +5,11 @@ import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
 import com.falcon.tripingly.core.designsystem.component.LocalSheetArrived
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,6 +44,8 @@ import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoViewerRoute
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosRoute
 import com.falcon.tripingly.feature.map.presentation.spot.SpotTripsRoute
+import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -63,14 +69,24 @@ fun MapRoute(
     showMembers: Boolean = false,
     /** A push about [stopId]'s comments: its comments open. */
     showComments: Boolean = false,
+    /**
+     * Where this map's camera last rested, saved with the screen: a map further down the back stack lets its ViewModel
+     * go and keeps this, so its new ViewModel opens where the map was (see rememberAwakeMapsNavEntryDecorator).
+     */
+    keptCamera: MutableState<KeptCamera?> = rememberSaveable(stateSaver = KeptCameraSaver) { mutableStateOf(null) },
     // Keyed by trip: the view model store is shared across screens, and the class alone would
     // hand every trip the first trip's view model.
-    viewModel: MapViewModel = koinViewModel(key = "map:$tripId") { parametersOf(tripId, stopId, showMembers, showComments) },
+    viewModel: MapViewModel = koinViewModel(key = "map:$tripId") { parametersOf(tripId, stopId, showMembers, showComments, keptCamera.value) },
     shareManager: ShareManager = koinInject(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isDayRouteOn by viewModel.isDayRouteOn.collectAsStateWithLifecycle()
-    val onAction = viewModel::onAction
+    val onAction: (MapAction) -> Unit = remember(viewModel) {
+        { action ->
+            if (action is MapAction.MapView.CameraRest) keptCamera.value = KeptCamera(action.coordinates, action.zoom)
+            viewModel.onAction(action)
+        }
+    }
 
     val scope = rememberCoroutineScope()
     var locationSwitches by remember { mutableIntStateOf(0) }
@@ -246,3 +262,9 @@ private val MapSheet.isDetails get() = this is MapSheet.StopDetails || this is M
 
 /** The add-to-trip sheet with a trip picked: its days show in their own sheet. */
 private val MapSheet.isPickingDay get() = this is MapSheet.AddToTrip && picker.trip != null
+
+/** [KeptCamera] as the screen's saved state: latitude, longitude and zoom. */
+private val KeptCameraSaver = listSaver<KeptCamera?, Double>(
+    save = { kept -> kept?.let { listOf(it.target.latitude, it.target.longitude, it.zoom.toDouble()) }.orEmpty() },
+    restore = { values -> if (values.size < 3) null else KeptCamera(Coordinates(values[0], values[1]), values[2].toFloat()) },
+)

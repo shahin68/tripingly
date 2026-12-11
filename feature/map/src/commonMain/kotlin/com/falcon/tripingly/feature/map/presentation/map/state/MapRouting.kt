@@ -77,20 +77,23 @@ internal class MapRouting(
     private var tapped: RouteRequest? = null
 
     init {
-        context.scope.launch {
-            combine(context.trip, context.model, transitAreas, ::requestOf).distinctUntilChanged().collectLatest(::load)
+        // The map showing again asks only for a route that changed meanwhile or hadn't come yet.
+        context.whileShown {
+            combine(context.trip, context.model, transitAreas, ::requestOf).distinctUntilChanged().collectLatest { asked ->
+                if (asked != request || context.model.value.route.isLoading) load(asked)
+            }
         }
         // A place tapped while routing keeps its pin until the route closes; then they all go back to what they were.
-        context.scope.launch {
+        context.whileShown {
             context.model.map { model -> (model.selection as? Selection.Place)?.place?.takeIf { model.route.isActive } }
                 .distinctUntilChanged()
                 .collect { place -> if (place != null) update { route -> if (route.kept.any { it.id == place.id }) route else route.copy(kept = route.kept + place) } }
         }
-        context.scope.launch {
+        context.whileShown {
             context.model.map { it.route.isActive }.distinctUntilChanged().collect { isActive -> if (!isActive) update { it.copy(kept = emptyList(), editing = null, alongCategories = emptySet()) } }
         }
         // The steps sheet goes with the public transport route it shows.
-        context.scope.launch {
+        context.whileShown {
             context.model.map { it.route.isActive && it.route.travelMode == TravelMode.Transit }.distinctUntilChanged().collect { isTransit ->
                 if (!isTransit) context.update { it.copy(sheet = it.sheet.takeUnless { sheet -> sheet == Sheet.TransitSteps }) }
             }

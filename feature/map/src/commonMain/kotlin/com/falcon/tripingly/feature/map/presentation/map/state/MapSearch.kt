@@ -42,7 +42,7 @@ internal class MapSearch(
 
     init {
         // However the search goes (back, a result picked, a route taking the field over), the map shows all places again.
-        context.scope.launch {
+        context.whileShown {
             context.model.map { it.search == null || it.route.isPicking }.distinctUntilChanged().filter { it }.collect { pins.setName(null) }
         }
     }

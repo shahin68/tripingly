@@ -37,6 +37,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapJoinRequests
 import com.falcon.tripingly.feature.map.presentation.map.state.MapLocation
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.MapNewActivity
+import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
 import com.falcon.tripingly.feature.map.presentation.map.state.MapOpening
 import com.falcon.tripingly.feature.map.presentation.map.state.MapPins
 import com.falcon.tripingly.feature.map.presentation.map.state.MapRouting
@@ -79,6 +80,8 @@ class MapViewModel(
     showMembers: Boolean,
     /** A push about the stop's comments opened the trip: they show. */
     showComments: Boolean,
+    /** Where this map's camera was, when the map was on screen before this ViewModel; see [MapOpening]. */
+    keptCamera: KeptCamera?,
     tripRepository: TripRepository,
     markerRepository: MarkerRepository,
     placeRepository: PlaceRepository,
@@ -101,10 +104,13 @@ class MapViewModel(
     private val session = sessionRepository.session
     private val myUserId = (session.value as? SessionState.SignedIn)?.account?.id
 
-    /** The trip as this device has it; null until the device has answered (then [CachedTrip.details] null: not kept here). */
+    /**
+     * The trip as this device has it; null until the device has answered (then [CachedTrip.details] null: not kept here).
+     * Watched (its live updates, its query) only while the screen shows the map ([uiState]); the last one read stays.
+     */
     private val cachedTrip: StateFlow<CachedTrip?> =
-        tripRepository.observeTrip(tripId).map(::CachedTrip).stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    private val trip: StateFlow<TripDetails?> = cachedTrip.map { it?.details }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        tripRepository.observeTrip(tripId).map(::CachedTrip).stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+    private val trip: StateFlow<TripDetails?> = cachedTrip.map { it?.details }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
     private val context = MapContext(tripId, viewModelScope, trip)
     private val model get() = context.model.value
@@ -129,12 +135,12 @@ class MapViewModel(
         askForLocation = location::askForRoute,
         showRoutesArePro = { sendEvent(MapEvent.OpenPaywall) },
         showWholePlan = { sendEvent(MapEvent.ShowWholePlan) },
-        transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.Eagerly, appConfigRepository.config.value.transitAreas),
+        transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), appConfigRepository.config.value.transitAreas),
     )
     private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = { sendEvent(MapEvent.ShowWholePlan) })
     private val search = MapSearch(context, camera, selection, pins, placeRepository, routeTo = routes::routeToResult)
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
-    private val opening = MapOpening(context, camera, tripRepository, mapViews, ::hasRoutes, stopId, showMembers, showComments)
+    private val opening = MapOpening(context, camera, tripRepository, mapViews, ::hasRoutes, stopId, showMembers, showComments, keptCamera)
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
@@ -155,11 +161,16 @@ class MapViewModel(
      * Built off the main thread (pins, route, cards: a few hundred items on every change, up to every frame while Around's
      * ring is dragged), only the newest state when several changes come at once (Shahin 2026-11-17: the map lagged on
      * the main thread after a while).
+     *
+     * The screen collects it while it shows the map, and the map's work runs only then ([MapContext.whileShown]): the
+     * trip watched, its news, join requests, route and card photos. Covered by another screen, the map lets all of it go
+     * 5 s later and keeps only this state (Shahin, 2026-12-09: maps open maps).
      */
-    val uiState: StateFlow<MapUiState> = combine(cachedTrip, context.model) { cached, model -> toUiState(cached?.details, model, isTripRead = cached != null) }
-        .conflate()
-        .flowOn(computation)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), toUiState(null, model))
+    val uiState: StateFlow<MapUiState> = context.withShownWork(
+        combine(cachedTrip, context.model) { cached, model -> toUiState(cached?.details, model, isTripRead = cached != null) }
+            .conflate()
+            .flowOn(computation),
+    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), toUiState(null, model))
 
     /**
      * The Route button's on/off, straight from the model: a tap shows at once however big the trip is, while [uiState]
@@ -169,13 +180,6 @@ class MapViewModel(
         .map { it.route.isDayRouteShown }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), model.route.isDayRouteShown)
-
-    init {
-        opening.start()
-        newActivity.start()
-        joinRequests.start()
-        cardPhotos.start()
-    }
 
     fun onAction(action: MapAction) {
         // A visitor's map is about the trip: what finds, filters or routes places doesn't start there, even from a button

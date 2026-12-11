@@ -127,7 +127,7 @@ class SpotMapViewModel(
         showRoutesArePro = { sendEvent(MapEvent.OpenPaywall) },
         // The spot sheet opens and closes only by hand (Shahin, 2026-12-07): a route or Around only adds its row.
         showWholePlan = {},
-        transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.Eagerly, appConfigRepository.config.value.transitAreas),
+        transitAreas = appConfigRepository.config.map { it.transitAreas }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), appConfigRepository.config.value.transitAreas),
     )
     private val around = MapAround(context, camera, placeRepository, ::hasRoutes, showAroundIsPro = { sendEvent(MapEvent.OpenPaywall) }, showWholePlan = {})
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
@@ -154,14 +154,12 @@ class SpotMapViewModel(
     /** What the server last confirmed of the flame, before the taps on their way. */
     private var confirmedHot: HotState? = null
 
-    val uiState: StateFlow<SpotMapUiState> = combine(context.model, spot, ::toUiState)
-        .conflate()
-        .flowOn(computation)
+    /** The map's work (the route to load, the card's photos) runs while the screen collects it; see MapViewModel.uiState. */
+    val uiState: StateFlow<SpotMapUiState> = context.withShownWork(combine(context.model, spot, ::toUiState).conflate().flowOn(computation))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), toUiState(model, spot.value))
 
     init {
         load()
-        cardPhotos.start()
         // A flame from another screen, or a count the server sends live, shows here too; a tap still on its way wins.
         viewModelScope.launch {
             socialRepository.hotChanges.collect { change ->
