@@ -7,6 +7,7 @@
 
     <!-- Social tab -->
     <string name="social_explore_empty">Nothing here yet</string>
+    <string name="social_spotlight">Spotlight</string>
     <string name="social_explore_empty_hint">Try other filters, or come back a little later.</string>
     <string name="social_save_trip">Save</string>
     <string name="social_saved_trip">Saved</string>

@@ -1,0 +1,249 @@
+package com.falcon.tripingly.feature.map.presentation.spotlight
+
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import com.falcon.tripingly.core.common.error.DataError
+import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.common.result.asSuccess
+import com.falcon.tripingly.core.data.account.FakeAccountBackend
+import com.falcon.tripingly.core.data.billing.FakeProRepository
+import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
+import com.falcon.tripingly.core.data.photos.FakePhotoRepository
+import com.falcon.tripingly.core.data.places.FakePlaceRepository
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
+import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.routing.FakeRouteRepository
+import com.falcon.tripingly.core.data.social.FakeSocialRepository
+import com.falcon.tripingly.core.data.trips.FakeTripBackend
+import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
+import com.falcon.tripingly.core.location.LocationRepository
+import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.location.permission.LocationPermission
+import com.falcon.tripingly.core.model.account.ProfileUpdate
+import com.falcon.tripingly.core.model.config.AppConfig
+import com.falcon.tripingly.core.model.place.GeoBounds
+import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.PlaceSearch
+import com.falcon.tripingly.core.model.place.PlaceSquare
+import com.falcon.tripingly.core.model.place.PlacesInView
+import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.map.PinAdd
+import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class SpotlightViewModelTest {
+
+    private lateinit var testDispatcher: TestDispatcher
+    private lateinit var places: SpotlightPlaces
+    private lateinit var session: FakeAccountBackend
+    private val spots = FakeSpotRepository()
+
+    /** The fake's sights plus a new spot by the Louvre in every square around it, keeping the squares asked for. */
+    private class SpotlightPlaces(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
+        val askedSquares = mutableListOf<PlaceSquare>()
+        /** Whether each search asked Spotlight's places. */
+        val searchSpotlightFlags = mutableListOf<Boolean>()
+
+        override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+            searchSpotlightFlags += isSpotlight
+            return fake.search(query, near)
+        }
+
+        override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
+            askedSquares += squares
+            return AppResult.Success(loadedPlacesIn(squares))
+        }
+
+        override suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView> =
+            fake.loadedPlacesIn(squares).mapValues { (square, inView) ->
+                val bounds = square.bounds
+                val isIn = FRESH.location.lat >= bounds.south && FRESH.location.lat < bounds.north &&
+                    FRESH.location.lng >= bounds.west && FRESH.location.lng < bounds.east
+                if (isIn && square.name == null && (square.categories.isEmpty() || FRESH.category in square.categories)) inView.copy(places = inView.places + FRESH) else inView
+            }
+    }
+
+    private class FixedLocationRepository : LocationRepository {
+        override fun getLocationStream(): Flow<AppResult<Coordinates, DataError.Location>> = flowOf(HERE.asSuccess())
+    }
+
+    @BeforeTest
+    fun setUp() = runTest {
+        testDispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(testDispatcher)
+        places = SpotlightPlaces()
+        session = FakeAccountBackend(today = { LocalDate(2026, 12, 13) }).also {
+            it.signInForDevelopment("me", "Me")
+            it.updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+            it.accept((it.legalDocuments("en") as AppResult.Success).data)
+        }
+    }
+
+    @AfterTest
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun TestScope.viewModel(keptCamera: KeptCamera? = null) = SpotlightViewModel(
+        keptCamera = keptCamera,
+        placeRepository = places,
+        socialRepository = FakeSocialRepository(),
+        spotRepository = spots,
+        tripRepository = FakeTripBackend(),
+        markerRepository = FakeTripBackend(),
+        routeRepository = FakeRouteRepository(),
+        appConfigRepository = FakeAppConfigRepository(AppConfig()),
+        sessionRepository = session,
+        proRepository = FakeProRepository(session, backgroundScope),
+        getCurrentLocationUseCase = GetCurrentLocationUseCase(FixedLocationRepository()),
+        photoRepository = FakePhotoRepository(),
+        computation = testDispatcher,
+    ).also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
+
+    @Test
+    fun `Spotlight opens where I am once the device tells`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+
+        val camera = viewModel.uiState.value.camera
+        assertTrue(camera.isReady)
+        assertEquals(HERE, camera.target)
+        assertEquals(14f, camera.zoom)
+    }
+
+    @Test
+    fun `without the location Spotlight opens at once as it is and doesn't ask for it`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.events.let { events -> backgroundScope.launch { events.collect { error("asked: $it") } } }
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
+        testScheduler.runCurrent()
+
+        assertTrue(viewModel.uiState.value.camera.isReady)
+    }
+
+    @Test
+    fun `back on the stack Spotlight opens where its camera was`() = runTest(testDispatcher) {
+        val kept = KeptCamera(Coordinates(48.2082, 16.3738), 12f)
+        val viewModel = viewModel(keptCamera = kept)
+        testScheduler.advanceUntilIdle()
+
+        val camera = viewModel.uiState.value.camera
+        assertEquals(kept.target, camera.target)
+        assertEquals(kept.zoom, camera.zoom)
+    }
+
+    @Test
+    fun `Spotlight asks for its own squares and New shows only the new spots in view`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        fun pins() = viewModel.uiState.value.layers.placePins.associate { it.place.name to it.place.isNew }
+
+        assertTrue(places.askedSquares.isNotEmpty())
+        assertTrue(places.askedSquares.all { it.isSpotlight })
+        // A new spot keeps its flame badge on Spotlight.
+        assertEquals(mapOf("Eiffel Tower" to false, "Louvre" to false, "Fresh spot" to true), pins())
+        assertEquals(true, viewModel.uiState.value.placeFilter?.hasNewChip)
+
+        viewModel.onAction(MapAction.PlaceFilter.Toggle)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleNewSpots)
+        testScheduler.advanceUntilIdle()
+        val filter = assertNotNull(viewModel.uiState.value.placeFilter)
+        assertTrue(filter.showsNewSpots)
+        // A filter: the circle is lit for it too, and no cluster counts other places.
+        assertTrue(filter.isActive)
+        assertEquals(setOf("Fresh spot"), pins().keys)
+        assertTrue(viewModel.uiState.value.layers.placeClusters.isEmpty())
+
+        // A kind picked instead: New goes, the kind's places show.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleCategory(PlaceCategory("museum")))
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.placeFilter!!.showsNewSpots)
+        assertEquals(setOf("Louvre"), pins().keys)
+
+        // New again, then My spots instead: one filter at a time.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleNewSpots)
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.placeFilter!!.showsNewSpots)
+        assertTrue(viewModel.uiState.value.placeFilter!!.showsMySpots)
+
+        // Off: every place again.
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("Eiffel Tower", "Louvre", "Fresh spot"), pins().keys)
+        assertFalse(viewModel.uiState.value.placeFilter!!.isActive)
+    }
+
+    @Test
+    fun `Spotlight searches Spotlight's places while typing and on the search key`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Search.Open)
+        testScheduler.runCurrent()
+        // The search key before the typed search answers searches itself.
+        viewModel.uiState.value.search!!.query.setTextAndPlaceCursorAtEnd("Eiff")
+        viewModel.onAction(MapAction.Search.QueryChanged("Eiff"))
+        viewModel.onAction(MapAction.Search.Submit)
+        testScheduler.advanceUntilIdle()
+        // Typing again searches as the letters come.
+        viewModel.uiState.value.search!!.query.setTextAndPlaceCursorAtEnd("Lou")
+        viewModel.onAction(MapAction.Search.QueryChanged("Lou"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(2, places.searchSpotlightFlags.size)
+        assertTrue(places.searchSpotlightFlags.all { it })
+    }
+
+    @Test
+    fun `a tapped pin opens its card with the plus onto one of my trips`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.MapView.PlacePinClick(FRESH))
+        testScheduler.advanceUntilIdle()
+        val camera = viewModel.uiState.value.camera
+        viewModel.onAction(MapAction.MapView.CameraRest(camera.target, camera.zoom, null))
+        testScheduler.advanceUntilIdle()
+
+        val card = assertNotNull(viewModel.uiState.value.placeCard)
+        assertEquals(FRESH.id, card.place.id)
+        assertEquals(PinAdd.ToMyTrip, card.add)
+        // Its trips row counts every trip with it: none is on screen here.
+        assertFalse(card.inOtherTrips)
+    }
+
+    private companion object {
+        val HERE = Coordinates(48.8566, 2.3522)
+        val PARIS_CENTER = GeoBounds(48.84, 2.28, 48.87, 2.35)
+        /** Someone's spot new on Spotlight, by the Louvre. */
+        val FRESH = MapPlace("fresh", "Fresh spot", PlaceCategory("viewpoint"), GeoPoint(48.861, 2.335), isTripinly = true, hotCount = 0, prominence = 0, isNew = true)
+    }
+}

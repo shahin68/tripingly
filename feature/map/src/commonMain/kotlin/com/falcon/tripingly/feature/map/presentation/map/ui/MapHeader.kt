@@ -329,15 +329,15 @@ private fun TripMenuButton(actions: List<DropdownAction>) {
 
 /** Closes the search: its results, the places named so and the keyboard go, the map is as before. */
 @Composable
-private fun CloseSearchButton(onAction: (MapAction) -> Unit) {
+internal fun CloseSearchButton(onAction: (MapAction) -> Unit) {
     IconButton(onClick = { onAction(MapAction.Search.Close) }) {
         Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close_search))
     }
 }
 
-/** Replaces the back button and the trip's name while searching; the ✕ at the header's end (or the system back) closes the search. */
+/** Replaces the back button and the trip's name while searching (Spotlight's too); the ✕ at the header's end (or the system back) closes the search. */
 @Composable
-private fun SearchField(search: SearchState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchField(search: SearchState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
     val focusRequester = rememberOpeningFocus()
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         AppTextField(

@@ -258,8 +258,8 @@ private val MapSheet.isDetails get() = this is MapSheet.StopDetails || this is M
 /** The add-to-trip sheet with a trip picked: its days show in their own sheet. */
 private val MapSheet.isPickingDay get() = this is MapSheet.AddToTrip && picker.trip != null
 
-/** [KeptCamera] as the screen's saved state: latitude, longitude and zoom. */
-private val KeptCameraSaver = listSaver<KeptCamera?, Double>(
+/** [KeptCamera] as the screen's saved state (the trip map's and Spotlight's): latitude, longitude and zoom. */
+internal val KeptCameraSaver = listSaver<KeptCamera?, Double>(
     save = { kept -> kept?.let { listOf(it.target.latitude, it.target.longitude, it.zoom.toDouble()) }.orEmpty() },
     restore = { values -> if (values.size < 3) null else KeptCamera(Coordinates(values[0], values[1]), values[2].toFloat()) },
 )

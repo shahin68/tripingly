@@ -33,6 +33,8 @@ internal class MapSearch(
     private val placeRepository: PlaceRepository,
     /** While a route's start is picked, a result is where to go. */
     private val routeTo: (PlaceSearchResult) -> Unit,
+    /** Spotlight's search finds every listed spot; a trip map's only what its pins show (Shahin, 2026-12-13). */
+    private val isSpotlight: Boolean = false,
 ) {
     private var searchJob: Job? = null
     private var fitJob: Job? = null
@@ -66,7 +68,7 @@ internal class MapSearch(
             delay(SEARCH_DEBOUNCE)
             update { it.copy(isSearching = true) }
             val center = camera.target
-            val found = (placeRepository.search(query, GeoPoint(center.latitude, center.longitude)) as? AppResult.Success)?.data
+            val found = (placeRepository.search(query, GeoPoint(center.latitude, center.longitude), isSpotlight) as? AppResult.Success)?.data
             update { it.copy(results = found?.results ?: it.results, city = found?.city ?: it.city, isSearching = false) }
         }
     }
@@ -102,7 +104,7 @@ internal class MapSearch(
         pins.setName(name)
         namedTargets = emptyList()
         fitJob = context.scope.launch {
-            val found = listed ?: (placeRepository.search(name, center) as? AppResult.Success)?.data
+            val found = listed ?: (placeRepository.search(name, center, isSpotlight) as? AppResult.Success)?.data
             context.model.first { !isNamed(name) || !it.placeFilter.isLoading }
             if (!isNamed(name)) return@launch
             val city = found?.city

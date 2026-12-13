@@ -56,16 +56,16 @@ internal class DefaultPlaceRepository(
     private val _changedSquares = MutableSharedFlow<PlaceSquare>(extraBufferCapacity = MAX_SQUARES)
     override val changedSquares: Flow<PlaceSquare> = _changedSquares.asSharedFlow()
 
-    override suspend fun search(query: String, near: GeoPoint?): AppResult<PlaceSearch, DataError.Network> =
-        search(query, near, scope = null)
+    override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> =
+        search(query, near, scope = null, map = SPOTLIGHT.takeIf { isSpotlight })
 
     override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> =
-        search(query, near = null, scope = DESTINATION_SCOPE).map { it.results }
+        search(query, near = null, scope = DESTINATION_SCOPE, map = null).map { it.results }
 
-    private suspend fun search(query: String, near: GeoPoint?, scope: String?): AppResult<PlaceSearch, DataError.Network> {
+    private suspend fun search(query: String, near: GeoPoint?, scope: String?, map: String?): AppResult<PlaceSearch, DataError.Network> {
         val trimmed = query.trim().take(MAX_QUERY_LENGTH)
         if (trimmed.isEmpty()) return AppResult.Success(PlaceSearch(emptyList()))
-        return api.search(trimmed, near?.lat, near?.lng, scope).map { response ->
+        return api.search(trimmed, near?.lat, near?.lng, scope, map).map { response ->
             PlaceSearch(
                 city = response.city?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
                 results = response.items.map { item ->
@@ -152,18 +152,18 @@ internal class DefaultPlaceRepository(
         changed.forEach { _changedSquares.tryEmit(it) }
     }
 
-    /** Sends the waiting squares, one request per zoom, filter (kinds or name) and 16 squares, once callers stop adding for a moment. */
+    /** Sends the waiting squares, one request per zoom, filter (kinds or name), map and 16 squares, once callers stop adding for a moment. */
     private suspend fun send() {
         delay(GATHER_FOR)
         val batch = lock.withLock {
             sending = null
             waiting.toList().also { waiting.clear() }
         }
-        batch.groupBy { (square, _) -> Triple(square.zoom, square.categories, square.name) }.forEach { (key, group) ->
-            val (zoom, categories, name) = key
+        batch.groupBy { (square, _) -> square.copy(x = 0, y = 0) }.forEach { (key, group) ->
             group.chunked(MAX_SQUARES_PER_REQUEST).forEach { chunk ->
                 scope.launch {
-                    val result = api.tiles(chunk.joinToString(",") { (square, _) -> square.id }, zoom, PLACES_PER_SQUARE, categories.query(), name)
+                    val map = SPOTLIGHT.takeIf { key.isSpotlight }
+                    val result = api.tiles(chunk.joinToString(",") { (square, _) -> square.id }, key.zoom, PLACES_PER_SQUARE, key.categories.query(), key.name, map)
                         .map { response -> response.tiles.associate { it.tile to PlacesInView(it.places.map { place -> place.toMapPlace(apiConfig) }, it.clusters.map { cluster -> cluster.toPlaceCluster() }) } }
                     val changed = lock.withLock {
                         chunk.mapNotNull { (square, loaded) ->
@@ -274,6 +274,7 @@ internal class DefaultPlaceRepository(
         // The server's limit for `q`.
         const val MAX_QUERY_LENGTH = 100
         const val DESTINATION_SCOPE = "destination"
+        const val SPOTLIGHT = "spotlight"
         // The server's limit of squares per request.
         const val MAX_SQUARES_PER_REQUEST = 16
         // A square is about four map tiles a side; 200 (the server's most) draws them about as densely as

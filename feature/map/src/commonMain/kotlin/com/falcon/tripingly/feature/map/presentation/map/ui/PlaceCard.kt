@@ -64,7 +64,8 @@ internal fun PinCardScope.PlaceCard(
     onOpenDetails: () -> Unit,
     routes: PinRoutesState,
     onGoHere: () -> Unit,
-    onRoute: () -> Unit,
+    /** Route from or to here; null where a map routes only with Go here (Spotlight, as the spot map). */
+    onRoute: (() -> Unit)?,
     /** Around (Pro) on any place, as on a stop (Shahin, 2026-11-17). */
     onAround: (() -> Unit)? = null,
     /** "In N trips" under the credit: the place's public trips. */

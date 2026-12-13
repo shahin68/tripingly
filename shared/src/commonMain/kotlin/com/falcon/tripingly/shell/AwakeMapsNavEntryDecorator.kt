@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import com.falcon.tripingly.core.navigation.SpotMap
+import com.falcon.tripingly.core.navigation.Spotlight
 import com.falcon.tripingly.core.navigation.TripMap
 
 /**
@@ -24,7 +25,7 @@ import com.falcon.tripingly.core.navigation.TripMap
 @Composable
 fun rememberAwakeMapsNavEntryDecorator(backStack: List<NavKey>, awakeMaps: Int = AWAKE_MAPS): NavEntryDecorator<NavKey> {
     val stores = rememberViewModelStoreProvider()
-    val asleep = backStack.filter { it is TripMap || it is SpotMap }.dropLast(awakeMaps).map { it.entryKey() }
+    val asleep = backStack.filter { it is TripMap || it is SpotMap || it is Spotlight }.dropLast(awakeMaps).map { it.entryKey() }
     // A store still in use (its map leaving on screen) is cleared once it's let go.
     LaunchedEffect(stores, asleep) { asleep.forEach(stores::clearKey) }
     return remember(stores) { ViewModelStoreNavEntryDecorator(stores) }

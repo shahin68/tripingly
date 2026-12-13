@@ -39,7 +39,7 @@ class FakePlaceRepository : PlaceRepository {
         MapPlace("fake-cafe-central", "Café Central", PlaceCategory("cafe"), GeoPoint(48.2104, 16.3655), isTripinly = false, hotCount = 0, prominence = 40),
     )
 
-    override suspend fun search(query: String, near: GeoPoint?): AppResult<PlaceSearch, DataError.Network> {
+    override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return AppResult.Success(PlaceSearch(emptyList()))
         return AppResult.Success(PlaceSearch(places.filter { it.name.startsWith(trimmed, ignoreCase = true) }))

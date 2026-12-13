@@ -320,6 +320,8 @@ class MapViewModel(
                 action.category?.let { model.placeFilter.categories.pickedAlone(it) }.orEmpty(),
             )
             is MapAction.PlaceFilter.ToggleMySpots -> pins.setShowsMySpots(!model.placeFilter.showsMySpots)
+            // Spotlight's chip: a trip map shows no new spots.
+            is MapAction.PlaceFilter.ToggleNewSpots -> Unit
         }
     }
 

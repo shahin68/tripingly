@@ -77,8 +77,13 @@ internal class MapStateMapper(
     private val myUserId: String?,
     /** The device has looked for the trip, kept or not; see [HeaderState.isTripRead]. */
     private val isTripRead: Boolean = details != null,
-    /** A trip's own map (not the spot map): a place's trips row leaves this trip out, "In N other trips". */
+    /**
+     * A trip's own map (not the spot map or Spotlight): a place's trips row leaves this trip out, "In N other trips", and
+     * no pin carries the new spot's flame badge.
+     */
     private val isTripMap: Boolean = false,
+    /** Spotlight, the map of every listed spot: its filter has "New". */
+    private val isSpotlight: Boolean = false,
 ) {
     private val days = details?.days.orEmpty()
     private val activeIndex = activeDayIndex(days.size, model.activeDayIndex)
@@ -100,8 +105,8 @@ internal class MapStateMapper(
     private val markedStopIds = model.news.mapTo(HashSet()) { it.markerId }
     private val stops = days.getOrNull(activeIndex)?.markers.orEmpty().mapIndexed { index, it -> it.toMapMarker(index + 1) }
     private val dayNumber = days.getOrNull(activeIndex)?.let { it.position + 1 }
-    /** A viewer's + puts a stop or place on one of my trips; an editor's puts a place on the open day. */
-    private val copyAdd = PinAdd.ToMyTrip.takeIf { role != null && !canEdit }
+    /** A viewer's + puts a stop or place on one of my trips, as Spotlight's does; an editor's puts a place on the open day. */
+    private val copyAdd = PinAdd.ToMyTrip.takeIf { (role != null && !canEdit) || isSpotlight }
     private val route = model.route
     /** Only a real route is drawn; without one the day keeps its own lines between the stops. */
     private val plan = route.plan?.takeIf { !it.isEstimated }
@@ -150,7 +155,7 @@ internal class MapStateMapper(
             val isSwitchedOff = it.isSwitchedOff && (it.isFollowing || it.isWaitingForFirst)
             LocationState(isLoading = it.isLoading && !it.isSwitchedOff, isFollowing = it.isFollowing, isSignalLost = it.isSignalLost && !isSwitchedOff, isSwitchedOff = isSwitchedOff)
         },
-        placeFilter = model.placeFilterState(config.placeKinds).takeUnless { isVisitor },
+        placeFilter = model.placeFilterState(config.placeKinds, hasNewChip = isSpotlight).takeUnless { isVisitor },
         arePlacesHidden = arePlacesOff,
         canHidePlaces = !isVisitor,
         routeAttribution = plan?.attribution?.takeIf { routePoints.isNotEmpty() },
@@ -384,7 +389,10 @@ internal class MapStateMapper(
         val resultIds = if (isNamed) (pins.filter { it.isSearchResult } + addressPins).mapTo(HashSet()) { it.place.id } else emptySet()
         val placePins = pinsShown.map { pin ->
             val isResult = pin.place.id in resultIds
-            pin.copy(photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)
+            // New spots are Spotlight's: a trip map never shows the flame badge, also on my own new spots (two worlds,
+            // Shahin 2026-12-13).
+            val place = if (isTripMap && pin.place.isNew) pin.place.copy(isNew = false) else pin.place
+            pin.copy(place = place, photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)
         }
         val stopPath = stops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         val endColor = route.travelMode.lineColor

@@ -1847,6 +1847,20 @@
               "default": 100,
               "type": "number"
             }
+          },
+          {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Part of the cache key",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1931,6 +1945,20 @@
               "example": "kfc",
               "type": "string"
             }
+          },
+          {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Part of the cache key",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2004,6 +2032,20 @@
             "schema": {
               "example": 16.3738,
               "type": "number"
+            }
+          },
+          {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Our places only; Photon results are the same on both",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
             }
           }
         ],

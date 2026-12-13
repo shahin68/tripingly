@@ -149,7 +149,8 @@ internal val SpotEdit.isEmpty get() = name == null && category == null && descri
  * always show (Shahin, 2026-11-17). While the keyboard's search key searched the map for [name], only places named so
  * show instead, as full pins also during a route, until the search's ✕ or back puts the map back (Shahin, 2026-11-17).
  * [showsMySpots]: "My spots" is picked instead of a kind, so only my own spots show, private ones too, from every trip
- * (Shahin, 2026-12-05); like a kind, it lasts while the map is open.
+ * (Shahin, 2026-12-05); like a kind, it lasts while the map is open. [showsNewSpots]: Spotlight's "New" is picked the
+ * same way, so only the new spots in view show (Shahin, 2026-12-13).
  */
 internal data class PlaceFilterModel(
     val isOpen: Boolean = false,
@@ -157,6 +158,7 @@ internal data class PlaceFilterModel(
     val isLoading: Boolean = false,
     val name: String? = null,
     val showsMySpots: Boolean = false,
+    val showsNewSpots: Boolean = false,
 )
 
 /**

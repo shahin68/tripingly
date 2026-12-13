@@ -89,7 +89,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import com.falcon.tripingly.core.navigation.SpotMap
+import com.falcon.tripingly.core.navigation.Spotlight
 import com.falcon.tripingly.feature.map.presentation.spot.SpotMapRoute
+import com.falcon.tripingly.feature.map.presentation.spotlight.SpotlightRoute
 
 /** [onStarted]: the first real screen is on (Android lets its splash go then). */
 @Composable
@@ -228,7 +230,7 @@ private fun MainNavigation() {
             }
         },
     ) { route ->
-        NavEntry(route, contentKey = route.entryKey(), metadata = if (route is TripMap || route is SpotMap) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
+        NavEntry(route, contentKey = route.entryKey(), metadata = if (route is TripMap || route is SpotMap || route is Spotlight) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
             // Once this screen's slide in has ended, and from then on.
             val transition = LocalNavAnimatedContentScope.current.transition
             val arrived by produceState(false, transition) {
@@ -243,6 +245,7 @@ private fun MainNavigation() {
                         onOpenStop = { tripId, stopId -> backStack.openOnce(TripMap(tripId, stopId)) },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenSpot = { backStack.openOnce(SpotMap(it)) },
+                        onOpenSpotlight = { backStack.openOnce(Spotlight) },
                         onOpenAppeal = openAppeal,
                         onOpenSettings = { backStack.openOnce(Settings) },
                         onOpenNotifications = { backStack.openOnce(Notifications) },
@@ -263,6 +266,13 @@ private fun MainNavigation() {
                     }
                     is SpotMap -> SpotMapRoute(
                         placeId = key.placeId,
+                        onNavigateBack = { goBack() },
+                        onOpenProfile = { backStack.openOnce(Profile(it)) },
+                        onOpenAppeal = openAppeal,
+                        onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenPaywall = { backStack.openOnce(Paywall) },
+                    )
+                    is Spotlight -> SpotlightRoute(
                         onNavigateBack = { goBack() },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenAppeal = openAppeal,

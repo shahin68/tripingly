@@ -200,9 +200,13 @@ class MapViewModelTest {
         var searchResults: List<PlaceSearchResult>? = null
         /** The map's city the search answers with. */
         var searchCity: GeoBounds? = null
+        /** Whether each search asked Spotlight's places. */
+        val searchSpotlightFlags = mutableListOf<Boolean>()
 
-        override suspend fun search(query: String, near: GeoPoint?): AppResult<PlaceSearch, DataError.Network> =
-            searchResults?.let { AppResult.Success(PlaceSearch(it, searchCity)) } ?: fake.search(query, near)
+        override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+            searchSpotlightFlags += isSpotlight
+            return searchResults?.let { AppResult.Success(PlaceSearch(it, searchCity)) } ?: fake.search(query, near)
+        }
 
         override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> {
             aroundRequests += radiusMeters
@@ -803,6 +807,8 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertSame(layers, viewModel.uiState.value.layers)
+        // A trip map searches the trip map's places: OSM places and hot spots.
+        assertEquals(listOf(false), places.searchSpotlightFlags)
     }
 
     @Test
@@ -4220,6 +4226,22 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(setOf("Eiffel Tower", "Louvre"), names())
         assertEquals(false, viewModel.uiState.value.placeFilter?.isActive)
+    }
+
+    @Test
+    fun `a trip map never shows the new spot's flame badge, also on my own new spot`() = runTest(testDispatcher) {
+        // New spots are Spotlight's (two worlds, Shahin 2026-12-13): only there their pin has the badge.
+        spots.myPins = AppResult.Success(listOf(MY_BENCH.copy(isNew = true)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        viewModel.onAction(MapAction.PlaceFilter.ToggleMySpots)
+        testScheduler.advanceUntilIdle()
+
+        val bench = viewModel.uiState.value.layers.placePins.single { it.place.id == MY_BENCH.id }
+        assertFalse(bench.place.isNew)
+        // No "New" chip on a trip map's filter.
+        assertEquals(false, viewModel.uiState.value.placeFilter?.hasNewChip)
     }
 
     @Test

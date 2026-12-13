@@ -139,6 +139,8 @@ sealed interface MapAction {
         data class ToggleCategory(val category: PlaceCategory?) : PlaceFilter
         /** "My spots": picked instead of a kind, only my own spots show, private ones too; tapped again, every place. */
         data object ToggleMySpots : PlaceFilter
+        /** Spotlight's "New": picked instead of a kind, only new spots show; tapped again, every place. */
+        data object ToggleNewSpots : PlaceFilter
     }
 
     /** Around a pin (Tripinly Pro): its button on a card or details, the ring on the map and the box in the plan sheet. */

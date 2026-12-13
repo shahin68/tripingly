@@ -5,6 +5,7 @@ import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewMo
 import com.falcon.tripingly.feature.map.presentation.map.MapViewModel
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel
 import com.falcon.tripingly.feature.map.presentation.spot.SpotMapViewModel
+import com.falcon.tripingly.feature.map.presentation.spotlight.SpotlightViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import com.falcon.tripingly.feature.map.presentation.spot.SpotTripsViewModel
@@ -38,6 +39,23 @@ val mapModule = module {
     viewModel { params ->
         SpotMapViewModel(
             placeId = params.get(),
+            placeRepository = get(),
+            socialRepository = get(),
+            spotRepository = get(),
+            tripRepository = get(),
+            markerRepository = get(),
+            routeRepository = get(),
+            appConfigRepository = get(),
+            sessionRepository = get(),
+            proRepository = get(),
+            getCurrentLocationUseCase = get(),
+            photoRepository = get(),
+            computation = get<CoroutineDispatchers>().default,
+        )
+    }
+    viewModel { params ->
+        SpotlightViewModel(
+            keptCamera = params[0],
             placeRepository = get(),
             socialRepository = get(),
             spotRepository = get(),

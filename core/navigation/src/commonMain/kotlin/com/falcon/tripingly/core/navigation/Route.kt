@@ -24,6 +24,13 @@ data class TripMap(val tripId: String, val stopId: String? = null, val showMembe
 @Serializable
 data class SpotMap(val placeId: String) : Route
 
+/**
+ * Spotlight: the map of every public spot, new ones too, from Explore's Spotlight button (two worlds, Shahin
+ * 2026-12-13). A spot tapped elsewhere still opens on its own map ([SpotMap]).
+ */
+@Serializable
+data object Spotlight : Route
+
 /** Someone else's profile (my own is the Profile tab). */
 @Serializable
 data class Profile(val username: String) : Route
@@ -49,6 +56,7 @@ val NavConfig = SavedStateConfiguration {
             subclass(Home::class, Home.serializer())
             subclass(TripMap::class, TripMap.serializer())
             subclass(SpotMap::class, SpotMap.serializer())
+            subclass(Spotlight::class, Spotlight.serializer())
             subclass(Profile::class, Profile.serializer())
             subclass(Appeal::class, Appeal.serializer())
             subclass(Settings::class, Settings.serializer())

@@ -7,6 +7,7 @@
 
     <!-- Social tab -->
     <string name="social_explore_empty">Itt még nincs semmi</string>
+    <string name="social_spotlight">Spotlight</string>
     <string name="social_explore_empty_hint">Próbálj más szűrőket, vagy nézz vissza kicsit később.</string>
     <string name="social_save_trip">Mentés</string>
     <string name="social_saved_trip">Mentve</string>

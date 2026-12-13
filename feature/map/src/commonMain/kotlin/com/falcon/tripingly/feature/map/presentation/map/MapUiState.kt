@@ -239,7 +239,8 @@ data class PointRouteCardState(
  * The map's filter: a circle that opens ([isOpen]) into chips of kinds of places. [isActive]: some kinds are picked, so
  * the circle is lit while closed and only those places show, in their own colours, with the trip's stops. [isLoading]:
  * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is picked instead of a kind, so
- * only my own spots show (the circle is lit for it too).
+ * only my own spots show (the circle is lit for it too). [showsNewSpots]: Spotlight's "New" chip ([hasNewChip]) is
+ * picked the same way, so only new spots show.
  */
 @Immutable
 data class PlaceFilterState(
@@ -248,6 +249,9 @@ data class PlaceFilterState(
     val chips: ImmutableList<CategoryChip>,
     val isLoading: Boolean = false,
     val showsMySpots: Boolean = false,
+    val showsNewSpots: Boolean = false,
+    /** Spotlight's filter: "New" comes first, before "My spots". */
+    val hasNewChip: Boolean = false,
 )
 
 /**

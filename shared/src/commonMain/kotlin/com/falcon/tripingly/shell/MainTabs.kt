@@ -37,6 +37,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.deeplink.DeepLinks
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreRoute
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreSearchField
+import com.falcon.tripingly.feature.social.presentation.explore.rememberSpotlightFab
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
 import com.falcon.tripingly.feature.trips.presentation.screen.HomeRoute
 import com.falcon.tripingly.feature.trips.presentation.screen.TripsSearchField
@@ -62,8 +63,8 @@ internal enum class MainTab(val label: StringResource, val icon: ImageVector, va
  * like pages or picks in the bottom bar (tap, or drag its selection; a tap on a far tab jumps there without passing the tabs in between). The top bar animates to the page shown: its
  * title and the search button in the Settings pill (Trips, Explore). The button (and Explore's people tip) opens the tab's
  * search field with the keyboard; the field's ✕ closes both. A tab keeps its search open while another is shown, like its
- * scroll position. The floating button ([TabFab]) is New trip on Trips and shrinks away elsewhere (Explore's filters are
- * its own chips since One Explore, Shahin 2026-12-03). Every tab keeps its scroll position and view models while another is shown
+ * scroll position. The floating button ([TabFab]) is New trip on Trips, Spotlight on Explore (two worlds, Shahin
+ * 2026-12-13) and shrinks away on Profile. Every tab keeps its scroll position and view models while another is shown
  * (they live as long as this screen); content scrolls behind both bars. Profile has a red dot while something new
  * waits in the notification center.
  */
@@ -73,6 +74,8 @@ internal fun MainTabs(
     onOpenStop: (tripId: String, stopId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
+    /** Explore's Spotlight button: the map of every public spot. */
+    onOpenSpotlight: () -> Unit,
     onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
@@ -133,7 +136,8 @@ internal fun MainTabs(
         floatingActionButton = {
             val action = when (shown) {
                 MainTab.Trips -> rememberAddTripFab()
-                MainTab.Explore, MainTab.Profile -> null
+                MainTab.Explore -> rememberSpotlightFab(onOpenSpotlight)
+                MainTab.Profile -> null
             }
             TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
         },
