@@ -2,6 +2,9 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.PressInteraction
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.core.CubicBezierEasing
@@ -221,24 +224,26 @@ fun JoinedSendButton(
 ) {
     val pressed by interactionSource.collectIsPressedAsState()
     val haptics = rememberHaptics()
-    // A tick on touch and a lighter one on release (Shahin, 2026-12-13, "All three"); the confirm once sent is the
-    // comment sheet's. Only after a touch: a button just shown isn't "let go".
-    val touched = remember { BooleanArray(1) }
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            touched[0] = true
-            haptics.tick()
-        } else if (touched[0]) {
-            haptics.fineTick()
-        }
-    }
     val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
     val grow = remember { Animatable(1f) }
-    LaunchedEffect(pressed) {
-        if (pressed) {
-            grow.animateTo(CHARGED_SCALE, tween(CHARGE_MILLIS, easing = ChargeEasing))
-        } else if (grow.value != 1f) {
-            grow.animateTo(1f, spring(dampingRatio = CHARGE_RELEASE_DAMPING, stiffness = CHARGE_RELEASE_STIFFNESS))
+    // Every touch and let-go as it comes, not the pressed state: a quick tap's press and release can come together, and
+    // the state then never showed pressed, so a quick tap felt and grew nothing (Shahin, 2026-12-13). A tick on touch and
+    // a lighter one on release ("All three"); the confirm once sent is the comment sheet's.
+    LaunchedEffect(interactionSource) {
+        var growing: Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    haptics.tick()
+                    growing?.cancel()
+                    growing = launch { grow.animateTo(CHARGED_SCALE, tween(CHARGE_MILLIS, easing = ChargeEasing)) }
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    haptics.fineTick()
+                    growing?.cancel()
+                    growing = launch { grow.animateTo(1f, spring(dampingRatio = CHARGE_RELEASE_DAMPING, stiffness = CHARGE_RELEASE_STIFFNESS)) }
+                }
+            }
         }
     }
     val end = JoinedButtonDefaults.SendSize * grow.value / 2
