@@ -274,6 +274,7 @@ internal fun SpotlightScreen(
             onButtonsHeight = { buttonsHeight = with(density) { it.toDp() } },
             // Only the header limits the sheet.
             modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
+            canFit = state.canFit,
         )
 
         // In landscape the credits and the map buttons sit on the map half, as on the trip map.
@@ -292,7 +293,7 @@ internal fun SpotlightScreen(
                     onOpenHeight = { creditsHeight = with(density) { it.toDp() } },
                     modifier = Modifier.align(Alignment.TopEnd),
                 )
-                MapButtons(state.location, arePlacesHidden = false, canHidePlaces = false, bearing = { bearing }, onAction = onAction, modifier = Modifier.align(Alignment.BottomEnd))
+                MapButtons(state.location, arePlacesHidden = false, canHidePlaces = false, bearing = { bearing }, onAction = onAction, modifier = Modifier.align(Alignment.BottomEnd), canFit = state.canFit)
             }
         }
 

@@ -131,6 +131,14 @@ class SpotlightViewModelTest {
     ).also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
 
     @Test
+    fun `Spotlight has no fit button while nothing shows to fit`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(false, viewModel.uiState.value.canFit)
+    }
+
+    @Test
     fun `Spotlight opens where I am once the device tells`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.Granted))

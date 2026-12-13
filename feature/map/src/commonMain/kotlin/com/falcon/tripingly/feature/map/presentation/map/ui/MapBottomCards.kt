@@ -14,6 +14,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -127,6 +129,8 @@ internal fun BottomCards(
      * buttons and its rows. What it puts in `peekPart` (the plan and the buttons) shows while it's pulled down.
      */
     spotSheet: (@Composable (plan: @Composable () -> Unit, peekPart: Modifier) -> Unit)? = null,
+    /** The fit button shows ([MapButtons]). */
+    canFit: Boolean = true,
 ) {
     val dayNumber = dayTabs.days.getOrNull(dayTabs.activeIndex)?.number ?: 1
     Column(modifier = modifier.fillMaxWidth()) {
@@ -156,7 +160,7 @@ internal fun BottomCards(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                 }
-                MapButtons(location, arePlacesHidden, canHidePlaces, bearing, onAction, Modifier.padding(bottom = MaterialTheme.spacing.small))
+                MapButtons(location, arePlacesHidden, canHidePlaces, bearing, onAction, Modifier.padding(bottom = MaterialTheme.spacing.small), canFit = canFit)
             }
         }
         // What always covers the map: the tabs (none without days) and the gap under the card, each measured.
@@ -356,6 +360,7 @@ internal fun MapButtons(
     bearing: () -> Float,
     onAction: (MapAction) -> Unit,
     modifier: Modifier = Modifier,
+    canFit: Boolean = true,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.Bottom) {
         AnimatedVisibility(location.isSignalLost, enter = fadeIn(), exit = fadeOut()) { GpsLostNote() }
@@ -364,13 +369,13 @@ internal fun MapButtons(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MapCompass(bearing, onNorthUp = { onAction(MapAction.MapView.NorthUp) })
-            MapButtonColumn(location, arePlacesHidden, canHidePlaces, onAction)
+            MapButtonColumn(location, arePlacesHidden, canHidePlaces, canFit, onAction)
         }
     }
 }
 
 @Composable
-private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, canHidePlaces: Boolean, onAction: (MapAction) -> Unit) {
+private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, canHidePlaces: Boolean, canFit: Boolean, onAction: (MapAction) -> Unit) {
     GlassButtonColumn(blur = false) {
         // Comes and goes when a visitor joins or leaves: the column grows down from its top and shrinks back.
         AnimatedVisibility(canHidePlaces, enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(), exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()) {
@@ -385,10 +390,19 @@ private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, c
                 GlassButtonColumnDivider()
             }
         }
-        IconButton(onClick = { onAction(MapAction.Days.FitDay) }) {
-            Icon(Icons.Outlined.CenterFocusStrong, contentDescription = stringResource(Res.string.map_fit_day))
+        // Only there with something to fit (Spotlight: Around, a route or a search by name): it blooms in and out.
+        AnimatedVisibility(
+            visible = canFit,
+            enter = expandVertically(expandFrom = Alignment.Top) + scaleIn(initialScale = 0.6f) + fadeIn(),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top) + scaleOut(targetScale = 0.6f) + fadeOut(),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                IconButton(onClick = { onAction(MapAction.Days.FitDay) }) {
+                    Icon(Icons.Outlined.CenterFocusStrong, contentDescription = stringResource(Res.string.map_fit_day))
+                }
+                GlassButtonColumnDivider()
+            }
         }
-        GlassButtonColumnDivider()
         IconButton(onClick = { onAction(MapAction.Location.CenterOnUser) }) {
             when {
                 location.isLoading -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)

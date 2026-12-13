@@ -66,6 +66,8 @@ data class MapUiState(
     val arePlacesHidden: Boolean = false,
     /** The places button shows: not on a visitor's map, which only ever shows the trip's stops (Shahin, 2026-11-22). */
     val canHidePlaces: Boolean = true,
+    /** The fit button shows: always on a trip and a spot map, on Spotlight only while Around, a route or a search by name does (Shahin, 2026-12-13). */
+    val canFit: Boolean = true,
     /** Shown over the map with a route, instead of the OpenStreetMap credit. */
     val routeAttribution: String? = null,
     /** The server lists OpenStreetMap places (OSM_PINS_ENABLED): their credit shows. Off, credits show only with a route. */

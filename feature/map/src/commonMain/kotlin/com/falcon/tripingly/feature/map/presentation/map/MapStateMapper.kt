@@ -156,6 +156,7 @@ internal class MapStateMapper(
         placeFilter = model.placeFilterState(config.placeKinds, hasNewChip = isSpotlight).takeUnless { isVisitor },
         arePlacesHidden = arePlacesOff,
         canHidePlaces = !isVisitor,
+        canFit = !isSpotlight || model.around != null || model.route.between != null || (model.search != null && model.placeFilter.name != null),
         routeAttribution = plan?.attribution?.takeIf { routePoints.isNotEmpty() },
         isOsmCreditShown = config.osmPinsEnabled,
         sheet = sheet(),
