@@ -6,6 +6,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -132,9 +137,11 @@ fun AppTextField(
     val vertical = (style.minHeight - LineHeight) / 2
     // One OutlinedTextField for every style: only the dialog's shows its outline at rest; every boxed one while typing.
     val outlined = style == AppTextFieldStyle.Dialog
+    // A field grown to more lines keeps its ✕ by its last line, beside the send button there (Shahin, 2026-12-13).
+    var fieldHeight by remember { mutableIntStateOf(0) }
     OutlinedTextField(
         state = state,
-        modifier = modifier.heightIn(min = style.minHeight),
+        modifier = modifier.heightIn(min = style.minHeight).onSizeChanged { fieldHeight = it.height },
         enabled = enabled,
         textStyle = textStyle,
         placeholder = { Text(placeholder, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -152,7 +159,10 @@ fun AppTextField(
         },
         trailingIcon = if (trailing != null || showClear) {
             {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.offset { IntOffset(0, ((fieldHeight - style.minHeight.roundToPx()) / 2).coerceAtLeast(0)) },
+                ) {
                     trailing?.invoke()
                     if (showClear) {
                         IconButton(onClick = {
