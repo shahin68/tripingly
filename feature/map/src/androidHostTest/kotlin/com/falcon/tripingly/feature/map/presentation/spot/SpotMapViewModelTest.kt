@@ -39,6 +39,7 @@ import com.falcon.tripingly.core.model.route.RoutePlan
 import com.falcon.tripingly.core.model.route.TransitTime
 import com.falcon.tripingly.core.model.route.TravelMode
 import com.falcon.tripingly.core.model.social.HotState
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.NewTrip
 import com.falcon.tripingly.core.ui.UiText
@@ -113,7 +114,7 @@ class SpotMapViewModelTest {
     }
 
     /** Answers flames as the server would for the Eiffel Tower's 12; refuses them while [hotError] is set. */
-    private class RefusingSocialRepository(fake: FakeSocialRepository = FakeSocialRepository()) : SocialRepository by fake {
+    private class RefusingSocialRepository(val fake: FakeSocialRepository = FakeSocialRepository()) : SocialRepository by fake {
         var hotError: DataError.Network? = null
 
         override suspend fun setHot(placeId: String, hot: Boolean): AppResult<HotState, DataError.Network> =
@@ -692,6 +693,23 @@ class SpotMapViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(asked + 1, places.detailRequests.count { it == EIFFEL })
+    }
+
+    @Test
+    fun `what someone else changes on the spot shows while its map is open`() = runTest(testDispatcher) {
+        // Only the spot I open is live (Shahin, 2026-12-13): its details come again once per change, its card not twice.
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(setOf(EIFFEL), social.fake.watchedPlaces)
+        assertFalse(viewModel.uiState.value.spot!!.community)
+        val asked = places.detailRequests.count { it == EIFFEL }
+
+        places.community = true
+        social.fake.changePlace(EIFFEL, PlaceLiveChange.Comments)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(asked + 1, places.detailRequests.count { it == EIFFEL })
+        assertTrue(viewModel.uiState.value.spot!!.community)
     }
 
     private companion object {

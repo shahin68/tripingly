@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -45,8 +44,11 @@ class StopCommentsViewModelTest {
     private val liveLikes = MutableSharedFlow<LikeCount>()
     private var likeRefused = false
 
-    private val social = object : SocialRepository by FakeSocialRepository() {
-        override fun commentChanges(target: CommentTarget): Flow<CommentChange> = if (target is CommentTarget.Stop) live else emptyFlow()
+    private val spotLive = MutableSharedFlow<CommentChange>()
+    private val server = FakeSocialRepository()
+
+    private val social = object : SocialRepository by server {
+        override fun commentChanges(target: CommentTarget): Flow<CommentChange> = if (target is CommentTarget.Stop) live else spotLive
         override val likeCounts: Flow<LikeCount> = liveLikes
         override suspend fun setLiked(target: LikeTarget, targetId: String, liked: Boolean): AppResult<LikeState, DataError.Network> =
             if (likeRefused) AppResult.Error(DataError.Network.NoInternet) else AppResult.Success(LikeState(liked, if (liked) 1 else 0))
@@ -98,7 +100,7 @@ class StopCommentsViewModelTest {
     }
 
     @Test
-    fun `a spot's comment goes to the spot and nothing comes live`() = runTest(testDispatcher) {
+    fun `a spot's comment goes to the spot and a stop's live comments don't come`() = runTest(testDispatcher) {
         val viewModel = viewModel(target = CommentTarget.Spot("p1"))
         testScheduler.advanceUntilIdle()
 
@@ -110,6 +112,24 @@ class StopCommentsViewModelTest {
         val sent = viewModel.uiState.value.comments.single()
         assertEquals("p1", sent.placeId)
         assertNull(sent.markerId)
+    }
+
+    @Test
+    fun `a spot's comments load again when someone else changes them while the sheet shows`() = runTest(testDispatcher) {
+        val spot = CommentTarget.Spot("p1")
+        val first = (server.addComment(spot, "First") as AppResult.Success).data
+        val viewModel = viewModel(target = spot)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("First"), viewModel.uiState.value.comments.map { it.body })
+
+        server.addComment(spot, "Second")
+        server.deleteComment(first)
+        spotLive.emit(CommentChange.Reload)
+        testScheduler.advanceUntilIdle()
+
+        val shown = viewModel.uiState.value.comments
+        assertEquals(listOf("Second", ""), shown.map { it.body })
+        assertEquals(CommentDeletion.Deleted, shown.last().deletion)
     }
 
     @Test

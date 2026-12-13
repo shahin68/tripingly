@@ -14,6 +14,10 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_error_hot
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -25,6 +29,8 @@ internal class MapSelection(
     private val camera: MapCamera,
     private val placeRepository: PlaceRepository,
     private val socialRepository: SocialRepository,
+    /** A place whose screen keeps it live itself (the spot map's spot), so the open card doesn't too. */
+    private val livePlaceElsewhere: String? = null,
 ) {
     private var placeDetailsJob: Job? = null
     private var hotJob: Job? = null
@@ -48,6 +54,15 @@ internal class MapSelection(
                 val placeId = details?.days?.firstNotNullOfOrNull { day -> day.markers.firstOrNull { it.id == markerId } }?.placeId?.ifEmpty { null }
                 if (placeId != null && placeId !in context.model.value.stopPlaces) loadStopPlace(placeId)
             }
+        }
+        // The open place is live while it's open (Shahin, 2026-12-13: "Just make the spot I open live"): what others change
+        // on it shows on its card and details. Only the one open place: a whole map of pins never is.
+        context.whileShown {
+            context.model.map { model -> (model.selection as? Selection.Place)?.place?.takeUnless { it.isAddress || it.id == livePlaceElsewhere }?.id }
+                .distinctUntilChanged()
+                .collectLatest { placeId ->
+                    if (placeId != null) socialRepository.placeChanges(placeId).conflate().collect { refreshPlace(placeId) }
+                }
         }
     }
     val selectedPlace: Selection.Place? get() = context.model.value.selection as? Selection.Place
@@ -75,6 +90,20 @@ internal class MapSelection(
                     if (selection?.place?.id == place.id) model.copy(selection = selection.copy(details = details)) else model
                 }
             }
+        }
+    }
+
+    /** The open place's details again, after someone else changed it; a flame tap still on its way wins. */
+    private suspend fun refreshPlace(placeId: String) {
+        val details = (placeRepository.place(placeId, context.shownTripId) as? AppResult.Success)?.data ?: return
+        val isTapping = hotJob?.isActive == true
+        if (!isTapping) confirmedHot = placeId to HotState(details.hotByMe, details.hotCount)
+        context.update { model ->
+            val selection = model.selection as? Selection.Place
+            if (selection?.place?.id != placeId) return@update model
+            val shown = selection.details
+            val fresh = if (isTapping && shown != null) details.copy(hotByMe = shown.hotByMe, hotCount = shown.hotCount) else details
+            model.copy(selection = selection.copy(details = fresh))
         }
     }
 

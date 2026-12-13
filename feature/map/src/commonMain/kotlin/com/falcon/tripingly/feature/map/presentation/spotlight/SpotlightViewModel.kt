@@ -110,7 +110,7 @@ class SpotlightViewModel(
     private val search = MapSearch(context, camera, selection, pins, placeRepository, routeTo = routes::routeToResult, isSpotlight = true)
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
-    private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val cardPhotos = MapCardPhotos(context, photoRepository, socialRepository)
     private val newSpot = MapNewSpot(
         context, selection, placeRepository, spotRepository, photoRepository,
         account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },

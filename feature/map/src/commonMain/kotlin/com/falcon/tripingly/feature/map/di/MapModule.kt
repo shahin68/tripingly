@@ -71,7 +71,7 @@ val mapModule = module {
             computation = get<CoroutineDispatchers>().default,
         )
     }
-    viewModel { params -> PhotosViewModel(owner = params.get(), photoRepository = get(), sessionRepository = get()) }
+    viewModel { params -> PhotosViewModel(owner = params.get(), photoRepository = get(), socialRepository = get(), sessionRepository = get()) }
     viewModel { params -> SpotTripsViewModel(placeId = params[0], tripId = params[1], spotRepository = get(), socialRepository = get()) }
     viewModel { params -> StopCommentsViewModel(target = params[0], mentionable = params[1], socialRepository = get(), userRepository = get(), sessionRepository = get()) }
 }

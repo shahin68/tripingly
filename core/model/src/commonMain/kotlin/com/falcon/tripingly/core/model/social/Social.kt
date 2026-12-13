@@ -158,7 +158,7 @@ data class PeoplePage(val people: List<Person>, val total: Int, val nextCursor: 
     }
 }
 
-/** A change to a stop's comments by someone else, live from the trip. */
+/** A change to a stop's comments by someone else, live from the trip, or to an open spot's ([Reload]). */
 sealed interface CommentChange {
     val markerId: String?
 
@@ -168,4 +168,16 @@ sealed interface CommentChange {
 
     /** [deletion] when it stays as a grey line, null when it's gone for good. */
     data class Deleted(override val markerId: String, val commentId: String, val deletion: CommentDeletion?) : CommentChange
+
+    /** A spot's comments changed (one added, deleted or liked): the server says only that, so they load again. */
+    data object Reload : CommentChange {
+        override val markerId: String? get() = null
+    }
 }
+
+/**
+ * What changed on the one place open on screen, live while it is (Shahin, 2026-12-13: "Just make the spot I open
+ * live"): its flames, its comments, its public album's photos, or the spot itself (its state, an edit). [All] after
+ * the connection came back, as anything may have changed meanwhile.
+ */
+enum class PlaceLiveChange { Flames, Comments, Photos, Spot, All }

@@ -12,12 +12,17 @@ import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
 
 /** For tests: comments and likes in memory, nothing to explore. */
@@ -99,6 +104,20 @@ class FakeSocialRepository(
     ): AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
 
     override fun commentChanges(target: CommentTarget): Flow<CommentChange> = emptyFlow()
+
+    private val placeLive = MutableSharedFlow<Pair<String, PlaceLiveChange>>()
+
+    /** Places whose live changes are collected now. */
+    val watchedPlaces = mutableSetOf<String>()
+
+    /** Someone else changed [placeId] while it is open. */
+    suspend fun changePlace(placeId: String, change: PlaceLiveChange) = placeLive.emit(placeId to change)
+
+    override fun placeChanges(placeId: String): Flow<PlaceLiveChange> = placeLive
+        .filter { it.first == placeId }
+        .map { it.second }
+        .onStart { watchedPlaces += placeId }
+        .onCompletion { watchedPlaces -= placeId }
 
     private fun Comment.isOn(target: CommentTarget) = when (target) {
         is CommentTarget.Stop -> markerId == target.markerId

@@ -142,7 +142,7 @@ class MapViewModel(
     private val opening = MapOpening(context, camera, tripRepository, mapViews, ::hasRoutes, stopId, showMembers, showComments, keptCamera)
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
-    private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val cardPhotos = MapCardPhotos(context, photoRepository, socialRepository)
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (session.value as? SessionState.SignedIn)?.account },

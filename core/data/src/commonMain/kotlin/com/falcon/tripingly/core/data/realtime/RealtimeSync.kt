@@ -60,8 +60,8 @@ internal class RealtimeSync(
                 if (event.entry?.type in TRIP_RELOADING_NOTIFICATIONS && local.trip(tripId) != null) tripRefreshes.request(tripId)
             }
             // Pro is the Pro repository's.
-            // My spots are the spot screens' (SpotRepository.changes).
-            is RealtimeEvent.SpotChanged,
+            // My spots are the spot screens' (SpotRepository.changes); an open place is its screen's (SocialRepository.placeChanges).
+            is RealtimeEvent.SpotChanged, is RealtimeEvent.PlaceChanged,
             is RealtimeEvent.FollowsChanged, is RealtimeEvent.NotificationsChanged, is RealtimeEvent.ProChanged, RealtimeEvent.MeChanged -> Unit
         }
     }

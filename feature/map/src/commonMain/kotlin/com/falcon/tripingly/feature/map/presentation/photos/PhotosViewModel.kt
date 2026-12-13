@@ -7,11 +7,13 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SessionRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.photos.PhotoUpload
+import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -22,10 +24,14 @@ import com.falcon.tripingly.feature.map.generated.resources.map_error_remove_pho
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -43,6 +49,7 @@ import kotlinx.coroutines.launch
 class PhotosViewModel(
     private val owner: PhotoOwner,
     private val photoRepository: PhotoRepository,
+    private val socialRepository: SocialRepository,
     sessionRepository: SessionRepository,
 ) : ViewModel() {
 
@@ -56,7 +63,7 @@ class PhotosViewModel(
         if (owner is PhotoOwner.Stop) photoRepository.hasPublicAlbum(owner.markerId) else flowOf(false),
         ui,
         ::toState,
-    ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State())
+    ).whileLive().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), State())
 
     init {
         load()
@@ -108,6 +115,23 @@ class PhotosViewModel(
             isCameraOpen = ui.isCameraOpen,
             message = ui.message,
         )
+    }
+
+    /**
+     * A place's public album is live while the sheet shows it (Shahin, 2026-12-13: "Even people uploading photos on it
+     * should come in live"): what others add, delete or like there loads it again. A stop's photos come live with its trip.
+     */
+    private fun <T> Flow<T>.whileLive(): Flow<T> {
+        if (owner !is PhotoOwner.Place) return this
+        return channelFlow {
+            launch {
+                socialRepository.placeChanges(owner.placeId)
+                    .filter { it == PlaceLiveChange.Photos || it == PlaceLiveChange.All }
+                    .conflate()
+                    .collect { photoRepository.loadPhotos(owner) }
+            }
+            collect { send(it) }
+        }
     }
 
     private fun addPhotos(images: List<PickedImage>) {

@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import kotlinx.coroutines.flow.Flow
 
@@ -52,9 +53,16 @@ interface SocialRepository {
 
     /**
      * Comments others add or delete on a stop, while collected. Collecting also tells the server the stop's
-     * comments are open, so it sends no pushes about them. A spot's comments aren't live: nothing comes.
+     * comments are open, so it sends no pushes about them. A spot's come as [CommentChange.Reload] (see [placeChanges]).
      */
     fun commentChanges(target: CommentTarget): Flow<CommentChange>
+
+    /**
+     * What others change on [placeId] while collected: collecting opens its live room on the server and stopping
+     * leaves it, so only a place open on screen is live, never a whole map of them (Shahin, 2026-12-13). The
+     * connection is down in the background; [PlaceLiveChange.All] comes when it is back.
+     */
+    fun placeChanges(placeId: String): Flow<PlaceLiveChange>
 
     /** New like counts in the trips being watched live; whether I like something stays as it was. */
     val likeCounts: Flow<LikeCount>

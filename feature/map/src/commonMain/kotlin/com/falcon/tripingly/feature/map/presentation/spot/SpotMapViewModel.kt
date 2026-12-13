@@ -123,7 +123,7 @@ class SpotMapViewModel(
     /** Where the map's camera goes; the map view runs each command once. */
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
-    private val selection = MapSelection(context, camera, placeRepository, socialRepository)
+    private val selection = MapSelection(context, camera, placeRepository, socialRepository, livePlaceElsewhere = placeId)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
@@ -140,7 +140,7 @@ class SpotMapViewModel(
         if (addedPlaceId == placeId) viewModelScope.launch { placeRepository.place(placeId).onSuccess { details -> spot.update { it.copy(details = details) } } }
         sendEvent(MapEvent.AddedToMyTrip)
     }
-    private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val cardPhotos = MapCardPhotos(context, photoRepository, socialRepository)
     /** My own spot's Retry and Edit spot, also for the spot itself, whose details the spot map keeps in [spot]. */
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
@@ -173,6 +173,20 @@ class SpotMapViewModel(
                 spot.update { it.copy(hot = hot) }
             }
         }
+        // The spot is live while its map shows (Shahin, 2026-12-13: "literally every social change on it should be live"):
+        // what others change on it (flames, comments, its state, an edit) shows here, the camera staying where it is.
+        // Its photos are its card's and Photos sheet's to follow.
+        context.whileShown {
+            socialRepository.placeChanges(placeId).conflate().collect { refreshSpot() }
+        }
+    }
+
+    /** The spot's details again after someone else changed it; the pin the map has stays, and a flame tap on its way wins. */
+    private suspend fun refreshSpot() {
+        val details = (placeRepository.place(placeId) as? AppResult.Success)?.data ?: return
+        val isTapping = hotJob?.isActive == true
+        if (!isTapping) confirmedHot = HotState(details.hotByMe, details.hotCount)
+        spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin), hot = if (isTapping) it.hot else confirmedHot) }
     }
 
     /** The spot map's own buttons. */

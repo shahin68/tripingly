@@ -57,6 +57,11 @@ class RealtimeEventTest {
         assertNull(parse("place.state_changed", envelope("place.state_changed", """{"placeId":"p1"}""", tripId = null)))
         // One of my spots changed: to me, with no trip.
         assertEquals(RealtimeEvent.SpotChanged("p1"), parse("spot.changed", envelope("spot.changed", """{"placeId":"p1"}""", tripId = null, actorId = null)))
+        // Someone changed the place open on my screen: to its own room, with no trip.
+        assertEquals(
+            RealtimeEvent.PlaceChanged("p1", "u2", "comments"),
+            parse("place.changed", envelope("place.changed", """{"placeId":"p1","change":"comments"}""", tripId = null)),
+        )
     }
 
     @Test

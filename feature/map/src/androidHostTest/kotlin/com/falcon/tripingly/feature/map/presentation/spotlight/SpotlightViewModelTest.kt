@@ -66,6 +66,7 @@ class SpotlightViewModelTest {
     private lateinit var places: SpotlightPlaces
     private lateinit var session: FakeAccountBackend
     private val spots = FakeSpotRepository()
+    private val social = FakeSocialRepository()
 
     /** The fake's sights plus a new spot by the Louvre in every square around it, keeping the squares asked for. */
     private class SpotlightPlaces(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
@@ -116,7 +117,7 @@ class SpotlightViewModelTest {
     private fun TestScope.viewModel(keptCamera: KeptCamera? = null) = SpotlightViewModel(
         keptCamera = keptCamera,
         placeRepository = places,
-        socialRepository = FakeSocialRepository(),
+        socialRepository = social,
         spotRepository = spots,
         tripRepository = FakeTripBackend(),
         markerRepository = FakeTripBackend(),
@@ -288,6 +289,23 @@ class SpotlightViewModelTest {
         assertEquals(PinAdd.ToMyTrip, card.add)
         // Its trips row counts every trip with it: none is on screen here.
         assertFalse(card.inOtherTrips)
+    }
+
+    @Test
+    fun `only the place whose card is open is live`() = runTest(testDispatcher) {
+        // Spotlight's pins aren't live, only the one I open (Shahin, 2026-12-13).
+        val viewModel = viewModel()
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
+        testScheduler.advanceUntilIdle()
+        assertTrue(social.watchedPlaces.isEmpty())
+
+        viewModel.onAction(MapAction.MapView.PlacePinClick(FRESH))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(FRESH.id), social.watchedPlaces)
+
+        viewModel.onAction(MapAction.MapView.ScreenTouch)
+        testScheduler.advanceUntilIdle()
+        assertTrue(social.watchedPlaces.isEmpty())
     }
 
     @Test

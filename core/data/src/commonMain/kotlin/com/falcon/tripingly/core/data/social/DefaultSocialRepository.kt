@@ -18,6 +18,7 @@ import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.network.model.CreateCommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
@@ -29,8 +30,8 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onCompletion
@@ -170,11 +171,24 @@ internal class DefaultSocialRepository(
         ).map { }
 
     // My own comments are already shown from the server's answer.
-    override fun commentChanges(target: CommentTarget): Flow<CommentChange> {
-        // A spot's comments have no live events (Two worlds, 2026-12-13).
-        val markerId = (target as? CommentTarget.Stop)?.markerId ?: return emptyFlow()
-        return stopCommentChanges(markerId)
+    override fun commentChanges(target: CommentTarget): Flow<CommentChange> = when (target) {
+        is CommentTarget.Stop -> stopCommentChanges(target.markerId)
+        is CommentTarget.Spot -> placeChanges(target.placeId)
+            .filter { it == PlaceLiveChange.Comments || it == PlaceLiveChange.All }
+            .map { CommentChange.Reload }
     }
+
+    // What I change myself already shows from my taps and the server's answers.
+    override fun placeChanges(placeId: String): Flow<PlaceLiveChange> = merge(
+        realtime.events.mapNotNull { event ->
+            if (event !is RealtimeEvent.PlaceChanged || event.placeId != placeId) return@mapNotNull null
+            if (event.actorId != null && event.actorId == currentUserId()) return@mapNotNull null
+            PlaceLiveChange.entries.firstOrNull { it.name.equals(event.change, ignoreCase = true) } ?: PlaceLiveChange.Spot
+        },
+        realtime.connections.map { PlaceLiveChange.All },
+    )
+        .onStart { realtime.watchPlace(placeId) }
+        .onCompletion { realtime.unwatchPlace(placeId) }
 
     private fun stopCommentChanges(markerId: String): Flow<CommentChange> = realtime.events
         .mapNotNull { event ->

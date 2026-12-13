@@ -5,10 +5,12 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
+import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ class PhotosViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var photos: FakePhotoRepository
+    private val social = FakeSocialRepository()
 
     @BeforeTest
     fun setUp() {
@@ -46,7 +49,7 @@ class PhotosViewModelTest {
     }
 
     private fun TestScope.viewModel(owner: PhotoOwner = PhotoOwner.Stop(MARKER_ID)) =
-        PhotosViewModel(owner, photos, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        PhotosViewModel(owner, photos, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
             .also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
 
     private fun images(count: Int) = List(count) { i -> PickedImage { byteArrayOf(i.toByte()) } }
@@ -84,7 +87,7 @@ class PhotosViewModelTest {
     @Test
     fun `a photo opened from outside that the gallery doesn't know reloads it once`() = runTest(testDispatcher) {
         val counting = CountingPhotoRepository(photos)
-        val viewModel = PhotosViewModel(PhotoOwner.Stop(MARKER_ID), counting, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        val viewModel = PhotosViewModel(PhotoOwner.Stop(MARKER_ID), counting, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
             .also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
         testScheduler.advanceUntilIdle()
         viewModel.onAction(Action.OnAddPhotos(images(1)))
@@ -101,6 +104,29 @@ class PhotosViewModelTest {
         assertFalse(viewModel.uiState.value.isFindingPhoto)
         assertNull(viewModel.uiState.value.openPhotoIndex)
         assertEquals(2, counting.loads)
+    }
+
+    @Test
+    fun `a place's album loads again when someone changes its photos while the sheet shows it`() = runTest(testDispatcher) {
+        val counting = CountingPhotoRepository(photos)
+        val viewModel = PhotosViewModel(PhotoOwner.Place(PLACE_ID), counting, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        val shown = backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(PLACE_ID), social.watchedPlaces)
+        assertEquals(1, counting.loads)
+
+        social.changePlace(PLACE_ID, PlaceLiveChange.Flames)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, counting.loads)
+
+        social.changePlace(PLACE_ID, PlaceLiveChange.Photos)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, counting.loads)
+
+        shown.cancel()
+        testScheduler.advanceTimeBy(6_000)
+        testScheduler.advanceUntilIdle()
+        assertTrue(social.watchedPlaces.isEmpty())
     }
 
     @Test

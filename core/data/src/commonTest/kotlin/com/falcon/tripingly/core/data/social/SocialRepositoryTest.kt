@@ -17,6 +17,7 @@ import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.ApiConfig
@@ -342,6 +343,40 @@ class SocialRepositoryTest {
         assertEquals(OTHER, (changes[0] as CommentChange.Added).comment.author?.id)
         assertEquals(CommentChange.Deleted("m0", "c1", deletion = null), changes[1])
         assertEquals(CommentChange.Deleted("m0", "c3", CommentDeletion.Removed), changes[2])
+    }
+
+    @Test
+    fun livePlace_watchesOnlyWhileCollected_leavesOutMyOwn_andCatchesUpOnReconnect() = runTest {
+        val realtime = FakeRealtimeClient()
+        val repository = DefaultSocialRepository(
+            api = createKtorfit(createHttpClient(MockEngine { error("no request") }, config, InMemoryTokenStore(), SessionEvents(), languageTag = { "en" }), config).createSocialApi(),
+            local = local,
+            realtime = realtime,
+            currentUserId = { ME },
+        )
+        val changes = mutableListOf<PlaceLiveChange>()
+        val comments = mutableListOf<CommentChange>()
+        val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.placeChanges("p1").collect { changes += it }
+        }
+        val commentsOpen = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.commentChanges(CommentTarget.Spot("p1")).collect { comments += it }
+        }
+
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "flames"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", ME, "comments"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "comments"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "photos"))
+        realtime.send(RealtimeEvent.PlaceChanged("p9", OTHER, "flames"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", null, "spot"))
+        realtime.connect()
+        assertEquals(setOf("p1"), realtime.watchedPlaces)
+        collecting.cancelAndJoin()
+        commentsOpen.cancelAndJoin()
+        assertEquals(emptySet(), realtime.watchedPlaces)
+
+        assertEquals(listOf(PlaceLiveChange.Flames, PlaceLiveChange.Comments, PlaceLiveChange.Photos, PlaceLiveChange.Spot, PlaceLiveChange.All), changes)
+        assertEquals(listOf<CommentChange>(CommentChange.Reload, CommentChange.Reload), comments)
     }
 
     @Test
