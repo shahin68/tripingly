@@ -54,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * avatars smaller than [AvatarSize.Small] leave it out, where it couldn't be seen. [onClick] makes the avatar one
  * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
  * clipped to the circle; clip the avatar from outside and the star is cut off. [starRingColor] is the colour behind it.
+ * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
  */
 @Composable
 fun AvatarCircle(
@@ -65,6 +66,7 @@ fun AvatarCircle(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     starRingColor: Color = MaterialTheme.colorScheme.surface,
+    letterBackground: Color = MaterialTheme.extendedColors.avatar,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
     // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
@@ -86,7 +88,7 @@ fun AvatarCircle(
                 .skeleton(CircleShape)
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
-                .background(MaterialTheme.extendedColors.avatar),
+                .background(letterBackground),
             contentAlignment = Alignment.Center,
         ) {
             Text(

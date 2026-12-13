@@ -107,8 +107,11 @@ class FakeSocialRepository(
 
     private val placeLive = MutableSharedFlow<Pair<String, PlaceLiveChange>>()
 
-    /** Places whose live changes are collected now. */
-    val watchedPlaces = mutableSetOf<String>()
+    /** How many collect each place's live changes now: counted, as the real client's watches are. */
+    private val placeWatchers = mutableMapOf<String, Int>()
+
+    /** Places whose live changes someone collects now. */
+    val watchedPlaces: Set<String> get() = placeWatchers.keys
 
     /** Someone else changed [placeId] while it is open. */
     suspend fun changePlace(placeId: String, change: PlaceLiveChange) = placeLive.emit(placeId to change)
@@ -116,8 +119,8 @@ class FakeSocialRepository(
     override fun placeChanges(placeId: String): Flow<PlaceLiveChange> = placeLive
         .filter { it.first == placeId }
         .map { it.second }
-        .onStart { watchedPlaces += placeId }
-        .onCompletion { watchedPlaces -= placeId }
+        .onStart { placeWatchers[placeId] = (placeWatchers[placeId] ?: 0) + 1 }
+        .onCompletion { placeWatchers[placeId]?.let { if (it > 1) placeWatchers[placeId] = it - 1 else placeWatchers -= placeId } }
 
     private fun Comment.isOn(target: CommentTarget) = when (target) {
         is CommentTarget.Stop -> markerId == target.markerId

@@ -121,6 +121,7 @@ import kotlin.test.Test
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.HotState
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -228,11 +229,18 @@ class MapViewModelTest {
         /** Who made a custom spot ("Spot by"), by place ID. */
         val makers = mutableMapOf<String, UserSummary>()
 
+        /** How long a place's details take to come, as from the server. */
+        var detailsDelayMillis = 0L
+        /** Set: the places' details answer with these flames, as after someone else's tap. */
+        var hotOverride: HotState? = null
+
         override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
+            delay(detailsDelayMillis)
             detailTripIds += tripId
             // As the server answers: my own spot's flame is a count only.
             return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), addedBy = makers[id] ?: it.addedBy, canMarkHot = it.canMarkHot && id !in mySpots) }
+                .map { details -> hotOverride?.let { details.copy(hotByMe = it.hot, hotCount = it.hotCount) } ?: details }
         }
 
         override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
@@ -313,7 +321,7 @@ class MapViewModelTest {
 
     /** Keeps what was reported. */
     private class RecordingSocialRepository(
-        private val fake: FakeSocialRepository = FakeSocialRepository(),
+        val fake: FakeSocialRepository = FakeSocialRepository(),
     ) : SocialRepository by fake {
         val reports = mutableListOf<Pair<ReportTarget, String>>()
 
@@ -329,9 +337,13 @@ class MapViewModelTest {
         /** The places flamed, in order. */
         val hotCalls = mutableListOf<String>()
 
+        /** Set: flame answers wait for it. */
+        var hotGate: CompletableDeferred<Unit>? = null
+
         /** Answers flames as the server would for the Louvre's 8; refuses them while [hotError] is set. */
         override suspend fun setHot(placeId: String, hot: Boolean): AppResult<HotState, DataError.Network> {
             hotCalls += placeId
+            hotGate?.await()
             return hotError?.let { AppResult.Error(it) } ?: AppResult.Success(HotState(hot, if (hot) 9 else 8))
         }
 
@@ -2402,6 +2414,150 @@ class MapViewModelTest {
         assertTrue(refused.hotByMe)
         assertEquals(9, refused.hotCount)
         assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `only the place whose card is open is live, and what others change there shows on its card`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        // A map full of pins listens to none of them.
+        assertTrue(social.fake.watchedPlaces.isEmpty())
+
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        assertEquals(setOf("fake-louvre"), social.fake.watchedPlaces)
+        val asked = places.detailRequests.size
+
+        // Someone else flames it: the card asks again and shows the server's count.
+        places.hotOverride = HotState(hot = false, hotCount = 12)
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Flames)
+        testScheduler.advanceUntilIdle()
+        assertEquals(asked + 1, places.detailRequests.size)
+        assertEquals(12, viewModel.uiState.value.placeCard?.details?.hotCount)
+
+        // Closing the card leaves the place.
+        viewModel.onAction(MapAction.MapView.ScreenTouch)
+        testScheduler.advanceUntilIdle()
+        assertTrue(social.fake.watchedPlaces.isEmpty())
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Comments)
+        testScheduler.advanceUntilIdle()
+        assertEquals(asked + 1, places.detailRequests.size)
+    }
+
+    @Test
+    fun `opening another place leaves the first one`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        val louvre = viewModel.pin("Louvre")
+        val other = viewModel.uiState.value.layers.placePins.first { it.place.id != louvre.id }.place
+
+        viewModel.onAction(MapAction.MapView.PlacePinClick(louvre))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.MapView.PlacePinClick(other))
+        restOnTarget(viewModel)
+
+        assertEquals(setOf(other.id), social.fake.watchedPlaces)
+    }
+
+    @Test
+    fun `the open place's public album asks again only when its photos change`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        val album = PhotoOwner.Place("fake-louvre")
+        assertEquals(1, photos.loads.count { it == album })
+
+        // Flames and comments leave the photos alone; a photo coming in asks for them again.
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Flames)
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Comments)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, photos.loads.count { it == album })
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Photos)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, photos.loads.count { it == album })
+    }
+
+    @Test
+    fun `a burst of changes on the open place reloads it a few times, never once per change`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        val asked = places.detailRequests.size
+
+        // 100 comments in 3 seconds while each answer takes 300 ms.
+        places.detailsDelayMillis = 300
+        repeat(100) {
+            social.fake.changePlace("fake-louvre", PlaceLiveChange.Comments)
+            delay(30)
+        }
+        places.hotOverride = HotState(hot = false, hotCount = 40)
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Flames)
+        testScheduler.advanceUntilIdle()
+
+        val reloads = places.detailRequests.size - asked
+        // One running at a time, the ones in between folded into one more: about 3000 / 300 + 1, far from 101.
+        assertTrue(reloads in 2..15, "reloaded $reloads times")
+        // The last change is never lost.
+        assertEquals(40, viewModel.uiState.value.placeCard?.details?.hotCount)
+    }
+
+    @Test
+    fun `a flame tap still on its way wins over a reload from someone else's change`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+
+        val gate = CompletableDeferred<Unit>()
+        social.hotGate = gate
+        viewModel.onAction(MapAction.PlaceCard.ToggleHot)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.placeCard?.details?.hotByMe == true)
+
+        // Someone else's flame comes before my tap's answer: the server doesn't count mine yet.
+        places.hotOverride = HotState(hot = false, hotCount = 9)
+        social.fake.changePlace("fake-louvre", PlaceLiveChange.Flames)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.placeCard?.details?.hotByMe == true)
+
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.placeCard?.details?.hotByMe == true)
+    }
+
+    @Test
+    fun `the open place is live only while the map is on screen`() = runTest(testDispatcher) {
+        val viewModel = viewModel(isShown = false)
+        val shown = backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        restOnTarget(viewModel)
+        assertEquals(setOf("fake-louvre"), social.fake.watchedPlaces)
+
+        // The app goes to the background (nobody collects the screen's state): it leaves the place.
+        shown.cancel()
+        testScheduler.advanceTimeBy(10_000)
+        testScheduler.runCurrent()
+        assertTrue(social.fake.watchedPlaces.isEmpty())
+
+        // Back on screen with the card still open: it listens again.
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("fake-louvre"), social.fake.watchedPlaces)
     }
 
     @Test

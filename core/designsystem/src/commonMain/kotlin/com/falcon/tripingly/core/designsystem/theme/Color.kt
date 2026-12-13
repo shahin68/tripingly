@@ -22,6 +22,8 @@ internal val SurfaceContainerLowLight = Color(0xFFF7F8F6)
 internal val SurfaceContainerLight = Color(0xFFEBECEA)
 internal val SurfaceContainerHighLight = Color(0xFFDEE0DD)
 internal val SurfaceContainerHighestLight = Color(0xFFD8DAD7)
+// A letter avatar on the SurfaceContainerHigh pill: a step darker than the Highest grey so it stands out (Shahin, 2026-12-13).
+internal val AvatarOnContainerLight = Color(0xFFC9CCC8)
 internal val OutlineLight = Color(0xFF8A8F8B)
 internal val OutlineVariantLight = Color(0xFFD5D8D5)
 internal val ErrorLight = Color(0xFFC22A1E)

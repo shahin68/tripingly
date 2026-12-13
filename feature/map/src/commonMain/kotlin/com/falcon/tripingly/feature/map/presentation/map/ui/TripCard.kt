@@ -56,6 +56,7 @@ import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_close
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
@@ -251,7 +252,7 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
                     card.faces.forEach { face ->
                         // The ring is a circle behind the face, so nothing is drawn on top of the photo.
                         Box(Modifier.size(FaceSize).background(ring, CircleShape), contentAlignment = Alignment.Center) {
-                            AvatarCircle(face.displayName, face.photo, size = FaceSize - FaceRing * 2)
+                            AvatarCircle(face.displayName, face.photo, size = FaceSize - FaceRing * 2, letterBackground = MaterialTheme.extendedColors.avatarOnContainer)
                         }
                     }
                 }
@@ -293,7 +294,7 @@ private val TileShape = RoundedCornerShape(16.dp)
 private val StripRadius = 22.dp
 private val StripShape = RoundedCornerShape(StripRadius)
 private val StripHeight = 56.dp
-private val FaceSize = 44.dp
+private val FaceSize = 40.dp
 private val FaceOverlap = 12.dp
 /** The ring around each face, in the strip's colour. */
 private val FaceRing = 2.dp
