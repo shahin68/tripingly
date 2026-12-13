@@ -240,6 +240,7 @@ private fun MainNavigation() {
                 when (key) {
                     is Home -> MainTabs(
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenStop = { tripId, stopId -> backStack.openOnce(TripMap(tripId, stopId)) },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenSpot = { backStack.openOnce(SpotMap(it)) },
                         onOpenAppeal = openAppeal,
@@ -274,6 +275,7 @@ private fun MainNavigation() {
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenSpot = { backStack.openOnce(SpotMap(it)) },
+                        onOpenStop = { tripId, stopId -> backStack.openOnce(TripMap(tripId, stopId)) },
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })

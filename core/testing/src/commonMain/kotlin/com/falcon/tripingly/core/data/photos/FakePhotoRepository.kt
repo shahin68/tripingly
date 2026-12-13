@@ -2,10 +2,12 @@ package com.falcon.tripingly.core.data.photos
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
+import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.photo.PhotoWithPlace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -21,6 +23,11 @@ class FakePhotoRepository : PhotoRepository {
 
     /** What the server would send as [owner]'s grid. */
     fun seed(owner: PhotoOwner, photos: List<Photo>) = galleries.update { it + (owner to photos) }
+
+    /** Stops whose place has a public album, as the server would say. */
+    val publicAlbums = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    override fun hasPublicAlbum(markerId: String): Flow<Boolean?> = publicAlbums.map { it[markerId] }
 
     override fun uploads(owner: PhotoOwner): Flow<List<PhotoUpload>> = flowOf(emptyList())
 
@@ -40,21 +47,34 @@ class FakePhotoRepository : PhotoRepository {
 
     override fun dismissUpload(key: String) = Unit
 
-    override suspend fun setCover(markerId: String, photoId: String): AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
+    /** What the server would send as my profile's photos, and as someone's ([theirs], by username). */
+    var mine: List<PhotoWithPlace> = emptyList()
+    var theirs: Map<String, List<PhotoWithPlace>> = emptyMap()
 
     override suspend fun deletePhoto(photo: Photo): AppResult<Unit, DataError.Network> {
-        galleries.update { all -> all + (photo.owner to all[photo.owner].orEmpty().filterNot { it.id == photo.id }) }
+        galleries.update { all -> all.mapValues { (_, gallery) -> gallery.filterNot { it.id == photo.id } } }
+        mine = mine.filterNot { it.photo.id == photo.id }
         return AppResult.Success(Unit)
     }
 
+    override suspend fun removeFromTrip(photo: Photo): AppResult<Unit, DataError.Network> {
+        galleries.update { all -> all.mapValues { (_, gallery) -> gallery.filterNot { it.id == photo.id } } }
+        return AppResult.Success(Unit)
+    }
+
+    override suspend fun myPhotos(cursor: String?): AppResult<Page<PhotoWithPlace>, DataError.Network> = AppResult.Success(Page(mine, null))
+
+    override suspend fun photosOf(username: String, cursor: String?): AppResult<Page<PhotoWithPlace>, DataError.Network> =
+        AppResult.Success(Page(theirs[username].orEmpty(), null))
+
     override suspend fun setLiked(photo: Photo, liked: Boolean): AppResult<Unit, DataError.Network> {
         galleries.update { all ->
-            all + (
-                photo.owner to all[photo.owner].orEmpty().map {
+            all.mapValues { (_, gallery) ->
+                gallery.map {
                     if (it.id != photo.id || it.likedByMe == liked) it
                     else it.copy(likedByMe = liked, likeCount = (it.likeCount + if (liked) 1 else -1).coerceAtLeast(0))
                 }
-                )
+            }
         }
         return AppResult.Success(Unit)
     }

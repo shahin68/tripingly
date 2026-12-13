@@ -1,6 +1,11 @@
 package com.falcon.tripingly.feature.social.presentation.profile
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import com.falcon.tripingly.core.model.photo.Photo
+import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.photo.PhotoShownIn
+import com.falcon.tripingly.core.model.photo.PhotoStatus
+import com.falcon.tripingly.core.model.photo.PhotoWithPlace
 import com.falcon.tripingly.core.model.social.Profile
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -41,3 +46,32 @@ internal class ProfileHeaderPreviewStates : PreviewParameterProvider<Profile> {
         previewProfile.copy(user = previewPeople.last()),
     )
 }
+
+private fun previewProfilePhoto(id: String, shownIn: PhotoShownIn?) = PhotoWithPlace(
+    photo = Photo(
+        id = id,
+        owner = when (shownIn) {
+            is PhotoShownIn.Stop -> PhotoOwner.Stop(shownIn.markerId)
+            is PhotoShownIn.Place -> PhotoOwner.Place(shownIn.placeId)
+            null -> null
+        },
+        status = PhotoStatus.Ready,
+        thumbUrl = null,
+        displayUrl = null,
+        width = 1600,
+        height = 1200,
+        likeCount = 3,
+        likedByMe = false,
+        uploader = null,
+        credit = null,
+    ),
+    shownIn = shownIn,
+)
+
+/** My photos: on a stop, in a public album, and one shown nowhere (with its mark). */
+internal val previewProfilePhotos = persistentListOf(
+    previewProfilePhoto("pp1", PhotoShownIn.Stop("t1", "d1", "m1", "pl1", "Eiffel Tower")),
+    previewProfilePhoto("pp2", PhotoShownIn.Place("pl2", "Louvre")),
+    previewProfilePhoto("pp3", null),
+    previewProfilePhoto("pp4", PhotoShownIn.Place("pl2", "Louvre")),
+)

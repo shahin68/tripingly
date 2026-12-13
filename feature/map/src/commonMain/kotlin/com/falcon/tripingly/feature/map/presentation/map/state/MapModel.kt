@@ -127,8 +127,6 @@ internal data class SpotForm(
     val canSwitchOn: Boolean,
     val shareWaitDays: Int? = null,
     val sharedBefore: Boolean = false,
-    /** The place's photos (thumbnails): What goes public shows they go too. */
-    val photoThumbUrls: List<String> = emptyList(),
     val isSaving: Boolean = false,
 ) {
     /** Only the fields that changed; a name emptied keeps the saved one. */
@@ -437,7 +435,6 @@ internal sealed interface Dialog {
         val spotName: String,
         val isPublic: Boolean,
         val isPrivate: Boolean,
-        val deletedPhotos: Int,
     ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {

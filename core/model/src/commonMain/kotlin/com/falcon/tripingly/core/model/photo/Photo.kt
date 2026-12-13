@@ -3,7 +3,10 @@ package com.falcon.tripingly.core.model.photo
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.trip.UserSummary
 
-/** What a photo belongs to: a trip's stop, or a place (anyone may add those, without a trip). */
+/**
+ * Where a photo shows: a stop's trip album, or a place's public album (anyone adds those, from the place). Every photo
+ * belongs to the person who took it (Two worlds, 2026-12-13); this is only where it is shown.
+ */
 sealed interface PhotoOwner {
     data class Stop(val markerId: String) : PhotoOwner
 
@@ -16,7 +19,8 @@ sealed interface PhotoOwner {
  */
 data class Photo(
     val id: String,
-    val owner: PhotoOwner,
+    /** Where it shows; null for one of my photos shown nowhere (I left the trip, the stop or spot went), only in my profile. */
+    val owner: PhotoOwner?,
     val status: PhotoStatus,
     /** 256 px square; null until ready. */
     val thumbUrl: String?,
@@ -52,3 +56,16 @@ fun interface PickedImage {
     /** The file as stored on the phone; null when it can no longer be read. */
     suspend fun bytes(): ByteArray?
 }
+
+/** Where one of someone's photos shows, for their profile's Photos: a stop of a trip, or a place's public album. */
+sealed interface PhotoShownIn {
+    /** The stop's or place's name. */
+    val name: String
+
+    data class Stop(val tripId: String, val dayId: String?, val markerId: String, val placeId: String?, override val name: String) : PhotoShownIn
+
+    data class Place(val placeId: String, override val name: String) : PhotoShownIn
+}
+
+/** A photo in a profile's Photos, with where it shows ([shownIn] null: nowhere, only there). */
+data class PhotoWithPlace(val photo: Photo, val shownIn: PhotoShownIn?)

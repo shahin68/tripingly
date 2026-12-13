@@ -1,14 +1,18 @@
 package com.falcon.tripingly.core.data.photos
 
 import com.falcon.tripingly.core.common.error.DataError
+import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.data.trips.InMemoryTripLocalDataSource
 import com.falcon.tripingly.core.data.trips.TripJson
 import com.falcon.tripingly.core.data.trips.toDetails
+import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.photo.PhotoShownIn
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.photo.PhotoWithPlace
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.NetworkJson
 import com.falcon.tripingly.core.network.auth.InMemoryTokenStore
@@ -100,7 +104,7 @@ class PhotoRepositoryTest {
                 )
                 request.url.host == "storage.test" -> respond("", HttpStatusCode.OK)
                 request.url.encodedPath.endsWith("photos/p1/complete") -> json(photo("processing"), HttpStatusCode.Accepted)
-                request.url.encodedPath.endsWith("markers/m1/photos") -> json("[]")
+                request.url.encodedPath.endsWith("markers/m1/photos") -> json(albums())
                 request.url.encodedPath.endsWith("markers/m1") ->
                     json(TripJson.marker("m1", "t1", "d0", 0).replace("\"coverPhotoId\":null", "\"coverPhotoId\":\"p1\"").replace("\"photoCount\":0", "\"photoCount\":1"))
                 else -> error("unexpected ${request.method.value} ${request.url}")
@@ -158,7 +162,7 @@ class PhotoRepositoryTest {
                     )
                     request.url.host == "storage.test" -> respond("", HttpStatusCode.OK)
                     request.url.encodedPath.endsWith("complete") -> json(photo("processing"), HttpStatusCode.Accepted)
-                    else -> json("[${photo("processing")}]")
+                    else -> json(albums(photo("processing")))
                 }
             }
         }
@@ -202,42 +206,29 @@ class PhotoRepositoryTest {
     }
 
     @Test
-    fun aPhotoFromMyStopAtMySpot_isTheSpots_staysInTheStopsGrid_andReloadsTheStopWhenReady() = runTest {
-        // The server keeps it as the spot's photo (the maker's stop at their spot on the map), so its ready event
-        // comes to me alone, as a place photo's.
-        local.saveTrip(NetworkJson.decodeFromString<TripDto>(TripJson.trip("t1", days = listOf(TripJson.day("d0", 0, "2026-06-01", TripJson.marker("m1", "t1", "d0", 0))))).toDetails())
-        val repository = repository { request ->
-            when {
-                request.url.encodedPath.endsWith("markers/m1/photos/upload-url") -> json(
-                    """{"photo":${placePhoto("pending_upload")},"uploadUrl":"https://storage.test/put/p1",
-                       "uploadHeaders":{"Content-Type":"image/jpeg"},"expiresAt":"2026-10-11T10:00:00.000Z"}""",
-                    HttpStatusCode.Created,
-                )
-                request.url.host == "storage.test" -> respond("", HttpStatusCode.OK)
-                request.url.encodedPath.endsWith("photos/p1/complete") -> json(placePhoto("processing"), HttpStatusCode.Accepted)
-                request.url.encodedPath.endsWith("markers/m1/photos") -> json("[]")
-                request.url.encodedPath.endsWith("markers/m1") ->
-                    json(TripJson.marker("m1", "t1", "d0", 0).replace("\"coverThumbUrl\":null", "\"coverThumbUrl\":\"https://cdn.test/p1\""))
-                else -> error("unexpected ${request.method.value} ${request.url}")
-            }
-        }
+    fun aStopsSheet_listsItsTripAlbum_thenItsPlacesPublicAlbum() = runTest {
+        val repository = repository { json(albums(photo("ready"), public = listOf(placePhoto("ready").replace("\"id\":\"p1\"", "\"id\":\"p2\"")))) }
 
         repository.loadPhotos(STOP)
-        repository.upload(STOP, listOf(PickedImage { byteArrayOf(9) }))
-        realTime { repository.uploads(STOP).first { it.isEmpty() } }
-        val pending = repository.photos(STOP).first()?.single()
-        assertEquals(PhotoStatus.Processing, pending?.status)
-        assertEquals(PLACE, pending?.owner)
 
-        repository.applyLive(RealtimeEvent.PlacePhotoSaved(NetworkJson.decodeFromString<PhotoDto>(placePhoto("ready"))))
+        val photos = repository.photos(STOP).first()!!
+        assertEquals(listOf("p1" to STOP, "p2" to PLACE), photos.map { it.id to it.owner })
+        assertEquals(true, repository.hasPublicAlbum("m1").first())
+    }
 
-        assertEquals(PhotoStatus.Ready, repository.photos(STOP).first()?.single()?.status)
-        realTime { sent.first { list -> list.any { it.url.encodedPath.endsWith("markers/m1") } } }
+    @Test
+    fun aTripSpotsStop_saysItsPlaceHasNoPublicAlbum() = runTest {
+        val repository = repository { json(albums(photo("ready"), hasPublicAlbum = false)) }
+        assertNull(repository.hasPublicAlbum("m1").first())
+
+        repository.loadPhotos(STOP)
+
+        assertEquals(false, repository.hasPublicAlbum("m1").first())
     }
 
     @Test
     fun like_showsAtOnce_andComesBackFromTheServer() = runTest {
-        val repository = repository { json("[${photo("ready")}]") }
+        val repository = repository { json(albums(photo("ready"))) }
         repository.loadPhotos(STOP)
         val photo = repository.photos(STOP).first()!!.single()
 
@@ -249,30 +240,79 @@ class PhotoRepositoryTest {
     }
 
     @Test
-    fun aTripPhotoInAPlacesGallery_isLikedAndDeletedInBothGalleries() = runTest {
-        // A liked trip photo shows in its place's gallery too, still owned by its stop.
+    fun aPublicAlbumPhoto_isLikedAndDeletedInItsPlaceAndItsStopsSheet() = runTest {
+        // A place's public album photo shows in its stops' sheets too.
         val repository = repository { request ->
-            if (request.method.value == "DELETE") respond("", HttpStatusCode.NoContent) else json("[${photo("ready")}]")
+            when {
+                request.method.value == "DELETE" -> respond("", HttpStatusCode.NoContent)
+                request.url.encodedPath.endsWith("markers/m1/photos") -> json(albums(public = listOf(placePhoto("ready"))))
+                else -> json("[${placePhoto("ready")}]")
+            }
         }
         repository.loadPhotos(STOP)
         repository.loadPhotos(PLACE)
-        val inPlace = repository.photos(PLACE).first()!!.single()
-        assertEquals(STOP, inPlace.owner)
+        val inStop = repository.photos(STOP).first()!!.single()
+        assertEquals(PLACE, inStop.owner)
 
-        repository.setLiked(inPlace, liked = true)
+        repository.setLiked(inStop, liked = true)
 
         assertTrue(repository.photos(PLACE).first()!!.single().likedByMe)
         assertTrue(repository.photos(STOP).first()!!.single().likedByMe)
 
-        repository.deletePhoto(inPlace)
+        repository.deletePhoto(inStop)
 
         assertEquals(emptyList(), repository.photos(PLACE).first())
         assertEquals(emptyList(), repository.photos(STOP).first())
     }
 
     @Test
+    fun removeFromTrip_takesTheirPhotoOffTheStop_withoutDeletingIt() = runTest {
+        val repository = repository { request ->
+            if (request.method.value == "DELETE") respond("", HttpStatusCode.NoContent) else json(albums(photo("ready")))
+        }
+        repository.loadPhotos(STOP)
+
+        repository.removeFromTrip(repository.photos(STOP).first()!!.single())
+
+        assertEquals(emptyList(), repository.photos(STOP).first())
+        val removal = requests.single { it.method == HttpMethod.Delete }
+        assertTrue(removal.url.encodedPath.endsWith("markers/m1/photos/p1"))
+    }
+
+    @Test
+    fun myPhotos_sayWhereEachShows_andOneShownNowhereHasNoOwner() = runTest {
+        val shown = photo("ready").replace("\"credit\":null", "\"credit\":null,\"shownIn\":{\"kind\":\"stop\",\"tripId\":\"t1\",\"dayId\":\"d0\",\"markerId\":\"m1\",\"placeId\":\"pl1\",\"name\":\"Albertina\"}")
+        val nowhere = photo("ready").replace("\"id\":\"p1\"", "\"id\":\"p2\"").replace("\"markerId\":\"m1\"", "\"markerId\":null,\"placeId\":null")
+            .replace("\"credit\":null", "\"credit\":null,\"shownIn\":null")
+        val repository = repository { json("""{"items":[$shown,$nowhere],"nextCursor":"c2"}""") }
+
+        val page = assertIs<AppResult.Success<Page<PhotoWithPlace>>>(repository.myPhotos(null)).data
+
+        assertEquals("c2", page.nextCursor)
+        assertEquals(PhotoShownIn.Stop("t1", "d0", "m1", "pl1", "Albertina"), page.items[0].shownIn)
+        assertEquals(STOP, page.items[0].photo.owner)
+        assertNull(page.items[1].shownIn)
+        assertNull(page.items[1].photo.owner)
+        assertTrue(requests.single().url.encodedPath.endsWith("me/photos"))
+    }
+
+    @Test
+    fun theirPhotos_comeFromTheirProfile_andAPublicAlbumPhotoShowsItsPlace() = runTest {
+        val inPublicAlbum = photo("ready").replace("\"markerId\":\"m1\"", "\"markerId\":null,\"placeId\":\"pl1\"")
+            .replace("\"credit\":null", "\"credit\":null,\"shownIn\":{\"kind\":\"place\",\"tripId\":null,\"dayId\":null,\"markerId\":null,\"placeId\":\"pl1\",\"name\":\"Albertina\"}")
+        val repository = repository { json("""{"items":[$inPublicAlbum],"nextCursor":null}""") }
+
+        val page = assertIs<AppResult.Success<Page<PhotoWithPlace>>>(repository.photosOf("anna", null)).data
+
+        assertEquals(PhotoShownIn.Place("pl1", "Albertina"), page.items.single().shownIn)
+        assertEquals(PhotoOwner.Place("pl1"), page.items.single().photo.owner)
+        assertNull(page.nextCursor)
+        assertTrue(requests.single().url.encodedPath.endsWith("users/anna/photos"))
+    }
+
+    @Test
     fun otherPeoplesLikes_comeLive_butMineComeFromMyOwnRequest() = runTest {
-        val repository = repository { json("[${photo("ready")}]") }
+        val repository = repository { json(albums(photo("ready"))) }
         repository.loadPhotos(STOP)
 
         repository.applyLive(RealtimeEvent.LikeCountChanged("t1", "someone-else", "photo", "p1", 4), byMe = false)
@@ -285,11 +325,15 @@ class PhotoRepositoryTest {
     @Test
     fun whereTheThumbnailWasCut_comesWithThePhoto_andIsNullWhenNotSent() = runTest {
         val cut = photo("ready").replace("\"height\":null", "\"height\":null,\"thumbCrop\":0.75")
-        val repository = repository { json("[$cut]") }
+        val repository = repository { json(albums(cut)) }
         repository.loadPhotos(STOP)
         assertEquals(0.75f, repository.photos(STOP).first()!!.single().thumbCrop)
         assertEquals(null, photoDto("ready").toPhoto().thumbCrop)
     }
+
+    /** A stop's photos as the server sends them: its trip album and its place's public album. */
+    private fun albums(vararg trip: String, public: List<String> = emptyList(), hasPublicAlbum: Boolean = true) =
+        """{"trip":[${trip.joinToString(",")}],"public":[${public.joinToString(",")}],"hasPublicAlbum":$hasPublicAlbum}"""
 
     private fun placePhoto(status: String) = photo(status).replace("\"markerId\":\"m1\"", "\"markerId\":null,\"placeId\":\"pl1\"")
 

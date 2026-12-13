@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * The open card's photos, which its photo swipes through (Shahin, 2026-11-14): a stop's photo grid (its trip's photos,
- * its place's popular photos and Commons images) or a place's gallery, ranked by the server, the same photos as its
+ * The open card's photos, which its photo swipes through (Shahin, 2026-11-14): a stop's trip album, then its place's
+ * public album and Commons images (2026-12-13), or a place's public album, ranked by the server, the same photos as its
  * Photos sheet. A place's pin cover still needs enough likes; only the card shows them all. Asked for once per stop or
  * place, the first time its card opens (an address from search has none); the photos are the repository's, so
  * uploads, deletes and likes in the sheet show on the card too.

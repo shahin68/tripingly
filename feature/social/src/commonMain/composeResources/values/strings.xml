@@ -133,4 +133,19 @@
     <string name="social_location_pick_place">Pick a place</string>
     <string name="social_spot_promoted_days">Promoted on the map · %1$d more days</string>
     <string name="social_spot_promoted_last_day">Promoted on the map · last day</string>
+
+    <!-- Profile Photos (Two worlds, 2026-12-13) -->
+    <string name="social_photos">Photos</string>
+    <string name="social_photos_empty">No photos yet</string>
+    <string name="social_photos_empty_mine">Photos you add will show here.</string>
+    <string name="social_photo_shown_nowhere">Not shown anywhere</string>
+    <string name="social_photo_open_stop">Open stop</string>
+    <string name="social_photo_open_place">Open place</string>
+    <string name="social_photo_delete">Delete photo</string>
+    <string name="social_photo_delete_title">Delete this photo?</string>
+    <string name="social_photo_delete_message">It will be deleted everywhere it shows.</string>
+    <string name="social_confirm_delete">Delete</string>
+    <string name="social_error_load_photos">Couldn’t load the photos.</string>
+    <string name="social_error_like_photo">Couldn’t save your like on the photo.</string>
+    <string name="social_error_delete_photo">Couldn’t delete the photo.</string>
 </resources>

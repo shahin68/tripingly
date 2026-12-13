@@ -6,7 +6,6 @@ import androidx.compose.material.icons.outlined.Lock
 import com.falcon.tripingly.core.designsystem.component.INLINE_ICON
 import com.falcon.tripingly.core.designsystem.component.IconText
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_kept
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_photos
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_private
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_title
@@ -200,7 +199,8 @@ private fun withMySpotsLine(text: String, hasMySpots: Boolean): String =
 
 /**
  * Deleting my own stop at a spot I made: what stays of the spot. A public one stays on the map, said in one line with no
- * photo talk (Shahin, 2026-12-09); a private one stays in my Spots, and the stop's photos go (Shahin, 2026-12-05).
+ * photo talk (Shahin, 2026-12-09); a private one stays in my Spots (Shahin, 2026-12-05). Photos aren't deleted with a
+ * stop any more (Two worlds, 2026-12-13), so none are counted.
  */
 @Composable
 private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAction) -> Unit) = AppDialog(
@@ -212,14 +212,8 @@ private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAct
 ) {
     val text = when {
         dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
-        else -> listOfNotNull(
-            dialog.deletedPhotos.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.map_delete_my_stop_photos, it, it) },
-            if (dialog.isPrivate) {
-                stringResource(Res.string.map_delete_my_stop_private, dialog.spotName, INLINE_ICON)
-            } else {
-                stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
-            },
-        ).joinToString(" ")
+        dialog.isPrivate -> stringResource(Res.string.map_delete_my_stop_private, dialog.spotName, INLINE_ICON)
+        else -> stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
     }
     IconText(text, Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
 }

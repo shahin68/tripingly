@@ -238,7 +238,6 @@ internal class MapEdits(
                     spotName = marker.name,
                     isPublic = isOnMap,
                     isPrivate = !isOnMap && !marker.spotHidden,
-                    deletedPhotos = marker.photoCount,
                 )
             }
             else -> null

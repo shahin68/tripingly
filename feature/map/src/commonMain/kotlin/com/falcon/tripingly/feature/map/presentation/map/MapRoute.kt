@@ -180,11 +180,9 @@ internal fun MapSheets(
                 owner = PhotoOwner.Stop(shown.stop.id),
                 title = shown.stop.title.asString(),
                 canAdd = shown.canEdit,
-                canManage = shown.canEdit,
-                coverPhotoId = shown.stop.coverPhotoId,
                 onReport = onReportPhoto,
                 onDismiss = close,
-                isOnMap = shown.stop.spotOnMap,
+                isTripOwner = shown.isTripOwner,
                 isTripPublic = shown.isTripPublic,
             )
             is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
@@ -210,8 +208,7 @@ internal fun MapSheets(
                     canAdd = shown.card.canEdit,
                     onShowAll = { onAction(MapAction.StopCard.OpenPhotos) },
                     onReport = onReportPhoto,
-                    canManage = shown.card.canEdit,
-                    coverPhotoId = shown.card.stop.coverPhotoId,
+                    isTripOwner = shown.card.isTripOwner,
                 )
             }
             is MapSheet.PlaceDetails -> PlaceDetailsContent(shown.card, onAction, onClose = close, canRoute = canRoute) {
@@ -251,8 +248,6 @@ private fun PlacePhotos(place: MapPlace, onReport: (Photo) -> Unit, onDismiss: (
         owner = PhotoOwner.Place(place.id),
         title = place.name,
         canAdd = true,
-        canManage = false,
-        coverPhotoId = null,
         onReport = onReport,
         onDismiss = onDismiss,
     )

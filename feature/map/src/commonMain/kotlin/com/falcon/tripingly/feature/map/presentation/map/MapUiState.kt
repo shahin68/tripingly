@@ -455,10 +455,12 @@ data class StopCardState(
     val images: List<PlaceImage>,
     /** The stop's place, once loaded. */
     val place: PlaceDetails?,
-    /** An owner or editor: photos can be added and managed. */
+    /** An owner or editor: photos can be added. */
     val canEdit: Boolean,
     /** Someone else's public trip: the stop can be reported (in its details). */
     val canReport: Boolean,
+    /** The trip's owner, who can take others' photos off the stop (Two worlds, 2026-12-13). */
+    val isTripOwner: Boolean = false,
     val routes: PinRoutesState = PinRoutesState(),
     /** Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22); Go here always does (2026-12-07). */
     val canRoute: Boolean = true,
@@ -524,7 +526,14 @@ sealed interface MapSheet {
 
     /** [canEdit]: photos can be added and managed. */
     /** [isTripPublic]: anyone can see the trip, so its photos too, as soon as they're added. */
-    data class StopPhotos(val stop: MapMarker, val canEdit: Boolean, override val hasBack: Boolean = false, val isTripPublic: Boolean = false) : MapSheet
+    data class StopPhotos(
+        val stop: MapMarker,
+        val canEdit: Boolean,
+        override val hasBack: Boolean = false,
+        val isTripPublic: Boolean = false,
+        /** Takes others' photos off the stop (Two worlds, 2026-12-13). */
+        val isTripOwner: Boolean = false,
+    ) : MapSheet
     /** A place's photos, which anyone can add to. */
     data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false) : MapSheet
     /** [people]: the trip's owner and members, who can be @mentioned. */
@@ -549,9 +558,6 @@ sealed interface MapSheet {
     data class WhatGoesPublic(
         val name: String,
         val category: PlaceCategory,
-        /** A new spot's picked photo, or the thumbnails of a spot's photos from Edit spot. */
-        val pickedPhoto: PickedImage? = null,
-        val photoThumbUrls: ImmutableList<String> = persistentListOf(),
         val description: String?,
         val username: String?,
         val isEdit: Boolean = false,
@@ -587,14 +593,14 @@ sealed interface MapDialog {
     /** Clear the open day: [dayNumber] and its [stopCount] stops; [hasMySpots]: spots I made stay in my Spots. */
     data class ClearDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
     data class DeleteDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
-    /** The owner deletes a stop someone else added: [stopName] and everything on it goes for everyone. */
+    /** The owner deletes a stop someone else added: [stopName] and its comments and likes go for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
     /**
      * My own stop at a spot I made ([spotName]): a public spot stays on the map; a
-     * private one stays in my Spots ([isPrivate]: as Private) and its [deletedPhotos] go with the stop.
+     * private one stays in my Spots ([isPrivate]: as Private).
      */
-    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int) : MapDialog
-    /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean) : MapDialog
+    /** Other people's photos, comments or likes are on it; the server's [message] says what goes and what stays. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
     data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget, val name: String? = null) : MapDialog

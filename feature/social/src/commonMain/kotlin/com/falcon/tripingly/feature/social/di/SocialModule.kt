@@ -5,6 +5,7 @@ import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel
 import com.falcon.tripingly.feature.social.presentation.explore.WhereViewModel
 import com.falcon.tripingly.feature.social.presentation.people.PeopleViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.MyProfilePhotoViewModel
+import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileSpotsViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileViewModel
 import org.koin.core.module.dsl.viewModel
@@ -26,5 +27,6 @@ val socialModule = module {
     }
     viewModel { params -> PeopleViewModel(list = params.get(), userRepository = get(), sessionRepository = get()) }
     viewModel { params -> ProfileSpotsViewModel(username = params.getOrNull(), spotRepository = get(), tipRepository = get(), appConfigRepository = get()) }
+    viewModel { params -> ProfilePhotosViewModel(username = params.getOrNull(), photoRepository = get()) }
     viewModel { params -> AppealViewModel(placeId = params.get(), spotRepository = get(), placeRepository = get()) }
 }

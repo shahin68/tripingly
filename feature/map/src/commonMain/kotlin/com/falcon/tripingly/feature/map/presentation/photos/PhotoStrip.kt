@@ -31,13 +31,13 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_photos_add_first
 import com.falcon.tripingly.feature.map.generated.resources.map_photos_more
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_no_photos
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
-import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.State
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -46,8 +46,8 @@ import org.koin.core.parameter.parametersOf
  * The first photos of [owner] in a row, for its details sheet: a tapped one opens full screen in the same viewer as the
  * Photos sheet's, above the details sheet, which stays open under it, the last shows how many more there are and opens them all ([onShowAll]). [onReport] reports the photo
  * open in the viewer. Without photos, whoever may add some ([canAdd]) gets "Add the first photo": the picked ones upload
- * and the Photos sheet opens to show them. [canManage] and [coverPhotoId] are the Photos sheet's, so the viewer shows the
- * same Cover / Make cover and delete as there.
+ * and the Photos sheet opens to show them. [isTripOwner] is the Photos sheet's, so the viewer shows the same Remove and
+ * Delete as there.
  */
 @Composable
 fun PhotoStripRoute(
@@ -56,8 +56,7 @@ fun PhotoStripRoute(
     onShowAll: () -> Unit,
     onReport: (Photo) -> Unit,
     modifier: Modifier = Modifier,
-    canManage: Boolean = false,
-    coverPhotoId: String? = null,
+    isTripOwner: Boolean = false,
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,21 +64,28 @@ fun PhotoStripRoute(
         viewModel.onAction(Action.OnAddPhotos(images))
         onShowAll()
     }
-    PhotoStrip(state, onShowAll = onShowAll, onAction = viewModel::onAction, onAddFirst = pickPhotos.takeIf { canAdd }, modifier = modifier)
+    PhotoStrip(state.viewable, isLoading = state.isLoading, onShowAll = onShowAll, onAction = viewModel::onAction, onAddFirst = pickPhotos.takeIf { canAdd }, modifier = modifier)
     // The details sheet stays open under the viewer, as the Photos sheet does (Shahin, 2026-12-07).
-    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, aboveSheet = true)
+    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true)
 }
 
 /**
- * Up to [STRIP_TILES] ready photos of [state] side by side, the last "+N" when there are more; skeletons while loading.
- * Without photos, "No photos yet" with [onAddFirst] as a text button after it, when set.
+ * Up to [STRIP_TILES] of the ready [photos] side by side, the last "+N" when there are more; skeletons while loading
+ * ([isLoading]). Without photos, "No photos yet" with [onAddFirst] as a text button after it, when set.
  */
 @Composable
-internal fun PhotoStrip(state: State, onShowAll: () -> Unit, onAction: (Action) -> Unit, modifier: Modifier = Modifier, onAddFirst: (() -> Unit)? = null) {
-    val photos = state.viewable
+internal fun PhotoStrip(
+    photos: List<Photo>,
+    isLoading: Boolean,
+    onShowAll: () -> Unit,
+    onAction: (Action) -> Unit,
+    modifier: Modifier = Modifier,
+    onAddFirst: (() -> Unit)? = null,
+) {
+    val ready = photos.filter { it.status == PhotoStatus.Ready }
     when {
-        state.isLoading && photos.isEmpty() -> PhotoStripSkeleton(modifier)
-        photos.isEmpty() -> Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        isLoading && ready.isEmpty() -> PhotoStripSkeleton(modifier)
+        ready.isEmpty() -> Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(Res.string.map_stop_no_photos),
                 style = MaterialTheme.typography.bodyMedium,
@@ -89,8 +95,8 @@ internal fun PhotoStrip(state: State, onShowAll: () -> Unit, onAction: (Action) 
             onAddFirst?.let { TextButton(onClick = it) { Text(stringResource(Res.string.map_photos_add_first)) } }
         }
         else -> Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
-            val shown = photos.take(STRIP_TILES)
-            val more = photos.size - STRIP_TILES + 1
+            val shown = ready.take(STRIP_TILES)
+            val more = ready.size - STRIP_TILES + 1
             shown.forEachIndexed { index, photo ->
                 val isMore = index == STRIP_TILES - 1 && more > 1
                 Box(
@@ -134,7 +140,7 @@ private fun PhotoStripPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-        states.forEach { PhotoStrip(it, onShowAll = {}, onAction = {}, onAddFirst = {}) }
+        states.forEach { PhotoStrip(it.viewable, isLoading = it.isLoading, onShowAll = {}, onAction = {}, onAddFirst = {}) }
     }
 }
 

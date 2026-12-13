@@ -108,7 +108,6 @@ internal class MapSpots(
             // The week after my first spot holds back only a spot never on the map (Shahin, 2026-11-30).
             shareWaitDays = account()?.spotShareWaitDays.takeUnless { mySpot.sharedBefore },
             sharedBefore = mySpot.sharedBefore,
-            photoThumbUrls = details.images.mapNotNull { it.thumbUrl },
         )
         return Sheet.EditSpot(form, fromDetails)
     }

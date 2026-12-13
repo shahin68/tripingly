@@ -70,6 +70,7 @@ internal enum class MainTab(val label: StringResource, val icon: ImageVector, va
 @Composable
 internal fun MainTabs(
     onOpenTrip: (tripId: String) -> Unit,
+    onOpenStop: (tripId: String, stopId: String) -> Unit,
     onOpenProfile: (username: String) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
     onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
@@ -158,6 +159,7 @@ internal fun MainTabs(
                         onOpenTrip = onOpenTrip,
                         onOpenProfile = onOpenProfile,
                         onOpenSpot = onOpenSpot,
+                        onOpenStop = onOpenStop,
                         onOpenAppeal = onOpenAppeal,
                         barsPadding = barsPadding,
                         onOpenNotifications = onOpenNotifications,

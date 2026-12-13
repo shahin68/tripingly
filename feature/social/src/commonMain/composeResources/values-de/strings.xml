@@ -133,4 +133,19 @@
     <string name="social_location_pick_place">Ort wählen</string>
     <string name="social_spot_promoted_days">Auf der Karte hervorgehoben · noch %1$d Tage</string>
     <string name="social_spot_promoted_last_day">Auf der Karte hervorgehoben · letzter Tag</string>
+
+    <!-- Profile Photos (Two worlds, 2026-12-13) -->
+    <string name="social_photos">Fotos</string>
+    <string name="social_photos_empty">Noch keine Fotos</string>
+    <string name="social_photos_empty_mine">Fotos, die du hinzufügst, erscheinen hier.</string>
+    <string name="social_photo_shown_nowhere">Nirgends zu sehen</string>
+    <string name="social_photo_open_stop">Stopp öffnen</string>
+    <string name="social_photo_open_place">Ort öffnen</string>
+    <string name="social_photo_delete">Foto löschen</string>
+    <string name="social_photo_delete_title">Dieses Foto löschen?</string>
+    <string name="social_photo_delete_message">Es wird überall gelöscht, wo es zu sehen ist.</string>
+    <string name="social_confirm_delete">Löschen</string>
+    <string name="social_error_load_photos">Die Fotos konnten nicht geladen werden.</string>
+    <string name="social_error_like_photo">Dein Like für das Foto konnte nicht gespeichert werden.</string>
+    <string name="social_error_delete_photo">Das Foto konnte nicht gelöscht werden.</string>
 </resources>

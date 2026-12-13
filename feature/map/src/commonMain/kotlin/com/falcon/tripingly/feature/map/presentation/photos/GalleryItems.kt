@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
@@ -26,16 +23,12 @@ import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.ui.UiText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,8 +49,8 @@ import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PhotoViewer
 import com.falcon.tripingly.core.designsystem.component.ViewerAction
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
+import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.feature.map.generated.resources.*
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -71,8 +63,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun GalleryPhoto(
     photo: Photo,
-    isCover: Boolean,
-    isThisTrip: Boolean,
     canDelete: Boolean,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
@@ -110,40 +100,18 @@ internal fun GalleryPhoto(
                 }
             }
             PhotoStatus.Ready -> {
-                if (isCover) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = stringResource(Res.string.map_photo_cover),
-                        tint = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(4.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                            .padding(2.dp)
-                            .size(16.dp),
-                    )
-                }
-                if (isThisTrip) {
-                    Text(
-                        text = stringResource(Res.string.map_photo_this_trip),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(4.dp)
-                            .background(Color.Black.copy(alpha = 0.4f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
-                }
                 PhotoLike(photo = photo, onToggle = { onAction(Action.OnToggleLike(photo)) }, modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp))
             }
         }
     }
 }
 
-/** A stop's owners and editors delete any of the stop's own photos; everyone deletes their own. */
-internal fun State.canDelete(photo: Photo, canManage: Boolean): Boolean =
-    (canManage && photo.owner == owner) || (myUserId != null && photo.uploader?.id == myUserId)
+/** Only the person who took a photo deletes it (Two worlds, 2026-12-13). */
+internal fun State.canDelete(photo: Photo): Boolean = myUserId != null && photo.uploader?.id == myUserId
+
+/** The trip owner takes someone else's photo off this stop's trip album; it stays with whoever took it. */
+internal fun State.canRemove(photo: Photo, isTripOwner: Boolean): Boolean =
+    isTripOwner && owner is PhotoOwner.Stop && photo.owner == owner && !canDelete(photo)
 
 @Composable
 internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modifier: Modifier = Modifier) {
@@ -192,13 +160,13 @@ internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modi
  * Opens [viewModel]'s gallery in the app's [PhotoViewer] when a photo of it is opened ([State.openPhotoId]). The viewer
  * lives on the app's [PhotoViewerLayer], not here: it stays open while the sheet this sits in slides away under it.
  * [aboveSheet]: the sheet this sits in stays open instead, and the viewer opens above it (the Photos sheet and a pin's
- * details sheet, Shahin 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). The rest is [GalleryViewer]'s.
+ * details sheet, Shahin 2026-12-07). [onClosed]: it has closed (by ✕, back or a swipe down). [isTripOwner]: the stop's
+ * trip owner, who can take others' photos off it. The rest is [GalleryViewer]'s.
  */
 @Composable
 internal fun GalleryViewerOpener(
     viewModel: PhotosViewModel,
-    coverPhotoId: String?,
-    canManage: Boolean,
+    isTripOwner: Boolean,
     onReport: (Photo) -> Unit,
     aboveSheet: Boolean = false,
     onClosed: () -> Unit = {},
@@ -206,15 +174,14 @@ internal fun GalleryViewerOpener(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val layer = LocalPhotoViewerLayer.current
     val sheet = LocalPhotoViewerSheet.current.takeIf { aboveSheet }
-    val cover = rememberUpdatedState(coverPhotoId)
-    val manage = rememberUpdatedState(canManage)
+    val owner = rememberUpdatedState(isTripOwner)
     val report = rememberUpdatedState(onReport)
     val closed = rememberUpdatedState(onClosed)
     val isOpen = state.openPhotoId != null
     LaunchedEffect(isOpen) {
         if (isOpen) {
             layer.show(viewModel, sheet) {
-                GalleryViewer(viewModel, coverPhotoId = cover.value, canManage = manage.value, onReport = { report.value(it) }, onClosed = { closed.value() })
+                GalleryViewer(viewModel, isTripOwner = owner.value, onReport = { report.value(it) }, onClosed = { closed.value() })
             }
         }
     }
@@ -222,13 +189,12 @@ internal fun GalleryViewerOpener(
 
 /**
  * The ready photos in the app's [PhotoViewer], with what this gallery adds for the photo on show: report (not one's
- * own), make it the cover (a stop's owners and editors, any photo of its grid), and delete (whoever may, red, at the end).
+ * own), Remove (the trip owner, someone else's trip album photo) and Delete (one's own, red, at the end).
  */
 @Composable
 private fun GalleryViewer(
     viewModel: PhotosViewModel,
-    coverPhotoId: String?,
-    canManage: Boolean,
+    isTripOwner: Boolean,
     onReport: (Photo) -> Unit,
     onClosed: () -> Unit,
 ) {
@@ -251,9 +217,14 @@ private fun GalleryViewer(
             }
         },
         endActions = { photo ->
-            // Only a stop's owners and editors manage, and only a stop has a cover.
-            val cover = ViewerAction("cover") { shape ->
-                CoverJoinedButton(isCover = photo.id == coverPhotoId, shape = shape, enabled = !state.isSaving) { onAction(Action.OnMakeCover(photo.id)) }
+            val remove = ViewerAction("remove") { shape ->
+                JoinedButton(
+                    Icons.Outlined.RemoveCircleOutline,
+                    stringResource(Res.string.photo_remove_from_trip),
+                    shape,
+                    onClick = { onAction(Action.OnRemovePhoto(photo)) },
+                    enabled = !state.isSaving,
+                )
             }
             val delete = ViewerAction("delete") { shape ->
                 JoinedButton(
@@ -265,50 +236,25 @@ private fun GalleryViewer(
                     colors = JoinedButtonDefaults.destructive(),
                 )
             }
-            listOfNotNull(cover.takeIf { canManage }, delete.takeIf { state.canDelete(photo, canManage) })
+            listOfNotNull(remove.takeIf { state.canRemove(photo, isTripOwner) }, delete.takeIf { state.canDelete(photo) })
         },
     )
     // The sheet under it is away while it's open: the viewer says what went wrong, and asks before deleting.
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
-    if (state.photoToDelete != null) DeletePhotoDialog(onAction)
+    state.photoToDelete?.let { DeletePhotoDialog(it, onAction) }
+    if (state.photoToRemove != null) RemovePhotoDialog(onAction)
 }
 
-/**
- * One button for the cover, as Ask to join is one button for both its states (Shahin, 2026-12-07): "Make cover" with
- * an empty star, and once it is the cover "Cover" with the grid's filled star, to read only (a stop always keeps a cover).
- */
-@Composable
-private fun CoverJoinedButton(isCover: Boolean, shape: Shape, enabled: Boolean, onMakeCover: () -> Unit) {
-    val colors = JoinedButtonDefaults.neutral()
-    val content: @Composable () -> Unit = {
-        Row(
-            Modifier.height(JoinedButtonDefaults.Height).padding(horizontal = JoinedButtonDefaults.Padding).alpha(if (enabled || isCover) 1f else DISABLED_ALPHA),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(if (isCover) Icons.Filled.Star else Icons.Outlined.StarBorder, contentDescription = null, modifier = Modifier.size(JoinedButtonDefaults.IconSize))
-            Text(stringResource(if (isCover) Res.string.map_photo_cover else Res.string.map_photo_make_cover), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-    if (isCover) {
-        Surface(shape = shape, color = colors.container, contentColor = colors.content, content = content)
-    } else {
-        Surface(onClick = onMakeCover, enabled = enabled, shape = shape, color = colors.container, contentColor = colors.content, content = content)
-    }
-}
-
-private const val DISABLED_ALPHA = 0.38f
-
-/** A ready photo of this trip as the cover, one processing, one that failed (deletable), and each state of an upload. */
+/** A ready photo, one processing, one that failed (deletable), and each state of an upload. */
 @Preview
 @Composable
 private fun GalleryItemsPreview() {
     TripinglyTheme {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val item = Modifier.size(104.dp)
-            Box(item) { GalleryPhoto(previewGalleryPhotos[0], isCover = true, isThisTrip = true, canDelete = true, onAction = {}) }
-            Box(item) { GalleryPhoto(previewGalleryPhotos[2], isCover = false, isThisTrip = false, canDelete = true, onAction = {}) }
-            Box(item) { GalleryPhoto(previewGalleryPhotos[3], isCover = false, isThisTrip = false, canDelete = true, onAction = {}) }
+            Box(item) { GalleryPhoto(previewGalleryPhotos[0], canDelete = true, onAction = {}) }
+            Box(item) { GalleryPhoto(previewGalleryPhotos[2], canDelete = true, onAction = {}) }
+            Box(item) { GalleryPhoto(previewGalleryPhotos[3], canDelete = true, onAction = {}) }
             previewUploads.forEach { upload -> Box(item) { GalleryUpload(upload, onAction = {}) } }
         }
     }
@@ -320,7 +266,7 @@ private fun GalleryItemsDarkPreview() {
     TripinglyTheme(darkTheme = true) {
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             val item = Modifier.size(104.dp)
-            Box(item) { GalleryPhoto(previewGalleryPhotos[0], isCover = true, isThisTrip = false, canDelete = true, onAction = {}) }
+            Box(item) { GalleryPhoto(previewGalleryPhotos[0], canDelete = true, onAction = {}) }
             Box(item) { GalleryUpload(previewUploads.last(), onAction = {}) }
         }
     }

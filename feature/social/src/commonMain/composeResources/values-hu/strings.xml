@@ -133,4 +133,19 @@
     <string name="social_location_pick_place">Hely választása</string>
     <string name="social_spot_promoted_days">Kiemelve a térképen · még %1$d nap</string>
     <string name="social_spot_promoted_last_day">Kiemelve a térképen · utolsó nap</string>
+
+    <!-- Profile Photos (Two worlds, 2026-12-13) -->
+    <string name="social_photos">Fotók</string>
+    <string name="social_photos_empty">Még nincsenek fotók</string>
+    <string name="social_photos_empty_mine">Az általad hozzáadott fotók itt jelennek meg.</string>
+    <string name="social_photo_shown_nowhere">Sehol sem látható</string>
+    <string name="social_photo_open_stop">Megálló megnyitása</string>
+    <string name="social_photo_open_place">Hely megnyitása</string>
+    <string name="social_photo_delete">Fotó törlése</string>
+    <string name="social_photo_delete_title">Törlöd ezt a fotót?</string>
+    <string name="social_photo_delete_message">Mindenhonnan törlődik, ahol látható.</string>
+    <string name="social_confirm_delete">Törlés</string>
+    <string name="social_error_load_photos">Nem sikerült betölteni a fotókat.</string>
+    <string name="social_error_like_photo">Nem sikerült menteni a kedvelésedet.</string>
+    <string name="social_error_delete_photo">Nem sikerült törölni a fotót.</string>
 </resources>

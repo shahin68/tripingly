@@ -278,6 +278,7 @@ internal class MapStateMapper(
             place = place,
             canEdit = canEdit,
             canReport = role == TripRole.VIEWER,
+            isTripOwner = role == TripRole.OWNER,
             routes = pinRoutes(GeoPoint(stop.position.latitude, stop.position.longitude)),
             canRoute = !isVisitor,
             add = copyAdd,
@@ -448,7 +449,7 @@ internal class MapStateMapper(
 
     private fun sheet(): MapSheet? = when (val sheet = model.sheet) {
         is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let {
-            MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails, isTripPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
+            MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails, isTripPublic = details?.trip?.visibility == TripVisibility.PUBLIC, isTripOwner = role == TripRole.OWNER)
         }
         is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails)
         is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, mentionable(), sheet.fromOpenDetails) }
@@ -468,7 +469,6 @@ internal class MapStateMapper(
             MapSheet.WhatGoesPublic(
                 name = form.name.text.toString().trim(),
                 category = form.category,
-                photoThumbUrls = form.photoThumbUrls.toImmutableList(),
                 description = form.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
                 isEdit = true,
@@ -479,7 +479,6 @@ internal class MapStateMapper(
             MapSheet.WhatGoesPublic(
                 name = spot.name.text.toString().trim(),
                 category = spot.category,
-                pickedPhoto = spot.photo,
                 description = spot.description.text.toString().trim().ifEmpty { null },
                 username = sheet.username,
                 isPrivateTrip = details?.trip?.visibility != TripVisibility.PUBLIC,
@@ -547,7 +546,7 @@ internal class MapStateMapper(
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
-        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.isPrivate, dialog.deletedPhotos)
+        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.isPrivate)
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
         is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
@@ -593,9 +592,9 @@ internal class MapStateMapper(
     }
 
     /**
-     * A stop's images: its cover first, then the rest of its photo grid's ready photos ([gallery]: its trip's, its
-     * place's popular ones and its Commons images), or its place's images until the grid is loaded. A cover found in
-     * neither is shown from its thumbnail, the only size the stop knows.
+     * A stop's images: its cover first, then the rest of its Photos sheet's ready photos ([gallery]: its trip album, its
+     * place's public album, then its Commons images), or its place's images until those are loaded. A cover found in
+     * neither is shown from its thumbnail, the only size the stop knows. The card's count is all of them.
      */
     private fun stopImages(stop: MapMarker, gallery: List<Photo>?, placeImages: List<PlaceImage>): List<PlaceImage> {
         val shown = gallery?.readyImages() ?: placeImages

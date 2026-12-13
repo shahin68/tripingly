@@ -1684,7 +1684,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.RemoveStop(stop.id))
         testScheduler.advanceUntilIdle()
         assertEquals(
-            MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 3),
+            MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true),
             viewModel.uiState.value.dialog,
         )
         assertEquals(1, viewModel.uiState.value.layers.stops.size)
@@ -1710,7 +1710,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
         testScheduler.advanceUntilIdle()
         val asked = viewModel.uiState.value.dialog
-        assertEquals(MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true, deletedPhotos = 0), asked)
+        assertEquals(MapDialog.DeleteMyStop("Hello", isPublic = false, isPrivate = true), asked)
 
         seed(onMap = true)
         testScheduler.advanceUntilIdle()
@@ -1730,7 +1730,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.RemoveStop(viewModel.uiState.value.layers.stops.single().id))
         testScheduler.advanceUntilIdle()
         assertEquals(
-            MapDialog.DeleteMyStop("Hello", isPublic = true, isPrivate = false, deletedPhotos = 0),
+            MapDialog.DeleteMyStop("Hello", isPublic = true, isPrivate = false),
             viewModel.uiState.value.dialog,
         )
 
