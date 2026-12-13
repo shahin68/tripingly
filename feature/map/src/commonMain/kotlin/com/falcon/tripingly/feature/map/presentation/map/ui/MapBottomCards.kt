@@ -263,7 +263,14 @@ internal fun BottomCards(
         } else {
             WindowInsets.bottomSystemBar
         }
-        Spacer(Modifier.windowInsetsBottomHeight(gap).onSizeChanged { covered[1] = it.height; reportCovered() })
+        Spacer(Modifier.windowInsetsBottomHeight(gap))
+        // Read from the insets, not measured: with no card on iOS the gap is 0, and a 0 by 0 spacer never reports its
+        // size, so Spotlight's map waited for it forever (2026-12-13).
+        val gapHeight = gap.getBottom(LocalDensity.current)
+        LaunchedEffect(gapHeight, hasCard) {
+            covered[1] = gapHeight
+            reportCovered()
+        }
     }
 }
 
