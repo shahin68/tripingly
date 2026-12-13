@@ -2554,9 +2554,10 @@ class MapViewModelTest {
         testScheduler.runCurrent()
         assertTrue(social.fake.watchedPlaces.isEmpty())
 
-        // Back on screen with the card still open: it listens again.
+        // Back on screen with the card still open: it listens again. runCurrent, as in "a map shown again watches its trip
+        // again": after a stop, advanceUntilIdle doesn't let a new collector start the shared state again.
         backgroundScope.launch { viewModel.uiState.collect {} }
-        testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
         assertEquals(setOf("fake-louvre"), social.fake.watchedPlaces)
     }
 
