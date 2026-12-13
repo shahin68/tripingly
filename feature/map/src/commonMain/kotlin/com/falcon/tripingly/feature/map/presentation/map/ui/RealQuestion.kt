@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
-import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.RealQuestion
@@ -53,7 +52,8 @@ internal fun RealQuestion(question: RealQuestion, onVote: (real: Boolean) -> Uni
                         Text(stringResource(Res.string.map_spot_real_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                        SecondaryButton(
+                        // Both answers look the same: a fair question, not a warning (Shahin, 2026-12-13).
+                        PrimaryButton(
                             stringResource(Res.string.map_spot_real_no),
                             onClick = { onVote(false) },
                             enabled = question.canVote,
