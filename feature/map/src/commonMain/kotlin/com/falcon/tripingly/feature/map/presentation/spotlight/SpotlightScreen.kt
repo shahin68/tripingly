@@ -1,6 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.spotlight
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.withFrameNanos
 import kotlin.math.sin
 import kotlin.math.PI
 import com.falcon.tripingly.feature.map.generated.resources.map_search
@@ -14,7 +16,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloat
@@ -55,7 +56,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,6 +122,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetSta
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -352,22 +353,34 @@ internal fun SpotlightScreen(
 @Composable
 private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit, onBackPlaced: (Rect) -> Unit, modifier: Modifier = Modifier) {
     val isSearching = search != null
-    val bloom by animateFloatAsState(
-        targetValue = if (isSearching) 1f else 0f,
-        animationSpec = if (isSearching) tween(BLOOM_OPEN_MILLIS, easing = BloomOpenEasing) else tween(BLOOM_CLOSE_MILLIS, easing = BloomCloseEasing),
-        label = "search bloom",
-    )
+    // Already searching as it shows (back on Spotlight, a rotation): open from the start.
+    val bloomState = remember { Animatable(if (isSearching) 1f else 0f) }
+    // The magnifier turning into ✕ runs on its own clock, the same both ways (Shahin, 2026-12-13: it snapped on open).
+    val turnState = remember { Animatable(if (isSearching) 1f else 0f) }
     // The field keeps the search it had while it folds back into the button.
     val lastSearch = remember { arrayOfNulls<SearchState>(1) }
     if (search != null) lastSearch[0] = search
-    val isOpen by remember { derivedStateOf { bloom > 0f } }
+    val isOpen by remember { derivedStateOf { bloomState.value > 0f } }
     val shown = lastSearch[0].takeIf { isSearching || isOpen }
-    // Closed: the keyboard goes at once, not when the field has folded away. Each opening is a new field, so search opened
-    // again while it was still folding back brings the keyboard back too.
+    // Each opening is a new field, so search opened again while it was still folding back brings the keyboard back too.
+    // Counted as it opens, in this same pass: the field is made once, not made and then made again by an effect.
+    val opens = remember { intArrayOf(0) }
+    val fieldKey = remember(isSearching) { if (isSearching) ++opens[0] else opens[0] }
+    // Closed: the keyboard goes at once, not when the field has folded away.
     val focus = LocalFocusManager.current
-    var opens by remember { mutableIntStateOf(0) }
     LaunchedEffect(isSearching) {
-        if (isSearching) opens++ else if (isOpen) focus.clearFocus()
+        if (isSearching) {
+            if (bloomState.value == 1f) return@LaunchedEffect
+            // The frame that makes the field and asks for the keyboard is a heavy one: the bloom starts after it, so
+            // none of its first frames are skipped (Shahin, 2026-12-13).
+            withFrameNanos {}
+            launch { turnState.animateTo(1f, tween(ICON_TURN_MILLIS, easing = BloomEasing)) }
+            bloomState.animateTo(1f, tween(BLOOM_OPEN_MILLIS, easing = BloomEasing))
+        } else {
+            if (bloomState.value > 0f) focus.clearFocus()
+            launch { turnState.animateTo(0f, tween(ICON_TURN_MILLIS, easing = BloomEasing)) }
+            bloomState.animateTo(0f, tween(BLOOM_CLOSE_MILLIS, easing = BloomEasing))
+        }
     }
     Box(
         modifier = modifier
@@ -377,7 +390,7 @@ private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit,
     ) {
         Row(
             modifier = Modifier.fillMaxSize().graphicsLayer {
-                val stepBack = bloom
+                val stepBack = bloomState.value
                 alpha = 1f - (stepBack / ROW_GONE_AT).coerceIn(0f, 1f)
                 scaleX = 1f - ROW_SHRINK * stepBack
                 scaleY = scaleX
@@ -400,7 +413,7 @@ private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit,
             // The search button's place: it blooms out of there, over the row.
             Spacer(Modifier.size(GlassButtonDefaults.HeaderSize))
         }
-        SearchBloom(search = shown, isSearching = isSearching, bloom = { bloom }, onAction = onAction, fieldKey = opens, modifier = Modifier.align(Alignment.CenterEnd))
+        SearchBloom(search = shown, isSearching = isSearching, bloom = { bloomState.value }, turn = { turnState.value }, onAction = onAction, fieldKey = fieldKey, modifier = Modifier.align(Alignment.CenterEnd))
     }
 }
 
@@ -408,10 +421,19 @@ private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit,
  * The round search button and the search field's pill in one glass shape, [bloom] (0 to 1) of the way from one to the
  * other: its width grows from the button's to the whole row, out of the end. Its content is laid out at the whole row's
  * width and kept at the end, so the growing edge uncovers the field instead of squeezing it; ✕ takes the magnifier's
- * place. A tap on the closed button opens search. [fieldKey]: a new one per opening, a new field (and its focus).
+ * place, [turn] (0 to 1) of the way. A tap on the closed button opens search. [fieldKey]: a new one per opening, a new
+ * field (and its focus).
  */
 @Composable
-private fun SearchBloom(search: SearchState?, isSearching: Boolean, bloom: () -> Float, onAction: (MapAction) -> Unit, fieldKey: Int, modifier: Modifier = Modifier) {
+private fun SearchBloom(
+    search: SearchState?,
+    isSearching: Boolean,
+    bloom: () -> Float,
+    turn: () -> Float,
+    onAction: (MapAction) -> Unit,
+    fieldKey: Int,
+    modifier: Modifier = Modifier,
+) {
     // The row's whole width, read by the content as it is measured inside the pill.
     val fullWidth = remember { intArrayOf(0) }
     val searchLabel = stringResource(Res.string.map_search)
@@ -458,7 +480,7 @@ private fun SearchBloom(search: SearchState?, isSearching: Boolean, bloom: () ->
                             Icons.Outlined.Search,
                             contentDescription = searchLabel.takeIf { !isSearching },
                             modifier = Modifier.graphicsLayer {
-                                val turned = (bloom() / ICON_TURN_AT).coerceIn(0f, 1f)
+                                val turned = turn()
                                 alpha = 1f - turned
                                 rotationZ = -90f * turned
                                 scaleX = 1f - 0.4f * turned
@@ -468,7 +490,7 @@ private fun SearchBloom(search: SearchState?, isSearching: Boolean, bloom: () ->
                         if (search != null) {
                             Box(
                                 Modifier.graphicsLayer {
-                                    val turned = (bloom() / ICON_TURN_AT).coerceIn(0f, 1f)
+                                    val turned = turn()
                                     alpha = turned
                                     rotationZ = 90f * (1f - turned)
                                     scaleX = 0.6f + 0.4f * turned
@@ -517,19 +539,23 @@ private val SearchResultsMinHeight = 120.dp
 /** Where the filter grows from: the header's end. */
 private val EndMiddle = TransformOrigin(1f, 0.5f)
 
-/** Search blooming out of its button: open with the app's emphasized ease out, close quicker, easing out too. */
+/**
+ * Search blooming out of its button, closing quicker; one ease both ways, starting softly (the closing one Shahin liked,
+ * 2026-12-13): a sharp start put most of the opening into its first frames, where it looked like a jump.
+ */
 private const val BLOOM_OPEN_MILLIS = 380
 private const val BLOOM_CLOSE_MILLIS = 260
-private val BloomOpenEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val BloomCloseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private val BloomEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** The magnifier turning into ✕ and back. */
+private const val ICON_TURN_MILLIS = 220
 
 /** How much the pill swells at the middle of its bloom, and the row steps back by its end. */
 private const val BLOOM_SWELL = 0.04f
 private const val ROW_SHRINK = 0.06f
 
-/** Parts of the bloom: the row is gone by this much, the magnifier has turned into ✕, the field starts showing. */
+/** Parts of the bloom: the row is gone by this much, the field starts showing. */
 private const val ROW_GONE_AT = 0.6f
-private const val ICON_TURN_AT = 0.5f
 private const val FIELD_FROM = 0.3f
 
 /** How far the field slides in from as it shows. */
