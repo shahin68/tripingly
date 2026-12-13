@@ -199,7 +199,7 @@ fun HotJoinedButton(
 /**
  * The send button at the end of a field joined with it (the comment field; Shahin, 2026-12-07): as tall as a one-line
  * field, its end round and its start [innerCorner], which the field's end shares ([animateJoinedInnerCorner]). Held,
- * the plane is squeezed and springs back on release, with a light tick on touch down. Sending, the plane flies off up
+ * the plane is squeezed and springs back on release, with a tick on touch and a lighter one on release. Sending, the plane flies off up
  * and to the end while a spinner fades in; once sent it comes back in from the start with a small overshoot. Greyed
  * while there's nothing to send.
  *
@@ -221,7 +221,17 @@ fun JoinedSendButton(
 ) {
     val pressed by interactionSource.collectIsPressedAsState()
     val haptics = rememberHaptics()
-    LaunchedEffect(pressed) { if (pressed) haptics.tick() }
+    // A tick on touch and a lighter one on release (Shahin, 2026-12-13, "All three"); the confirm once sent is the
+    // comment sheet's. Only after a touch: a button just shown isn't "let go".
+    val touched = remember { BooleanArray(1) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            touched[0] = true
+            haptics.tick()
+        } else if (touched[0]) {
+            haptics.fineTick()
+        }
+    }
     val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
     val grow = remember { Animatable(1f) }
     LaunchedEffect(pressed) {
