@@ -90,10 +90,10 @@ private fun starPath(center: Offset, side: Float): Path {
 private const val POINTS = 5
 /** The inner corners' distance from the centre, as a part of the points'. */
 private const val INNER_RADIUS = 0.5f
-/** How round the tips are: a round stroke this part of the star's size wide (Shahin liked the round star, 2026-12-13). */
-private const val TIP_ROUNDING = 0.30f
+/** How round the tips are: a round stroke this part of the star's size wide (the first look; 0.30 was "puffy", Shahin 2026-12-13). */
+private const val TIP_ROUNDING = 0.12f
 /** An outlined star's edge, as a part of its size. */
-private const val OUTLINE = 0.07f
+private const val OUTLINE = 0.05f
 
 @Preview
 @Composable
