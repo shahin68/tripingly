@@ -62,8 +62,8 @@ import org.jetbrains.compose.resources.stringResource
  * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
  * clipped to the circle; clip the avatar from outside and the star is cut off.
  * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
- * [badgeSize] cuts a round gap that big in the bottom end corner for a badge the caller draws there (the pen on my own
- * profile).
+ * [badgeSize] cuts a round gap that big on the bottom end curve for a badge the caller draws there with
+ * [onBottomEndCorner] (the pen on my own profile).
  */
 @Composable
 fun AvatarCircle(
@@ -143,7 +143,7 @@ fun BoxScope.AvatarTrustStar(avatarSize: Dp) {
 /**
  * Cuts see-through gaps out of what an avatar [avatarSize] across draws, so the background shows through, never a ring
  * of a guessed colour (Shahin, 2026-12-13: "properly cut"): around its [AvatarTrustStar] when [star], and a round gap
- * [badgeSize] across in its bottom end corner for a badge drawn there.
+ * [badgeSize] across on its bottom end curve for a badge drawn there with [onBottomEndCorner].
  */
 fun Modifier.avatarCut(avatarSize: Dp, star: Boolean, badgeSize: Dp = 0.dp): Modifier {
     val cutsStar = star && avatarSize >= AvatarSize.Small
@@ -153,9 +153,11 @@ fun Modifier.avatarCut(avatarSize: Dp, star: Boolean, badgeSize: Dp = 0.dp): Mod
             drawContent()
             if (cutsStar) cutAvatarTrustStar(avatarSize.toPx(), avatarStart = 0f)
             if (badgeSize > 0.dp) {
-                val radius = badgeSize.toPx() / 2
-                val x = if (layoutDirection == LayoutDirection.Rtl) radius else size.width - radius
-                drawCircle(Color.Black, radius, Offset(x, size.height - radius), blendMode = BlendMode.Clear)
+                // Centred on the circle's bottom end curve, where [onBottomEndCorner] puts the badge.
+                val avatarRadius = avatarSize.toPx() / 2
+                val fromCentre = avatarRadius * CORNER_POINT
+                val x = avatarRadius + if (layoutDirection == LayoutDirection.Rtl) -fromCentre else fromCentre
+                drawCircle(Color.Black, badgeSize.toPx() / 2, Offset(x, avatarRadius + fromCentre), blendMode = BlendMode.Clear)
             }
         }
 }

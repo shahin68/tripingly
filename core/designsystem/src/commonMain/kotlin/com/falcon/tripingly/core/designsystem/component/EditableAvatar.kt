@@ -77,6 +77,8 @@ fun EditableAvatar(
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                // Its centre on the avatar's edge, as the star and the red dots sit (Shahin, 2026-12-13).
+                .onBottomEndCorner(cornerRadius = size / 2, badgeSize = PenSize)
                 .size(PenSize)
                 // The gap around the pen is cut out of the avatar (badgeSize), not drawn.
                 .padding(PenGap)
