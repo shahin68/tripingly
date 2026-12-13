@@ -1,6 +1,5 @@
 package com.falcon.tripingly.feature.map.presentation.spotlight
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -13,7 +12,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.animateTo
@@ -36,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,8 +66,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
-import com.falcon.tripingly.core.designsystem.component.GlassButtonDivider
-import com.falcon.tripingly.core.designsystem.component.GlassButtonRow
 import com.falcon.tripingly.core.designsystem.component.GlassIconButton
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
@@ -84,7 +79,6 @@ import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_back
-import com.falcon.tripingly.feature.map.generated.resources.map_search
 import com.falcon.tripingly.feature.map.generated.resources.map_spotlight
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
@@ -96,14 +90,13 @@ import com.falcon.tripingly.feature.map.presentation.map.SearchState
 import com.falcon.tripingly.feature.map.presentation.map.rememberCameraMoves
 import com.falcon.tripingly.feature.map.presentation.map.rememberMapPanelLayout
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
-import com.falcon.tripingly.feature.map.presentation.map.ui.CloseSearchButton
+import com.falcon.tripingly.feature.map.presentation.map.ui.SearchHeader
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapPinCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetPeek
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
-import com.falcon.tripingly.feature.map.presentation.map.ui.SearchField
 import com.falcon.tripingly.feature.map.presentation.map.ui.SearchResults
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
 import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
@@ -333,48 +326,23 @@ internal fun SpotlightScreen(
 
 /**
  * Spotlight's header, one row of glass pills of the same height (the two worlds canvas): the round back button, the
- * Spotlight pill with its globe, and the round search button. Search opens a field over the whole row, its ✕ at the
- * end; closing it brings the row back. [onBackPlaced] gives the back button's bounds on the screen.
+ * Spotlight pill with its globe, and the round search button. Search grows over the row exactly as on the trip map, the
+ * same [SearchHeader] (Shahin, 2026-12-13: "both searches should feel exactly the same"). [onBackPlaced] gives the back
+ * button's bounds on the screen.
  */
 @Composable
 private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit, onBackPlaced: (Rect) -> Unit, modifier: Modifier = Modifier) {
-    // The field keeps the search it had while it fades out.
-    val lastSearch = remember { arrayOfNulls<SearchState>(1) }
-    if (search != null) lastSearch[0] = search
-    AnimatedContent(
-        targetState = search != null,
-        transitionSpec = { fadeIn(tween(HEADER_SWAP_MILLIS)) togetherWith fadeOut(tween(HEADER_SWAP_MILLIS)) },
-        contentAlignment = Alignment.Center,
-        label = "spotlight header",
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
-            .height(GlassButtonDefaults.HeaderSize),
-    ) { isSearching ->
-        val shown = lastSearch[0]
-        if (isSearching && shown != null) {
-            GlassButtonRow(modifier = Modifier.fillMaxWidth(), blur = false, height = GlassButtonDefaults.HeaderSize) {
-                SearchField(shown, onAction, Modifier.weight(1f))
-                GlassButtonDivider()
-                CloseSearchButton(onAction)
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(
-                    onClick = { onAction(MapAction.Header.Back) },
-                    blur = false,
-                    size = GlassButtonDefaults.HeaderSize,
-                    modifier = Modifier.onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
-                }
-                GlassSurface(modifier = Modifier.weight(1f).height(GlassButtonDefaults.HeaderSize), shape = CircleShape, blur = false) {
-                    SpotlightTitle()
-                }
-                GlassIconButton(onClick = { onAction(MapAction.Search.Open) }, blur = false, size = GlassButtonDefaults.HeaderSize) {
-                    Icon(Icons.Outlined.Search, contentDescription = stringResource(Res.string.map_search))
-                }
-            }
+    SearchHeader(search = search, onAction = onAction, modifier = modifier) {
+        GlassIconButton(
+            onClick = { onAction(MapAction.Header.Back) },
+            blur = false,
+            size = GlassButtonDefaults.HeaderSize,
+            modifier = Modifier.onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+        }
+        GlassSurface(modifier = Modifier.weight(1f).height(GlassButtonDefaults.HeaderSize), shape = CircleShape, blur = false) {
+            SpotlightTitle()
         }
     }
 }
@@ -403,9 +371,6 @@ private val SearchResultsHold = tween<IntOffset>(SEARCH_RESULTS_MILLIS)
 
 /** The least the search results get, however little room the screen leaves them. */
 private val SearchResultsMinHeight = 120.dp
-
-/** The header's row and the search field fading into each other. */
-private const val HEADER_SWAP_MILLIS = 200
 
 /** Where the filter grows from: the header's end. */
 private val EndMiddle = TransformOrigin(1f, 0.5f)
