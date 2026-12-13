@@ -156,7 +156,13 @@ internal fun JoinRequestDto.toJoinRequest() = JoinRequest(
 )
 
 internal fun UserSummaryDto.toUser() =
-    UserSummary(id = id, username = username, displayName = displayName, photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl))
+    UserSummary(
+        id = id,
+        username = username,
+        displayName = displayName,
+        photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl),
+        trusted = trusted == true,
+    )
 
 /** Both or nothing: a photo id without its URL can't be shown. */
 internal fun profilePhotoOf(id: String?, thumbUrl: String?): ProfilePhoto? =

@@ -48,7 +48,13 @@ class DefaultUserRepository(private val api: UsersApi, realtime: RealtimeClient)
     }
 
     private fun PersonDto.toPerson() = Person(
-        user = UserSummary(id = id, username = username, displayName = displayName, photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl)),
+        user = UserSummary(
+            id = id,
+            username = username,
+            displayName = displayName,
+            photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl),
+            trusted = trusted == true,
+        ),
         isFollowing = isFollowing,
         // A server from before followsMe still says isFriend, which means they follow me.
         followsMe = followsMe ?: isFriend,

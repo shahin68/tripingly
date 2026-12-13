@@ -541,7 +541,7 @@ private fun CommentRow(
         AvatarCircle(
             user = author,
             size = AvatarSize.Small,
-            modifier = Modifier.clip(CircleShape).clickable { onOpenProfile(author.username) },
+            onClick = { onOpenProfile(author.username) },
         )
         Column(modifier = Modifier.weight(1f)) {
             Row(

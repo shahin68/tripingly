@@ -22,7 +22,12 @@ data class NotificationEntry(
     val at: Instant,
     /** A notice about my custom spot: its place and image. */
     val spot: SpotNotice? = null,
+    /** A notice about my own trust star: the row shows a star in place of a face (Shahin, 2026-12-13). */
+    val trustStar: TrustStarNotice? = null,
 )
+
+/** What happened to my trust star: earned, paused by a strike, or back. */
+enum class TrustStarNotice { EARNED, PAUSED, BACK }
 
 /** The spot a notice is about; [coverThumbUrl] its image, for the row. */
 data class SpotNotice(val placeId: String, val coverThumbUrl: String? = null)

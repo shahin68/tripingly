@@ -2,6 +2,7 @@ package com.falcon.tripingly.core.data.push
 
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.model.notification.SpotNotice
+import com.falcon.tripingly.core.model.notification.TrustStarNotice
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.auth.InMemoryTokenStore
 import com.falcon.tripingly.core.network.auth.SessionEvents
@@ -47,15 +48,14 @@ class NotificationCenterRepositoryTest {
     @AfterTest
     fun cancel() = scope.cancel()
 
-    private fun repository(): DefaultNotificationCenterRepository {
+    private fun repository(item: String = LIKES_ITEM): DefaultNotificationCenterRepository {
         val engine = MockEngine { request ->
             sent.update { it + request }
             if (request.method == HttpMethod.Post || request.method == HttpMethod.Delete) {
                 respond("", HttpStatusCode.NoContent)
             } else {
                 respond(
-                    // A kind this app doesn't know reads like any other.
-                    """{"items":[{"id":"n1","type":"some_new_kind","actor":{"id":"u1","username":"anna","displayName":"Anna"},"actors":[{"id":"u1","username":"anna","displayName":"Anna"},{"id":"u2","username":"jonas","displayName":"Jonas"}],"trip":null,"markerId":null,"spot":{"placeId":"p1","coverThumbUrl":"https://r2/p1/thumb"},"aboutComments":false,"newsKind":"other","count":3,"title":"Anna and 2 others liked your photo","body":"Albertina","deepLink":"tripinly://notifications","read":false,"createdAt":"2026-11-07T10:00:00.000Z","updatedAt":"2026-11-07T10:00:00.000Z"}],"nextCursor":"c1","unreadCount":1,"unseenCount":$unseenCount}""",
+                    """{"items":[$item],"nextCursor":"c1","unreadCount":1,"unseenCount":$unseenCount}""",
                     HttpStatusCode.OK,
                     headersOf("Content-Type", "application/json"),
                 )
@@ -78,6 +78,17 @@ class NotificationCenterRepositoryTest {
         assertEquals(SpotNotice("p1", coverThumbUrl = "https://r2/p1/thumb"), entry.spot)
         assertEquals("c1", page.data.nextCursor)
         assertEquals("/v1/notifications", sent.value.single().url.encodedPath)
+    }
+
+    @Test
+    fun aTrustStarNotice_carriesWhatHappenedToMyStar() = runTest {
+        val page = repository(
+            """{"id":"n2","type":"trust_star","actor":{"id":"me","username":"me","displayName":"Me","trusted":true},"actors":[],"trip":null,"markerId":null,"spot":null,"trustStar":"earned","aboutComments":false,"newsKind":"other","count":1,"title":"You earned the trusted star","body":"Congrats!","deepLink":"tripinly://users/me","read":false,"createdAt":"2026-12-13T10:00:00.000Z","updatedAt":"2026-12-13T10:00:00.000Z"}""",
+        ).entries(cursor = null)
+
+        assertEquals(TrustStarNotice.EARNED, (page as AppResult.Success).data.items.single().trustStar)
+        // Any other row has none.
+        assertEquals(null, (repository().entries(cursor = null) as AppResult.Success).data.items.single().trustStar)
     }
 
     @Test
@@ -129,6 +140,10 @@ class NotificationCenterRepositoryTest {
         )
     }
 }
+
+/** A kind this app doesn't know reads like any other. */
+private const val LIKES_ITEM =
+    """{"id":"n1","type":"some_new_kind","actor":{"id":"u1","username":"anna","displayName":"Anna"},"actors":[{"id":"u1","username":"anna","displayName":"Anna"},{"id":"u2","username":"jonas","displayName":"Jonas"}],"trip":null,"markerId":null,"spot":{"placeId":"p1","coverThumbUrl":"https://r2/p1/thumb"},"aboutComments":false,"newsKind":"other","count":3,"title":"Anna and 2 others liked your photo","body":"Albertina","deepLink":"tripinly://notifications","read":false,"createdAt":"2026-11-07T10:00:00.000Z","updatedAt":"2026-11-07T10:00:00.000Z"}"""
 
 private suspend fun <T> realTime(block: suspend () -> T): T =
     withContext(Dispatchers.Default) { withTimeout(10.seconds) { block() } }

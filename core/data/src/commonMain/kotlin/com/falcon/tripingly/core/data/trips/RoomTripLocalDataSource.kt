@@ -58,6 +58,7 @@ internal class RoomTripLocalDataSource(
                     displayName = member.user.displayName,
                     photoId = member.user.photo?.id,
                     photoUrl = member.user.photo?.thumbUrl,
+                    trusted = member.user.trusted,
                     role = member.role.wireName,
                     position = index,
                 )
@@ -115,6 +116,7 @@ internal class RoomTripLocalDataSource(
         ownerDisplayName = owner.displayName,
         ownerPhotoId = owner.photo?.id,
         ownerPhotoUrl = owner.photo?.thumbUrl,
+        ownerTrusted = owner.trusted,
         coverPhotoId = coverPhotoId,
         coverThumbUrl = coverThumbUrl,
         dayCount = dayCount,
@@ -142,7 +144,7 @@ internal fun TripEntity.toTrip() = Trip(
     endDate = endDate?.let(LocalDate::parse),
     visibility = if (visibility == "private") TripVisibility.PRIVATE else TripVisibility.PUBLIC,
     role = tripRoleOf(role),
-    owner = UserSummary(ownerId, ownerUsername, ownerDisplayName, profilePhotoOf(ownerPhotoId, ownerPhotoUrl)),
+    owner = UserSummary(ownerId, ownerUsername, ownerDisplayName, profilePhotoOf(ownerPhotoId, ownerPhotoUrl), ownerTrusted),
     coverPhotoId = coverPhotoId,
     coverThumbUrl = coverThumbUrl,
     dayCount = dayCount,
@@ -158,7 +160,7 @@ private fun TripWithDetails.toDetails() = TripDetails(
     trip = trip.toTrip(),
     days = days.sortedBy { it.day.position }.map { it.toDay() },
     members = members.sortedBy { it.position }.map {
-        TripMember(UserSummary(it.userId, it.username, it.displayName, profilePhotoOf(it.photoId, it.photoUrl)), tripRoleOf(it.role))
+        TripMember(UserSummary(it.userId, it.username, it.displayName, profilePhotoOf(it.photoId, it.photoUrl), it.trusted), tripRoleOf(it.role))
     },
     myJoinRequest = when (trip.myJoinRequest) {
         "pending" -> JoinRequestStatus.PENDING
@@ -202,7 +204,7 @@ private fun MarkerEntity.toMarker() = TripMarker(
     commentCount = commentCount,
     createdById = createdById,
     createdBy = createdById?.let { id ->
-        UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl))
+        UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl), creatorTrusted)
     },
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
@@ -234,6 +236,7 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorDisplayName = createdBy?.displayName,
     creatorPhotoId = createdBy?.photo?.id,
     creatorPhotoUrl = createdBy?.photo?.thumbUrl,
+    creatorTrusted = createdBy?.trusted == true,
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
     spotMadeById = spotMadeById,

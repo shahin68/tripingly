@@ -6740,11 +6740,19 @@
             "type": "number",
             "nullable": true,
             "example": 7,
-            "description": "A new account shares one spot in its first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days (Shahin, 2026-11-30): once that spot is on the map, the days left until the account is that old (rounded up), so the app greys out Public on a spot never on the map and says \"you can share more after N days\" (never a date). Null: I can share"
+            "description": "A new account shares one spot in its first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days (Shahin, 2026-11-30): once that spot is on the map, the days left until the account is that old (rounded up), so the app greys out Public on a spot never on the map and says \"you can share more after N days\" (never a date). Null: I can share. Always null for Pro or trusted people, who skip the wait (Two worlds, 2026-12-13)"
           },
           "welcomeBack": {
             "type": "boolean",
             "description": "My suspension was lifted on appeal: show \"Welcome back. Your account is active again.\" once. True in one answer only"
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "My trust star, as UserSummary.trusted shows it to others (Two worlds, 2026-12-13)"
+          },
+          "tripMaxDays": {
+            "type": "number",
+            "description": "Most days in a trip I own (Two worlds, 2026-12-13): APP_TRIP_MAX_DAYS, or Pro's hidden APP_PRO_TRIP_MAX_DAYS. The date picker greys out the days past it (app-config tripMaxDays is the free number, for before sign-in)"
           }
         },
         "required": [
@@ -6971,6 +6979,10 @@
           "followsMe": {
             "type": "boolean",
             "description": "They follow you: with isFollowing, the app knows at once whether a follow or unfollow tap makes you friends or ends it"
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "The trust star (Two worlds, 2026-12-13): an account old enough, with no active strike, whose work others confirmed (an approved spot or likes on its photos). The apps draw a small star on the avatar"
           }
         },
         "required": [
@@ -7033,6 +7045,10 @@
             "type": "string",
             "nullable": true,
             "description": "Signed 256 px square thumb of the profile photo, or null"
+          },
+          "trusted": {
+            "type": "boolean",
+            "description": "The trust star (Two worlds, 2026-12-13): an account old enough, with no active strike, whose work others confirmed (an approved spot or likes on its photos). The apps draw a small star on the avatar"
           }
         },
         "required": [
@@ -10816,7 +10832,8 @@
               "spot_days_over",
               "spot_hidden",
               "appeal_decided",
-              "trip_made_public"
+              "trip_made_public",
+              "trust_star"
             ]
           },
           "actor": {
@@ -10859,6 +10876,16 @@
                 "$ref": "#/components/schemas/NotificationSpotDto"
               }
             ]
+          },
+          "trustStar": {
+            "type": "string",
+            "enum": [
+              "earned",
+              "paused",
+              "back"
+            ],
+            "nullable": true,
+            "description": "trust_star rows: my star was earned, paused by a strike, or is back; the row shows a star instead of a face (added 2026-12-13). Null for other types"
           },
           "aboutComments": {
             "type": "boolean",

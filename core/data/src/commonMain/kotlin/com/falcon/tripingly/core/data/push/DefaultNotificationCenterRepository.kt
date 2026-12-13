@@ -8,6 +8,7 @@ import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.notification.NotificationEntry
 import com.falcon.tripingly.core.model.notification.SpotNotice
+import com.falcon.tripingly.core.model.notification.TrustStarNotice
 import com.falcon.tripingly.core.network.push.NotificationEntryDto
 import com.falcon.tripingly.core.network.push.PushApi
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
@@ -100,4 +101,10 @@ private fun NotificationEntryDto.toEntry() = NotificationEntry(
     isRead = read,
     at = createdAt.toInstant(),
     spot = spot?.let { SpotNotice(it.placeId, it.coverThumbUrl) },
+    trustStar = when (trustStar) {
+        "earned" -> TrustStarNotice.EARNED
+        "paused" -> TrustStarNotice.PAUSED
+        "back" -> TrustStarNotice.BACK
+        else -> null
+    },
 )

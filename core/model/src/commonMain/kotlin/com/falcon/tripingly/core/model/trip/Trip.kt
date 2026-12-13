@@ -54,6 +54,8 @@ data class UserSummary(
     val displayName: String,
     /** Their profile photo; null shows the first letter of [displayName]. */
     val photo: ProfilePhoto? = null,
+    /** The trust star: others confirmed their work (Two worlds, 2026-12-13). */
+    val trusted: Boolean = false,
 )
 
 /** A profile photo: cached by [id], since the signed [thumbUrl] (256 px square) changes about every hour. */

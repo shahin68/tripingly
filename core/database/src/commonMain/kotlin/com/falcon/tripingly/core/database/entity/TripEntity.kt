@@ -24,6 +24,7 @@ data class TripEntity(
     val ownerDisplayName: String,
     val ownerPhotoId: String? = null,
     val ownerPhotoUrl: String? = null,
+    val ownerTrusted: Boolean = false,
     val coverPhotoId: String?,
     val coverThumbUrl: String?,
     val dayCount: Int,

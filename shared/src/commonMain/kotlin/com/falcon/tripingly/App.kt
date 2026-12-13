@@ -35,6 +35,7 @@ import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SignedInStart
+import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.push.PushNotifications
 import com.falcon.tripingly.core.data.realtime.LiveUpdates
@@ -102,6 +103,11 @@ fun App(onStarted: () -> Unit = {}) {
     val appConfig = koinInject<AppConfigRepository>()
     LaunchedEffect(appConfig) { appConfig.refreshIfLanguageChanged() }
     val config by appConfig.config.collectAsState()
+    // A trip I own may be longer with Pro: GET /me says how long (Two worlds, 2026-12-13). Without Pro (also the moment
+    // it ends here, before the server is asked again) and before sign-in, app-config's free number.
+    val session by koinInject<SessionRepository>().session.collectAsState()
+    val isPro by koinInject<ProRepository>().isPro.collectAsState()
+    val tripMaxDays = (session as? SessionState.SignedIn)?.account?.tripMaxDays?.takeIf { isPro } ?: config.tripMaxDays
     val sessionEvents = koinInject<SessionEvents>()
     val apiConfig = koinInject<ApiConfig>()
     TripinglyTheme {
@@ -118,7 +124,7 @@ fun App(onStarted: () -> Unit = {}) {
             LocalReportReasons provides config.reportReasons,
             LocalReportNoteMaxChars provides config.reportNoteMaxChars,
             LocalAppealMaxChars provides config.appealMaxChars,
-            LocalTripMaxDays provides config.tripMaxDays,
+            LocalTripMaxDays provides tripMaxDays,
             LocalPhotoViewerLayer provides photoViewerLayer,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).

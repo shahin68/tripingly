@@ -16,9 +16,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +37,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -69,6 +74,7 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.notification.NotificationEntry
+import com.falcon.tripingly.core.model.notification.TrustStarNotice
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.timeAgo
 import com.falcon.tripingly.feature.notifications.generated.resources.Res
@@ -259,7 +265,9 @@ private fun NotificationRow(
         ) {
             val people = entry.actors.ifEmpty { listOfNotNull(entry.actor) }
             val spotPhoto = entry.spot?.coverThumbUrl
-            if (people.isNotEmpty()) {
+            if (entry.trustStar != null) {
+                TrustStarBadge(paused = entry.trustStar == TrustStarNotice.PAUSED)
+            } else if (people.isNotEmpty()) {
                 AvatarStack(people)
             } else if (spotPhoto != null) {
                 // A notice about my spot shows the spot's photo, as its pin does (board 6 of the custom spots canvas).
@@ -304,6 +312,33 @@ private fun NotificationRow(
         }
     }
 }
+
+/**
+ * My trust star's notice in place of a face (Shahin, 2026-12-13: "a very lovely yellow circle star"): a gold circle
+ * with a white star when it is earned or back, the quiet circle with an outlined star while it is paused.
+ */
+@Composable
+private fun TrustStarBadge(paused: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(AvatarSize.Row)
+            .skeleton(CircleShape)
+            .clip(CircleShape)
+            .background(if (paused) SolidColor(MaterialTheme.colorScheme.surfaceVariant) else StarGold),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (paused) Icons.Outlined.StarOutline else Icons.Filled.Star,
+            contentDescription = null,
+            tint = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+            modifier = Modifier.size(AvatarSize.Row * STAR_SIZE),
+        )
+    }
+}
+
+/** The star circle's gold, light to warm, the same in light and dark (a medal, not a theme colour). */
+private val StarGold = Brush.linearGradient(listOf(Color(0xFFFFD95A), Color(0xFFFFB300)))
+private const val STAR_SIZE = 0.6f
 
 @Composable
 private fun QuietText(text: String, modifier: Modifier = Modifier) {

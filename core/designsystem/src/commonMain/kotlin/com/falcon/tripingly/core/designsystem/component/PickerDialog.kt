@@ -46,7 +46,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-/** Most days in one trip (`tripMaxDays` from app-config), provided once at the app's root. */
+/** Most days in a trip I own (`GET /me` `tripMaxDays`, higher with Pro; app-config's before sign-in), provided once at the app's root. */
 val LocalTripMaxDays = staticCompositionLocalOf { 20 }
 
 /**

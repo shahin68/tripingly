@@ -80,6 +80,7 @@ class SessionRepositoryTest {
         entitlements: String = "[]",
         proExpiresAt: String? = null,
         welcomeBack: Boolean = false,
+        extra: String = "",
     ) = """
         {"id":"u1","username":${if (completed) "\"jonas.k\"" else "null"},"displayName":"Jonas",
          "avatarPhotoId":${avatar?.let { "\"$it\"" } ?: "null"},
@@ -87,7 +88,7 @@ class SessionRepositoryTest {
          "birthDate":${if (completed) "\"1995-04-12\"" else "null"},"locale":"de-AT",
          "defaultTripVisibility":"public","role":"user",
          "onboarding":{"completed":$completed,"missingProfileFields":$missingFields,"missingConsents":$missingConsents},
-         "entitlements":$entitlements,"proExpiresAt":${proExpiresAt?.let { "\"$it\"" } ?: "null"},"welcomeBack":$welcomeBack}
+         "entitlements":$entitlements,"proExpiresAt":${proExpiresAt?.let { "\"$it\"" } ?: "null"},"welcomeBack":$welcomeBack$extra}
     """.trimIndent()
 
     private inner class Harness(
@@ -309,22 +310,39 @@ class SessionRepositoryTest {
 
     @Test
     fun syncingPro_asksTheServerOnce_andTheAccountFollows() = runTest {
+        var synced = false
         val harness = Harness(this) { request ->
             when (request.url.encodedPath) {
-                "/v1/me/pro/sync" -> json("""{"entitlements":["routes"],"proExpiresAt":"2027-11-21T10:00:00.000Z"}""")
-                else -> json(meJson(completed = true))
+                "/v1/me/pro/sync" -> {
+                    synced = true
+                    json("""{"entitlements":["routes"],"proExpiresAt":"2027-11-21T10:00:00.000Z"}""")
+                }
+                else -> json(
+                    if (synced) {
+                        meJson(completed = true, entitlements = """["routes"]""", proExpiresAt = "2027-11-21T10:00:00.000Z", extra = ""","tripMaxDays":365""")
+                    } else {
+                        meJson(completed = true, extra = ""","tripMaxDays":20""")
+                    },
+                )
             }
         }
         harness.tokenStore.save(AuthTokens("access-1", "refresh-1"))
         harness.session.restore()
 
         assertEquals(AppResult.Success(Unit), harness.session.syncPro())
+        // Pro started: the account is read again for what Pro sets beyond these two (the longest trip). The network
+        // runs on its own threads, so wait in real time.
+        withContext(Dispatchers.Default) {
+            withTimeout(5.seconds) {
+                harness.session.session.first { (it as? SessionState.SignedIn)?.account?.tripMaxDays == 365 }
+            }
+        }
 
         val account = assertIs<SessionState.SignedIn>(harness.session.session.value).account
         assertEquals(setOf("routes"), account.entitlements)
         assertEquals(Instant.parse("2027-11-21T10:00:00Z"), account.proExpiresAt)
         assertEquals(listOf("/v1/me/pro/sync"), harness.paths(HttpMethod.Post))
-        assertEquals(listOf("/v1/me"), harness.paths(HttpMethod.Get))
+        assertEquals(listOf("/v1/me", "/v1/me"), harness.paths(HttpMethod.Get))
     }
 
     @Test
@@ -397,6 +415,18 @@ class SessionRepositoryTest {
         assertTrue(assertIs<SessionState.SignedIn>(signedIn).account.welcomeBack)
         val saved = assertNotNull(harness.secureStore.get("account.me"))
         assertFalse(saved.contains("\"welcomeBack\":true"))
+    }
+
+    @Test
+    fun restore_readsMyTrustStarAndMyTripDays() = runTest {
+        val harness = Harness(this) { json(meJson(completed = true, extra = ",\"trusted\":true,\"tripMaxDays\":365")) }
+        harness.tokenStore.save(AuthTokens("access-1", "refresh-1"))
+        harness.session.restore()
+
+        val signedIn = withContext(Dispatchers.Default) { withTimeout(5.seconds) { harness.session.session.first { it is SessionState.SignedIn } } }
+        val account = assertIs<SessionState.SignedIn>(signedIn).account
+        assertTrue(account.trusted)
+        assertEquals(365, account.tripMaxDays)
     }
 
     @Test

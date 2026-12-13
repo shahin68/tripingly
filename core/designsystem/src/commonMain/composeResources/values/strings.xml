@@ -57,4 +57,6 @@
     <string name="profile_photo_edit">Change profile photo</string>
     <string name="profile_photo_choose">Choose a photo</string>
     <string name="profile_photo_remove">Remove photo</string>
+    <!-- Trust star on an avatar -->
+    <string name="trusted_star">Trusted member</string>
 </resources>

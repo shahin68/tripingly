@@ -198,6 +198,24 @@ class TripRepositoryTest {
     }
 
     @Test
+    fun refreshTrip_keepsTheTrustStar_onTheOwnerMembersAndStopMakers() = runTest {
+        val trustedOwner = TripJson.OWNER.replace("}", ",\"trusted\":true}")
+        val harness = Harness {
+            json(
+                TripJson.trip("t1", days = listOf(TripJson.day("d0", 0, "2026-06-01", TripJson.marker("m0", "t1", "d0", 0))))
+                    .replace(TripJson.OWNER, trustedOwner),
+            )
+        }
+
+        harness.trips.refreshTrip("t1")
+        val details = assertNotNull(harness.trips.observeTrip("t1").first())
+
+        assertEquals(true, details.trip.owner.trusted)
+        assertEquals(listOf(true, false), details.members.map { it.user.trusted })
+        assertEquals(true, details.days[0].markers[0].createdBy?.trusted)
+    }
+
+    @Test
     fun refreshTrip_notFound_dropsTheCachedTrip() = runTest {
         val harness = Harness { json(TripJson.error("NOT_FOUND", "Not found"), HttpStatusCode.NotFound) }
         harness.local.saveTrip(details(TripJson.trip("t1")))

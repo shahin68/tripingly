@@ -262,7 +262,8 @@ private fun SpotFace(spot: SpotState, size: Dp, onOwnerClick: (() -> Unit)?) {
         AvatarCircle(
             user = owner,
             size = size,
-            modifier = if (onOwnerClick != null) Modifier.clip(CircleShape).clickable(onClick = onOwnerClick).semantics { contentDescription = profile } else Modifier,
+            modifier = if (onOwnerClick != null) Modifier.semantics { contentDescription = profile } else Modifier,
+            onClick = onOwnerClick,
         )
     } else {
         PinMark(spot.category, isStop = false, modifier = Modifier.size(size))

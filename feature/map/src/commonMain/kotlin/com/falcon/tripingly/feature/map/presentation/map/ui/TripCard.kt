@@ -141,7 +141,8 @@ private fun OwnerRow(header: HeaderState, onOwnerClick: () -> Unit, onClose: () 
             AvatarCircle(
                 user = owner,
                 size = AvatarSize.Medium,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onOwnerClick).semantics { contentDescription = profile },
+                modifier = Modifier.semantics { contentDescription = profile },
+                onClick = onOwnerClick,
             )
         }
     }
