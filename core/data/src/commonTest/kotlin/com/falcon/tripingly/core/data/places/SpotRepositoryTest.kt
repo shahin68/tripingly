@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.falcon.tripingly.core.network.NetworkJson
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
@@ -260,7 +261,7 @@ class SpotRepositoryTest {
 
     @Test
     fun `an out spot says why it left Spotlight`() = runTest {
-        val out = Json.decodeFromString<MySpotDto>(MY_SPOT.replace(""""state":"new"""", """"state":"out"""").replace(""""outReason":null""", """"outReason":"votes""""))
+        val out = NetworkJson.decodeFromString<MySpotDto>(MY_SPOT.replace(""""state":"new"""", """"state":"out"""").replace(""""outReason":null""", """"outReason":"votes""""))
             .toMySpot()
 
         assertEquals(SpotState.OUT, out.state)
@@ -286,7 +287,7 @@ class SpotRepositoryTest {
         private val MAP_PLACE = match("o1", "Aussichtspunkt", """"description":null,"photoThumbUrls":[],"tripCount":0,"isSpot":false,"addedBy":null""")
 
         const val MY_SPOT = """{"state":"new","isPublic":true,"canPublish":false,"canDelete":true,"canLeave":false,"outReason":null,""" +
-            """"editableFields":["name","category","description"],"hiddenReason":null,"appealStatus":null,"daysLeft":14,"madeAt":null,"tripTitle":null}"""
+            """"editableFields":["name","category","description"],"hiddenReason":null,"appealStatus":null,"daysLeft":14,"madeAt":"2026-12-01T10:00:00Z","tripTitle":null}"""
         private fun detail(extra: String) = """
             {"id":"p1","name":"Benchie","category":"bench","location":{"lat":48.2,"lng":16.37},"isTripinly":true,"hotCount":0,
              "prominence":0,"coverPhotoId":null,"coverImageId":null,"coverSource":null,"coverThumbUrl":null,"hotByMe":false,
