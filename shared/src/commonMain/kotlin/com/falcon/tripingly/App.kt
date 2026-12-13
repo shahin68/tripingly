@@ -189,7 +189,7 @@ private fun MainNavigation() {
                 is DeepLink.Marker ->
                     (markers.tripIdOfMarker(link.markerId) as? AppResult.Success)?.data?.let { TripMap(it, stopId = link.markerId, showComments = link.showComments) }
                 is DeepLink.Members -> TripMap(link.tripId, showMembers = true)
-                is DeepLink.Place -> SpotMap(link.placeId)
+                is DeepLink.Place -> SpotMap(link.placeId, showComments = link.showComments)
                 is DeepLink.User -> Profile(link.username)
                 // My Followers are on the Profile tab: back to the tabs, which switch to it.
                 is DeepLink.Followers -> {
@@ -266,6 +266,7 @@ private fun MainNavigation() {
                     }
                     is SpotMap -> SpotMapRoute(
                         placeId = key.placeId,
+                        showComments = key.showComments,
                         onNavigateBack = { goBack() },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenAppeal = openAppeal,

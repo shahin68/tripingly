@@ -1831,7 +1831,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic",
+            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic, education, public_office",
             "schema": {
               "example": "cafe,attraction",
               "type": "string"
@@ -1907,7 +1907,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic",
+            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic, education, public_office",
             "schema": {
               "example": "cafe,attraction",
               "type": "string"
@@ -1922,6 +1922,20 @@
               "maximum": 200,
               "default": 100,
               "type": "number"
+            }
+          },
+          {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Part of the cache key",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
             }
           },
           {
@@ -1944,20 +1958,6 @@
               "maxLength": 100,
               "example": "kfc",
               "type": "string"
-            }
-          },
-          {
-            "name": "map",
-            "required": false,
-            "in": "query",
-            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Part of the cache key",
-            "schema": {
-              "default": "trip",
-              "type": "string",
-              "enum": [
-                "trip",
-                "spotlight"
-              ]
             }
           }
         ],
@@ -2016,6 +2016,20 @@
             }
           },
           {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Our places only; Photon results are the same on both",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
+            }
+          },
+          {
             "name": "lat",
             "required": false,
             "in": "query",
@@ -2032,20 +2046,6 @@
             "schema": {
               "example": 16.3738,
               "type": "number"
-            }
-          },
-          {
-            "name": "map",
-            "required": false,
-            "in": "query",
-            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Our places only; Photon results are the same on both",
-            "schema": {
-              "default": "trip",
-              "type": "string",
-              "enum": [
-                "trip",
-                "spotlight"
-              ]
             }
           }
         ],
@@ -2067,6 +2067,50 @@
           }
         ],
         "summary": "Search places, addresses and cities",
+        "tags": [
+          "places"
+        ]
+      }
+    },
+    "/v1/places/spots": {
+      "get": {
+        "deprecated": true,
+        "description": "410 APP_UPDATE_REQUIRED for app builds from before the one Explore tab (Shahin 2026-12-03).",
+        "operationId": "Places_spots",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gone: the old Search tab (now GET /explore)",
+        "tags": [
+          "places"
+        ]
+      }
+    },
+    "/v1/places/nearby": {
+      "get": {
+        "deprecated": true,
+        "description": "410 APP_UPDATE_REQUIRED for app builds from before the one Explore tab (Shahin 2026-12-03).",
+        "operationId": "Places_nearby",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gone: the old Nearby list (now GET /explore with lat/lng)",
         "tags": [
           "places"
         ]
@@ -2110,7 +2154,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic. All when omitted; categoryCounts always counts every kind",
+            "description": "Comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic, education, public_office. All when omitted; categoryCounts always counts every kind",
             "schema": {
               "example": "cafe,museum",
               "type": "string"
@@ -2268,7 +2312,7 @@
         ]
       },
       "patch": {
-        "description": "Name, kind and description while private, new or off the map; only the description once hot; nothing while hidden (409 SPOT_NOT_EDITABLE, details.field). A rename runs the similar-spot check (409 SIMILAR_SPOTS_FOUND) unless confirmed. `public` switches it on or off the map (see POST /places/{id}/publish). All or nothing. 404 for a spot not mine.",
+        "description": "Name, kind and description anytime while I own it, nothing while hidden (409 SPOT_NOT_EDITABLE, details.field). The place never moves. A rename runs the similar-spot check (409 SIMILAR_SPOTS_FOUND) unless confirmed. On Spotlight a new name or kind asks \"Is this spot real?\" again: approval, scores and votes go, and the spot keeps its state meanwhile (Two worlds, 2026-12-13). All or nothing. 404 for a spot not mine (a community spot has no maker).",
         "operationId": "Spots_update",
         "parameters": [
           {
@@ -2314,7 +2358,7 @@
         ]
       },
       "delete": {
-        "description": "My custom spot in any state (new, hot, private, off the map, hidden): it leaves every map with its flames, gallery photos and description. My own stops on it go with everything on them; everyone else's stops stay in their trips as plain private stops, their photos with them. An open appeal about it ends; a strike stays. Sends spot.changed (to: deleted) and marker events. 404 for a place that is not my spot.",
+        "description": "My custom spot in any state, while nobody else added to it (a comment, a vote, a photo, or flames once it was hot; else 409 SPOT_HAS_CONTRIBUTIONS: leave it instead; Two worlds, 2026-12-13). It leaves every map with its flames and description; public photos stay with their uploaders, shown nowhere. My own stops on it go with everything on them; everyone else's stops stay in their trips as plain private stops, their photos with them. An open appeal about it ends; a strike stays. Sends spot.changed (to: deleted) and marker events. 404 for a place that is not my spot.",
         "operationId": "Markers_deleteSpot",
         "parameters": [
           {
@@ -2604,7 +2648,7 @@
     },
     "/v1/places/similar": {
       "post": {
-        "description": "Before a new custom spot (Public on or off) and a rename: OSM places and spots on the map within APP_SPOT_NEARBY_CHECK_METERS with a similar name. No matches: no sheet. The point is used for this check only. Saving checks again unless confirmed when the spot goes on the map (POST /days/{id}/markers with putOnMap, POST /places/{id}/publish) and on a rename (PATCH /places/{id}).",
+        "description": "Before a new spot on Spotlight, Put on Spotlight and a rename: OSM places and spots on Spotlight within APP_SPOT_NEARBY_CHECK_METERS with a similar name. No matches: no sheet. The point is used for this check only. Saving checks again unless confirmed (POST /spots, POST /places/{id}/publish, PATCH /places/{id}). A trip spot runs no check (Two worlds, 2026-12-13).",
         "operationId": "Spots_similar",
         "parameters": [],
         "requestBody": {
@@ -2640,9 +2684,95 @@
         ]
       }
     },
+    "/v1/spots": {
+      "post": {
+        "description": "Two worlds (2026-12-13): the only way to make a public spot. Outside any trip, on Spotlight at once: new for APP_SPOT_TRIAL_DAYS, until people approve it (\"Is this spot real?\"). 409 SIMILAR_SPOTS_FOUND (details.matches) unless confirmed; 403 SPOT_MAP_LIMIT in the first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days of a new account once its one spot was shared; 429 SPOT_MAP_COOLDOWN at the hidden cap. A refusal saves nothing. Never a brand. Answers the spot with mySpot.",
+        "operationId": "Spots_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSpotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make a spot on Spotlight",
+        "tags": [
+          "places"
+        ]
+      }
+    },
+    "/v1/places/{id}/vote": {
+      "post": {
+        "description": "Once per person and spot, not its maker, while it is on Spotlight and not approved (else 409 SPOT_VOTE_CLOSED); 403 VOTE_ACCOUNT_TOO_NEW for an account younger than APP_MIN_ACCOUNT_DAYS. Weighed as given: the higher of APP_VOTE_WEIGHT_TRUSTED (trusted) and APP_VOTE_WEIGHT_PRO (Pro) the person has, everyone else 1. The Yes score (APP_SPOT_VOTE_YES_SCORE) approves the spot for good; before that the No score (APP_SPOT_VOTE_NO_SCORE) takes it out of Spotlight. Nobody is told. Answers the spot.",
+        "operationId": "Spots_vote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteSpotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Answer \"Is this spot real?\"",
+        "tags": [
+          "places"
+        ]
+      }
+    },
     "/v1/places/{id}/publish": {
       "post": {
-        "description": "A private spot of mine goes public: new on the map for what is left of its APP_SPOT_TRIAL_DAYS days (counted from its first share, never restarting), hot at once with enough flames; with its days over, hot with enough flames, else off the map until it has them. 409 SIMILAR_SPOTS_FOUND (details.matches) unless confirmed; 403 SPOT_MAP_LIMIT in the first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days of a new account once its one spot was shared (not for a spot that was on the map before, mySpot.sharedBefore); 429 SPOT_MAP_COOLDOWN at the hidden cap; 404 for a spot not mine. Answers the spot with mySpot.",
+        "description": "A trip spot of mine (private) goes on Spotlight: new for APP_SPOT_TRIAL_DAYS, hot at once with enough flames (Two worlds, 2026-12-13). Its name, place, kind and description go public; its trip albums stay in the trips, so its public album starts empty; the stops keep pointing at it. 409 SIMILAR_SPOTS_FOUND (details.matches) unless confirmed; 403 SPOT_MAP_LIMIT in the first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days of a new account once its one spot was shared (not for a spot that was on the map before, mySpot.sharedBefore); 429 SPOT_MAP_COOLDOWN at the hidden cap; 409 SPOT_CANT_RETURN for a spot out of Spotlight; 404 for a spot not mine. Answers the spot with mySpot.",
         "operationId": "Spots_publish",
         "parameters": [
           {
@@ -2682,7 +2812,7 @@
             "bearer": []
           }
         ],
-        "summary": "Put my spot on the map (Public on)",
+        "summary": "Put my trip spot on Spotlight",
         "tags": [
           "places"
         ]
@@ -2758,7 +2888,7 @@
     },
     "/v1/me/spots": {
       "get": {
-        "description": "Every spot of mine that was ever shared (not those only private), most flames first, each with mySpot: its state word, Retry and Appeal.",
+        "description": "One list (Two worlds, 2026-12-13): hot, approved, new, out of Spotlight, then hidden, newest first in each, each with mySpot: its state word, Delete or Leave, and Appeal. Trip spots never show: they live in their trips. Spots I left are not mine any more.",
         "operationId": "Spots_mine",
         "parameters": [
           {
@@ -2805,9 +2935,48 @@
         ]
       }
     },
+    "/v1/me/spots/in-view": {
+      "get": {
+        "description": "Every spot of mine in the view, any state, private ones too, the most flamed first, at most APP_MAP_MAX_PINS. The app draws them on top of in-view, past the pin cap, only for me (Shahin, 2026-12-04). Not cached; the view is used for the query only.",
+        "operationId": "Spots_mineInView",
+        "parameters": [
+          {
+            "name": "bbox",
+            "required": true,
+            "in": "query",
+            "description": "minLng,minLat,maxLng,maxLat of the visible map area",
+            "schema": {
+              "example": "16.35,48.19,16.39,48.22",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MySpotPinsDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My spots in the map view (My spots on)",
+        "tags": [
+          "places"
+        ]
+      }
+    },
     "/v1/users/{username}/spots": {
       "get": {
-        "description": "Their spots new or hot on the map, most flames first. Unknown users and users with a block either way: 404.",
+        "description": "Their spots on Spotlight: hot, approved, then new, newest first in each. Unknown users and users with a block either way: 404.",
         "operationId": "Spots_ofUser",
         "parameters": [
           {
@@ -3205,6 +3374,38 @@
         "summary": "Delete a marker with everything on it",
         "tags": [
           "markers"
+        ]
+      }
+    },
+    "/v1/places/{id}/leave": {
+      "post": {
+        "description": "Two worlds (2026-12-13): my spot on Spotlight, or out of it, that others added to (else 409 SPOT_NO_CONTRIBUTIONS: delete it instead). My name goes, my comments on it and my public photos of it are deleted (a comment with replies stays as a grey line), and it stays for the others as a community spot: no \"Spot by\", nobody edits or deletes it, reports still work. My stops on it stay in my trips. 404 for a place that is not my spot.",
+        "operationId": "Markers_leaveSpot",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Leave my spot",
+        "tags": [
+          "markers",
+          "places"
         ]
       }
     },
@@ -3755,6 +3956,154 @@
         ]
       }
     },
+    "/v1/markers/{id}/photos/{photoId}": {
+      "delete": {
+        "description": "Only the trip owner, only someone else's photo (their own they delete). The photo isn't deleted: it waits in its uploader's profile Photos, shown nowhere. No notice. The stop takes its next best photo as its cover.",
+        "operationId": "Photos_removeFromTrip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "The stop",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "photoId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The trip owner takes someone's photo off the trip",
+        "tags": [
+          "photos"
+        ]
+      }
+    },
+    "/v1/me/photos": {
+      "get": {
+        "description": "Every photo I added (not my profile photo), newest first: in trip albums, in public albums, and those shown nowhere (shownIn null) because their stop, day, trip or place went, I left the trip, the owner removed it, or its spot is off the map.",
+        "operationId": "Photos_myPhotos",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePhotoPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My photos (Profile, Photos)",
+        "tags": [
+          "photos"
+        ]
+      }
+    },
+    "/v1/users/{username}/photos": {
+      "get": {
+        "description": "Their photos in public albums of places on the map, newest first. Never trip photos. Unknown or suspended users, and users with a block either way: 404.",
+        "operationId": "Photos_userPhotos",
+        "parameters": [
+          {
+            "name": "username",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "jonas.k",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePhotoPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Someone's public photos (their profile's Photos)",
+        "tags": [
+          "photos"
+        ]
+      }
+    },
     "/v1/photos/{id}": {
       "delete": {
         "description": "Only its uploader (Two worlds, 2026-12-13). A stop whose cover it was takes its next best photo. A trip owner takes someone else's photo off the trip with DELETE /markers/{id}/photos/{photoId} instead.",
@@ -3844,7 +4193,7 @@
         ]
       },
       "post": {
-        "description": "Plain text, 1–1000 characters. Members, or anyone for a public trip. Not on markers of someone I have a block with (403). 30 per minute. With parentId it's a reply (to a reply: under the same main comment; 404 when that comment is gone or hidden from me). @username mentions of the trip's owner and members are kept in mentions; other handles stay plain text. Deleting a main comment deletes its replies.",
+        "description": "Plain text, 1–1000 characters. Members, or anyone for a public trip. Not on markers of someone I have a block with (403). 30 per minute. With parentId it's a reply (to a reply: under the same main comment; 404 when that comment is gone or hidden from me). @username mentions of the trip's owner and members, and on a public trip of my friends too, are kept in mentions; other handles stay plain text. Deleting a main comment deletes its replies.",
         "operationId": "Social_createComment",
         "parameters": [
           {
@@ -3958,9 +4307,126 @@
         ]
       }
     },
+    "/v1/places/{id}/comments": {
+      "get": {
+        "description": "A custom spot on Spotlight I can see (Two worlds, 2026-12-13); 404 for any other place, also once the spot leaves Spotlight or is hidden (its comments hide with it). Replies: GET /comments/{id}/replies. A stop on the spot keeps its own comments.",
+        "operationId": "Social_listSpotComments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentPageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "A spot's main comments, most liked first, then newest first",
+        "tags": [
+          "social",
+          "places"
+        ]
+      },
+      "post": {
+        "description": "Plain text, 1–1000 characters, like a stop comment (Two worlds, 2026-12-13). Anyone who sees the spot; 404 for a place that isn't a custom spot on Spotlight, or a spot by someone I have a block with. With parentId it's a reply. @username mentions of my friends are kept in mentions. Its maker (while they own it) and everyone who commented hear about it in the notification center and by push, grouped per spot; no red dot, no live event.",
+        "operationId": "Social_createSpotComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A client-generated UUID, new per action and reused on its retries. For 24 hours a retry with the same key and body returns the first response (header `Idempotent-Replayed: true`); the same key with a different request answers 422 IDEMPOTENCY_KEY_REUSED, and while the first is still running 409 IDEMPOTENCY_KEY_IN_PROGRESS.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Comment on a spot on Spotlight",
+        "tags": [
+          "social",
+          "places"
+        ]
+      }
+    },
     "/v1/comments/{id}": {
       "delete": {
-        "description": "The author or the trip owner. Idempotent.",
+        "description": "The author, the trip owner, or on a spot comment the spot maker while they own it. Idempotent.",
         "operationId": "Social_deleteComment",
         "parameters": [
           {
@@ -4165,6 +4631,204 @@
         ]
       }
     },
+    "/v1/explore": {
+      "get": {
+        "description": "One list for the Explore tab (Shahin 2026-12-03). kind all mixes trips and spots (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by scaled likes and flames; with a search phrase the best name match wins), trips or spots alone. Trips: public, dated, with a stop, the caller's own included (role owner or editor: offer no Save), never while running (a day before the start to a day after the end). Where: lat+lng (Near me, within APP_EXPLORE_NEARBY_RADIUS_KM) or bbox (a picked place), never both (400 fields.bbox = [\"notWithLocation\"]). The ranking is frozen at the first page: pass nextCursor with the same filters. 503 SERVICE_UNAVAILABLE only when every kind asked for fails.",
+        "operationId": "Explore_feed",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "description": "all: trips and spots mixed (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by score), trips, or spots",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "trips",
+                "spots"
+              ]
+            }
+          },
+          {
+            "name": "period",
+            "required": false,
+            "in": "query",
+            "description": "Trips only, used while kind=trips (ignored otherwise). all: finished and upcoming trips, most liked first. year/month/week: trips that ended in the last 365/30/7 days, most liked first. upcoming: not started yet, soonest first, then most liked. A trip from a day before its start to a day after its end is running and never shows. The apps take the list with labels and icons from app-config `explorePeriods`",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "year",
+                "month",
+                "week",
+                "upcoming"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lng: trips with a stop and spots within APP_EXPLORE_NEARBY_RADIUS_KM (default 50); spots come with distanceMeters. Not stored. Not with bbox",
+            "schema": {
+              "example": 48.2082,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "description": "Near me, with lat",
+            "schema": {
+              "example": 16.3738,
+              "type": "number"
+            }
+          },
+          {
+            "name": "bbox",
+            "required": false,
+            "in": "query",
+            "description": "A picked place, minLng,minLat,maxLng,maxLat (the `bounds` from GET /places/search): with country, a small place (district, village) inside that country; alone (older apps), trips with a stop and spots inside the box. Not with lat/lng",
+            "schema": {
+              "example": "16.18,48.12,16.58,48.32",
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "description": "A picked place's country (`countryCode` from GET /places/search): only trips with a stop and spots saved in that country, never a box (Shahin 2026-12-06). With `area`, a region or city in it; with `bbox` (a district, village or other small place), inside the box too. Not with lat/lng",
+            "schema": {
+              "example": "AT",
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "description": "With country and areaLat/areaLng: the picked place is a region (Photon type state) or a city, matched by the region or city saved on each stop and spot. The server names it from the picked result's location",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "region",
+                "city"
+              ]
+            }
+          },
+          {
+            "name": "areaLat",
+            "required": false,
+            "in": "query",
+            "description": "With area: the picked result's `location.lat`",
+            "schema": {
+              "example": 48.2083,
+              "type": "number"
+            }
+          },
+          {
+            "name": "areaLng",
+            "required": false,
+            "in": "query",
+            "description": "With area: the picked result's `location.lng`",
+            "schema": {
+              "example": 16.3725,
+              "type": "number"
+            }
+          },
+          {
+            "name": "border",
+            "required": false,
+            "in": "query",
+            "description": "A picked place's OSM border, `<osmType>/<osmId>` from GET /places/search (a way or relation). Send it together with country, area and bbox: when the server has that border (the countries it imports), only trips with a stop and spots inside it count, at any level from a country to a district; else country, area and bbox decide (Shahin 2026-12-06). Not with lat/lng",
+            "schema": {
+              "example": "relation/1244004",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Search phrase, inside the filters as set: trip titles and spot names, the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 100,
+              "example": "sperl",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor of the previous page, sent with the same filters (another filter gives 400 fields.cursor = [\"invalidCursor\"])",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 50,
+              "default": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplorePageDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Explore: public trips and spots in one list",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
+    "/v1/explore/trips": {
+      "get": {
+        "deprecated": true,
+        "description": "410 APP_UPDATE_REQUIRED for app builds from before the one Explore tab (Shahin 2026-12-03).",
+        "operationId": "Explore_trips",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gone: the old Explore trips list (now GET /explore)",
+        "tags": [
+          "discovery"
+        ]
+      }
+    },
     "/v1/routes": {
       "get": {
         "description": "Tripinly Pro (403 PREMIUM_REQUIRED otherwise). 503 ROUTING_UNAVAILABLE when openrouteservice fails; straight lines with degraded=true when it is not available (quota used up). mode=transit: public transport leaving at departAt (default now) or arriving by arriveBy, with steps per leg; 422 TRANSIT_NO_COVERAGE outside app-config `transitAreas`, 422 TRANSIT_NO_CONNECTION when nothing runs and it is too far to walk, 503 ROUTING_UNAVAILABLE when the transit service fails or its daily quota is used up.",
@@ -4201,7 +4865,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Places along the way, comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic. All when omitted",
+            "description": "Places along the way, comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic, education, public_office. All when omitted",
             "schema": {
               "example": "cafe,attraction",
               "type": "string"
@@ -4336,7 +5000,7 @@
             "name": "categories",
             "required": false,
             "in": "query",
-            "description": "Places along the way, comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic. All when omitted",
+            "description": "Places along the way, comma-separated: cafe, restaurant, bar, attraction, museum, historic, park, nature, landmark, other, bakery, fast_food, viewpoint, beach, entertainment, shopping, stay, transport, cinema, nightlife, health, pharmacy, groceries, market, sports, spa, zoo, kids, library, camping, winery, parking, fuel, money, toilets, rental, photo_spot, romantic, education, public_office. All when omitted",
             "schema": {
               "example": "cafe,attraction",
               "type": "string"
@@ -5331,369 +5995,6 @@
           "moderation"
         ]
       }
-    },
-    "/v1/explore": {
-      "get": {
-        "description": "One list for the Explore tab (Shahin 2026-12-03). kind all mixes trips and spots (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by scaled likes and flames; with a search phrase the best name match wins), trips or spots alone. Trips: public, dated, with a stop, the caller's own included (role owner or editor: offer no Save), never while running (a day before the start to a day after the end). Where: lat+lng (Near me, within APP_EXPLORE_NEARBY_RADIUS_KM) or bbox (a picked place), never both (400 fields.bbox = [\"notWithLocation\"]). The ranking is frozen at the first page: pass nextCursor with the same filters. 503 SERVICE_UNAVAILABLE only when every kind asked for fails.",
-        "operationId": "Explore_feed",
-        "parameters": [
-          {
-            "name": "kind",
-            "required": false,
-            "in": "query",
-            "description": "all: trips and spots mixed (each page holds at least APP_EXPLORE_MIN_PER_KIND of each while there are, the rest by score), trips, or spots",
-            "schema": {
-              "default": "all",
-              "type": "string",
-              "enum": [
-                "all",
-                "trips",
-                "spots"
-              ]
-            }
-          },
-          {
-            "name": "period",
-            "required": false,
-            "in": "query",
-            "description": "Trips only, used while kind=trips (ignored otherwise). all: finished and upcoming trips, most liked first. year/month/week: trips that ended in the last 365/30/7 days, most liked first. upcoming: not started yet, soonest first, then most liked. A trip from a day before its start to a day after its end is running and never shows. The apps take the list with labels and icons from app-config `explorePeriods`",
-            "schema": {
-              "default": "all",
-              "type": "string",
-              "enum": [
-                "all",
-                "year",
-                "month",
-                "week",
-                "upcoming"
-              ]
-            }
-          },
-          {
-            "name": "lat",
-            "required": false,
-            "in": "query",
-            "description": "Near me, with lng: trips with a stop and spots within APP_EXPLORE_NEARBY_RADIUS_KM (default 50); spots come with distanceMeters. Not stored. Not with bbox",
-            "schema": {
-              "example": 48.2082,
-              "type": "number"
-            }
-          },
-          {
-            "name": "lng",
-            "required": false,
-            "in": "query",
-            "description": "Near me, with lat",
-            "schema": {
-              "example": 16.3738,
-              "type": "number"
-            }
-          },
-          {
-            "name": "bbox",
-            "required": false,
-            "in": "query",
-            "description": "A picked place, minLng,minLat,maxLng,maxLat (the `bounds` from GET /places/search): with country, a small place (district, village) inside that country; alone (older apps), trips with a stop and spots inside the box. Not with lat/lng",
-            "schema": {
-              "example": "16.18,48.12,16.58,48.32",
-              "type": "string"
-            }
-          },
-          {
-            "name": "country",
-            "required": false,
-            "in": "query",
-            "description": "A picked place's country (`countryCode` from GET /places/search): only trips with a stop and spots saved in that country, never a box (Shahin 2026-12-06). With `area`, a region or city in it; with `bbox` (a district, village or other small place), inside the box too. Not with lat/lng",
-            "schema": {
-              "example": "AT",
-              "type": "string"
-            }
-          },
-          {
-            "name": "area",
-            "required": false,
-            "in": "query",
-            "description": "With country and areaLat/areaLng: the picked place is a region (Photon type state) or a city, matched by the region or city saved on each stop and spot. The server names it from the picked result's location",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "region",
-                "city"
-              ]
-            }
-          },
-          {
-            "name": "areaLat",
-            "required": false,
-            "in": "query",
-            "description": "With area: the picked result's `location.lat`",
-            "schema": {
-              "example": 48.2083,
-              "type": "number"
-            }
-          },
-          {
-            "name": "areaLng",
-            "required": false,
-            "in": "query",
-            "description": "With area: the picked result's `location.lng`",
-            "schema": {
-              "example": 16.3725,
-              "type": "number"
-            }
-          },
-          {
-            "name": "border",
-            "required": false,
-            "in": "query",
-            "description": "A picked place's OSM border, `<osmType>/<osmId>` from GET /places/search (a way or relation). Send it together with country, area and bbox: when the server has that border (the countries it imports), only trips with a stop and spots inside it count, at any level from a country to a district; else country, area and bbox decide (Shahin 2026-12-06). Not with lat/lng",
-            "schema": {
-              "example": "relation/1244004",
-              "type": "string"
-            }
-          },
-          {
-            "name": "q",
-            "required": false,
-            "in": "query",
-            "description": "Search phrase, inside the filters as set: trip titles and spot names, the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
-            "schema": {
-              "minLength": 2,
-              "maxLength": 100,
-              "example": "sperl",
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor of the previous page, sent with the same filters (another filter gives 400 fields.cursor = [\"invalidCursor\"])",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 30,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ExplorePageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Explore: public trips and spots in one list",
-        "tags": [
-          "discovery"
-        ]
-      }
-    },
-    "/v1/me/spots/in-view": {
-      "get": {
-        "description": "Every spot of mine in the view, any state, private ones too, the most flamed first, at most APP_MAP_MAX_PINS. The app draws them on top of in-view, past the pin cap, only for me (Shahin, 2026-12-04). Not cached; the view is used for the query only.",
-        "operationId": "Spots_mineInView",
-        "parameters": [
-          {
-            "name": "bbox",
-            "required": true,
-            "in": "query",
-            "description": "minLng,minLat,maxLng,maxLat of the visible map area",
-            "schema": {
-              "example": "16.35,48.19,16.39,48.22",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MySpotPinsDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My spots in the map view (My spots on)",
-        "tags": [
-          "places"
-        ]
-      }
-    },
-    "/v1/markers/{id}/photos/{photoId}": {
-      "delete": {
-        "description": "Only the trip owner, only someone else's photo (their own they delete). The photo isn't deleted: it waits in its uploader's profile Photos, shown nowhere. No notice. The stop takes its next best photo as its cover.",
-        "operationId": "Photos_removeFromTrip",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "The stop",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "photoId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The trip owner takes someone's photo off the trip",
-        "tags": [
-          "photos"
-        ]
-      }
-    },
-    "/v1/me/photos": {
-      "get": {
-        "description": "Every photo I added (not my profile photo), newest first: in trip albums, in public albums, and those shown nowhere (shownIn null) because their stop, day, trip or place went, I left the trip, the owner removed it, or its spot is off the map.",
-        "operationId": "Photos_myPhotos",
-        "parameters": [
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfilePhotoPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "My photos (Profile, Photos)",
-        "tags": [
-          "photos"
-        ]
-      }
-    },
-    "/v1/users/{username}/photos": {
-      "get": {
-        "description": "Their photos in public albums of places on the map, newest first. Never trip photos. Unknown or suspended users, and users with a block either way: 404.",
-        "operationId": "Photos_userPhotos",
-        "parameters": [
-          {
-            "name": "username",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "example": "jonas.k",
-              "type": "string"
-            }
-          },
-          {
-            "name": "cursor",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor from the previous page",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 50,
-              "default": 20,
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProfilePhotoPageDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Someone's public photos (their profile's Photos)",
-        "tags": [
-          "photos"
-        ]
-      }
     }
   },
   "info": {
@@ -5818,9 +6119,14 @@
               "SPOT_MAP_LIMIT",
               "SPOT_MAP_COOLDOWN",
               "SPOT_NOT_EDITABLE",
-              "RETRIAL_USED",
+              "SPOT_CANT_RETURN",
+              "SPOT_VOTE_CLOSED",
+              "VOTE_ACCOUNT_TOO_NEW",
+              "SPOT_HAS_CONTRIBUTIONS",
+              "SPOT_NO_CONTRIBUTIONS",
               "ALREADY_APPEALED",
               "APPEAL_TOKEN_INVALID",
+              "APP_UPDATE_REQUIRED",
               "SERVICE_UNAVAILABLE",
               "INTERNAL_ERROR"
             ],
@@ -6056,6 +6362,11 @@
             "example": 200,
             "description": "Longest custom spot description (APP_SPOT_DESCRIPTION_MAX_CHARS); the field's counter and the server's limit"
           },
+          "spotPromotedDays": {
+            "type": "number",
+            "example": 14,
+            "description": "Days a spot is promoted on the map after it goes public (APP_SPOT_TRIAL_DAYS): the Spots note names them (2026-12-05)"
+          },
           "appealMaxChars": {
             "type": "number",
             "example": 300,
@@ -6091,11 +6402,6 @@
             "items": {
               "$ref": "#/components/schemas/ReportReasonDto"
             }
-          },
-          "spotPromotedDays": {
-            "type": "number",
-            "example": 14,
-            "description": "Days a spot is promoted on the map after it goes public (APP_SPOT_TRIAL_DAYS): the Spots note names them (2026-12-05)"
           }
         },
         "required": [
@@ -6434,7 +6740,7 @@
             "type": "number",
             "nullable": true,
             "example": 7,
-            "description": "The week after my first spot went on the map: its length in days (APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS), so the app greys out the new spot card's Public switch and says \"you can share more after a week\" (never a date). Null: I can share"
+            "description": "A new account shares one spot in its first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days (Shahin, 2026-11-30): once that spot is on the map, the days left until the account is that old (rounded up), so the app greys out Public on a spot never on the map and says \"you can share more after N days\" (never a date). Null: I can share"
           },
           "welcomeBack": {
             "type": "boolean",
@@ -6794,6 +7100,10 @@
             "type": "number",
             "description": "People the trip is shared with as editors (the owner not counted)"
           },
+          "hasMySpots": {
+            "type": "boolean",
+            "description": "The trip has a stop at a spot the viewer made, private or public: deleting the trip says those spots stay in the viewer's Spots (2026-12-05)"
+          },
           "likeCount": {
             "type": "number"
           },
@@ -6814,10 +7124,6 @@
           },
           "updatedAt": {
             "type": "string"
-          },
-          "hasMySpots": {
-            "type": "boolean",
-            "description": "The trip has a stop at a spot the viewer made, private or public: deleting the trip says those spots stay in the viewer's Spots (2026-12-05)"
           }
         },
         "required": [
@@ -6877,7 +7183,7 @@
           },
           "spotCount": {
             "type": "number",
-            "description": "Their custom spots on the map (the Spots segment, GET /users/{username}/spots); on my own profile every spot of mine that was ever shared, as GET /me/spots (added 2026-11-29)"
+            "description": "Their custom spots on the map (the Spots segment, GET /users/{username}/spots); on my own profile every spot of mine, private ones too, as GET /me/spots (added 2026-11-29; private ones since 2026-12-01)"
           },
           "trips": {
             "description": "Their public trips, most recently changed first",
@@ -6993,12 +7299,12 @@
           "startDate": {
             "type": "string",
             "example": "2026-10-09",
-            "description": "Without dates the trip has one \"Day 1\""
+            "description": "Required (Shahin 2026-12-03: Explore places every trip by its dates)"
           },
           "endDate": {
             "type": "string",
             "example": "2026-10-11",
-            "description": "Needs startDate; one day is created per date (max 20)"
+            "description": "One day is created per date (at most APP_TRIP_MAX_DAYS); without it the trip has one day"
           },
           "visibility": {
             "type": "string",
@@ -7114,15 +7420,24 @@
           },
           "canMarkHot": {
             "type": "boolean",
-            "description": "False for a custom spot that is only in private trips, a hidden one, and for the spot's own maker (their flame never counts): it has no flame button"
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button. False with showsHot true: the count shows, greyed or plain"
           },
           "spotOnMap": {
             "type": "boolean",
-            "description": "The stop's custom spot is on the public map (new or hot): the globe marks on the stop card, plan chip, Photos sheet and pin. False for OSM places"
+            "description": "The stop's custom spot is on the public map (new, hot or public) and its maker is on this trip: the globe marks on the stop card, plan chip, Photos sheet and pin, which the app shows to the trip's people only. False for OSM places and on other people's trips with the spot (Shahin, 2026-11-30)"
           },
           "spotHidden": {
             "type": "boolean",
             "description": "Only to the spot's maker: reports hid the stop's spot (the small hidden mark after its name). Everyone else sees a normal stop"
+          },
+          "spotMadeById": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who made the stop's custom spot (null for OSM places, a deleted spot's copy, or a maker with a block either way): the app's delete dialogs say what happens to the viewer's own spots (2026-12-05)"
+          },
+          "spotPhotoCount": {
+            "type": "number",
+            "description": "Photos in the custom spot's public album (anyone's, added from the spot on the map). 0 for OSM places"
           },
           "commentCount": {
             "type": "number"
@@ -7142,15 +7457,6 @@
           },
           "updatedAt": {
             "type": "string"
-          },
-          "spotMadeById": {
-            "type": "string",
-            "nullable": true,
-            "description": "Who made the stop's custom spot (null for OSM places, a deleted spot's copy, or a maker with a block either way): the app's delete dialogs say what happens to the viewer's own spots (2026-12-05)"
-          },
-          "spotPhotoCount": {
-            "type": "number",
-            "description": "The custom spot's own photos (its maker's, once it is public); they stay with the spot when a stop at it is deleted. 0 for OSM places"
           }
         },
         "required": [
@@ -7558,7 +7864,7 @@
           },
           "isTripinly": {
             "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
           },
           "isNew": {
             "type": "boolean",
@@ -7604,6 +7910,18 @@
             "type": "boolean",
             "description": "I marked the place hot"
           },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
+          },
           "brand": {
             "nullable": true,
             "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
@@ -7613,10 +7931,6 @@
                 "$ref": "#/components/schemas/PlaceBrandDto"
               }
             ]
-          },
-          "isMine": {
-            "type": "boolean",
-            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -7730,6 +8044,33 @@
           "attribution"
         ]
       },
+      "SearchCityDto": {
+        "type": "object",
+        "properties": {
+          "west": {
+            "type": "number",
+            "example": 16.18
+          },
+          "south": {
+            "type": "number",
+            "example": 48.12
+          },
+          "east": {
+            "type": "number",
+            "example": 16.58
+          },
+          "north": {
+            "type": "number",
+            "example": 48.32
+          }
+        },
+        "required": [
+          "west",
+          "south",
+          "east",
+          "north"
+        ]
+      },
       "SearchResultDto": {
         "type": "object",
         "properties": {
@@ -7839,33 +8180,6 @@
           "osmId"
         ]
       },
-      "SearchCityDto": {
-        "type": "object",
-        "properties": {
-          "west": {
-            "type": "number",
-            "example": 16.18
-          },
-          "south": {
-            "type": "number",
-            "example": 48.12
-          },
-          "east": {
-            "type": "number",
-            "example": 16.58
-          },
-          "north": {
-            "type": "number",
-            "example": 48.32
-          }
-        },
-        "required": [
-          "west",
-          "south",
-          "east",
-          "north"
-        ]
-      },
       "SearchResponseDto": {
         "type": "object",
         "properties": {
@@ -7897,141 +8211,6 @@
           "attribution"
         ]
       },
-      "SpotDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "Localized from OSM name:<lang> when available"
-          },
-          "category": {
-            "type": "string",
-            "example": "cafe",
-            "description": "A place kind key from app-config `placeKinds`; can be one the app does not know yet (shown as Spot)"
-          },
-          "location": {
-            "$ref": "#/components/schemas/LocationDto"
-          },
-          "isTripinly": {
-            "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
-          },
-          "isNew": {
-            "type": "boolean",
-            "description": "A custom spot new on the map (its first APP_SPOT_TRIAL_DAYS days): its pin gets the small flame badge, the only badge on the map, and its card says \"New spot. Flames keep it on the map.\""
-          },
-          "hotCount": {
-            "type": "number",
-            "description": "How many people marked the place hot (a stop's flame marks its place). A custom spot's own maker doesn't count, and a hidden spot shows 0"
-          },
-          "prominence": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 100,
-            "description": "How well known the place is, 0–100, from QRank (Wikimedia page views) and OSM tags; 0 when unknown. Size map pins by it (thresholds in GET /v1/app-config)"
-          },
-          "coverPhotoId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "Id of the cover when it is a Tripinly photo (a place photo or a trip photo), or null (a Commons cover has only coverImageId)"
-          },
-          "coverImageId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "Id of the cover image, a Tripinly photo or a Commons image (stable; cache the image by it and coverSource), or null"
-          },
-          "coverSource": {
-            "type": "string",
-            "enum": [
-              "trip",
-              "commons"
-            ],
-            "nullable": true,
-            "description": "`trip`: a Tripinly photo (a place photo or a trip photo); `commons`: a Wikimedia Commons image (credit it on tap from GET /places/{id}); null without a cover"
-          },
-          "coverThumbUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "Thumbnail of the cover, also drawn in the map pin: the place's photo, or a photo on a stop here in a public trip, with the most likes (no likes needed; ties: the first uploaded); else the place's first Wikimedia Commons image; signed, valid ≥ 1 h"
-          },
-          "hotByMe": {
-            "type": "boolean",
-            "description": "I marked the place hot"
-          },
-          "brand": {
-            "nullable": true,
-            "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PlaceBrandDto"
-              }
-            ]
-          },
-          "distanceMeters": {
-            "type": "number",
-            "nullable": true,
-            "description": "From lat/lng, in metres; null without them"
-          },
-          "city": {
-            "type": "string",
-            "nullable": true,
-            "example": "Wien",
-            "description": "The city from OpenStreetMap's address (addr:city), shown instead of a distance without location; null when OSM has none"
-          },
-          "isMine": {
-            "type": "boolean",
-            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "category",
-          "location",
-          "isTripinly",
-          "hotCount",
-          "prominence",
-          "coverPhotoId",
-          "coverImageId",
-          "coverSource",
-          "coverThumbUrl",
-          "hotByMe",
-          "distanceMeters",
-          "city"
-        ]
-      },
-      "SpotPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Hot spots first, then the rest, each by how well the name matches, how well known and (with lat/lng) how near",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SpotDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "example": "© OpenStreetMap contributors"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "attribution"
-        ]
-      },
       "NearbyPlaceDto": {
         "type": "object",
         "properties": {
@@ -8053,7 +8232,7 @@
           },
           "isTripinly": {
             "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
           },
           "isNew": {
             "type": "boolean",
@@ -8099,6 +8278,18 @@
             "type": "boolean",
             "description": "I marked the place hot"
           },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
+          },
           "brand": {
             "nullable": true,
             "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
@@ -8112,10 +8303,6 @@
           "distanceMeters": {
             "type": "number",
             "description": "From the query point, in metres"
-          },
-          "isMine": {
-            "type": "boolean",
-            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -8132,31 +8319,6 @@
           "coverThumbUrl",
           "hotByMe",
           "distanceMeters"
-        ]
-      },
-      "NearbyPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Tripinly places by popularity and distance. When fewer than 10 are in range, the first page is topped up with OSM sights by distance.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NearbyPlaceDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "example": "© OpenStreetMap contributors"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "attribution"
         ]
       },
       "CategoryCountDto": {
@@ -8372,18 +8534,36 @@
               "noticed",
               "almost",
               "hot",
-              "public",
+              "approved",
+              "out",
               "hidden"
             ],
-            "description": "The spot's state as a word, never a number: private (never shared, or Public off), new (promoted on the map for its days; no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot, public (after its days, below its bar: still on the map, ranked by flames among all places; was off, 2026-12-04), hidden (after reports)"
+            "description": "The spot's state as a word, never a number (Two worlds, 2026-12-13): private (a trip spot, only in its trips), new (on Spotlight for its days; no flames from others yet), noticed (new, with flames), almost (new, one flame from hot), hot (on trip maps too), approved (people said it is real: stays on Spotlight), out (left Spotlight: faded or voted not real, see outReason; only I see it), hidden (after reports)"
           },
           "isPublic": {
             "type": "boolean",
-            "description": "Public is on: the spot is on the map, new, hot or public (2026-12-04). Edit spot shows the switch on"
+            "description": "The spot is on Spotlight: new, approved or hot"
           },
           "canPublish": {
             "type": "boolean",
-            "description": "Public can be switched on: any private spot. With days left it goes on the map new (or hot with enough flames); with its days over (daysLeft 0) it goes back hot with enough flames, else public but off the map until it has them. Subject to GET /me spotShareWaitDays unless sharedBefore"
+            "description": "Put on Spotlight shows: a trip spot of mine (private). Never for an out spot. Subject to GET /me spotShareWaitDays unless sharedBefore"
+          },
+          "canDelete": {
+            "type": "boolean",
+            "description": "Delete spot shows: nobody else added to it (a comment, a vote, a photo, or flames once it was hot). Else canLeave"
+          },
+          "canLeave": {
+            "type": "boolean",
+            "description": "Leave this spot shows: others added to it and it is on Spotlight or out. Leaving removes my name and takes my comments off it; it stays for them as a community spot"
+          },
+          "outReason": {
+            "type": "string",
+            "enum": [
+              "faded",
+              "votes"
+            ],
+            "nullable": true,
+            "description": "Why it is out of Spotlight: faded (not approved in its days) or votes (voted not real); null unless out"
           },
           "sharedBefore": {
             "type": "boolean",
@@ -8391,7 +8571,7 @@
           },
           "editableFields": {
             "type": "array",
-            "description": "What Edit spot may change: everything while private, new or off the map; only the description once hot; nothing while hidden",
+            "description": "What Edit spot may change: name, kind and description anytime, nothing while hidden. A name or kind change on Spotlight asks \"Is this spot real?\" again",
             "items": {
               "type": "string",
               "enum": [
@@ -8419,7 +8599,7 @@
           "daysLeft": {
             "type": "number",
             "nullable": true,
-            "description": "Whole days left of its APP_SPOT_TRIAL_DAYS, which run from its first share and never restart: new on the map at least 1 (\"New on the map · 9 days left\"); private after Public off, what is left, 0 once they are over (Public on then puts it back hot with enough flames, else off the map until it has them); null otherwise (never shared, hot, off the map, hidden)"
+            "description": "Whole days left of its APP_SPOT_TRIAL_DAYS, which run from its first share and never restart: new on the map at least 1 (\"New on the map · 9 days left\"); private after Public off, what is left, 0 once they are over (Public on then puts it back hot with enough flames, else public); null otherwise (never shared, hot, public, hidden)"
           },
           "madeAt": {
             "type": "string",
@@ -8448,6 +8628,24 @@
           "tripTitle"
         ]
       },
+      "RealQuestionDto": {
+        "type": "object",
+        "properties": {
+          "canVote": {
+            "type": "boolean",
+            "description": "I can still answer (POST /places/{id}/vote); false once I did"
+          },
+          "myVote": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "My answer: true Yes, false No, null not answered"
+          }
+        },
+        "required": [
+          "canVote",
+          "myVote"
+        ]
+      },
       "PlaceDetailDto": {
         "type": "object",
         "properties": {
@@ -8469,7 +8667,7 @@
           },
           "isTripinly": {
             "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
           },
           "isNew": {
             "type": "boolean",
@@ -8586,7 +8784,7 @@
             "description": "Trips with a visible stop here: my own (owned or joined, private too) and everyone else's public, visible trips, not of people with a block with me either way; the trip given as tripId (the one on screen) left out. 0 for a custom spot that is not on the map (new or hot)"
           },
           "tripCovers": {
-            "description": "Cover thumbnails of the first three of those trips, most liked first (the 'In N trips' row); trips without a cover are left out",
+            "description": "Cover thumbnails of the first three of those trips, most liked first (the 'In N trips' row, the same trips as GET /places/{id}/trips); trips without a cover are left out",
             "type": "array",
             "items": {
               "type": "string"
@@ -8594,7 +8792,7 @@
           },
           "addedBy": {
             "nullable": true,
-            "description": "Who made this custom spot, credited as 'Spot by': set while it is on the map (new or hot) or in one of their public trips, never for someone with a block either way or a suspended account. Null for OSM places",
+            "description": "Who made this custom spot, credited as 'Spot by': set while it is on the map (new, hot or public) or in one of their public trips, never for someone with a block either way or a suspended account. Null for OSM places",
             "type": "object",
             "allOf": [
               {
@@ -8624,6 +8822,32 @@
           "spotDeleted": {
             "type": "boolean",
             "description": "The spot's maker deleted it: this is the copy that keeps other people's stops. No one can edit it or put it on the map, and it goes for good once its last stop is removed (added 2026-11-30)"
+          },
+          "realQuestion": {
+            "nullable": true,
+            "description": "A spot on Spotlight not yet approved, seen by someone who may answer (not its maker, account at least APP_MIN_ACCOUNT_DAYS old); null otherwise",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RealQuestionDto"
+              }
+            ]
+          },
+          "approved": {
+            "type": "boolean",
+            "description": "A spot people said is real (approved)"
+          },
+          "community": {
+            "type": "boolean",
+            "description": "A community spot: its maker left it. No \"Spot by\", nobody edits or deletes it"
+          },
+          "canAddPhotos": {
+            "type": "boolean",
+            "description": "I may add public photos here (POST /places/{id}/photos/upload-url): anyone on an OSM place and on a spot that was ever hot or is a community spot, only trusted people on a brand place, only its maker on a new or approved spot"
+          },
+          "commentCount": {
+            "type": "number",
+            "description": "Comments on this spot I can see (GET /places/{id}/comments); 0 for places without spot comments"
           },
           "attribution": {
             "type": "string",
@@ -8767,7 +8991,7 @@
           },
           "isTripinly": {
             "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
           },
           "isNew": {
             "type": "boolean",
@@ -8813,6 +9037,18 @@
             "type": "boolean",
             "description": "I marked the place hot"
           },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
+          },
           "brand": {
             "nullable": true,
             "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
@@ -8827,17 +9063,13 @@
             "type": "string",
             "nullable": true
           },
-          "isMine": {
-            "type": "boolean",
-            "description": "One of the caller's own spots, in any state (private, off the map or hidden too) and whatever its name: \"You already have this spot\". Listed first"
-          },
           "isSpot": {
             "type": "boolean",
             "description": "A custom spot someone made; false: an OpenStreetMap place (\"Map place\", credit OpenStreetMap)"
           },
           "addedBy": {
             "nullable": true,
-            "description": "Who made this spot, credited as 'Spot by': set for a spot on the map (new or hot) while the maker's account is active; null for OSM places and for one of mine off the map",
+            "description": "Who made this spot, credited as 'Spot by': set for a spot on the map (new, hot or public) while the maker's account is active; null for OSM places and for a private one",
             "type": "object",
             "allOf": [
               {
@@ -8854,7 +9086,7 @@
           },
           "tripCount": {
             "type": "number",
-            "description": "Public, visible trips with a visible stop here (not counting trips of people with a block with you)"
+            "description": "Public, visible trips with a visible stop here that you are not part of (neither owner nor member), not counting trips of people with a block with you"
           }
         },
         "required": [
@@ -8879,7 +9111,7 @@
         "type": "object",
         "properties": {
           "matches": {
-            "description": "Within APP_SPOT_NEARBY_CHECK_METERS, at most 5: your own spots in any state and with any name first (isMine), then OSM places and spots on the map with a similar name, nearest first. Never someone else's spot off the map, nor one by someone with a block with you. Empty: no sheet, make the spot",
+            "description": "Within APP_SPOT_NEARBY_CHECK_METERS, at most APP_SPOT_NEARBY_CHECK_MAX (default 15): your own spots in any state and with any name first (isMine), then OSM places and spots on the map with a similar name, nearest first. Never someone else's private spot, nor one by someone with a block with you. Empty: no sheet, make the spot",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SimilarSpotDto"
@@ -8893,6 +9125,52 @@
         "required": [
           "matches",
           "attribution"
+        ]
+      },
+      "CreateSpotDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Benchie"
+          },
+          "category": {
+            "type": "string",
+            "example": "viewpoint",
+            "description": "A key from app-config `placeKinds`"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "At most APP_SPOT_DESCRIPTION_MAX_CHARS (app-config spotDescriptionMaxChars), else VALIDATION_FAILED"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Mine is new: skip the similar-spot check (the person saw the matches)"
+          }
+        },
+        "required": [
+          "name",
+          "category",
+          "location"
+        ]
+      },
+      "VoteSpotDto": {
+        "type": "object",
+        "properties": {
+          "real": {
+            "type": "boolean",
+            "description": "true: Yes, it is real. false: No"
+          }
+        },
+        "required": [
+          "real"
         ]
       },
       "PublishSpotDto": {
@@ -8912,22 +9190,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120,
-            "description": "While private, new or off the map. A rename runs the similar-spot check (409 SIMILAR_SPOTS_FOUND) unless confirmed; my own stops with the old name follow it"
+            "description": "Anytime but hidden. A rename runs the similar-spot check (409 SIMILAR_SPOTS_FOUND) unless confirmed; my own stops with the old name follow it. On Spotlight a new name or kind asks \"Is this spot real?\" again: approval, scores and votes go"
           },
           "category": {
             "type": "string",
             "example": "viewpoint",
-            "description": "A key from app-config `placeKinds`; while private, new or off the map"
+            "description": "A key from app-config `placeKinds`; anytime but hidden"
           },
           "description": {
             "type": "string",
             "nullable": true,
             "maxLength": 1000,
             "description": "Any time but hidden; null or empty removes it. At most APP_SPOT_DESCRIPTION_MAX_CHARS (app-config spotDescriptionMaxChars), else VALIDATION_FAILED"
-          },
-          "public": {
-            "type": "boolean",
-            "description": "The Public switch. true puts it on the map (a private spot; for an off-map spot it is its Retry), with the similar-spot check and the share limits (403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN); false takes a new or hot spot off the map, keeping its flames"
           },
           "confirmed": {
             "type": "boolean",
@@ -8957,7 +9231,7 @@
           },
           "isTripinly": {
             "type": "boolean",
-            "description": "A Tripinly place: a custom spot on the map (new or hot), or an OSM place with flames. Show the Tripinly pin style"
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
           },
           "isNew": {
             "type": "boolean",
@@ -9003,6 +9277,18 @@
             "type": "boolean",
             "description": "I marked the place hot"
           },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
+          },
           "brand": {
             "nullable": true,
             "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
@@ -9015,7 +9301,7 @@
           },
           "mySpot": {
             "nullable": true,
-            "description": "My own spots only (GET /me/spots): its state word, Retry and Appeal",
+            "description": "My own spots only (GET /me/spots): its state word and Appeal",
             "type": "object",
             "allOf": [
               {
@@ -9040,10 +9326,6 @@
           "isHot": {
             "type": "boolean",
             "description": "A hot spot (at its bar): the line on anyone's profile says \"Hot spot\"; false for new and public ones (isNew tells new apart)"
-          },
-          "isMine": {
-            "type": "boolean",
-            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
           }
         },
         "required": [
@@ -9087,6 +9369,21 @@
           "items",
           "nextCursor",
           "attribution"
+        ]
+      },
+      "MySpotPinsDto": {
+        "type": "object",
+        "properties": {
+          "places": {
+            "description": "My spots in the view, most flames first, at most APP_MAP_MAX_PINS. hotCount counts flames from others, also on a private spot.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceItemDto"
+            }
+          }
+        },
+        "required": [
+          "places"
         ]
       },
       "CreateMarkerDto": {
@@ -9154,12 +9451,12 @@
           "putOnMap": {
             "type": "boolean",
             "default": false,
-            "description": "A new custom spot only: Public on (\"Share it on the map for everyone\"). The stop is saved either way; over a share limit the answer is 403 SPOT_MAP_LIMIT or 429 SPOT_MAP_COOLDOWN with details.markerId, and the spot stays private"
+            "description": "Ignored (Two worlds, 2026-12-13): a spot made in a trip is a trip spot, only in its trips; Put on Spotlight is POST /places/{id}/publish, and POST /spots makes a spot on Spotlight. Still accepted so older app builds that send it are not refused"
           },
           "newSpotConfirmed": {
             "type": "boolean",
             "default": false,
-            "description": "Mine is new: skip the similar-spot check. Without it, a new custom spot with putOnMap and similar spots nearby answers 409 SIMILAR_SPOTS_FOUND (details.matches) and nothing is saved"
+            "description": "Ignored with putOnMap (Two worlds, 2026-12-13): a trip spot runs no similar-spot check. Still accepted for older app builds"
           },
           "position": {
             "type": "number",
@@ -9538,6 +9835,219 @@
           "expiresAt"
         ]
       },
+      "StopPhotosDto": {
+        "type": "object",
+        "properties": {
+          "trip": {
+            "description": "The stop's trip album: members' uploads still processing or failed first (newest first), then the trip owner's photos, then members', each most liked, then first uploaded. Only members add here",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDto"
+            }
+          },
+          "public": {
+            "description": "The place's public album, read only here: people's public photos most liked, then first uploaded, then its Commons images. Empty for a trip spot (a spot not on the map) and a hidden one. Public photos are added on the place outside trips (POST /places/{id}/photos/upload-url)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDto"
+            }
+          },
+          "hasPublicAlbum": {
+            "type": "boolean",
+            "description": "The place has a public album (an OSM place, or a spot on the map): the apps show it, empty too, with where to add to it. False for a trip spot (not on the map) or a hidden one"
+          }
+        },
+        "required": [
+          "trip",
+          "public",
+          "hasPublicAlbum"
+        ]
+      },
+      "PhotoShownInDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "place"
+            ],
+            "description": "`stop`: in a trip album (tripId, dayId, markerId). `place`: in the public album of placeId"
+          },
+          "tripId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "dayId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "markerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "placeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The stop's or place's name"
+          }
+        },
+        "required": [
+          "kind",
+          "tripId",
+          "dayId",
+          "markerId",
+          "placeId",
+          "name"
+        ]
+      },
+      "ProfilePhotoDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "markerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stop of a trip photo; null for a place photo or a profile photo"
+          },
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The place of a place photo; null for a trip photo or a profile photo"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_upload",
+              "processing",
+              "ready",
+              "failed"
+            ],
+            "description": "Only ready photos are shown to viewers; editors also see processing and failed ones"
+          },
+          "thumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "256 px square, signed, valid ≥ 1 h; null until ready"
+          },
+          "displayUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "≤ 1600 px long edge, signed, valid ≥ 1 h; null until ready"
+          },
+          "width": {
+            "type": "number",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "nullable": true
+          },
+          "thumbCrop": {
+            "type": "number",
+            "nullable": true,
+            "description": "Where the square thumb was cut along the long side: 0 left or top, 0.5 middle, 1 right or bottom. Line the full picture up with the thumb tile with it; null (not known yet) means the middle"
+          },
+          "position": {
+            "type": "number",
+            "description": "Gallery order, 0-based; 0 for place photos"
+          },
+          "likeCount": {
+            "type": "number"
+          },
+          "likedByMe": {
+            "type": "boolean"
+          },
+          "uploader": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSummaryDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "user",
+              "commons"
+            ],
+            "description": "`user`: uploaded by someone in the app. `commons`: one of a place's Wikimedia Commons images, only in a place's Photos list; like it with targetType place_image, and show its credit"
+          },
+          "credit": {
+            "nullable": true,
+            "description": "Commons images only: show \"© author · licence · Wikimedia Commons\" with it. Null for photos people uploaded",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageCreditDto"
+              }
+            ]
+          },
+          "shownIn": {
+            "nullable": true,
+            "description": "Where it shows now; null when it shows nowhere (its stop, day, trip or place is gone, its uploader left the trip or the owner removed it, or its spot is off the map). Only the uploader ever sees those",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoShownInDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "markerId",
+          "placeId",
+          "status",
+          "thumbUrl",
+          "displayUrl",
+          "width",
+          "height",
+          "position",
+          "likeCount",
+          "likedByMe",
+          "uploader",
+          "createdAt",
+          "source",
+          "credit",
+          "shownIn"
+        ]
+      },
+      "ProfilePhotoPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfilePhotoDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
       "MentionDto": {
         "type": "object",
         "properties": {
@@ -9565,7 +10075,15 @@
           },
           "markerId": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "nullable": true,
+            "description": "The stop it is on; null on a spot comment"
+          },
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The spot on Spotlight it is on (Two worlds, 2026-12-13); null on a stop comment"
           },
           "body": {
             "type": "string",
@@ -9588,7 +10106,7 @@
               "removed"
             ],
             "nullable": true,
-            "description": "Set on a deleted comment, shown as a grey line so its replies keep their place: `deleted` by its writer, `removed` by the trip owner or moderation. It has no text, writer, likes or mentions and takes no likes or reports; its thread stays open for replies."
+            "description": "Set on a deleted comment, shown as a grey line so its replies keep their place: `deleted` by its writer, `removed` by the trip owner, the maker of the spot or moderation. It has no text, writer, likes or mentions and takes no likes or reports; its thread stays open for replies."
           },
           "likeCount": {
             "type": "number"
@@ -9598,7 +10116,7 @@
           },
           "canDelete": {
             "type": "boolean",
-            "description": "I wrote it, or I own the trip"
+            "description": "I wrote it, or I own the trip (on a spot: it's my spot)"
           },
           "parentId": {
             "type": "string",
@@ -9723,6 +10241,182 @@
           "placeId",
           "hot",
           "hotCount"
+        ]
+      },
+      "SpotDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "Localized from OSM name:<lang> when available"
+          },
+          "category": {
+            "type": "string",
+            "example": "cafe",
+            "description": "A place kind key from app-config `placeKinds`; can be one the app does not know yet (shown as Spot)"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationDto"
+          },
+          "isTripinly": {
+            "type": "boolean",
+            "description": "A Tripinly place: a custom spot on the map (new, hot or public), or an OSM place with flames. Show the Tripinly pin style"
+          },
+          "isNew": {
+            "type": "boolean",
+            "description": "A custom spot new on the map (its first APP_SPOT_TRIAL_DAYS days): its pin gets the small flame badge, the only badge on the map, and its card says \"New spot. Flames keep it on the map.\""
+          },
+          "hotCount": {
+            "type": "number",
+            "description": "How many people marked the place hot (a stop's flame marks its place). A custom spot's own maker doesn't count, and a hidden spot shows 0"
+          },
+          "prominence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "How well known the place is, 0–100, from QRank (Wikimedia page views) and OSM tags; 0 when unknown. Size map pins by it (thresholds in GET /v1/app-config)"
+          },
+          "coverPhotoId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Id of the cover when it is a Tripinly photo (a place photo or a trip photo), or null (a Commons cover has only coverImageId)"
+          },
+          "coverImageId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Id of the cover image, a Tripinly photo or a Commons image (stable; cache the image by it and coverSource), or null"
+          },
+          "coverSource": {
+            "type": "string",
+            "enum": [
+              "trip",
+              "commons"
+            ],
+            "nullable": true,
+            "description": "`trip`: a Tripinly photo (a place photo or a trip photo); `commons`: a Wikimedia Commons image (credit it on tap from GET /places/{id}); null without a cover"
+          },
+          "coverThumbUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Thumbnail of the cover, also drawn in the map pin: the place's photo, or a photo on a stop here in a public trip, with the most likes (no likes needed; ties: the first uploaded); else the place's first Wikimedia Commons image; signed, valid ≥ 1 h"
+          },
+          "hotByMe": {
+            "type": "boolean",
+            "description": "I marked the place hot"
+          },
+          "showsHot": {
+            "type": "boolean",
+            "description": "Anyone may flame the place: false only for a custom spot that is only in private trips and a hidden one. The app shows the flame and its count (0 too) whenever this is true"
+          },
+          "canMarkHot": {
+            "type": "boolean",
+            "description": "showsHot, and I'm not the spot's maker (their flame never counts): the flame is a button"
+          },
+          "isMine": {
+            "type": "boolean",
+            "description": "A custom spot I made, in any state. Only for me: everyone else gets false. The app draws my own pins in their own look"
+          },
+          "brand": {
+            "nullable": true,
+            "description": "The brand this place is a store of; with a logoUrl the pin is a rounded square showing the logo, otherwise round as usual",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlaceBrandDto"
+              }
+            ]
+          },
+          "distanceMeters": {
+            "type": "number",
+            "nullable": true,
+            "description": "From lat/lng, in metres; null without them"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true,
+            "example": "Wien",
+            "description": "The city from OpenStreetMap's address (addr:city), shown instead of a distance without location; null when OSM has none"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "location",
+          "isTripinly",
+          "hotCount",
+          "prominence",
+          "coverPhotoId",
+          "coverImageId",
+          "coverSource",
+          "coverThumbUrl",
+          "hotByMe",
+          "distanceMeters",
+          "city"
+        ]
+      },
+      "ExploreItemDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added (a plain string in the app's copy, so an unknown type still decodes)"
+          },
+          "trip": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TripSummaryDto"
+              }
+            ]
+          },
+          "spot": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SpotDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "trip",
+          "spot"
+        ]
+      },
+      "ExplorePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Best first. When one kind is down, the page holds the other and that kind joins again on a later page; only when every kind asked for fails is the answer an error",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExploreItemDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Continues this list with the ranking frozen at the first page, so nothing shows twice or is skipped (apps still drop ids they already show)"
+          },
+          "attribution": {
+            "type": "string",
+            "example": "© OpenStreetMap contributors"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "attribution"
         ]
       },
       "TransitLineDto": {
@@ -10078,8 +10772,7 @@
         "properties": {
           "placeId": {
             "type": "string",
-            "format": "uuid",
-            "description": null
+            "format": "uuid"
           },
           "coverThumbUrl": {
             "type": "string",
@@ -10122,7 +10815,8 @@
               "spot_hot",
               "spot_days_over",
               "spot_hidden",
-              "appeal_decided"
+              "appeal_decided",
+              "trip_made_public"
             ]
           },
           "actor": {
@@ -11028,20 +11722,19 @@
           }
         }
       },
-      "ExplorePageDto": {
+      "SpotPageDto": {
         "type": "object",
         "properties": {
           "items": {
-            "description": "Best first. When one kind is down, the page holds the other and that kind joins again on a later page; only when every kind asked for fails is the answer an error",
+            "description": "Hot spots first, then the rest, each by how well the name matches, how well known and (with lat/lng) how near",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ExploreItemDto"
+              "$ref": "#/components/schemas/SpotDto"
             }
           },
           "nextCursor": {
             "type": "string",
-            "nullable": true,
-            "description": "Continues this list with the ranking frozen at the first page, so nothing shows twice or is skipped (apps still drop ids they already show)"
+            "nullable": true
           },
           "attribution": {
             "type": "string",
@@ -11054,264 +11747,29 @@
           "attribution"
         ]
       },
-      "ExploreItemDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added (a plain string in the app's copy, so an unknown type still decodes)"
-          },
-          "trip": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TripSummaryDto"
-              }
-            ]
-          },
-          "spot": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/SpotDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "trip",
-          "spot"
-        ]
-      },
-      "MySpotPinsDto": {
-        "type": "object",
-        "properties": {
-          "places": {
-            "description": "My spots in the view, most flames first, at most APP_MAP_MAX_PINS. hotCount counts flames from others, also on a private spot.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PlaceItemDto"
-            }
-          }
-        },
-        "required": [
-          "places"
-        ]
-      },
-      "PhotoShownInDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "stop",
-              "place"
-            ],
-            "description": "`stop`: in a trip album (tripId, dayId, markerId). `place`: in the public album of placeId"
-          },
-          "tripId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "dayId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "markerId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "placeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "description": "The stop's or place's name"
-          }
-        },
-        "required": [
-          "kind",
-          "tripId",
-          "dayId",
-          "markerId",
-          "placeId",
-          "name"
-        ]
-      },
-      "ProfilePhotoDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "markerId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The stop of a trip photo; null for a place photo or a profile photo"
-          },
-          "placeId": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true,
-            "description": "The place of a place photo; null for a trip photo or a profile photo"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending_upload",
-              "processing",
-              "ready",
-              "failed"
-            ],
-            "description": "Only ready photos are shown to viewers; editors also see processing and failed ones"
-          },
-          "thumbUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "256 px square, signed, valid ≥ 1 h; null until ready"
-          },
-          "displayUrl": {
-            "type": "string",
-            "nullable": true,
-            "description": "≤ 1600 px long edge, signed, valid ≥ 1 h; null until ready"
-          },
-          "width": {
-            "type": "number",
-            "nullable": true
-          },
-          "height": {
-            "type": "number",
-            "nullable": true
-          },
-          "thumbCrop": {
-            "type": "number",
-            "nullable": true,
-            "description": "Where the square thumb was cut along the long side: 0 left or top, 0.5 middle, 1 right or bottom. Line the full picture up with the thumb tile with it; null (not known yet) means the middle"
-          },
-          "position": {
-            "type": "number",
-            "description": "Gallery order, 0-based; 0 for place photos"
-          },
-          "likeCount": {
-            "type": "number"
-          },
-          "likedByMe": {
-            "type": "boolean"
-          },
-          "uploader": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/UserSummaryDto"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "user",
-              "commons"
-            ],
-            "description": "`user`: uploaded by someone in the app. `commons`: one of a place's Wikimedia Commons images, only in a place's Photos list; like it with targetType place_image, and show its credit"
-          },
-          "credit": {
-            "nullable": true,
-            "description": "Commons images only: show \"© author · licence · Wikimedia Commons\" with it. Null for photos people uploaded",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ImageCreditDto"
-              }
-            ]
-          },
-          "shownIn": {
-            "nullable": true,
-            "description": "Where it shows now; null when it shows nowhere (its stop, day, trip or place is gone, its uploader left the trip or the owner removed it, or its spot is off the map). Only the uploader ever sees those",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PhotoShownInDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "markerId",
-          "placeId",
-          "status",
-          "thumbUrl",
-          "displayUrl",
-          "width",
-          "height",
-          "position",
-          "likeCount",
-          "likedByMe",
-          "uploader",
-          "createdAt",
-          "source",
-          "credit",
-          "shownIn"
-        ]
-      },
-      "ProfilePhotoPageDto": {
+      "NearbyPageDto": {
         "type": "object",
         "properties": {
           "items": {
+            "description": "Tripinly places by popularity and distance. When fewer than 10 are in range, the first page is topped up with OSM sights by distance.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ProfilePhotoDto"
+              "$ref": "#/components/schemas/NearbyPlaceDto"
             }
           },
           "nextCursor": {
             "type": "string",
             "nullable": true
+          },
+          "attribution": {
+            "type": "string",
+            "example": "© OpenStreetMap contributors"
           }
         },
         "required": [
           "items",
-          "nextCursor"
-        ]
-      },
-      "StopPhotosDto": {
-        "type": "object",
-        "properties": {
-          "trip": {
-            "description": "The stop's trip album: members' uploads still processing or failed first (newest first), then the trip owner's photos, then members', each most liked, then first uploaded. Only members add here",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PhotoDto"
-            }
-          },
-          "public": {
-            "description": "The place's public album, read only here: people's public photos most liked, then first uploaded, then its Commons images. Empty for a trip spot (a spot not on the map) and a hidden one. Public photos are added on the place outside trips (POST /places/{id}/photos/upload-url)",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PhotoDto"
-            }
-          },
-          "hasPublicAlbum": {
-            "type": "boolean",
-            "description": "The place has a public album (an OSM place, or a spot on the map): the apps show it, empty too, with where to add to it. False for a trip spot (not on the map) or a hidden one"
-          }
-        },
-        "required": [
-          "trip",
-          "public",
-          "hasPublicAlbum"
+          "nextCursor",
+          "attribution"
         ]
       }
     }

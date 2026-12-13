@@ -4,10 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.places.SpotRepository
-import com.falcon.tripingly.core.data.tips.Tip
-import com.falcon.tripingly.core.data.tips.TipRepository
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
@@ -22,14 +19,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * A profile's Spots segment, a page at a time: [username] null is mine, every spot of mine with where it stands; someone else's are their spots on the map. My list is live (Shahin, 2026-11-30): any
+ * A profile's Spots segment, a page at a time: [username] null is mine, every spot of mine on Spotlight or out of it with
+ * where it stands (hot, approved, new, out, hidden; Two worlds, 2026-12-13); someone else's are their spots on Spotlight. My list is live (Shahin, 2026-11-30): any
  * change to one of my spots (its state, an edit, flames, photos, a new or deleted spot, from any device) refreshes it
  * quietly, a burst once. Someone else's refreshes quietly each time their profile shows again ([Action.Shown]).
  */
@@ -37,11 +33,9 @@ import kotlin.time.Duration.Companion.milliseconds
 class ProfileSpotsViewModel(
     private val username: String?,
     private val spotRepository: SpotRepository,
-    private val tipRepository: TipRepository,
-    appConfigRepository: AppConfigRepository,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(State(promotedDays = appConfigRepository.config.value.spotPromotedDays))
+    private val _uiState = MutableStateFlow(State())
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
     private var cursor: String? = null
@@ -51,10 +45,6 @@ class ProfileSpotsViewModel(
         load(first = true)
         if (username == null) {
             viewModelScope.launch { spotRepository.changes.debounce(CHANGES_SETTLE).collect { refresh() } }
-            // My note stays until its ✕ (Shahin, 2026-11-30), then never shows again on this device.
-            tipRepository.isDismissed(Tip.ProfileSpots)
-                .onEach { dismissed -> _uiState.update { it.copy(isNoteShown = !dismissed) } }
-                .launchIn(viewModelScope)
         }
     }
 
@@ -64,11 +54,6 @@ class ProfileSpotsViewModel(
             Action.Reload -> load(first = true)
             Action.Shown -> if (username != null && _uiState.value.hasLoaded) refresh()
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
-            // Hidden at once; the store's answer only confirms it.
-            Action.DismissNote -> {
-                _uiState.update { it.copy(isNoteShown = false) }
-                viewModelScope.launch { tipRepository.dismiss(Tip.ProfileSpots) }
-            }
         }
     }
 
@@ -122,14 +107,8 @@ class ProfileSpotsViewModel(
         val hasLoaded: Boolean = false,
         /** Why the list couldn't load when none is shown: the error line with a retry. */
         val loadError: UiText? = null,
-        /** My note on how spots stay on the map, until I dismiss it; it names the [promotedDays] a new spot is promoted for. */
-        val isNoteShown: Boolean = false,
-        val promotedDays: Int = 14,
         val message: UiText? = null,
-    ) {
-        /** Each spot with the section title it starts on mine ([sectionRows]), built with the state, not while drawing. */
-        internal val rows: List<SpotListRow> = sectionRows(spots)
-    }
+    )
 
     private companion object {
         /** A burst of changes (flames coming in) refreshes once, this long after the last. */
@@ -142,7 +121,5 @@ class ProfileSpotsViewModel(
         /** Someone else's profile shows again (opened or returned to): their spots refresh quietly. */
         data object Shown : Action
         data object DismissMessage : Action
-        /** The note's ✕: gone for good. */
-        data object DismissNote : Action
     }
 }

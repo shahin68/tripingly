@@ -99,6 +99,19 @@ data class PlaceDetails(
     val description: String? = null,
     /** My own custom spot: where it stands, and what I can do with it; null for everyone else's. */
     val mySpot: MySpot? = null,
+    /** A spot people said is real. */
+    val approved: Boolean = false,
+    /** A community spot: its maker left it. No "Spot by", nobody edits or deletes it. */
+    val community: Boolean = false,
+    /** Comments on this spot on Spotlight; 0 for places without spot comments. */
+    val commentCount: Int = 0,
+    /**
+     * I may add public photos here: anyone on an OpenStreetMap place and on a spot that was ever hot or is a community
+     * spot, only its maker on a new or approved spot.
+     */
+    val canAddPhotos: Boolean = true,
+    /** "Is this spot real?" for me; null when I can't answer it (my own spot, a new account, approved, not on Spotlight). */
+    val realQuestion: RealQuestion? = null,
 )
 
 enum class PlaceImageSource { Trip, Commons }

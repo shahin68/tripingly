@@ -91,19 +91,22 @@ import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
-import com.falcon.tripingly.feature.map.presentation.map.ui.PublicMapFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.PublicSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
 import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LeaveSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.MySpotStateFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.PutOnSpotlightFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.RealQuestion
+import com.falcon.tripingly.feature.map.presentation.map.ui.SpotCommentsFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.spotLine
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotLineText
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
@@ -325,7 +328,8 @@ internal fun SpotCard(
  * buttons as on a pin card, its photos, Go here and Around on the left and the green + onto one of my trips on the
  * right; these two are the [peekPart] that shows while it's pulled down (Shahin, 2026-12-07). Under them what its details
  * sheet would say (who made it, its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also
- * sees why it is off the map with Edit spot and Delete spot; anyone else Report spot for a custom spot.
+ * sees its state line, Edit spot, Put on Spotlight, Leave or Delete; anyone else Report spot for a custom spot. "Is this
+ * spot real?" and its comments show on a custom spot on Spotlight.
  */
 @Composable
 internal fun SpotBar(
@@ -355,7 +359,7 @@ internal fun SpotBar(
             )
         }
         Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            PublicSpotFact(spot.mySpot)
+            MySpotStateFact(spot.mySpot)
             HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
             PlaceFacts(
                 addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
@@ -365,11 +369,16 @@ internal fun SpotBar(
             )
             // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
             Gliding(spot.description) { DescriptionFact(it) }
+            Gliding(spot.realQuestion) { question ->
+                RealQuestion(question, onVote = { onAction(SpotMapAction.Vote(it)) }, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium))
+            }
+            GlidingIf(spot.hasComments) { SpotCommentsFact(spot.commentCount) { onAction(SpotMapAction.OpenComments) } }
             SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
-            // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
+            // Mine: Edit spot, Put on Spotlight, then Leave once others added to it, else Delete; someone else's custom
+            // spot: Report spot (an OpenStreetMap place has none of them).
             EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
-            PublicMapFact(spot.mySpot, spot.isSendingPublicMap, onTakeOff = { onAction(SpotMapAction.TakeOff) }, onPutBack = { onAction(SpotMapAction.PutBack) })
-            // Under Take off: the only way a spot goes (Shahin, 2026-12-04).
+            PutOnSpotlightFact(spot.mySpot) { onAction(SpotMapAction.PutOnSpotlight) }
+            LeaveSpotFact(spot.mySpot) { onAction(SpotMapAction.Leave) }
             DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
             GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }

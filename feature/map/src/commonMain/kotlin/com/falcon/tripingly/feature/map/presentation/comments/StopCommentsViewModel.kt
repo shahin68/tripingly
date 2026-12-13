@@ -16,6 +16,7 @@ import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -50,7 +51,8 @@ import kotlinx.coroutines.launch
  * while the sheet is open, and the server sends no pushes about this stop's comments meanwhile.
  */
 class StopCommentsViewModel(
-    private val markerId: String,
+    /** A trip's stop, or a spot on Spotlight: spot comments reuse the whole sheet but aren't live. */
+    private val target: CommentTarget,
     /** The trip's owner and members but me, and whether my friends can be mentioned too (a public trip). */
     mentionable: Mentionable,
     private val socialRepository: SocialRepository,
@@ -111,7 +113,7 @@ class StopCommentsViewModel(
     private fun load(cursor: String?) {
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            when (val result = socialRepository.comments(markerId, cursor)) {
+            when (val result = socialRepository.comments(target, cursor)) {
                 is AppResult.Success -> _uiState.update { state ->
                     // A live comment may already be in the list.
                     val loaded = result.data.items.filter { new -> state.comments.none { it.id == new.id } }
@@ -225,7 +227,7 @@ class StopCommentsViewModel(
         if (wasShown) load(cursor = null)
         wasShown = true
         liveChanges = viewModelScope.launch {
-            socialRepository.commentChanges(markerId).collect { change ->
+            socialRepository.commentChanges(target).collect { change ->
                 when (change) {
                     is CommentChange.Added -> add(change.comment)
                     is CommentChange.Deleted -> takeDown(change.commentId, change.deletion)
@@ -249,7 +251,7 @@ class StopCommentsViewModel(
         val replyingTo = _uiState.value.replyingTo
         _uiState.update { it.copy(isSending = true) }
         viewModelScope.launch {
-            when (val result = socialRepository.addComment(markerId, body, replyingTo?.let { it.parentId ?: it.id })) {
+            when (val result = socialRepository.addComment(target, body, replyingTo?.let { it.parentId ?: it.id })) {
                 is AppResult.Success -> {
                     draft.clearText()
                     add(result.data)

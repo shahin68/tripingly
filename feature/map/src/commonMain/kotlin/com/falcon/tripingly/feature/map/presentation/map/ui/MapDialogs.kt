@@ -11,7 +11,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_p
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_title
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_message_public
 import com.falcon.tripingly.feature.map.generated.resources.map_my_spots_stay
-import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text_trips
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,6 +43,15 @@ import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip_more
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
+import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
+import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_confirm
+import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_text
+import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_title
+import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight
+import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_text
+import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_title
+import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_text
+import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_message
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_others_content_title
@@ -63,10 +71,6 @@ import com.falcon.tripingly.feature.map.presentation.map.LocationPrompt
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapDialogPreviewStates
-import com.falcon.tripingly.feature.map.generated.resources.map_take_off_confirm
-import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text
-import com.falcon.tripingly.feature.map.generated.resources.map_take_off_text_no_stop
-import com.falcon.tripingly.feature.map.generated.resources.map_take_off_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -119,21 +123,31 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
             onConfirm = { onAction(MapAction.Dialog.DeleteAnyway) },
             onDismiss = { onAction(MapAction.Dialog.DismissDeleteAnyway) },
         )
-        is MapDialog.TakeSpotOff -> AppDialog(
-            title = stringResource(Res.string.map_take_off_title, dialog.name),
-            confirmLabel = stringResource(Res.string.map_take_off_confirm),
+        is MapDialog.PutOnSpotlight -> AppDialog(
+            title = stringResource(Res.string.map_put_on_spotlight_title, dialog.name),
+            message = stringResource(Res.string.map_put_on_spotlight_text),
+            confirmLabel = stringResource(Res.string.map_put_on_spotlight),
+            isBusy = dialog.isBusy,
+            onConfirm = { onAction(MapAction.Spot.ConfirmPutOnSpotlight) },
+            onDismiss = { onAction(MapAction.Spot.DismissPutOnSpotlight) },
+        )
+        // What goes with me is said, so leaving is never a surprise (truthful messages, Two worlds 2026-12-13).
+        is MapDialog.LeaveSpot -> AppDialog(
+            title = stringResource(Res.string.map_leave_spot_title, dialog.name),
+            message = stringResource(Res.string.map_leave_spot_text),
+            confirmLabel = stringResource(Res.string.map_leave_spot_confirm),
             isDestructive = true,
-            onConfirm = { onAction(MapAction.Spot.ConfirmTakeOff) },
-            onDismiss = { onAction(MapAction.Spot.DismissTakeOff) },
-        ) {
-            // It turns Private: where it stays depends on my trips with a stop on it (Shahin, 2026-12-05).
-            val text = when (dialog.myTripCount) {
-                0 -> Res.string.map_take_off_text_no_stop
-                1 -> Res.string.map_take_off_text
-                else -> Res.string.map_take_off_text_trips
-            }
-            IconText(stringResource(text, INLINE_ICON), Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
-        }
+            isBusy = dialog.isBusy,
+            onConfirm = { onAction(MapAction.Spot.ConfirmLeave) },
+            onDismiss = { onAction(MapAction.Spot.DismissLeave) },
+        )
+        MapDialog.SaveSpotChanges -> AppDialog(
+            title = stringResource(Res.string.map_save_spot_title),
+            message = stringResource(Res.string.map_save_spot_text),
+            confirmLabel = stringResource(Res.string.map_edit_spot_save),
+            onConfirm = { onAction(MapAction.Spot.ConfirmSave) },
+            onDismiss = { onAction(MapAction.Spot.DismissSave) },
+        )
         is MapDialog.DeleteSpot -> AppDialog(
             title = stringResource(Res.string.map_delete_spot_title, dialog.name),
             // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04), this one named

@@ -31,7 +31,6 @@ import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
-import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -105,7 +104,6 @@ internal fun MyProfileScreen(
             loading = { MyProfileSkeleton(segment, contentPadding) },
         ) {
             val listState = rememberLazyListState()
-            val noteBloom = rememberBloomState(spots?.isNoteShown == true)
             LoadMoreAtEnd(listState) {
                 when (segment) {
                     ProfileSegment.Trips -> onAction(Action.Trips.LoadMore)
@@ -142,8 +140,6 @@ internal fun MyProfileScreen(
                         onOpen = { onOpenSpot(it.place.id) },
                         onAppeal = { onOpenAppeal(it.place.id, it.place.name, it.mySpot?.hiddenReason) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
-                        noteBloom = noteBloom,
-                        onDismissNote = { onSpotsAction(ProfileSpotsViewModel.Action.DismissNote) },
                     )
                     ProfileSegment.Photos -> photoItems(photos, onPhotosAction)
                 }
@@ -223,7 +219,7 @@ private fun MyProfilePreview(segment: ProfileSegment, darkTheme: Boolean = false
         MyProfileScreen(
             state = State(isMe = true, profile = previewProfile, trips = persistentListOf(previewTrip), isLoading = false),
             segment = segment,
-            spots = ProfileSpotsViewModel.State(spots = previewSpots.toImmutableList(), hasLoaded = true, isNoteShown = true),
+            spots = ProfileSpotsViewModel.State(spots = previewSpots.toImmutableList(), hasLoaded = true),
             photo = MyProfilePhotoViewModel.State(),
             photos = ProfilePhotosViewModel.State(isMine = true, photos = previewProfilePhotos, hasLoaded = true),
             onAction = {}, onChoosePhoto = {}, onPhotoAction = {}, onSegment = {}, onSpotsAction = {}, onOpenList = {}, onOpenSpot = {},

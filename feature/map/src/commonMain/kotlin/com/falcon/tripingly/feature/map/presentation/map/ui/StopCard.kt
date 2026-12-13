@@ -183,7 +183,7 @@ internal fun PinCardScope.StopCard(
                         )
                         // Its spot's line and "In N trips" (board 4, B: a stop keeps both).
                         SpotCardRows(
-                            line = spotLine(isNew = card.place?.pin?.isNew == true, isOnMap = stop.spotOnMap, myDaysLeft = card.place?.mySpot?.daysLeft),
+                            line = spotLine(isNew = card.place?.pin?.isNew == true, myDaysLeft = card.place?.mySpot?.daysLeft),
                             tripCount = card.place?.tripCount ?: 0,
                             tripCovers = card.place?.tripCovers.orEmpty(),
                             // A stop is always on a trip map, whose own trip is left out.

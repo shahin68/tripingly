@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.NewSpot
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
 import com.falcon.tripingly.core.model.place.SimilarSpot
@@ -25,12 +26,21 @@ interface SpotRepository {
     /** Spots near [at] named like [name], nearest first; the point is used for the request only. */
     suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String? = null): AppResult<List<SimilarSpot>, DataError.Network>
 
-    /** Public on for my spot; [confirmed] is "Mine is new". */
+    /** A spot on Spotlight, outside any trip; [confirmed] is "Mine is new". A refusal saves nothing. */
+    suspend fun create(spot: NewSpot, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
+
+    /** Put on Spotlight for my trip spot; [confirmed] is "Mine is new". */
     suspend fun publish(placeId: String, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
+
+    /** "Is this spot real?": [real] Yes or No, once. Answers the spot. */
+    suspend fun vote(placeId: String, real: Boolean): AppResult<PlaceDetails, DataError.Network>
+
+    /** Leave this spot: others added to it, so it stays for them without my name. */
+    suspend fun leave(placeId: String): AppResult<Unit, DataError.Network>
 
     suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network>
 
-    /** Deletes my spot for good, in any state (Shahin, 2026-12-04): my stops on it go, other people keep theirs. */
+    /** Deletes my spot for good while nobody else added to it: my stops on it go, other people keep theirs. */
     suspend fun delete(placeId: String): AppResult<Unit, DataError.Network>
 
     /** Trips with the spot, most liked first: mine (private too) and others' public ones, never [tripId] (the trip on screen). */
@@ -77,6 +87,16 @@ object SpotErrorCodes {
     const val SPOT_MAP_COOLDOWN = "SPOT_MAP_COOLDOWN"
     /** A field its state doesn't let me change any more. */
     const val SPOT_NOT_EDITABLE = "SPOT_NOT_EDITABLE"
+    /** An out spot never goes back on Spotlight. */
+    const val SPOT_CANT_RETURN = "SPOT_CANT_RETURN"
+    /** The spot can't be voted on any more (approved, or off Spotlight). */
+    const val SPOT_VOTE_CLOSED = "SPOT_VOTE_CLOSED"
+    /** My account is too new to answer "Is this spot real?". */
+    const val VOTE_ACCOUNT_TOO_NEW = "VOTE_ACCOUNT_TOO_NEW"
+    /** Others added to my spot meanwhile: it can only be left, not deleted. */
+    const val SPOT_HAS_CONTRIBUTIONS = "SPOT_HAS_CONTRIBUTIONS"
+    /** Nobody else added to my spot: it is deleted, not left. */
+    const val SPOT_NO_CONTRIBUTIONS = "SPOT_NO_CONTRIBUTIONS"
     /** It was appealed already. */
     const val ALREADY_APPEALED = "ALREADY_APPEALED"
     /** The suspended sign-in's appeal token expired, or the account is no longer suspended. */

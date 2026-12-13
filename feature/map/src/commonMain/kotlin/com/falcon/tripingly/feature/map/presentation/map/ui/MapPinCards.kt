@@ -108,7 +108,6 @@ internal fun MapPinCards(
                 card = card,
                 onPickCategory = { onAction(MapAction.NewSpot.PickCategory(it)) },
                 onPhoto = { onAction(MapAction.NewSpot.SetPhoto(it)) },
-                onPublic = { onAction(MapAction.NewSpot.SetPublic(it)) },
                 onCreate = { onAction(MapAction.NewSpot.Create) },
             )
         }

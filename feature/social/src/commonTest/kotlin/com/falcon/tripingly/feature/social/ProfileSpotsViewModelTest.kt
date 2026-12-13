@@ -2,10 +2,7 @@ package com.falcon.tripingly.feature.social
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.places.FakeSpotRepository
-import com.falcon.tripingly.core.data.tips.FakeTipRepository
-import com.falcon.tripingly.core.data.tips.Tip
 import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
@@ -36,7 +33,6 @@ class ProfileSpotsViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val spots = FakeSpotRepository()
-    private val tips = FakeTipRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -46,7 +42,7 @@ class ProfileSpotsViewModelTest {
 
     private fun mySpot(state: SpotState) = MySpot(
         state = state,
-        isPublic = state != SpotState.PRIVATE,
+        isPublic = state != SpotState.OUT,
         canPublish = false,
         editable = emptySet(),
         hiddenReason = null,
@@ -62,8 +58,8 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `my profile lists my spots and someone else's lists theirs`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = null))
-        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
-        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
         advanceUntilIdle()
 
         assertEquals(listOf("mySpots", "spotsOf:anna"), spots.calls)
@@ -72,26 +68,8 @@ class ProfileSpotsViewModelTest {
     }
 
     @Test
-    fun `my note shows until its close button and then never again and someone else's profile has none`() = runTest(dispatcher) {
-        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
-        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
-        advanceUntilIdle()
-        assertTrue(mine.uiState.value.isNoteShown)
-        assertFalse(theirs.uiState.value.isNoteShown)
-
-        mine.onAction(Action.DismissNote)
-        assertFalse(mine.uiState.value.isNoteShown)
-        advanceUntilIdle()
-
-        assertEquals(setOf(Tip.ProfileSpots), tips.dismissed.value)
-        val later = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
-        advanceUntilIdle()
-        assertFalse(later.uiState.value.isNoteShown)
-    }
-
-    @Test
     fun `a change to my spot made elsewhere loads my list again`() = runTest(dispatcher) {
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
         advanceUntilIdle()
 
         spots.changesFlow.emit("s1")
@@ -104,7 +82,7 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `a burst of changes refreshes my list once quietly and keeps the rows loaded after the first page`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = "c1"))
-        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
         advanceUntilIdle()
         spots.spots = AppResult.Success(Page(listOf(spot("s2", mySpot(SpotState.NEW))), nextCursor = null))
         viewModel.onAction(ProfileSpotsViewModel.Action.LoadMore)
@@ -126,8 +104,8 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `someone else's spots refresh when their profile shows again and mine only by changes`() = runTest(dispatcher) {
         spots.spots = AppResult.Success(Page(listOf(spot("s1", null)), nextCursor = null))
-        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
-        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
         // Shown before the first page is in: the first load answers it.
         theirs.onAction(ProfileSpotsViewModel.Action.Shown)
         advanceUntilIdle()
@@ -145,7 +123,7 @@ class ProfileSpotsViewModelTest {
     @Test
     fun `a failed first load says why and a reload tries again`() = runTest(dispatcher) {
         spots.spots = AppResult.Error(DataError.Network.NoInternet)
-        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots, tipRepository = tips, appConfigRepository = FakeAppConfigRepository())
+        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.loadError)
 

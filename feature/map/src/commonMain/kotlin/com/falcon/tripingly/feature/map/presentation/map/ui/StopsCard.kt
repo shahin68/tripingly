@@ -111,8 +111,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_around_named
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.falcon.tripingly.core.designsystem.component.LoadingTitle
-import androidx.compose.material.icons.outlined.Public
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
 
 /**
  * The open day's plan: "6 stops" (scrambling to "Ordering…" while the best order is found) with Route and the day's
@@ -370,7 +368,6 @@ private val ChipCountsGap = 4.dp
 private val ChipCountsToClose = 2.dp
 
 /** The globe on a plan chip whose spot is on the map: as big as the counts' icons. */
-private val ChipGlobeSize = 14.dp
 
 /** A stop: its number in a pin-coloured circle and its name, then its comment and flame counts; selected while its card is open; × removes it (owners, and editors on their own stops). */
 @Composable
@@ -392,11 +389,8 @@ private fun StopChip(stop: MapMarker, isSelected: Boolean, onAction: (MapAction)
                 Text(stop.orderNumber.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.extendedColors.onStop)
             }
             val quiet = if (isSelected) MaterialTheme.extendedColors.onHighlight else MaterialTheme.colorScheme.onSurfaceVariant
-            // Its spot is on the map for everyone, as the globe on its pin says: small, just before its name (Shahin, 2026-12-01).
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
-                if (stop.spotOnMap) Icon(Icons.Outlined.Public, contentDescription = stringResource(Res.string.map_spot_on_map_line), tint = quiet, modifier = Modifier.size(ChipGlobeSize))
-                LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            // No globe before its name any more: a trip shows no Spotlight marks (Two worlds, 2026-12-13).
+            LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val hasCounts = stop.commentCount > 0 || stop.hotCount > 0
             if (hasCounts || stop.canDelete) {
                 // The counts sit just off the ✕'s round touch area (Shahin, 2026-12-01).

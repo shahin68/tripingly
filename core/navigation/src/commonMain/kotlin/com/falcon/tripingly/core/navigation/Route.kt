@@ -20,9 +20,9 @@ data object Home : Route
 @Serializable
 data class TripMap(val tripId: String, val stopId: String? = null, val showMembers: Boolean = false, val showComments: Boolean = false) : Route
 
-/** One spot on its own map (from the Search tab, or a flame milestone push): the map is its card. */
+/** One spot on its own map (from the Search tab, or a push): the map is its card, with its comments open when [showComments]. */
 @Serializable
-data class SpotMap(val placeId: String) : Route
+data class SpotMap(val placeId: String, val showComments: Boolean = false) : Route
 
 /**
  * Spotlight: the map of every public spot, new ones too, from Explore's Spotlight button (two worlds, Shahin

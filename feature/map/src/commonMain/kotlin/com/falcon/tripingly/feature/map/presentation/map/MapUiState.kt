@@ -407,9 +407,6 @@ data class NewSpotCardState(
     /** Optional, at most [descriptionMaxChars] (app-config). */
     val description: TextFieldState = TextFieldState(),
     val descriptionMaxChars: Int = 200,
-    val isPublic: Boolean = false,
-    /** The week after my first spot still runs: Public stays off with this note. */
-    val shareWaitNote: UiText? = null,
     /** ✓ waits for the similar-spot check. */
     val isChecking: Boolean = false,
 )
@@ -432,8 +429,6 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
-    /** My spot's Take off / Put back is on its way: its row spins. */
-    val isSendingPublicMap: Boolean = false,
     /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
     val inOtherTrips: Boolean = false,
 )
@@ -475,8 +470,6 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
-    /** My spot's Take off / Put back is on its way: its row spins. */
-    val isSendingPublicMap: Boolean = false,
     /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
     val inOtherTrips: Boolean = false,
 ) {
@@ -538,10 +531,12 @@ sealed interface MapSheet {
         /** Takes others' photos off the stop (Two worlds, 2026-12-13). */
         val isTripOwner: Boolean = false,
     ) : MapSheet
-    /** A place's photos, which anyone can add to. */
-    data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false) : MapSheet
+    /** A place's public album; [canAdd] when its kind lets me add to it (Two worlds, 2026-12-13). */
+    data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false, val canAdd: Boolean = true) : MapSheet
     /** [people]: the trip's owner and members, who can be @mentioned. */
     data class StopComments(val stop: MapMarker, val mentionable: Mentionable, override val hasBack: Boolean = false) : MapSheet
+    /** A spot's own comments (Two worlds, 2026-12-13): anyone who sees it on Spotlight reads and writes them. */
+    data class SpotComments(val placeId: String, val name: String, override val hasBack: Boolean = false) : MapSheet
     /** The owner's members sheet, with the requests to join. */
     data object Members : MapSheet
     /** An image of the place card, full screen in the place's photo viewer. */
@@ -552,25 +547,11 @@ sealed interface MapSheet {
     data class PlaceDetails(val card: PlaceCardState) : MapSheet
     data class AddToTrip(val picker: AddToTripState, override val hasBack: Boolean = false) : MapSheet
     /**
-     * Spots near a new one: mine first, then those on the map with a similar name. For a rename in Edit spot
-     * ([isRename]) none can be used instead: Keep mine, or back to Edit spot.
+     * Spots near a new one: mine first, then those on Spotlight with a similar name. For a rename in Edit spot or Put
+     * on Spotlight ([isRename]) none can be used instead: Keep mine, or back.
      */
     data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
         override val hasBack get() = isRename
-    }
-    /** A spot going on the map: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
-    data class WhatGoesPublic(
-        val name: String,
-        val category: PlaceCategory,
-        val description: String?,
-        val username: String?,
-        val isEdit: Boolean = false,
-        /** The trip on screen isn't public (or there is none): the note that it stays private shows. */
-        val isPrivateTrip: Boolean = true,
-        /** Put on the map spins: the server is saving it (from Edit spot). */
-        val isSaving: Boolean = false,
-    ) : MapSheet {
-        override val hasBack get() = isEdit
     }
     /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
     data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
@@ -614,8 +595,12 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
-    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? It stays in my [myTripCount] trips. */
-    data class TakeSpotOff(val name: String, val myTripCount: Int) : MapDialog
+    /** Put my trip spot [name] on Spotlight? [isBusy] while the server answers. */
+    data class PutOnSpotlight(val name: String, val isBusy: Boolean = false) : MapDialog
+    /** Leave [name]: others added to it, so it stays for them without my name, photos and comments. */
+    data class LeaveSpot(val name: String, val isBusy: Boolean = false) : MapDialog
+    /** Edit spot's Save on a spot on Spotlight with a new name or kind: check they still fit the place. */
+    data object SaveSpotChanges : MapDialog
     /**
      * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
      * first, or "this trip" when [isInThisTrip])?
@@ -625,7 +610,7 @@ sealed interface MapDialog {
 
 /**
  * Edit spot's fields. [name] and [description] are the fields; ✕ while typing puts back what one had before. A field its state doesn't let me change is shown greyed ([canEditName]…, once hot only
- * the description: [settledNote] says so). Public switches when [canSwitchPublic], with [publicNote] when it can't.
+ * the description: [settledNote] says so).
  */
 @Immutable
 data class EditSpotState(
@@ -637,9 +622,6 @@ data class EditSpotState(
     val canEditName: Boolean,
     val canEditCategory: Boolean,
     val canEditDescription: Boolean,
-    val isPublic: Boolean,
-    val canSwitchPublic: Boolean,
-    val publicNote: UiText? = null,
     val isSaving: Boolean = false,
 ) {
     val isSettled get() = !canEditName && !canEditCategory && canEditDescription

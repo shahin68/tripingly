@@ -2953,8 +2953,10 @@ class MapViewModelTest {
         sharedBefore: Boolean = false,
         tripTitle: String? = null,
         myTripCount: Int = 0,
+        canLeave: Boolean = false,
     ): MapViewModel {
-        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, editable).copy(sharedBefore = sharedBefore, tripTitle = tripTitle, myTripCount = myTripCount)
+        places.mySpots["fake-louvre"] = mySpot(state, isPublic, canPublish, editable)
+            .copy(sharedBefore = sharedBefore, tripTitle = tripTitle, myTripCount = myTripCount, canLeave = canLeave, canDelete = !canLeave)
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
@@ -2977,20 +2979,6 @@ class MapViewModelTest {
     private fun TestScope.editSheet(viewModel: MapViewModel): MapSheet.EditSpot {
         testScheduler.advanceUntilIdle()
         return assertIs<MapSheet.EditSpot>(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `my spot public after its days is still on the map, so Take off asks first`() = runTest(testDispatcher) {
-        // Public after its days, ranked by its flames (Shahin, 2026-12-04); a trip of mine keeps it.
-        val viewModel = openMySpot(SpotState.PUBLIC, isPublic = true, canPublish = false, sharedBefore = true, tripTitle = "Rome", myTripCount = 1)
-        val details = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details
-        assertEquals(SpotState.PUBLIC, details?.mySpot?.state)
-
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 1), viewModel.uiState.value.dialog)
-        assertTrue(spots.calls.isEmpty())
     }
 
     @Test
@@ -3023,89 +3011,6 @@ class MapViewModelTest {
 
         assertTrue(spots.lastEdits.isEmpty())
         assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `Public off asks first and Take it off saves it`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        editSheet(viewModel)
-        spots.details = louvreAnswer(SpotState.PRIVATE)
-
-        viewModel.onAction(MapAction.Spot.SetPublic(false))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
-        assertTrue(spots.lastEdits.isEmpty())
-
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
-        assertNull(viewModel.uiState.value.dialog)
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-        // No stop of mine on it: the banner says where to find it, not "It stays in your trip".
-        assertEquals(UiText.Note(UiText.Resource(Res.string.map_spot_taken_off_private, "Louvre")), viewModel.uiState.value.message?.text)
-    }
-
-    @Test
-    fun `Public on from a private trip checks for similar spots, shows what goes public and Not now goes back to Edit spot`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
-        val viewModel = openMySpot(SpotState.PRIVATE)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        editSheet(viewModel)
-
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-        // The check ran before what goes public.
-        assertTrue(spots.calls.any { it.startsWith("similar:") })
-        val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
-        assertTrue(sheet.isEdit)
-        assertTrue(sheet.hasBack)
-
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = false))
-        assertFalse(editSheet(viewModel).form.isPublic)
-        assertTrue(spots.lastEdits.isEmpty())
-
-        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-        // Put on the map spins on What goes public, never Edit spot again, and then the details come back.
-        val answer = CompletableDeferred<Unit>().also { spots.editGate = it }
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
-        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isSaving)
-        answer.complete(Unit)
-        testScheduler.advanceUntilIdle()
-        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `Public on from a private trip shows similar spots first and Keep mine goes on to what goes public`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
-        val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
-        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
-        val viewModel = openMySpot(SpotState.PRIVATE)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        editSheet(viewModel)
-
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
-
-        viewModel.onAction(MapAction.Spot.KeepName)
-        testScheduler.advanceUntilIdle()
-        assertTrue(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isEdit)
-        assertTrue(spots.lastEdits.isEmpty())
-
-        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
-        assertEquals(SpotEdit(isPublic = true, confirmed = true), spots.lastEdits.single())
     }
 
     @Test
@@ -3149,76 +3054,6 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.PickCategory(PlaceCategory("viewpoint")))
         assertEquals(PlaceCategory("museum"), editSheet(viewModel).form.category)
-    }
-
-    @Test
-    fun `a private spot the server won't put on the map keeps Public off, with no used-up note`() = runTest(testDispatcher) {
-        // Spots are free (2026-12-04): no "its time on the map is used up" any more; only the first-week wait has a note.
-        val viewModel = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        val form = editSheet(viewModel).form
-        assertFalse(form.canSwitchPublic)
-        assertNull(form.publicNote)
-
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        assertFalse(editSheet(viewModel).form.isPublic)
-    }
-
-    @Test
-    fun `in the week after my first spot only a spot that was on the map before can go back on`() = runTest(testDispatcher) {
-        session.serverChanged { it.copy(spotShareWaitDays = 5) }
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        val form = editSheet(viewModel).form
-        assertTrue(form.canSwitchPublic)
-        assertNull(form.publicNote)
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        assertTrue(editSheet(viewModel).form.isPublic)
-
-        val never = openMySpot(SpotState.PRIVATE)
-        never.onAction(MapAction.Spot.Edit("fake-louvre"))
-        val waiting = editSheet(never).form
-        assertFalse(waiting.canSwitchPublic)
-        assertNotNull(waiting.publicNote)
-        never.onAction(MapAction.Spot.SetPublic(true))
-        assertFalse(editSheet(never).form.isPublic)
-    }
-
-    @Test
-    fun `Edit spot past the share break closes as saved and says only sharing waits`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.PRIVATE)
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        val sheet = editSheet(viewModel)
-        spots.details = AppResult.Error(DataError.Network.Api(429, SpotErrorCodes.SPOT_MAP_COOLDOWN, "Take a short break."))
-
-        sheet.form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-        viewModel.onAction(MapAction.Spot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(SpotEdit(description = "The glass pyramid", isPublic = true, confirmed = true), spots.lastEdits.single())
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
-    }
-
-    @Test
-    fun `Take off the public map asks first, then saves Public off from the details`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.TakeSpotOff("Louvre", myTripCount = 0), viewModel.uiState.value.dialog)
-        assertTrue(spots.lastEdits.isEmpty())
-
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
-        assertNull(viewModel.uiState.value.dialog)
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
 
     @Test
@@ -3303,191 +3138,143 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Take off spins until the server answers, and a tap meanwhile asks nothing`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-        spots.details = louvreAnswer(SpotState.PRIVATE)
-        val answer = CompletableDeferred<Unit>()
-        spots.editGate = answer
-        fun card() = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
+    fun `a new name for my spot on Spotlight asks first and Save sends it`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true, canPublish = false)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel).form.name.setTextAndPlaceCursorAtEnd("Louvre Pyramid")
 
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
+        viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
-        assertTrue(card().isSendingPublicMap)
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
+        assertEquals(MapDialog.SaveSpotChanges, viewModel.uiState.value.dialog)
+        assertTrue(spots.lastEdits.isEmpty())
+        viewModel.onAction(MapAction.Spot.DismissSave)
+        testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)
+        assertIs<MapSheet.EditSpot>(viewModel.uiState.value.sheet)
 
-        answer.complete(Unit)
+        spots.details = louvreAnswer(SpotState.NEW, name = "Louvre Pyramid", isPublic = true)
+        viewModel.onAction(MapAction.Spot.Save)
+        viewModel.onAction(MapAction.Spot.ConfirmSave)
         testScheduler.advanceUntilIdle()
-        assertFalse(card().isSendingPublicMap)
-        assertEquals(SpotState.PRIVATE, card().details?.mySpot?.state)
-        assertEquals(1, spots.lastEdits.size)
+
+        assertEquals(SpotEdit(name = "Louvre Pyramid"), spots.lastEdits.single())
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals("Louvre Pyramid", assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.place.name)
     }
 
     @Test
-    fun `Put back spins until the server answers, a second tap sends nothing, and an error stops it`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-        spots.details = AppResult.Error(DataError.Network.Api(500, "INTERNAL", "Down."))
-        val answer = CompletableDeferred<Unit>()
-        spots.editGate = answer
-        fun card() = assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card
+    fun `a new description for my spot on Spotlight saves without asking`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true, canPublish = false)
+        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
+        editSheet(viewModel).form.description.setTextAndPlaceCursorAtEnd("The glass pyramid")
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
 
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        testScheduler.advanceUntilIdle()
-        assertTrue(card().isSendingPublicMap)
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.Save)
         testScheduler.advanceUntilIdle()
 
-        answer.complete(Unit)
-        testScheduler.advanceUntilIdle()
-        assertEquals(1, spots.lastEdits.size)
-        assertFalse(card().isSendingPublicMap)
-        assertEquals(SpotState.PRIVATE, card().details?.mySpot?.state)
-        assertNotNull(viewModel.uiState.value.message)
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(SpotEdit(description = "The glass pyramid"), spots.lastEdits.single())
     }
 
     @Test
-    fun `my spot taken off the public map leaves the map's places at once`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-        spots.details = louvreAnswer(SpotState.PRIVATE)
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
-        testScheduler.advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.layers.selectedPlace?.isNew)
+    fun `Put on Spotlight on my trip spot asks first and then puts it on`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.PRIVATE)
 
-        // Closed, its pin doesn't come back with the places in view.
-        viewModel.onAction(MapAction.Sheet.CloseAll)
-        viewModel.onAction(MapAction.MapView.ScreenTouch)
-        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
-    }
-
-    @Test
-    fun `my stop's globe follows my spot's own answer before the trip reloads`() = runTest(testDispatcher) {
-        places.mySpots["fake-louvre"] = mySpot(SpotState.NEW, isPublic = true)
-        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
-        val viewModel = viewModel()
+        assertEquals(MapDialog.PutOnSpotlight("Louvre"), viewModel.uiState.value.dialog)
+        viewModel.onAction(MapAction.Spot.DismissPutOnSpotlight)
         testScheduler.advanceUntilIdle()
-        viewModel.onAction(MapAction.MapView.MarkerClick(viewModel.uiState.value.layers.stops.single()))
-        restOnTarget(viewModel)
-        testScheduler.advanceUntilIdle()
-        assertTrue(assertNotNull(viewModel.uiState.value.stopCard).stop.spotOnMap)
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("publish") })
 
-        // Taken off: no "On the map for everyone" while the trip still says so.
-        spots.details = louvreAnswer(SpotState.PRIVATE)
-        viewModel.onAction(MapAction.StopCard.OpenDetails)
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
-        testScheduler.advanceUntilIdle()
-        assertFalse(assertNotNull(viewModel.uiState.value.stopCard).stop.spotOnMap)
-    }
-
-    @Test
-    fun `Put back on the public map saves only Public on from the details, without Edit spot`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
-
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmPutOnSpotlight)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+        assertEquals(listOf("publish:fake-louvre:false"), spots.calls.filter { it.startsWith("publish") })
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(SpotState.NEW, assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details?.mySpot?.state)
         assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
 
     @Test
-    fun `my spot put back on the map loads the places in view again, so its pin comes without reopening the map`() = runTest(testDispatcher) {
-        val viewModel = openMySpot(SpotState.NEW, isPublic = true)
-        spots.details = louvreAnswer(SpotState.PRIVATE).let { it.copy(data = it.data.copy(mySpot = it.data.mySpot?.copy(sharedBefore = true))) }
-        viewModel.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        viewModel.onAction(MapAction.Spot.ConfirmTakeOff)
-        testScheduler.advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.layers.placePins.none { it.place.id == "fake-louvre" })
-        places.reloads.clear()
+    fun `Put on Spotlight during the share cooldown leaves my spot in the trip and says to wait`() = runTest(testDispatcher) {
+        spots.details = AppResult.Error(DataError.Network.Api(429, SpotErrorCodes.SPOT_MAP_COOLDOWN, "Try again later."))
+        val viewModel = openMySpot(SpotState.PRIVATE)
 
-        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmPutOnSpotlight)
         testScheduler.advanceUntilIdle()
 
-        assertTrue(places.reloads.isNotEmpty())
+        assertNull(viewModel.uiState.value.dialog)
+        assertEquals(SpotState.PRIVATE, assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details?.mySpot?.state)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
     }
 
     @Test
-    fun `Put back from a private trip is a plain toggle with no check and no what goes public`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-        spots.details = louvreAnswer(SpotState.HOT, isPublic = true)
-
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(spots.calls.none { it.startsWith("similar:") })
-        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
-    }
-
-    @Test
-    fun `Edit spot's Public on for a spot on the map before saves with no check and no what goes public`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
-        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
-
-        viewModel.onAction(MapAction.Spot.Edit("fake-louvre"))
-        viewModel.onAction(MapAction.Spot.SetPublic(true))
-        viewModel.onAction(MapAction.Spot.Save)
-        testScheduler.advanceUntilIdle()
-
-        assertTrue(spots.calls.none { it.startsWith("similar:") })
-        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
-    }
-
-    @Test
-    fun `Put back with a similar spot nearby shows it, and back returns to the details`() = runTest(testDispatcher) {
+    fun `Put on Spotlight with a similar spot nearby lists it and Keep mine puts it on past the check`() = runTest(testDispatcher) {
         val bench = MapPlace("p-bench", "Louvre museum", PlaceCategory("museum"), GeoPoint(48.8607, 2.3377), isTripinly = true, hotCount = 2, prominence = 0)
         spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
         spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.SIMILAR_SPOTS_FOUND, "Similar spots nearby."))
-        val viewModel = openMySpot(SpotState.PRIVATE, sharedBefore = true)
+        val viewModel = openMySpot(SpotState.PRIVATE)
 
-        viewModel.onAction(MapAction.Spot.PutBack("fake-louvre"))
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmPutOnSpotlight)
         testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+        val sheet = assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
+        assertTrue(sheet.isRename)
+        assertNotNull(sheet.matches.single().distance)
 
-        viewModel.onAction(MapAction.Sheet.Back)
+        spots.details = louvreAnswer(SpotState.NEW, isPublic = true)
+        viewModel.onAction(MapAction.Spot.KeepName)
         testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet)
+
+        assertEquals(listOf("publish:fake-louvre:false", "publish:fake-louvre:true"), spots.calls.filter { it.startsWith("publish") })
+        assertEquals(SpotState.NEW, assertIs<MapSheet.PlaceDetails>(viewModel.uiState.value.sheet).card.details?.mySpot?.state)
     }
 
     @Test
-    fun `only a spot taken off the map can be put back`() = runTest(testDispatcher) {
-        val neverShared = openMySpot(SpotState.PRIVATE)
-        neverShared.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        val onMap = openMySpot(SpotState.HOT, isPublic = true, sharedBefore = true)
-        onMap.onAction(MapAction.Spot.PutBack("fake-louvre"))
-        val notAllowed = openMySpot(SpotState.PRIVATE, canPublish = false, sharedBefore = true)
-        notAllowed.onAction(MapAction.Spot.PutBack("fake-louvre"))
+    fun `a spot out of Spotlight can't be put on it again`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.OUT, canPublish = false)
+
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
 
-        assertTrue(spots.lastEdits.isEmpty())
-        assertIs<MapSheet.PlaceDetails>(neverShared.uiState.value.sheet)
+        assertNull(viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("publish") })
     }
 
     @Test
-    fun `a spot not on the map can't be taken off it, and a failed take off says so`() = runTest(testDispatcher) {
-        val privateSpot = openMySpot(SpotState.PRIVATE)
-        privateSpot.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        testScheduler.advanceUntilIdle()
-        assertNull(privateSpot.uiState.value.dialog)
+    fun `my spot others added to has Leave instead of Delete and leaving asks first`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.HOT, isPublic = true, canPublish = false, canLeave = true)
 
-        val onMap = openMySpot(SpotState.HOT, isPublic = true)
-        spots.details = AppResult.Error(DataError.Network.NoInternet)
-        onMap.onAction(MapAction.Spot.TakeOff("fake-louvre", "Louvre"))
-        onMap.onAction(MapAction.Spot.ConfirmTakeOff)
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.dialog)
+
+        viewModel.onAction(MapAction.Spot.Leave("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.LeaveSpot("Louvre"), viewModel.uiState.value.dialog)
+        assertTrue(spots.calls.none { it.startsWith("leave") })
+
+        viewModel.onAction(MapAction.Spot.ConfirmLeave)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(isPublic = false), spots.lastEdits.single())
-        assertIs<MapSheet.PlaceDetails>(onMap.uiState.value.sheet)
-        assertNotNull(onMap.uiState.value.message)
+        assertEquals(listOf("leave:fake-louvre"), spots.calls.filter { it.startsWith("leave") })
+        assertNull(viewModel.uiState.value.dialog)
+        assertIs<UiText.Note>(viewModel.uiState.value.message?.text)
+    }
+
+    @Test
+    fun `a spot's Comments row opens its own comments over the details`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.NEW, isPublic = true, canPublish = false)
+
+        viewModel.onAction(MapAction.Spot.OpenComments("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(MapSheet.SpotComments("fake-louvre", "Louvre", hasBack = true), viewModel.uiState.value.sheet)
     }
 
     @Test
@@ -3544,7 +3331,6 @@ class MapViewModelTest {
         assertNull(viewModel.uiState.value.newSpotCard)
         val added = assertNotNull(backend.lastNewMarker)
         assertEquals("p-bench", added.placeId)
-        assertFalse(added.putOnMap)
         assertEquals(photo, added.photo)
     }
 
@@ -3570,73 +3356,26 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Mine is new adds the new spot past the check, Public as it was`() = runTest(testDispatcher) {
+    fun `Mine is new adds the new spot past the check as a trip spot`() = runTest(testDispatcher) {
+        // A stop's new place stays in the trip (Two worlds, 2026-12-13): it goes on Spotlight only with Put on Spotlight.
         val bench = MapPlace("p-bench", "Sunset bench", PlaceCategory("viewpoint"), GeoPoint(48.8501, 2.3501), isTripinly = true, hotCount = 7, prominence = 0)
         spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0, isMine = true)))
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         val card = newSpotCard(viewModel, "Bench")
         card.description.setTextAndPlaceCursorAtEnd("  Under the chestnut  ")
-        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
         viewModel.onAction(MapAction.NewSpot.Create)
         testScheduler.advanceUntilIdle()
         assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.sheet)
 
         viewModel.onAction(MapAction.NewSpot.MineIsNew)
         testScheduler.advanceUntilIdle()
-        assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
-        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
 
         assertNull(viewModel.uiState.value.sheet)
         val added = assertNotNull(backend.lastNewMarker)
         assertNull(added.placeId)
         assertEquals("Under the chestnut", added.description)
-        assertTrue(added.putOnMap)
-        assertTrue(added.newSpotConfirmed)
-    }
-
-    @Test
-    fun `Public from a public trip shows what goes public too, without the trip-stays-private note`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PUBLIC)))
-        val viewModel = viewModel()
-        testScheduler.advanceUntilIdle()
-        newSpotCard(viewModel, "Bench")
-        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
-        viewModel.onAction(MapAction.NewSpot.Create)
-        testScheduler.advanceUntilIdle()
-
-        assertFalse(assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet).isPrivateTrip)
-        assertNull(backend.lastNewMarker)
-
-        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = true))
-        testScheduler.advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.sheet)
-        assertTrue(assertNotNull(backend.lastNewMarker).putOnMap)
-    }
-
-    @Test
-    fun `Public from a private trip shows what goes public, and Not now adds the spot private`() = runTest(testDispatcher) {
-        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
-        val viewModel = viewModel()
-        testScheduler.advanceUntilIdle()
-        newSpotCard(viewModel, "Bench")
-        viewModel.onAction(MapAction.NewSpot.SetPublic(true))
-        viewModel.onAction(MapAction.NewSpot.Create)
-        testScheduler.advanceUntilIdle()
-
-        val sheet = assertIs<MapSheet.WhatGoesPublic>(viewModel.uiState.value.sheet)
-        assertEquals("Bench", sheet.name)
-        assertNull(sheet.description)
-        assertTrue(sheet.isPrivateTrip)
-        assertNull(backend.lastNewMarker)
-
-        viewModel.onAction(MapAction.NewSpot.AnswerWhatGoesPublic(putOnMap = false))
-        testScheduler.advanceUntilIdle()
-
-        assertNull(viewModel.uiState.value.sheet)
-        assertFalse(assertNotNull(backend.lastNewMarker).putOnMap)
+        assertFalse(spots.calls.any { it.startsWith("create") || it.startsWith("publish") })
     }
 
     @Test

@@ -116,6 +116,7 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -145,8 +146,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comments_empty
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
-import com.falcon.tripingly.feature.map.presentation.component.MapMarker
-import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
 import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
 import kotlin.time.Clock
@@ -164,16 +163,21 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The comments on [marker] in a sheet over the map; tapping an author or a mention opens their profile. */
+/**
+ * The comments on a trip's stop or a Spotlight spot ([target]) in a sheet over the map; tapping an author or a mention
+ * opens their profile.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StopCommentsRoute(
-    marker: MapMarker,
+    target: CommentTarget,
+    /** The stop's or spot's name, under the sheet's title. */
+    subtitle: String,
     /** Who can be @mentioned: the trip's people but me, and my friends on a public trip. */
     mentionable: Mentionable,
     onOpenProfile: (String) -> Unit,
     onDismiss: () -> Unit,
-    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, mentionable) },
+    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:$target") { parametersOf(target, mentionable) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The view model outlives the sheet: members who joined, or the trip turned public, since it was made count too.
@@ -187,7 +191,7 @@ fun StopCommentsRoute(
         StopCommentsScreen(
             state = state,
             draft = viewModel.draft,
-            marker = marker,
+            subtitle = subtitle,
             onOpenProfile = onOpenProfile,
             onAction = viewModel::onAction,
             onClose = onDismiss,
@@ -224,7 +228,7 @@ fun StopCommentsScreen(
     state: State,
     /** The view model's comment field. */
     draft: TextFieldState,
-    marker: MapMarker,
+    subtitle: String,
     onOpenProfile: (String) -> Unit,
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
@@ -327,7 +331,7 @@ fun StopCommentsScreen(
             .windowInsetsPadding(WindowInsets.bottomSystemBar)
             .imePadding(),
     ) {
-        SheetHeader(title = stringResource(Res.string.map_comments), subtitle = marker.title.asString(), onClose = onClose)
+        SheetHeader(title = stringResource(Res.string.map_comments), subtitle = subtitle, onClose = onClose)
         ShowMessage(
             message = state.message?.asString(),
             onShown = { onAction(Action.OnDismissMessage) },
@@ -815,7 +819,7 @@ private fun StopCommentsScreenPreview(@PreviewParameter(StopCommentsPreviewState
         StopCommentsScreen(
             state = state,
             draft = rememberTextFieldState(),
-            marker = previewStop,
+            subtitle = "Gellért Hill",
             onOpenProfile = {},
             onAction = {},
             onClose = {},
@@ -831,7 +835,7 @@ private fun StopCommentsScreenLandscapePreview() {
         StopCommentsScreen(
             state = StopCommentsPreviewStates().values.first(),
             draft = rememberTextFieldState("Great view from the top!"),
-            marker = previewStop,
+            subtitle = "Gellért Hill",
             onOpenProfile = {},
             onAction = {},
             onClose = {},

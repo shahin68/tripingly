@@ -20,6 +20,7 @@ import com.falcon.tripingly.core.location.permission.rememberLocationPermissionC
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.common.util.ShareManager
@@ -28,12 +29,12 @@ import com.falcon.tripingly.feature.map.generated.resources.map_share_trip_text
 import com.falcon.tripingly.feature.map.generated.resources.map_share_trip_text_no_dates
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
+import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotSheet
-import com.falcon.tripingly.feature.map.presentation.map.ui.WhatGoesPublicSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceDetailsContent
 import com.falcon.tripingly.feature.map.presentation.map.ui.StopDetailsContent
@@ -173,7 +174,7 @@ internal fun MapSheets(
     AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay || it is MapSheet.EditSpot }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true },
         // Comments keep one height: the keyboard comes up inside them (Shahin, 2026-12-07). A sheet sliding away doesn't
         // follow the keyboard going with it either.
-        followsKeyboard = sheet != null && sheet !is MapSheet.StopComments,
+        followsKeyboard = sheet != null && sheet !is MapSheet.StopComments && sheet !is MapSheet.SpotComments,
     ) { shown, close ->
         when (shown) {
             is MapSheet.StopPhotos -> PhotosRoute(
@@ -185,12 +186,13 @@ internal fun MapSheets(
                 isTripOwner = shown.isTripOwner,
                 isTripPublic = shown.isTripPublic,
             )
-            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
-            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, shown.canAdd, onReportPhoto, onDismiss = close)
+            is MapSheet.StopComments -> StopCommentsRoute(target = CommentTarget.Stop(shown.stop.id), subtitle = shown.stop.title.asString(), mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
+            // A spot's comments mention friends: it has no trip people (Two worlds, 2026-12-13).
+            is MapSheet.SpotComments -> StopCommentsRoute(target = CommentTarget.Spot(shown.placeId), subtitle = shown.name, mentionable = Mentionable(emptyList(), withFriends = true), onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
-            is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
             is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.tripId, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit
         }
@@ -214,7 +216,7 @@ internal fun MapSheets(
             is MapSheet.PlaceDetails -> PlaceDetailsContent(shown.card, onAction, onClose = close, canRoute = canRoute) {
                 // An address from search isn't one of our places: it has no photos.
                 if (shown.card.address == null) {
-                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto)
+                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = shown.card.details?.canAddPhotos ?: true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto)
                 }
             }
             else -> Unit
@@ -241,13 +243,13 @@ internal fun MapSheets(
     }
 }
 
-/** A place's photos, which anyone can add to. */
+/** A place's public album; [canAdd] when its kind lets me add to it. */
 @Composable
-private fun PlacePhotos(place: MapPlace, onReport: (Photo) -> Unit, onDismiss: () -> Unit) {
+private fun PlacePhotos(place: MapPlace, canAdd: Boolean, onReport: (Photo) -> Unit, onDismiss: () -> Unit) {
     PhotosRoute(
         owner = PhotoOwner.Place(place.id),
         title = place.name,
-        canAdd = true,
+        canAdd = canAdd,
         onReport = onReport,
         onDismiss = onDismiss,
     )

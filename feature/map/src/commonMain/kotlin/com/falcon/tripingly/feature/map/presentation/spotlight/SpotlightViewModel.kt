@@ -31,6 +31,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapCardPhotos
 import com.falcon.tripingly.feature.map.presentation.map.state.MapContext
 import com.falcon.tripingly.feature.map.presentation.map.state.MapLocation
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
+import com.falcon.tripingly.feature.map.presentation.map.state.MapNewSpot
 import com.falcon.tripingly.feature.map.presentation.map.state.MapPins
 import com.falcon.tripingly.feature.map.presentation.map.state.MapRouting
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSearch
@@ -110,6 +111,10 @@ class SpotlightViewModel(
     private val sharing = MapSharing(context, tripRepository, socialRepository) { sendEvent(MapEvent.NavigateBack) }
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
     private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val newSpot = MapNewSpot(
+        context, selection, placeRepository, spotRepository, photoRepository,
+        account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
+    )
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
@@ -140,11 +145,12 @@ class SpotlightViewModel(
             is MapAction.PinRoute.Close -> routes.closeRouteBar()
             is MapAction.Plan -> onPlan(action)
             is MapAction.PlaceCard -> onPlaceCard(action)
+            is MapAction.NewSpot -> onNewSpot(action)
             is MapAction.Spot -> onSpot(action)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
             is MapAction.Message.Shown -> context.showMessage(null)
-            // No trip: no stops, days, members or new spots made here yet.
+            // No trip: no stops, days or members.
             else -> Unit
         }
     }
@@ -162,6 +168,7 @@ class SpotlightViewModel(
                 action.bounds?.let { pins.onCameraRest(it, action.zoom) }
             }
             is MapAction.MapView.CameraMoving -> pins.onCameraMoving(action.bounds, action.zoom)
+            is MapAction.MapView.LongClick -> newSpot.open(action.coordinates)
             is MapAction.MapView.ScreenTouch -> selection.onScreenTouch()
             is MapAction.MapView.UserMove -> {
                 camera.onUserMove()
@@ -236,7 +243,7 @@ class SpotlightViewModel(
             is MapAction.PlaceCard.OpenTrips -> context.update { it.copy(sheet = Sheet.SpotTrips(action.placeId, action.count, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { place ->
-                context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen())) }
+                context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen(), canAdd = place.details?.canAddPhotos ?: true)) }
             }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) context.update { it.copy(sheet = Sheet.Details) }
@@ -244,23 +251,38 @@ class SpotlightViewModel(
         }
     }
 
-    /** My spot's Edit spot, Take off, Put back and Delete spot, from its details. */
+    /** The new spot card: a spot on Spotlight, outside any trip. */
+    private fun onNewSpot(action: MapAction.NewSpot) {
+        when (action) {
+            is MapAction.NewSpot.PickCategory -> newSpot.pickCategory(action.category)
+            is MapAction.NewSpot.SetPhoto -> newSpot.setPhoto(action.photo)
+            is MapAction.NewSpot.Create -> newSpot.create()
+            is MapAction.NewSpot.UseSimilar -> newSpot.useSimilar(action.match)
+            is MapAction.NewSpot.MineIsNew -> newSpot.mineIsNew()
+        }
+    }
+
+    /** A spot's details: my spot's Edit spot, Put on Spotlight, Leave and Delete; the real question; its comments. */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
             is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
-            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
             is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.ConfirmSave -> spots.confirmSave()
+            is MapAction.Spot.DismissSave -> spots.dismissSave()
             is MapAction.Spot.KeepName -> spots.keepName()
-            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
-            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
-            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
+            is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
+            is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
+            is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
+            is MapAction.Spot.DismissLeave -> spots.dismissLeave()
             is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
             is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
             is MapAction.Spot.DismissDelete -> spots.dismissDelete()
-            is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
-            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
+            is MapAction.Spot.Vote -> spots.vote(action.placeId, action.real)
+            is MapAction.Spot.OpenComments -> context.update { it.copy(sheet = Sheet.SpotComments(action.placeId, action.name, fromDetails = isDetailsOpen())) }
         }
     }
 

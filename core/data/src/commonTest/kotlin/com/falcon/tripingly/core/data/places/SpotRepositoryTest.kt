@@ -7,12 +7,19 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.NewSpot
+import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
+import com.falcon.tripingly.core.model.place.RealQuestion
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.SpotOutReason
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.network.ApiConfig
+import com.falcon.tripingly.core.network.model.MySpotDto
 import com.falcon.tripingly.core.network.auth.InMemoryTokenStore
 import com.falcon.tripingly.core.network.auth.SessionEvents
 import com.falcon.tripingly.core.network.createHttpClient
@@ -64,9 +71,16 @@ class SpotRepositoryTest {
                         request.url.encodedPath.endsWith("users/anna/spots") -> PROFILE_SPOTS_ANSWER
                         request.url.encodedPath.endsWith("me/spots/in-view") -> myPinsAnswer
                         request.url.encodedPath.endsWith("appeals") -> if (appealStatus == HttpStatusCode.OK) APPEAL_ANSWER else ALREADY_APPEALED_ANSWER
+                        request.url.encodedPath.endsWith("v1/spots") -> SPOT_ANSWER
+                        request.url.encodedPath.endsWith("places/p1/vote") -> VOTED_ANSWER
+                        request.url.encodedPath.endsWith("places/p1/leave") -> ""
                         else -> error("unexpected ${request.url}")
                     }
-                    val status = if (request.url.encodedPath.endsWith("appeals")) appealStatus else HttpStatusCode.OK
+                    val status = when {
+                        request.url.encodedPath.endsWith("appeals") -> appealStatus
+                        request.url.encodedPath.endsWith("leave") -> HttpStatusCode.NoContent
+                        else -> HttpStatusCode.OK
+                    }
                     respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
                 },
                 config = config,
@@ -202,6 +216,57 @@ class SpotRepositoryTest {
         assertEquals("p1", change.await())
     }
 
+    @Test
+    fun `a spot made on Spotlight sends its trimmed fields and says where it stands`() = runTest {
+        val result = repository.create(NewSpot("  Benchie ", PlaceCategory("bench"), GeoPoint(48.2, 16.37), description = "  "))
+
+        val body = requests.single().bodyJson()
+        assertEquals("Benchie", body.getValue("name").jsonPrimitive.content)
+        assertEquals("bench", body.getValue("category").jsonPrimitive.content)
+        assertEquals(48.2, body.getValue("location").jsonObject.getValue("lat").jsonPrimitive.double)
+        // An empty description isn't sent, nor "Mine is new" before the maker saw the matches.
+        assertFalse("description" in body)
+        assertFalse("confirmed" in body)
+        val spot = assertIs<AppResult.Success<PlaceDetails>>(result).data
+        assertEquals(SpotState.NEW, spot.mySpot?.state)
+        assertTrue(spot.mySpot?.canDelete == true)
+        assertFalse(spot.mySpot?.canLeave == true)
+        // An answer without it (an older server) still has Add.
+        assertTrue(spot.canAddPhotos)
+    }
+
+    @Test
+    fun `a vote sends the answer and the spot comes back with it`() = runTest {
+        val result = repository.vote("p1", real = false)
+
+        assertFalse(requests.single().bodyJson().getValue("real").jsonPrimitive.content.toBoolean())
+        val spot = assertIs<AppResult.Success<PlaceDetails>>(result).data
+        assertEquals(RealQuestion(canVote = false, myVote = false), spot.realQuestion)
+        assertEquals(2, spot.commentCount)
+        // Its public album takes no photos of mine: no Add.
+        assertFalse(spot.canAddPhotos)
+        assertNull(spot.mySpot)
+    }
+
+    @Test
+    fun `leaving a spot reloads it like a delete`() = runTest {
+        val change = async(start = CoroutineStart.UNDISPATCHED) { repository.changes.first() }
+        testScheduler.runCurrent() // the merged flows subscribe a step later
+
+        assertIs<AppResult.Success<Unit>>(repository.leave("p1"))
+
+        assertEquals("p1", change.await())
+    }
+
+    @Test
+    fun `an out spot says why it left Spotlight`() = runTest {
+        val out = Json.decodeFromString<MySpotDto>(MY_SPOT.replace(""""state":"new"""", """"state":"out"""").replace(""""outReason":null""", """"outReason":"votes""""))
+            .toMySpot()
+
+        assertEquals(SpotState.OUT, out.state)
+        assertEquals(SpotOutReason.VOTES, out.outReason)
+    }
+
     private companion object {
         private fun match(id: String, name: String, extra: String) = """
             {"id":"$id","name":"$name","category":"viewpoint","location":{"lat":48.2,"lng":16.37},"isTripinly":true,
@@ -219,6 +284,17 @@ class SpotRepositoryTest {
                 """"addedBy":{"id":"u2","username":"anna","displayName":"Anna"},"isNew":true""",
         )
         private val MAP_PLACE = match("o1", "Aussichtspunkt", """"description":null,"photoThumbUrls":[],"tripCount":0,"isSpot":false,"addedBy":null""")
+
+        const val MY_SPOT = """{"state":"new","isPublic":true,"canPublish":false,"canDelete":true,"canLeave":false,"outReason":null,""" +
+            """"editableFields":["name","category","description"],"hiddenReason":null,"appealStatus":null,"daysLeft":14,"madeAt":null,"tripTitle":null}"""
+        private fun detail(extra: String) = """
+            {"id":"p1","name":"Benchie","category":"bench","location":{"lat":48.2,"lng":16.37},"isTripinly":true,"hotCount":0,
+             "prominence":0,"coverPhotoId":null,"coverImageId":null,"coverSource":null,"coverThumbUrl":null,"hotByMe":false,
+             "source":"user","isActive":true,"osmType":null,"osmId":null,"tags":{"openingHours":null,"website":null,"cuisine":null,"wikidata":null},"photoThumbUrls":[],"images":[],"address":null,
+             "tripCount":0,"addedBy":null,"attribution":"© OpenStreetMap contributors",$extra}
+        """.trimIndent()
+        val SPOT_ANSWER = detail(""""isNew":true,"mySpot":$MY_SPOT""")
+        val VOTED_ANSWER = detail(""""isNew":true,"mySpot":null,"commentCount":2,"canAddPhotos":false,"realQuestion":{"canVote":false,"myVote":false}""")
 
         const val ALREADY_APPEALED_ANSWER = """{"error":{"code":"ALREADY_APPEALED","message":"Already appealed","details":{}}}"""
         const val APPEAL_ANSWER = """{"id":"a1","targetType":"place","targetId":"p1","status":"open","createdAt":"2026-11-29T10:00:00Z"}"""

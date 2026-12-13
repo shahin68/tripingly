@@ -85,25 +85,17 @@
     <string name="social_people_tip_close">Tipp bezárása</string>
     <string name="social_friend_tag">Barát</string>
     <string name="social_spots">Helyek</string>
-    <string name="social_spot_new">Új a térképen</string>
+    <string name="social_spot_new">Új a Spotlighton</string>
     <string name="social_spot_hot">Hotspot</string>
-    <string name="social_spot_public">Nyilvános</string>
     <string name="social_spot_private">Privát</string>
-    <string name="social_spots_section_hot">Hotspotok</string>
-    <string name="social_spots_section_new">Új a térképen</string>
-    <string name="social_spots_section_public">Nyilvános</string>
-    <string name="social_spots_section_hidden">Elrejtve</string>
-    <string name="social_spots_section_private">Privát</string>
     <string name="social_spot_hidden">Bejelentések miatt elrejtve</string>
     <string name="social_spot_see_why">Miért?</string>
     <string name="social_spot_in_trip">%1$s · itt: %2$s</string>
     <string name="social_spot_in_trips">%1$s · itt: %2$s és máshol</string>
     <string name="social_spot_made">Létrehozva %1$s</string>
     <string name="social_error_load_spots">Nem sikerült betölteni a helyeket.</string>
-    <string name="social_spots_note">A nyilvánossá tett helyeid a térképen maradnak. Az első %1$d napban kiemelve látszanak. Utána a több lángot kapott helyek kerülnek előre.</string>
-    <string name="social_spots_note_close">Megjegyzés bezárása</string>
-    <string name="social_spots_empty_mine">Még nincs helyed. Az általad létrehozott helyek itt jelennek meg, akár privátak, akár nyilvánosak.</string>
-    <string name="social_spots_empty">Még nincs hely a térképen.</string>
+    <string name="social_spots_empty_mine">Még nincs helyed. A Spotlightra feltett helyeid itt jelennek meg.</string>
+    <string name="social_spots_empty">Még nincs hely a Spotlighton.</string>
     <string name="social_appeal_title">Fellebbezés</string>
     <string name="social_appeal_hidden_for">Elrejtés oka: %1$s</string>
     <string name="social_appeal_label">Miért kerüljön vissza? (nem kötelező)</string>
@@ -132,8 +124,8 @@
     <string name="social_location_open_settings">Beállítások megnyitása</string>
     <string name="social_location_turn_on">Helymeghatározás bekapcsolása</string>
     <string name="social_location_pick_place">Hely választása</string>
-    <string name="social_spot_promoted_days">Kiemelve a térképen · még %1$d nap</string>
-    <string name="social_spot_promoted_last_day">Kiemelve a térképen · utolsó nap</string>
+    <string name="social_spot_promoted_days">Új a Spotlighton · még %1$d nap</string>
+    <string name="social_spot_promoted_last_day">Új a Spotlighton · utolsó nap</string>
 
     <!-- Profile Photos (Two worlds, 2026-12-13) -->
     <string name="social_photos">Fotók</string>
@@ -149,4 +141,6 @@
     <string name="social_error_load_photos">Nem sikerült betölteni a fotókat.</string>
     <string name="social_error_like_photo">Nem sikerült menteni a kedvelésedet.</string>
     <string name="social_error_delete_photo">Nem sikerült törölni a fotót.</string>
+    <string name="social_spot_approved">Jóváhagyva</string>
+    <string name="social_spot_out">Kikerült a Spotlightról</string>
 </resources>

@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.NewSpot
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
@@ -21,11 +22,13 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.model.AppealTokenDto
 import com.falcon.tripingly.core.network.model.CreateAppealDto
+import com.falcon.tripingly.core.network.model.CreateSpotDto
 import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
 import com.falcon.tripingly.core.network.model.PublishSpotDto
 import com.falcon.tripingly.core.network.model.SimilarSpotsBodyDto
 import com.falcon.tripingly.core.network.model.SuspensionAppealDto
 import com.falcon.tripingly.core.network.model.UpdateSpotDto
+import com.falcon.tripingly.core.network.model.VoteSpotDto
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.realtime.RealtimeEvent
 import com.falcon.tripingly.core.network.spots.SpotsApi
@@ -91,8 +94,26 @@ internal class DefaultSpotRepository(
             }
         }
 
+    override suspend fun create(spot: NewSpot, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> =
+        api.create(
+            CreateSpotDto(
+                name = spot.name.trim(),
+                category = spot.category.key,
+                location = spot.location.toDto(),
+                description = spot.description?.trim()?.ifEmpty { null },
+                confirmed = confirmed.takeIf { it },
+            ),
+        ).map { it.toPlaceDetails(apiConfig) }
+
     override suspend fun publish(placeId: String, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> =
         api.publish(placeId, PublishSpotDto(confirmed = confirmed)).map { it.toPlaceDetails(apiConfig) }
+
+    override suspend fun vote(placeId: String, real: Boolean): AppResult<PlaceDetails, DataError.Network> =
+        api.vote(placeId, VoteSpotDto(real = real)).map { it.toPlaceDetails(apiConfig) }
+
+    /** Others keep the spot: lists and open details reload, as after a delete. */
+    override suspend fun leave(placeId: String): AppResult<Unit, DataError.Network> =
+        api.leave(placeId).also { if (it is AppResult.Success) sentHere.tryEmit(placeId) }
 
     override suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network> =
         api.update(
@@ -101,7 +122,6 @@ internal class DefaultSpotRepository(
                 name = edit.name?.trim(),
                 category = edit.category?.key,
                 description = edit.description?.trim(),
-                `public` = edit.isPublic,
                 confirmed = edit.confirmed.takeIf { it },
             ),
         ).map { it.toPlaceDetails(apiConfig) }

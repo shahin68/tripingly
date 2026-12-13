@@ -73,7 +73,23 @@ interface SocialApi {
         @Header(IDEMPOTENCY_KEY_HEADER) idempotencyKey: String,
     ): AppResult<CommentDto, DataError.Network>
 
-    /** The author or the trip's owner. */
+    /** A spot's own comments (Two worlds, 2026-12-13), like a stop's: main comments, most liked first, then newest first. */
+    @GET("places/{id}/comments")
+    suspend fun placeComments(
+        @Path("id") placeId: String,
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+    ): AppResult<CommentPageDto, DataError.Network>
+
+    @POST("places/{id}/comments")
+    @Headers("Content-Type: application/json")
+    suspend fun addPlaceComment(
+        @Path("id") placeId: String,
+        @Body body: CreateCommentDto,
+        @Header(IDEMPOTENCY_KEY_HEADER) idempotencyKey: String,
+    ): AppResult<CommentDto, DataError.Network>
+
+    /** The author, the trip's owner, or on a spot its maker. */
     @DELETE("comments/{id}")
     suspend fun deleteComment(@Path("id") commentId: String): AppResult<Unit, DataError.Network>
 

@@ -24,6 +24,8 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun SpotMapRoute(
     placeId: String,
+    /** Its comments open with it (a push about them). */
+    showComments: Boolean = false,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
     /** My hidden spot's appeal screen. */
@@ -33,7 +35,7 @@ fun SpotMapRoute(
     /** Tripinly Pro's paywall, when a free user taps Go here or Around. */
     onOpenPaywall: () -> Unit,
     // Keyed by spot: the view model store is shared across screens, and the class alone would hand every spot the first one's.
-    viewModel: SpotMapViewModel = koinViewModel(key = "spot:$placeId") { parametersOf(placeId) },
+    viewModel: SpotMapViewModel = koinViewModel(key = "spot:$placeId") { parametersOf(placeId, showComments) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val onMapAction = viewModel::onMapAction

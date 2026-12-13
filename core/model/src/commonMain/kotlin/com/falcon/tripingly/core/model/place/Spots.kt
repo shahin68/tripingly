@@ -1,13 +1,19 @@
 package com.falcon.tripingly.core.model.place
 
+import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlin.time.Instant
 
 /**
- * Where my custom spot stands, as a word for its line ("New on the map", "Hot spot", "Public"…). [PUBLIC]: past its
- * first days, still on the map, ranked by its flames (Shahin, 2026-12-04: nothing leaves the map by itself).
+ * Where my custom spot stands, as a word for its line (Two worlds, 2026-12-13). [PRIVATE]: a trip spot, only in its
+ * trips. [NEW], [NOTICED], [ALMOST]: on Spotlight for its days. [HOT]: on trip maps too. [APPROVED]: people said it is
+ * real, so it stays on Spotlight. [OUT]: it left Spotlight ([MySpot.outReason]) and only I see it. [HIDDEN]: after
+ * reports.
  */
-enum class SpotState { PRIVATE, NEW, NOTICED, ALMOST, HOT, PUBLIC, HIDDEN }
+enum class SpotState { PRIVATE, NEW, NOTICED, ALMOST, HOT, APPROVED, OUT, HIDDEN }
+
+/** Why my spot is out of Spotlight: it wasn't approved in its days ([FADED]), or people said it isn't real ([VOTES]). */
+enum class SpotOutReason { FADED, VOTES }
 
 /** What Edit spot may change. */
 enum class SpotField { NAME, CATEGORY, DESCRIPTION }
@@ -35,6 +41,12 @@ data class MySpot(
     val sharedBefore: Boolean = false,
     /** How many trips have a stop of mine on it, [tripTitle] first: Delete spot takes those stops, and its dialog says so. */
     val myTripCount: Int = 0,
+    /** Delete spot shows: nobody else added to it. Else [canLeave]. */
+    val canDelete: Boolean = true,
+    /** Leave this spot shows: others added to it, so it stays for them without my name. */
+    val canLeave: Boolean = false,
+    /** Why it is out of Spotlight; null unless [SpotState.OUT]. */
+    val outReason: SpotOutReason? = null,
 )
 
 /**
@@ -67,13 +79,23 @@ data class ProfileSpot(
     val isHot: Boolean = false,
 )
 
-/** Edit spot's changes; null fields stay unchanged. [isPublic] switches Public; [confirmed] says "Mine is new". */
+/** Edit spot's changes; null fields stay unchanged. [confirmed] says "Mine is new". */
 data class SpotEdit(
     val name: String? = null,
     val category: PlaceCategory? = null,
     val description: String? = null,
-    val isPublic: Boolean? = null,
     val confirmed: Boolean = false,
+)
+
+/** A spot made on Spotlight, outside any trip (POST /spots). */
+data class NewSpot(val name: String, val category: PlaceCategory, val location: GeoPoint, val description: String? = null)
+
+/** "Is this spot real?" on a spot on Spotlight not yet approved, for someone who may answer. */
+data class RealQuestion(
+    /** I can still answer; false once I did. */
+    val canVote: Boolean,
+    /** My answer: true Yes, false No, null not answered. */
+    val myVote: Boolean?,
 )
 
 /** What an appeal is about: a hidden spot or photo of mine. */
@@ -84,13 +106,17 @@ sealed interface AppealTarget {
     data class Photo(override val id: String) : AppealTarget
 }
 
-/** My spot is on the public map: new, hot or public. Off it only while private (taken off) or hidden. */
+/** My spot is on Spotlight: new, hot or approved. Off it while a trip spot, out or hidden. */
 val MySpot.isOnMap: Boolean get() = state in OnMapStates
 
-private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT, SpotState.PUBLIC)
+private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT, SpotState.APPROVED)
+
+/** My trip spot can go on Spotlight ("Put on Spotlight"): the server lets it. An out spot never goes back. */
+val MySpot.canPutOnSpotlight: Boolean get() = state == SpotState.PRIVATE && canPublish
 
 /**
- * My spot taken off the public map can go back on with one tap ("Put back on the public map", Shahin 2026-12-01):
- * private after being on it, and the server lets Public on. A spot never shared goes on through Edit spot.
+ * A custom spot on Spotlight, which has comments of its own (a stop's comments stay on the stop): not an
+ * OpenStreetMap place, not deleted, listed on Spotlight, and not one of mine off it.
  */
-val MySpot.canPutBack: Boolean get() = state == SpotState.PRIVATE && sharedBefore && canPublish
+val PlaceDetails.hasSpotComments: Boolean
+    get() = !isFromOsm && !spotDeleted && pin?.isTripinly == true && (mySpot?.isOnMap ?: true)

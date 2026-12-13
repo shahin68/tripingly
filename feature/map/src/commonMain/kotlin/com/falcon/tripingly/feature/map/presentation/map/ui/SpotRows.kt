@@ -88,7 +88,7 @@ internal fun InTripsText(count: Int, other: Boolean, style: TextStyle, modifier:
     }
 }
 
-/** What a spot's state line says on its card: new on the map, my own new spot's promoted days, or my private trip's spot on the map. */
+/** What a spot's state line says on its card: new on Spotlight, my own new spot's promoted days, or my spot on Spotlight. */
 internal sealed interface SpotLine {
     data object New : SpotLine
     /** Only its maker sees how many promoted days are left (Shahin, 2026-12-05). */
@@ -96,8 +96,11 @@ internal sealed interface SpotLine {
     data object OnTheMap : SpotLine
 }
 
-/** The line for a spot [isNew] on the map (its maker sees [myDaysLeft]), else for my stop whose spot is [isOnMap]; null for neither. */
-internal fun spotLine(isNew: Boolean, isOnMap: Boolean, myDaysLeft: Int? = null): SpotLine? = when {
+/**
+ * The line for a spot [isNew] on Spotlight (its maker sees [myDaysLeft]), else for my spot [isOnMap]; null for neither. A
+ * trip's stop card leaves [isOnMap] out: trips show no Spotlight marks (Two worlds, 2026-12-13).
+ */
+internal fun spotLine(isNew: Boolean, isOnMap: Boolean = false, myDaysLeft: Int? = null): SpotLine? = when {
     isNew && myDaysLeft != null -> SpotLine.Promoted(myDaysLeft)
     isNew -> SpotLine.New
     isOnMap -> SpotLine.OnTheMap

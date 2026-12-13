@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.LikeState
@@ -37,17 +38,18 @@ class FakeSocialRepository(
     override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> =
         AppResult.Success(Page(exploreItems, nextCursor = null))
 
-    override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
-        AppResult.Success(Page(comments.filter { it.markerId == markerId && it.parentId == null }.reversed(), nextCursor = null))
+    override suspend fun comments(target: CommentTarget, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
+        AppResult.Success(Page(comments.filter { it.isOn(target) && it.parentId == null }.reversed(), nextCursor = null))
 
     override suspend fun replies(commentId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         AppResult.Success(Page(comments.filter { it.parentId == commentId }, nextCursor = null))
 
-    override suspend fun addComment(markerId: String, body: String, parentId: String?): AppResult<Comment, DataError.Network> {
+    override suspend fun addComment(target: CommentTarget, body: String, parentId: String?): AppResult<Comment, DataError.Network> {
         val mainId = parentId?.let { id -> comments.firstOrNull { it.id == id }?.let { it.parentId ?: it.id } }
         val comment = Comment(
             id = "fake-comment-${nextId++}",
-            markerId = markerId,
+            markerId = (target as? CommentTarget.Stop)?.markerId,
+            placeId = (target as? CommentTarget.Spot)?.placeId,
             body = body.trim(),
             author = me,
             likeCount = 0,
@@ -96,7 +98,12 @@ class FakeSocialRepository(
         details: String?,
     ): AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
 
-    override fun commentChanges(markerId: String): Flow<CommentChange> = emptyFlow()
+    override fun commentChanges(target: CommentTarget): Flow<CommentChange> = emptyFlow()
+
+    private fun Comment.isOn(target: CommentTarget) = when (target) {
+        is CommentTarget.Stop -> markerId == target.markerId
+        is CommentTarget.Spot -> placeId == target.placeId
+    }
 
     override val likeCounts: Flow<LikeCount> = emptyFlow()
 

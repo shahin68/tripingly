@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.model.place.OsmType
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.ExploreKind
@@ -28,6 +29,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
@@ -75,20 +77,27 @@ internal class DefaultSocialRepository(
         ).map { page -> Page(page.items.mapNotNull { it.toExploreItem() }, page.nextCursor) }
     }
 
-    override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
-        api.comments(markerId, cursor, COMMENTS_PAGE_SIZE).map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }
+    override suspend fun comments(target: CommentTarget, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
+        when (target) {
+            is CommentTarget.Stop -> api.comments(target.markerId, cursor, COMMENTS_PAGE_SIZE)
+            is CommentTarget.Spot -> api.placeComments(target.placeId, cursor, COMMENTS_PAGE_SIZE)
+        }.map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }
 
     override suspend fun replies(commentId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         api.replies(commentId, cursor, COMMENTS_PAGE_SIZE).map { page -> Page(page.items.map { it.toComment() }, page.nextCursor) }
 
-    override suspend fun addComment(markerId: String, body: String, parentId: String?): AppResult<Comment, DataError.Network> =
-        api.addComment(markerId, CreateCommentDto(body = body.trim(), parentId = parentId), newIdempotencyKey())
-            .map { it.toComment() }
-            .onSuccess { local.addToCommentCount(markerId, 1) }
+    override suspend fun addComment(target: CommentTarget, body: String, parentId: String?): AppResult<Comment, DataError.Network> {
+        val dto = CreateCommentDto(body = body.trim(), parentId = parentId)
+        return when (target) {
+            is CommentTarget.Stop -> api.addComment(target.markerId, dto, newIdempotencyKey())
+                .onSuccess { local.addToCommentCount(target.markerId, 1) }
+            is CommentTarget.Spot -> api.addPlaceComment(target.placeId, dto, newIdempotencyKey())
+        }.map { it.toComment() }
+    }
 
     override suspend fun deleteComment(comment: Comment): AppResult<Unit, DataError.Network> =
         // It stays as a grey line with its replies; grey lines don't count.
-        api.deleteComment(comment.id).onSuccess { local.addToCommentCount(comment.markerId, -1) }
+        api.deleteComment(comment.id).onSuccess { comment.markerId?.let { local.addToCommentCount(it, -1) } }
 
     /** A like or a hot mark as the server counted it. */
     private data class Toggle(val on: Boolean, val count: Int)
@@ -161,7 +170,13 @@ internal class DefaultSocialRepository(
         ).map { }
 
     // My own comments are already shown from the server's answer.
-    override fun commentChanges(markerId: String): Flow<CommentChange> = realtime.events
+    override fun commentChanges(target: CommentTarget): Flow<CommentChange> {
+        // A spot's comments have no live events (Two worlds, 2026-12-13).
+        val markerId = (target as? CommentTarget.Stop)?.markerId ?: return emptyFlow()
+        return stopCommentChanges(markerId)
+    }
+
+    private fun stopCommentChanges(markerId: String): Flow<CommentChange> = realtime.events
         .mapNotNull { event ->
             when (event) {
                 is RealtimeEvent.CommentAdded -> CommentChange.Added(event.comment.toComment()).takeUnless { event.byMe() }

@@ -141,7 +141,9 @@ internal fun SpotlightScreen(
     var bearing by remember { mutableFloatStateOf(0f) }
     // Where the open card is, so a touch on it doesn't close it.
     var cardBounds by remember { mutableStateOf(Rect.Zero) }
+    var newSpotCardBounds by remember { mutableStateOf(Rect.Zero) }
     val isCardOpen by rememberUpdatedState(state.placeCard != null)
+    val isNewSpotCardOpen by rememberUpdatedState(state.newSpotCard != null)
     // Where the back button is: tapping it leaves the map, so it closes no card.
     var backBounds by remember { mutableStateOf(Rect.Zero) }
     // Read only by the ring's layer over the map, so a drag of its handle doesn't recompose the map view.
@@ -160,7 +162,8 @@ internal fun SpotlightScreen(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val isOnCard = isCardOpen && cardBounds.contains(down.position)
+                    val isOnCard = (isCardOpen && cardBounds.contains(down.position)) ||
+                        (isNewSpotCardOpen && newSpotCardBounds.contains(down.position))
                     if (!isOnCard && !backBounds.contains(down.position)) onAction(MapAction.MapView.ScreenTouch)
                 }
             },
@@ -199,7 +202,8 @@ internal fun SpotlightScreen(
                 onMapClick = {},
                 onPlacePinClick = { place -> onAction(MapAction.MapView.PlacePinClick(place)) },
                 onClusterClick = { cluster -> onAction(MapAction.MapView.ClusterClick(cluster)) },
-                onMapLongClick = {},
+                // A long press makes a new spot there, on Spotlight at once (Two worlds, 2026-12-13).
+                onMapLongClick = { coords -> onAction(MapAction.MapView.LongClick(coords)) },
                 onMarkerClick = {},
                 onPinDrop = { _, _ -> },
                 onAroundRadius = { meters, isFinal -> onAction(MapAction.Around.SetRadius(meters, isFinal)) },
@@ -286,12 +290,12 @@ internal fun SpotlightScreen(
         MapPinCards(
             placeCard = state.placeCard,
             stopCard = null,
-            newSpotCard = null,
+            newSpotCard = state.newSpotCard,
             pinBelowMiddle = layout.pinLowering / 2 - state.camera.pinRaise,
             onAction = onAction,
             onPlaceCardBounds = { cardBounds = it },
             onStopCardBounds = {},
-            onNewSpotCardBounds = {},
+            onNewSpotCardBounds = { newSpotCardBounds = it },
             modifier = Modifier.fillMaxSize().padding(layout.covered),
             canRoute = false,
         )

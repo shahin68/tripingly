@@ -91,7 +91,8 @@ internal class RealtimeSync(
             is RealtimeEvent.PlaceStateChanged -> if (local.trip(event.tripId) != null) tripRefreshes.request(event.tripId)
             is RealtimeEvent.TripDeleted -> local.deleteTrip(event.tripId)
             // My own comments were counted when the server took them.
-            is RealtimeEvent.CommentAdded -> if (!byMe) local.addToCommentCount(event.comment.markerId, 1)
+            // A spot's comment (no stop) has no count to keep here.
+            is RealtimeEvent.CommentAdded -> event.comment.markerId?.let { if (!byMe) local.addToCommentCount(it, 1) }
             // The server sends the stop's count with it; one from before 2026-12-01 doesn't.
             is RealtimeEvent.CommentDeleted -> when (val count = event.commentCount) {
                 null -> if (!byMe) local.addToCommentCount(event.markerId, -1)

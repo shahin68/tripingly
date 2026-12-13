@@ -5,20 +5,15 @@ import app.cash.turbine.test
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.asSuccess
+import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.data.account.FakeAccountBackend
 import com.falcon.tripingly.core.data.billing.FakeProRepository
 import com.falcon.tripingly.core.data.config.FakeAppConfigRepository
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.places.FakePlaceRepository
 import com.falcon.tripingly.core.data.places.FakeSpotRepository
-import kotlin.test.assertIs
-import com.falcon.tripingly.core.common.result.map
-import com.falcon.tripingly.feature.map.presentation.map.MapSheet
-import com.falcon.tripingly.core.model.place.SpotState
-import com.falcon.tripingly.core.model.place.SpotEdit
-import com.falcon.tripingly.core.model.place.SpotField
-import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.data.places.PlaceRepository
+import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.routing.FakeRouteRepository
 import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
@@ -32,8 +27,13 @@ import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.config.AppConfig
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.RealQuestion
+import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.route.ROUTES_ENTITLEMENT
 import com.falcon.tripingly.core.model.route.RoutePlan
 import com.falcon.tripingly.core.model.route.TransitTime
@@ -48,15 +48,18 @@ import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
+import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -90,11 +93,19 @@ class SpotMapViewModelTest {
         var failing = false
         /** Set: the place is my own spot, with this. */
         var mySpot: MySpot? = null
+        /** Set: "Is this spot real?" shows on it. */
+        var realQuestion: RealQuestion? = null
+        /** An OpenStreetMap place instead of a spot on Spotlight (the fake's sights are spots, with two comments). */
+        var isFromOsm = false
+        /** Its public album takes my photos. */
+        var canAddPhotos = true
 
         override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             // As the server answers: my own spot's flame is a count only.
-            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map { it.copy(mySpot = mySpot, canMarkHot = mySpot == null) }
+            return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map {
+                it.copy(mySpot = mySpot, canMarkHot = mySpot == null, realQuestion = realQuestion, isFromOsm = isFromOsm, commentCount = 2, canAddPhotos = canAddPhotos)
+            }
         }
     }
 
@@ -152,8 +163,9 @@ class SpotMapViewModelTest {
             it.accept((it.legalDocuments("en") as AppResult.Success).data)
         }
 
-    private fun TestScope.viewModel(placeId: String = EIFFEL) = SpotMapViewModel(
+    private fun TestScope.viewModel(placeId: String = EIFFEL, showComments: Boolean = false) = SpotMapViewModel(
         placeId = placeId,
+        showComments = showComments,
         placeRepository = places,
         socialRepository = social,
         spotRepository = spots,
@@ -205,16 +217,16 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my own spot public after its days has Edit spot and Take off in the bar`() = runTest(testDispatcher) {
-        // Public after its days, still on the map (Shahin, 2026-12-04): its maker can take it off.
+    fun `my approved spot has Edit spot in the bar and no Put on Spotlight`() = runTest(testDispatcher) {
+        // Approved by votes, it stays on Spotlight (Two worlds, 2026-12-13): nothing to put on it.
         places.mySpot = MySpot(
-            SpotState.PUBLIC, isPublic = true, canPublish = false,
+            SpotState.APPROVED, isPublic = true, canPublish = false,
             editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
             sharedBefore = true,
         )
         val viewModel = viewModel()
         restOnTarget(viewModel)
-        assertEquals(SpotState.PUBLIC, viewModel.uiState.value.spot?.mySpot?.state)
+        assertEquals(SpotState.APPROVED, viewModel.uiState.value.spot?.mySpot?.state)
 
         viewModel.onAction(SpotMapAction.EditSpot)
         testScheduler.advanceUntilIdle()
@@ -224,10 +236,9 @@ class SpotMapViewModelTest {
         viewModel.onMapAction(MapAction.Sheet.CloseAll)
         testScheduler.advanceUntilIdle()
 
-        viewModel.onAction(SpotMapAction.TakeOff)
+        viewModel.onAction(SpotMapAction.PutOnSpotlight)
         testScheduler.advanceUntilIdle()
-        // No trip of mine has a stop on it: the dialog says where it stays.
-        assertEquals(MapDialog.TakeSpotOff("Eiffel Tower", myTripCount = 0), viewModel.uiState.value.map.dialog)
+        assertNull(viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.isEmpty())
     }
 
@@ -280,24 +291,159 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my spot taken off the map goes back on from its card in one tap, without Edit spot or what goes public`() = runTest(testDispatcher) {
+    fun `my trip spot goes on Spotlight only once Put on Spotlight is agreed`() = runTest(testDispatcher) {
         places.mySpot = MySpot(
             SpotState.PRIVATE, isPublic = false, canPublish = true,
-            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = 0, madeAt = null, tripTitle = null,
-            sharedBefore = true,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
         )
         val viewModel = viewModel()
         restOnTarget(viewModel)
 
+        viewModel.onAction(SpotMapAction.PutOnSpotlight)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.PutOnSpotlight("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.isEmpty())
+
         spots.details = AppResult.Success(
-            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.HOT, isPublic = true)),
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canPublish = false)),
         )
-        viewModel.onAction(SpotMapAction.PutBack)
+        viewModel.onMapAction(MapAction.Spot.ConfirmPutOnSpotlight)
         testScheduler.advanceUntilIdle()
 
-        assertEquals(SpotEdit(isPublic = true), spots.lastEdits.single())
+        assertEquals(listOf("publish:$EIFFEL:false"), spots.calls)
+        assertNull(viewModel.uiState.value.map.dialog)
+        assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
+        assertNotNull(viewModel.uiState.value.map.message)
+    }
+
+    @Test
+    fun `the bar's Photos opens the public album without Add where the spot takes no photos of mine`() = runTest(testDispatcher) {
+        places.canAddPhotos = false
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        // A touch on the map leaves nothing selected: the album still follows the spot's own details.
+        viewModel.onMapAction(MapAction.MapView.ScreenTouch)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(SpotMapAction.OpenPhotos)
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(assertIs<MapSheet.PlacePhotos>(viewModel.uiState.value.map.sheet).canAdd)
+    }
+
+    @Test
+    fun `the bar's Photos has Add where the spot takes my photos`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        viewModel.onAction(SpotMapAction.OpenPhotos)
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(assertIs<MapSheet.PlacePhotos>(viewModel.uiState.value.map.sheet).canAdd)
+    }
+
+    @Test
+    fun `Put on Spotlight from the bar with a similar spot nearby goes back to the map not to details`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.PRIVATE, isPublic = false, canPublish = true,
+            editable = SpotField.entries.toSet(), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+        )
+        val bench = MapPlace("p-bench", "Eiffel view", PlaceCategory("viewpoint"), GeoPoint(48.858, 2.295), isTripinly = true, hotCount = 2, prominence = 0)
+        spots.similar = AppResult.Success(listOf(SimilarSpot(bench, description = null, photoThumbUrls = emptyList(), tripCount = 0)))
+        spots.details = AppResult.Error(DataError.Network.Api(409, SpotErrorCodes.SIMILAR_SPOTS_FOUND, "Similar spots nearby."))
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        viewModel.onAction(SpotMapAction.PutOnSpotlight)
+        viewModel.onMapAction(MapAction.Spot.ConfirmPutOnSpotlight)
+        testScheduler.advanceUntilIdle()
+        assertIs<MapSheet.SimilarSpots>(viewModel.uiState.value.map.sheet)
+
+        // Back: the map as it was, no details nobody opened.
+        viewModel.onMapAction(MapAction.Sheet.Back)
+        testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.map.sheet)
-        assertEquals(SpotState.HOT, viewModel.uiState.value.spot?.mySpot?.state)
+
+        viewModel.onAction(SpotMapAction.PutOnSpotlight)
+        viewModel.onMapAction(MapAction.Spot.ConfirmPutOnSpotlight)
+        testScheduler.advanceUntilIdle()
+        spots.details = AppResult.Success(
+            PlaceDetails(EIFFEL, "Eiffel Tower", PlaceCategory("landmark"), 12, null, null, emptyList(), showsHot = true, mySpot = places.mySpot?.copy(state = SpotState.NEW, isPublic = true, canPublish = false)),
+        )
+        viewModel.onMapAction(MapAction.Spot.KeepName)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("publish:$EIFFEL:false", "publish:$EIFFEL:false", "publish:$EIFFEL:true"), spots.calls.filter { it.startsWith("publish") })
+        assertNull(viewModel.uiState.value.map.sheet)
+        assertEquals(SpotState.NEW, viewModel.uiState.value.spot?.mySpot?.state)
+    }
+
+    @Test
+    fun `my spot others added to has Leave instead of Delete and leaving asks first`() = runTest(testDispatcher) {
+        places.mySpot = MySpot(
+            SpotState.HOT, isPublic = true, canPublish = false,
+            editable = setOf(SpotField.DESCRIPTION), hiddenReason = null, appeal = null, daysLeft = null, madeAt = null, tripTitle = null,
+            canDelete = false, canLeave = true,
+        )
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        // Delete isn't offered: nothing happens.
+        viewModel.onAction(SpotMapAction.DeleteSpot)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.map.dialog)
+
+        viewModel.onAction(SpotMapAction.Leave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.LeaveSpot("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertTrue(spots.calls.isEmpty())
+
+        viewModel.onMapAction(MapAction.Spot.ConfirmLeave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("leave:$EIFFEL"), spots.calls)
+        assertNull(viewModel.uiState.value.map.dialog)
+    }
+
+    @Test
+    fun `my answer to Is this spot real shows at once and a refusal puts the question back`() = runTest(testDispatcher) {
+        places.realQuestion = RealQuestion(canVote = true, myVote = null)
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+        assertEquals(RealQuestion(canVote = true, myVote = null), viewModel.uiState.value.spot?.realQuestion)
+
+        val gate = CompletableDeferred<Unit>()
+        spots.voted = AppResult.Error(DataError.Network.NoInternet)
+        spots.voteGate = gate
+        viewModel.onAction(SpotMapAction.Vote(real = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(RealQuestion(canVote = false, myVote = true), viewModel.uiState.value.spot?.realQuestion)
+        gate.complete(Unit)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("vote:$EIFFEL:true"), spots.calls)
+        assertEquals(RealQuestion(canVote = true, myVote = null), viewModel.uiState.value.spot?.realQuestion)
+        assertNotNull(viewModel.uiState.value.map.message)
+    }
+
+    @Test
+    fun `a push about its comments opens them once the spot is there`() = runTest(testDispatcher) {
+        // Someone else's spot on Spotlight has its own comments.
+        val viewModel = viewModel(showComments = true)
+        restOnTarget(viewModel)
+
+        assertTrue(viewModel.uiState.value.spot?.hasComments == true)
+        assertEquals(2, viewModel.uiState.value.spot?.commentCount)
+        assertEquals(MapSheet.SpotComments(EIFFEL, "Eiffel Tower"), viewModel.uiState.value.map.sheet)
+    }
+
+    @Test
+    fun `an OpenStreetMap place has no comments of its own so a push about them opens nothing`() = runTest(testDispatcher) {
+        places.isFromOsm = true
+        val viewModel = viewModel(showComments = true)
+        restOnTarget(viewModel)
+
+        assertFalse(viewModel.uiState.value.spot?.hasComments == true)
+        assertNull(viewModel.uiState.value.map.sheet)
     }
 
     @Test

@@ -85,6 +85,7 @@ internal fun CommentDto.toComment() = Comment(
         CommentDto.Deletion.DELETED -> CommentDeletion.Deleted
         CommentDto.Deletion.REMOVED -> CommentDeletion.Removed
     },
+    placeId = placeId,
 )
 
 /** `deleted` or `removed`, as in `comment.deleted`. */
