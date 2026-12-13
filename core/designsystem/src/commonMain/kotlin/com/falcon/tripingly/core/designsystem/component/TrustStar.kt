@@ -41,7 +41,7 @@ fun TrustStar(modifier: Modifier = Modifier, ringColor: Color = MaterialTheme.co
 
 object TrustStarDefaults {
     /** Gold, light to warm, the same in light and dark: a medal, not a theme colour (also the notice's circle). */
-    val Gold: Brush = Brush.linearGradient(listOf(Color(0xFFFFD95A), Color(0xFFFFB300)))
+    val Gold: Brush = Brush.linearGradient(listOf(Color(0xFFFFD04D), Color(0xFFFFA000)))
     val RingWidth = 2.dp
 }
 
