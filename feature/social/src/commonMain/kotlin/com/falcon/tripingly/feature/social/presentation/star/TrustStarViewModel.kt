@@ -40,8 +40,8 @@ class TrustStarViewModel(private val userRepository: UserRepository) : ViewModel
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
             when (val result = userRepository.star()) {
-                is AppResult.Success -> _uiState.update { State(screen = result.data) }
-                is AppResult.Error -> _uiState.update { State(error = result.error.toUiText(Res.string.social_error_load_star)) }
+                is AppResult.Success -> _uiState.update { State(isLoading = false, screen = result.data) }
+                is AppResult.Error -> _uiState.update { State(isLoading = false, error = result.error.toUiText(Res.string.social_error_load_star)) }
             }
         }
     }

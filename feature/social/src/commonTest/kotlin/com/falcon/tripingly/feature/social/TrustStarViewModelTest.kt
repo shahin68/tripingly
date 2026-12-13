@@ -56,6 +56,7 @@ class TrustStarViewModelTest {
         advanceUntilIdle()
         assertNotNull(viewModel.uiState.value.error)
         assertNull(viewModel.uiState.value.screen)
+        assertFalse(viewModel.uiState.value.isLoading)
 
         users.starScreen = loaded
         viewModel.onAction(Action.Retry)
