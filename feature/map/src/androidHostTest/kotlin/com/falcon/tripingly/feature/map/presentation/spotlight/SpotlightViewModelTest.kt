@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.spotlight
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import app.cash.turbine.test
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.asSuccess
@@ -13,6 +14,7 @@ import com.falcon.tripingly.core.data.places.FakeSpotRepository
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.routing.FakeRouteRepository
+import com.falcon.tripingly.core.data.routing.RouteRepository
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.data.trips.FakeTripBackend
 import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
@@ -29,11 +31,17 @@ import com.falcon.tripingly.core.model.place.PlaceSearch
 import com.falcon.tripingly.core.model.place.PlaceSquare
 import com.falcon.tripingly.core.model.place.PlacesInView
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.route.ROUTES_ENTITLEMENT
+import com.falcon.tripingly.core.model.route.RoutePlan
+import com.falcon.tripingly.core.model.route.TransitTime
+import com.falcon.tripingly.core.model.route.TravelMode
 import com.falcon.tripingly.core.model.trip.GeoPoint
+import com.falcon.tripingly.feature.map.presentation.component.PinEnd
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
+import com.falcon.tripingly.feature.map.presentation.map.PointRouteCardState
 import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -67,6 +75,7 @@ class SpotlightViewModelTest {
     private lateinit var session: FakeAccountBackend
     private val spots = FakeSpotRepository()
     private val social = FakeSocialRepository()
+    private val routes = RecordingRoutes()
 
     /** The fake's sights plus a new spot by the Louvre in every square around it, keeping the squares asked for. */
     private class SpotlightPlaces(private val fake: FakePlaceRepository = FakePlaceRepository()) : PlaceRepository by fake {
@@ -93,6 +102,25 @@ class SpotlightViewModelTest {
             }
     }
 
+    /** Straight lines, keeping the ends of every route between two points asked for. */
+    private class RecordingRoutes(private val fake: FakeRouteRepository = FakeRouteRepository()) : RouteRepository by fake {
+        val pointRoutes = mutableListOf<Pair<GeoPoint, GeoPoint>>()
+
+        override suspend fun route(
+            from: GeoPoint,
+            to: GeoPoint,
+            mode: TravelMode,
+            tripId: String?,
+            fromPlaceId: String?,
+            toPlaceId: String?,
+            time: TransitTime?,
+            categories: Set<PlaceCategory>,
+        ): AppResult<RoutePlan, DataError.Network> {
+            pointRoutes += from to to
+            return fake.route(from, to, mode, tripId, fromPlaceId, toPlaceId, time, categories)
+        }
+    }
+
     private class FixedLocationRepository : LocationRepository {
         override fun getLocationStream(): Flow<AppResult<Coordinates, DataError.Location>> = flowOf(HERE.asSuccess())
     }
@@ -109,6 +137,12 @@ class SpotlightViewModelTest {
         }
     }
 
+    private suspend fun proSession() = FakeAccountBackend(today = { LocalDate(2026, 12, 13) }, entitlements = setOf(ROUTES_ENTITLEMENT)).also {
+        it.signInForDevelopment("me", "Me")
+        it.updateProfile(ProfileUpdate(username = "me", birthDate = LocalDate(1990, 1, 1)))
+        it.accept((it.legalDocuments("en") as AppResult.Success).data)
+    }
+
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
@@ -121,7 +155,7 @@ class SpotlightViewModelTest {
         spotRepository = spots,
         tripRepository = FakeTripBackend(),
         markerRepository = FakeTripBackend(),
-        routeRepository = FakeRouteRepository(),
+        routeRepository = routes,
         appConfigRepository = FakeAppConfigRepository(AppConfig()),
         sessionRepository = session,
         proRepository = FakeProRepository(session, backgroundScope),
@@ -136,6 +170,39 @@ class SpotlightViewModelTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(false, viewModel.uiState.value.canFit)
+    }
+
+    @Test
+    fun `a pin pulled onto another on Spotlight shows the route between them`() = runTest(testDispatcher) {
+        session = proSession()
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val from = MapPlace("a", "Belvedere", PlaceCategory("museum"), GeoPoint(48.1915, 16.3809), isTripinly = false, hotCount = 0, prominence = 80)
+        val to = MapPlace("b", "Prater", PlaceCategory("park"), GeoPoint(48.2166, 16.3958), isTripinly = false, hotCount = 0, prominence = 80)
+
+        viewModel.onAction(MapAction.MapView.PinDrop(PinEnd.Place(from), PinEnd.Place(to)))
+        testScheduler.advanceUntilIdle()
+
+        val card = assertNotNull(viewModel.uiState.value.plan as? PointRouteCardState)
+        assertEquals(from to to, card.from to card.to)
+        assertEquals(listOf(from.location to to.location), routes.pointRoutes)
+        assertTrue(viewModel.uiState.value.canFit)
+    }
+
+    @Test
+    fun `a free user's pin drop on Spotlight opens the paywall`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val from = MapPlace("a", "Belvedere", PlaceCategory("museum"), GeoPoint(48.1915, 16.3809), isTripinly = false, hotCount = 0, prominence = 80)
+        val to = MapPlace("b", "Prater", PlaceCategory("park"), GeoPoint(48.2166, 16.3958), isTripinly = false, hotCount = 0, prominence = 80)
+
+        viewModel.events.test {
+            viewModel.onAction(MapAction.MapView.PinDrop(PinEnd.Place(from), PinEnd.Place(to)))
+            testScheduler.advanceUntilIdle()
+            assertEquals(MapEvent.OpenPaywall, awaitItem())
+        }
+        assertNull(viewModel.uiState.value.plan as? PointRouteCardState)
+        assertTrue(routes.pointRoutes.isEmpty())
     }
 
     @Test

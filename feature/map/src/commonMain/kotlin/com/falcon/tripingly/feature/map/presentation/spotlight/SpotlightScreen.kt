@@ -215,7 +215,8 @@ internal fun SpotlightScreen(
                 // A long press makes a new spot there, on Spotlight at once (Two worlds, 2026-12-13).
                 onMapLongClick = { coords -> onAction(MapAction.MapView.LongClick(coords)) },
                 onMarkerClick = {},
-                onPinDrop = { _, _ -> },
+                // A pin pulled onto another: the route between them, Pro as on a trip map (Shahin, 2026-12-13).
+                onPinDrop = { from, to -> onAction(MapAction.MapView.PinDrop(from, to)) },
                 onAroundRadius = { meters, isFinal -> onAction(MapAction.Around.SetRadius(meters, isFinal)) },
             )
         }

@@ -169,6 +169,7 @@ class SpotlightViewModel(
             }
             is MapAction.MapView.CameraMoving -> pins.onCameraMoving(action.bounds, action.zoom)
             is MapAction.MapView.LongClick -> newSpot.open(action.coordinates)
+            is MapAction.MapView.PinDrop -> routes.routeBetweenPins(action.from, action.to)
             is MapAction.MapView.ScreenTouch -> selection.onScreenTouch()
             is MapAction.MapView.UserMove -> {
                 movedByHand = true

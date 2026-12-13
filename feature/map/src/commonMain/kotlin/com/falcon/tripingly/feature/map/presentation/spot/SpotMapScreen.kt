@@ -194,7 +194,8 @@ internal fun SpotMapScreen(
                 onClusterClick = {},
                 onMapLongClick = {},
                 onMarkerClick = {},
-                onPinDrop = { _, _ -> },
+                // One spot only: no routes between pins here (Shahin, 2026-12-13).
+                onPinDrop = null,
                 onAroundRadius = { meters, isFinal -> onMapAction(MapAction.Around.SetRadius(meters, isFinal)) },
             )
         }

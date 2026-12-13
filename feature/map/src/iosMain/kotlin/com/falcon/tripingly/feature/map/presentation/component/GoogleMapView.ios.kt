@@ -32,7 +32,7 @@ actual fun GoogleMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
     val koin = getKoin()

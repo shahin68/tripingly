@@ -70,8 +70,11 @@ expect fun GoogleMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    /** A stop's or a place's pin was held, pulled onto another pin and let go there: a route from one to the other. */
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    /**
+     * A stop's or a place's pin was held, pulled onto another pin and let go there: a route from one to the other. Null
+     * where a map has no routes between pins (the spot map): a pin held there is a plain long press.
+     */
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     /** The Around ring's handle was dragged to this many metres from its pin. */
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 )

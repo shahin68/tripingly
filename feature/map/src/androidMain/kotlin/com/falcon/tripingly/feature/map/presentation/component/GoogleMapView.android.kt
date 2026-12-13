@@ -97,7 +97,7 @@ actual fun GoogleMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
     val (markers, placePins, pinDotBelowZoom, placeClusters, selectedPlace, line, isMyLocationEnabled) = layers
@@ -282,7 +282,7 @@ actual fun GoogleMapView(
                             lastTouch = change.position
                             if (holder.hold != null) holder.move(change.position, shownPins(), density)
                         }
-                        holder.end()?.let { (from, to) -> currentOnPinDrop(from, to) }
+                        holder.end()?.let { (from, to) -> currentOnPinDrop?.invoke(from, to) }
                     }
                 },
             cameraPositionState = cameraPositionState,
@@ -298,7 +298,7 @@ actual fun GoogleMapView(
             },
             onMapLongClick = { latLng ->
                 val touch = lastTouch
-                val pin = touch?.let { shownPins().shownAt(it) }
+                val pin = touch?.takeIf { currentOnPinDrop != null }?.let { shownPins().shownAt(it) }
                 when {
                     isDoubleTap -> Unit
                     // On a pin: it's held to pull a route from it, no pin dropped.

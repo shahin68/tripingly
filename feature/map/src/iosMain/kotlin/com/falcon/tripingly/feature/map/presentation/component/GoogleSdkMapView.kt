@@ -96,7 +96,7 @@ internal fun GoogleSdkMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     aroundRing: () -> AroundRing?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
@@ -212,7 +212,7 @@ internal fun GoogleSdkMapView(
                     currentOnMapTouch()
                     val touch = Offset(x.toFloat() * density.density, y.toFloat() * density.density)
                     // On a pin: it's held to pull a route from it, no pin dropped.
-                    val pin = shownPins().shownAt(touch)
+                    val pin = currentOnPinDrop?.let { shownPins().shownAt(touch) }
                     if (pin != null) {
                         holder.start(pin, touch)
                         return true
@@ -238,7 +238,7 @@ internal fun GoogleSdkMapView(
                 }
 
                 override fun onPinHoldEnd() {
-                    holder.end()?.let { (from, to) -> currentOnPinDrop(from, to) }
+                    holder.end()?.let { (from, to) -> currentOnPinDrop?.invoke(from, to) }
                     reportRest()
                 }
 
