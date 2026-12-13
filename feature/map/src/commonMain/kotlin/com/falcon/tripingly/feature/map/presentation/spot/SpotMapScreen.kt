@@ -27,7 +27,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -45,7 +44,6 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -55,6 +53,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
+import com.falcon.tripingly.feature.map.presentation.component.MapSkeleton
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.map.DayTabsState
@@ -170,7 +169,7 @@ internal fun SpotMapScreen(
         // native map then skips frames.
         val isMapShown = map.camera.isReady && headerHeight != null && barHeight?.first == (spot != null) && creditsHeight != null &&
             LocalScreenArrived.current
-        if (!isMapShown) SkeletonBox(Modifier.fillMaxSize(), shape = RectangleShape)
+        if (!isMapShown) MapSkeleton()
         if (isMapShown) {
             // Only where the map starts: worked out once, when it first shows.
             val (target, zoom) = remember { map.camera.let { it.openingBounds?.let(fit) ?: (it.target to it.zoom) } }
