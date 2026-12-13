@@ -174,7 +174,6 @@ fun DrawScope.cutAvatarTrustStar(avatarSize: Float, avatarStart: Float) {
     cutTrustStar(
         center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, radius - fromCentre),
         starSize = avatarSize * TRUSTED_STAR_SIZE,
-        gap = TrustStarDefaults.Gap.toPx(),
     )
 }
 
@@ -192,7 +191,7 @@ fun AvatarCircle(
 ) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick, badgeSize = badgeSize)
 
 /** The trust star's size, as a part of the avatar's. */
-private const val TRUSTED_STAR_SIZE = 0.34f
+private const val TRUSTED_STAR_SIZE = 0.36f
 
 /**
  * An avatar with the name and `@handle` below that the user taps to pick or unpick the person,
