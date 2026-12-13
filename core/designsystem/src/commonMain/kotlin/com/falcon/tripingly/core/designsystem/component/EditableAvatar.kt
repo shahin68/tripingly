@@ -1,7 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -62,9 +61,13 @@ fun EditableAvatar(
             trusted = trusted,
             onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
             onClickLabel = edit,
+            badgeSize = PenSize,
         )
         if (isSaving) {
-            Box(Modifier.size(size).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(size).avatarCut(size, star = trusted, badgeSize = PenSize).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 CircularProgressIndicator(Modifier.size(size / 2), color = Color.White, strokeWidth = 2.dp)
             }
         }
@@ -75,7 +78,8 @@ fun EditableAvatar(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .size(PenSize)
-                .border(PenRing, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                // The gap around the pen is cut out of the avatar (badgeSize), not drawn.
+                .padding(PenGap)
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
                 .padding(PenPadding),
         )
@@ -98,8 +102,8 @@ fun EditableAvatar(
 
 private const val SAVING_SCRIM = 0.35f
 private val PenSize = 22.dp
-private val PenRing = 2.dp
-private val PenPadding = 4.dp
+private val PenGap = 2.dp
+private val PenPadding = 2.dp
 
 @Composable
 private fun EditableAvatarPreviewContent() {

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -61,6 +62,8 @@ import org.jetbrains.compose.resources.stringResource
  * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
  * clipped to the circle; clip the avatar from outside and the star is cut off.
  * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
+ * [badgeSize] cuts a round gap that big in the bottom end corner for a badge the caller draws there (the pen on my own
+ * profile).
  */
 @Composable
 fun AvatarCircle(
@@ -72,6 +75,7 @@ fun AvatarCircle(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     letterBackground: Color = MaterialTheme.extendedColors.avatar,
+    badgeSize: Dp = 0.dp,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
     // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
@@ -91,7 +95,7 @@ fun AvatarCircle(
             modifier = Modifier
                 .matchParentSize()
                 .skeleton(CircleShape)
-                .then(if (trusted) Modifier.trustStarCut(size) else Modifier)
+                .avatarCut(size, star = trusted, badgeSize = badgeSize)
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
                 .background(letterBackground),
@@ -118,7 +122,7 @@ fun AvatarCircle(
 
 /**
  * The gold [TrustStar] of an avatar [avatarSize] across, on its top end corner, in a box the avatar's size; cut the
- * avatar under it with [trustStarCut] (or [cutAvatarTrustStar] where several avatars overlap). [AvatarCircle] does both
+ * avatar under it with [avatarCut] (or [cutAvatarTrustStar] where several avatars overlap). [AvatarCircle] does both
  * itself; a caller that puts something over its avatars (the next face of a row) draws the avatars without it and this
  * after them, so nothing covers the star. Left out below [AvatarSize.Small], where it couldn't be seen.
  */
@@ -136,17 +140,25 @@ fun BoxScope.AvatarTrustStar(avatarSize: Dp) {
     )
 }
 
-/** Cuts the gap for an [AvatarTrustStar] into this avatar, [avatarSize] across, so the background shows around the star. */
-fun Modifier.trustStarCut(avatarSize: Dp): Modifier =
-    if (avatarSize < AvatarSize.Small) {
-        this
-    } else {
-        graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                cutAvatarTrustStar(avatarSize.toPx(), avatarStart = 0f)
+/**
+ * Cuts see-through gaps out of what an avatar [avatarSize] across draws, so the background shows through, never a ring
+ * of a guessed colour (Shahin, 2026-12-13: "properly cut"): around its [AvatarTrustStar] when [star], and a round gap
+ * [badgeSize] across in its bottom end corner for a badge drawn there.
+ */
+fun Modifier.avatarCut(avatarSize: Dp, star: Boolean, badgeSize: Dp = 0.dp): Modifier {
+    val cutsStar = star && avatarSize >= AvatarSize.Small
+    if (!cutsStar && badgeSize <= 0.dp) return this
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            if (cutsStar) cutAvatarTrustStar(avatarSize.toPx(), avatarStart = 0f)
+            if (badgeSize > 0.dp) {
+                val radius = badgeSize.toPx() / 2
+                val x = if (layoutDirection == LayoutDirection.Rtl) radius else size.width - radius
+                drawCircle(Color.Black, radius, Offset(x, size.height - radius), blendMode = BlendMode.Clear)
             }
-    }
+        }
+}
 
 /**
  * Cuts the gap for the [AvatarTrustStar] of the avatar [avatarSize] across whose start edge is [avatarStart] from this
