@@ -77,10 +77,22 @@ internal class MapLocation(
 
     fun turnOn() = sendEvent(MapEvent.TurnOnLocation)
 
+    /**
+     * A screen asks for the permission as it opens (Spotlight). A refusal says nothing: Android can't tell a permission
+     * refused for good from one never asked, so its answer comes straight back each time and must stay quiet.
+     */
+    fun askQuietly() {
+        isQuietAsk = true
+        sendEvent(MapEvent.RequestPermission)
+    }
+
     /** The user answered the system prompt. */
     fun onPermissionResult(permission: LocationPermission) {
         val before = context.model.value.location
+        val wasQuiet = isQuietAsk
+        isQuietAsk = false
         update { it.copy(permission = permission) }
+        if (permission != LocationPermission.Granted && wasQuiet) return
         if (permission == LocationPermission.Granted) {
             if (before.permission != LocationPermission.Granted) startUpdates()
         } else if (permission == LocationPermission.Blocked && before.isWaitingForFirst) {
@@ -207,6 +219,7 @@ internal class MapLocation(
 
     private var signalWatch: Job? = null
     private var updates: Job? = null
+    private var isQuietAsk = false
 
     private fun update(change: (LocationModel) -> LocationModel) = context.update { it.copy(location = change(it.location)) }
 

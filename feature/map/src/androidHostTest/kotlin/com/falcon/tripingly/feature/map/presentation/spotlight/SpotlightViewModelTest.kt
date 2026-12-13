@@ -31,6 +31,7 @@ import com.falcon.tripingly.core.model.place.PlacesInView
 import com.falcon.tripingly.core.model.place.SimilarSpot
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.MapSheet
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.state.KeptCamera
@@ -141,11 +142,55 @@ class SpotlightViewModelTest {
     }
 
     @Test
-    fun `without the location Spotlight opens at once as it is and doesn't ask for it`() = runTest(testDispatcher) {
+    fun `never asked Spotlight shows at once and asks for the location then goes to me once allowed`() = runTest(testDispatcher) {
         val viewModel = viewModel()
-        viewModel.events.let { events -> backgroundScope.launch { events.collect { error("asked: $it") } } }
+        val events = mutableListOf<MapEvent>()
+        backgroundScope.launch { viewModel.events.collect { events += it } }
         viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
         testScheduler.runCurrent()
+
+        assertTrue(viewModel.uiState.value.camera.isReady)
+        assertEquals(listOf<MapEvent>(MapEvent.RequestPermission), events)
+
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        assertEquals(HERE, viewModel.uiState.value.camera.target)
+        assertEquals(14f, viewModel.uiState.value.camera.zoom)
+    }
+
+    @Test
+    fun `a map moved by hand before the answer stays where it is`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.events.collect {} }
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
+        testScheduler.runCurrent()
+        val before = viewModel.uiState.value.camera.target
+
+        viewModel.onAction(MapAction.MapView.UserMove)
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        assertEquals(before, viewModel.uiState.value.camera.target)
+    }
+
+    @Test
+    fun `a refusal of the ask on open says nothing`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.events.collect {} }
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.NotAsked))
+        testScheduler.runCurrent()
+
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Blocked))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.message)
+        assertNull(viewModel.uiState.value.dialog)
+    }
+
+    @Test
+    fun `asked before and refused Spotlight opens as it is without asking again`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        viewModel.events.let { events -> backgroundScope.launch { events.collect { error("asked: $it") } } }
+        viewModel.onAction(MapAction.Location.PermissionChecked(LocationPermission.ShouldExplain))
+        testScheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.camera.isReady)
     }

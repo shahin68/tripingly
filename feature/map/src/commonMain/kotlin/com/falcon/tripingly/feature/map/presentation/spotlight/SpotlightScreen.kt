@@ -111,6 +111,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.pulledUp
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.jetbrains.compose.resources.stringResource
@@ -182,6 +183,26 @@ internal fun SpotlightScreen(
         val isMapShown = state.camera.isReady && headerHeight != null && filterHeight != null && tabsHeight != null && creditsHeight != null &&
             LocalScreenArrived.current
         if (!isMapShown) SkeletonBox(Modifier.fillMaxSize(), shape = RectangleShape)
+        // TEMPORARY (2026-12-13), remove once found: on iOS Spotlight never leaves its shimmer. After 5 s this names
+        // what the map still waits for, so a screenshot tells which one never comes. Not localized on purpose.
+        if (!isMapShown) {
+            var isLate by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(5_000)
+                isLate = true
+            }
+            if (isLate) {
+                val waits = listOf(
+                    "camera" to state.camera.isReady,
+                    "header" to (headerHeight != null),
+                    "filter" to (filterHeight != null),
+                    "tabs" to (tabsHeight != null),
+                    "credits" to (creditsHeight != null),
+                    "arrived" to LocalScreenArrived.current,
+                ).filterNot { it.second }.joinToString { it.first }
+                Text("Waiting for: $waits", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.Center))
+            }
+        }
         if (isMapShown) {
             // Only where the map starts: worked out once, when it first shows.
             val (target, zoom) = remember { state.camera.let { it.openingBounds?.let(fit) ?: (it.target to it.zoom) } }

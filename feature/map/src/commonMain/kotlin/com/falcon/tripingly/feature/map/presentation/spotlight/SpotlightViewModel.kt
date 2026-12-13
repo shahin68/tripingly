@@ -171,6 +171,7 @@ class SpotlightViewModel(
             is MapAction.MapView.LongClick -> newSpot.open(action.coordinates)
             is MapAction.MapView.ScreenTouch -> selection.onScreenTouch()
             is MapAction.MapView.UserMove -> {
+                movedByHand = true
                 camera.onUserMove()
                 search.onUserMove()
             }
@@ -311,13 +312,21 @@ class SpotlightViewModel(
         }
     }
 
+    /** A finger moved the map: the location's late answer on open leaves the camera alone. */
+    private var movedByHand = false
+
     /**
      * Where Spotlight opens: where its camera was ([keptCamera]), else where I am if the device says so within a moment,
-     * else the map as it is. Opening doesn't ask for the location: the location button does.
+     * else the map as it is. Never asked before, it asks for the location first (Shahin, 2026-12-13): the map shows as
+     * it is behind the system's prompt and goes to me once I allow it, unless I moved it meanwhile. Once asked, only
+     * the location button asks again.
      */
     private fun open(keptCamera: KeptCamera?) {
         if (keptCamera != null) return camera.moveTo(keptCamera.target, keptCamera.zoom)
         viewModelScope.launch {
+            // The screen reads the permission as it shows.
+            val permission = withTimeoutOrNull(PERMISSION_READ_WAIT) { context.model.first { it.location.permission != null } }?.location?.permission
+            if (permission == LocationPermission.NotAsked) return@launch askOnOpen()
             val here = withTimeoutOrNull(FIRST_FIX_WAIT) {
                 context.model.first { model ->
                     val location = model.location
@@ -327,6 +336,20 @@ class SpotlightViewModel(
             }
             if (here != null) camera.moveTo(here, OPEN_ZOOM) else camera.showAsItIs()
         }
+    }
+
+    /** [open]'s system prompt: the map shows at once, then goes to my first location if I allow it in time. */
+    private suspend fun askOnOpen() {
+        camera.showAsItIs()
+        location.askQuietly()
+        val here = withTimeoutOrNull(ANSWER_WAIT) {
+            context.model.first { model ->
+                val location = model.location
+                val refused = location.permission != null && location.permission != LocationPermission.NotAsked && location.permission != LocationPermission.Granted
+                location.current != null || refused || location.isSwitchedOff
+            }.location.current
+        }
+        if (here != null && !movedByHand) camera.moveTo(here, OPEN_ZOOM)
     }
 
     /** The fit button: the ring while Around shows, else the places searched by name, else Go here's route. */
@@ -353,5 +376,9 @@ class SpotlightViewModel(
         const val OPEN_ZOOM = 14f
         /** How long Spotlight waits for where I am before it opens as it is. */
         val FIRST_FIX_WAIT = 3.seconds
+        /** How long it waits for the screen to read the permission. */
+        val PERMISSION_READ_WAIT = 1.seconds
+        /** How long the answer to the prompt on open and the first location after it may take to still move the camera. */
+        val ANSWER_WAIT = 60.seconds
     }
 }
