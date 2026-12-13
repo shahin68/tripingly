@@ -58,6 +58,7 @@ internal fun MyProfileHeader(
                     isSaving = photo.isSaving,
                     onChoose = onChoosePhoto,
                     onRemove = onRemovePhoto,
+                    trusted = profile.user.trusted,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(profile.user.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())

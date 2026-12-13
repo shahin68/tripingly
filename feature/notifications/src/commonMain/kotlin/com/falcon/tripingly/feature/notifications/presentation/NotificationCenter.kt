@@ -37,7 +37,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -66,6 +65,7 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -324,7 +324,7 @@ private fun TrustStarBadge(paused: Boolean) {
             .size(AvatarSize.Row)
             .skeleton(CircleShape)
             .clip(CircleShape)
-            .background(if (paused) SolidColor(MaterialTheme.colorScheme.surfaceVariant) else StarGold),
+            .background(if (paused) SolidColor(MaterialTheme.colorScheme.surfaceVariant) else TrustStarDefaults.Gold),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -336,8 +336,6 @@ private fun TrustStarBadge(paused: Boolean) {
     }
 }
 
-/** The star circle's gold, light to warm, the same in light and dark (a medal, not a theme colour). */
-private val StarGold = Brush.linearGradient(listOf(Color(0xFFFFD95A), Color(0xFFFFB300)))
 private const val STAR_SIZE = 0.6f
 
 @Composable

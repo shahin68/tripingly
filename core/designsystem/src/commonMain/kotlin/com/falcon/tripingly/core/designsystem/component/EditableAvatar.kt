@@ -2,7 +2,6 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -22,9 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,7 +35,8 @@ import com.falcon.tripingly.core.model.trip.ProfilePhoto
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * My own avatar with a small pen at its bottom right (like Telegram). Tapping it opens the photo picker
+ * My own avatar with a small pen at its bottom right (like Telegram), and my trust star at its top right when I'm
+ * [trusted]. Tapping it opens the photo picker
  * ([onChoose]); with a [photo] it first offers Choose and Remove ([onRemove]). [isSaving] dims it under a
  * progress ring while a new photo goes up.
  */
@@ -51,17 +49,21 @@ fun EditableAvatar(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = AvatarSize.Medium,
+    trusted: Boolean = false,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val edit = stringResource(Res.string.profile_photo_edit)
     Box(modifier) {
+        // Not clipped from outside, so a trusted person's star isn't cut off; the avatar clips its own ripple.
         AvatarCircle(
             name = name,
             photo = photo,
             size = size,
-            modifier = Modifier.clip(CircleShape).clickable(enabled = !isSaving, onClickLabel = edit, role = Role.Button) {
-                if (photo == null) onChoose() else menuOpen = true
-            },
+            trusted = trusted,
+            onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
+            onClickLabel = edit,
+            // The pen's ring colour: the card it sits on.
+            starRingColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         )
         if (isSaving) {
             Box(Modifier.size(size).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape), contentAlignment = Alignment.Center) {

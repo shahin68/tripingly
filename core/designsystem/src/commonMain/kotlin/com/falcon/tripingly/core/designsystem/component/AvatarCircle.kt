@@ -16,7 +16,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,11 +48,11 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A person as a round avatar: their profile [photo], or without one the first letter of [name] on a quiet
- * neutral circle (people have no colours). The letter also shows while the photo loads. A [trusted] person gets a
- * small star at the bottom end (Two worlds, 2026-12-13), the check badge's look scaled to the avatar; inline avatars
- * smaller than [AvatarSize.Small] leave it out, where it couldn't be seen. [onClick] makes the avatar one tappable
- * button (the caller's label in [modifier] included) with its ripple clipped to the circle; clip the avatar from
- * outside and the star is cut off.
+ * neutral circle (people have no colours). The letter also shows while the photo loads. A [trusted] person gets the
+ * gold [TrustStar] cut into the circle's top end, as the red new dot sits on a pin (Shahin, 2026-12-13); inline
+ * avatars smaller than [AvatarSize.Small] leave it out, where it couldn't be seen. [onClick] makes the avatar one
+ * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
+ * clipped to the circle; clip the avatar from outside and the star is cut off. [starRingColor] is the colour behind it.
  */
 @Composable
 fun AvatarCircle(
@@ -60,6 +62,8 @@ fun AvatarCircle(
     size: Dp = AvatarSize.Medium,
     trusted: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    starRingColor: Color = MaterialTheme.colorScheme.surface,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
     // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
@@ -69,7 +73,7 @@ fun AvatarCircle(
             .size(size)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactionSource = interactions, indication = null, role = Role.Button, onClick = onClick)
+                    Modifier.clickable(interactionSource = interactions, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
                 },
@@ -100,16 +104,16 @@ fun AvatarCircle(
             }
         }
         if (trusted && size >= AvatarSize.Small) {
-            Icon(
-                imageVector = Icons.Filled.Star,
-                contentDescription = stringResource(Res.string.trusted_star),
-                tint = MaterialTheme.colorScheme.onPrimary,
+            val starSize = size * TRUSTED_STAR_SIZE
+            val label = stringResource(Res.string.trusted_star)
+            TrustStar(
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(size * TRUSTED_STAR_SIZE)
-                    .border(AvatarSize.StarRing, MaterialTheme.colorScheme.surface, CircleShape)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .padding(size * TRUSTED_STAR_PADDING),
+                    .align(Alignment.TopEnd)
+                    .onTopEndCorner(cornerRadius = size / 2, indicatorSize = starSize)
+                    .size(starSize)
+                    .semantics { contentDescription = label },
+                ringColor = starRingColor,
+                ringWidth = if (size >= AvatarSize.Medium) TrustStarDefaults.RingWidth else AvatarSize.StarRing,
             )
         }
     }
@@ -124,9 +128,8 @@ fun AvatarCircle(
     onClick: (() -> Unit)? = null,
 ) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick)
 
-/** The trust star's size and its inner padding, as parts of the avatar's size. */
-private const val TRUSTED_STAR_SIZE = 0.36f
-private const val TRUSTED_STAR_PADDING = 0.06f
+/** The trust star's size, as a part of the avatar's. */
+private const val TRUSTED_STAR_SIZE = 0.34f
 
 /**
  * An avatar with the name and `@handle` below that the user taps to pick or unpick the person,
