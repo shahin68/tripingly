@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.model.place.SimilarSpot
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_check_failed
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_share_wait_days
@@ -187,7 +188,9 @@ internal class MapEdits(
 
     /**
      * My own stop goes at once, unless it is at a spot I made: then a short dialog first says what stays of the spot
-     * (Shahin, 2026-12-05). Someone else's (only the owner may) only once the user agreed in a dialog.
+     * (Shahin, 2026-12-05), or that a trip spot goes with its last stop, with my photos of it (Shahin, 2026-12-13). A
+     * trip spot with another stop of mine goes like any stop. Someone else's (only the owner may) only once the user
+     * agreed in a dialog.
      */
     fun removeMarker(markerId: String) {
         if (!context.canEdit() || markerId in context.model.value.removingStopIds) return
@@ -196,13 +199,20 @@ internal class MapEdits(
             marker.createdById != myUserId -> Dialog.DeleteOthersStop(markerId)
             myUserId != null && marker.spotMadeById == myUserId -> {
                 // The spot's own answer first: a stop just added learns that its spot is public only from the trip's reload.
-                val isOnMap = context.model.value.stopPlaces[marker.placeId]?.mySpot?.isOnMap ?: marker.spotOnMap
-                Dialog.DeleteMyStop(
-                    markerId = markerId,
-                    spotName = marker.name,
-                    isPublic = isOnMap,
-                    isPrivate = !isOnMap && !marker.spotHidden,
-                )
+                val mySpot = context.model.value.stopPlaces[marker.placeId]?.mySpot
+                val isOnMap = mySpot?.isOnMap ?: marker.spotOnMap
+                val isTripSpot = !isOnMap && (mySpot?.let { it.state == SpotState.PRIVATE } ?: marker.spotPrivate)
+                // Its last stop: no other stop here in this trip (one being deleted doesn't count), and no other trip of mine.
+                val removing = context.model.value.removingStopIds
+                val isLastStop = context.days().none { day ->
+                    day.markers.any { it.id != markerId && it.id !in removing && it.placeId == marker.placeId }
+                } &&
+                    (mySpot?.myTripCount ?: 1) <= 1
+                when {
+                    !isTripSpot -> Dialog.DeleteMyStop(markerId, marker.name, isPublic = isOnMap, spotGoes = false)
+                    isLastStop -> Dialog.DeleteMyStop(markerId, marker.name, isPublic = false, spotGoes = true)
+                    else -> null
+                }
             }
             else -> null
         }

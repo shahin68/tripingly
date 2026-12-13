@@ -131,6 +131,7 @@ internal fun MarkerDto.toMarker() = TripMarker(
     createdBy = createdBy?.toUser(),
     spotOnMap = spotOnMap == true,
     spotHidden = spotHidden == true,
+    spotPrivate = spotPrivate == true,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount?.toInt() ?: 0,
 )

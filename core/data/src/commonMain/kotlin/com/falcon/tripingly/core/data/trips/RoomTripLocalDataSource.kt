@@ -45,7 +45,7 @@ internal class RoomTripLocalDataSource(
 
     override suspend fun saveTrip(details: TripDetails) {
         val me = currentUserId()
-        val trip = details.trip.copy(hasMySpots = me != null && details.days.any { day -> day.markers.any { it.spotMadeById == me } })
+        val trip = details.trip.copy(hasMySpots = me != null && details.days.any { day -> day.markers.any { it.spotMadeById == me && !it.spotPrivate } })
         dao.replaceTrip(
             trip = trip.toEntity(details),
             days = details.days.map { TripDayEntity(it.id, trip.id, it.position, it.date?.toString()) },
@@ -78,7 +78,7 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveMarkers(markers: List<TripMarker>) = dao.saveMarkers(markers.map { it.toEntity() })
 
     override suspend fun savePlaceOfMarker(marker: TripMarker) = with(marker) {
-        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden, spotMadeById, spotPhotoCount)
+        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden, spotPrivate, spotMadeById, spotPhotoCount)
     }
 
     override suspend fun tripIdOfMarker(markerId: String): String? = dao.marker(markerId)?.tripId
@@ -208,6 +208,7 @@ private fun MarkerEntity.toMarker() = TripMarker(
     },
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
 )
@@ -239,6 +240,7 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorTrusted = createdBy?.trusted == true,
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
 )

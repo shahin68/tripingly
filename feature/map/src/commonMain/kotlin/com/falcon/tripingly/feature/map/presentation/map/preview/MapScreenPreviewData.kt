@@ -208,8 +208,8 @@ internal class MapDialogPreviewStates : PreviewParameterProvider<MapDialog> {
         MapDialog.PutOnSpotlight("Sunset bench"),
         MapDialog.LeaveSpot("Sunset bench"),
         MapDialog.SaveSpotChanges,
-        MapDialog.DeleteMyStop("Sunset bench", isPublic = false, isPrivate = true),
-        MapDialog.DeleteMyStop("Sunset bench", isPublic = true, isPrivate = false),
+        MapDialog.DeleteMyStop("Sunset bench", isPublic = false, spotGoes = true),
+        MapDialog.DeleteMyStop("Sunset bench", isPublic = true, spotGoes = false),
         MapDialog.ClearDay(dayNumber = 2, stopCount = 4, hasMySpots = true),
         MapDialog.LeaveTrip("Summer in Lisbon", isPublic = true),
     )

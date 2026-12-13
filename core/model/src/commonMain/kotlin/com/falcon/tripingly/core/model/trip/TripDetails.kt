@@ -67,6 +67,8 @@ data class TripMarker(
     val spotOnMap: Boolean = false,
     /** I made this stop's spot and reports hid it. */
     val spotHidden: Boolean = false,
+    /** I made this stop's spot and it is a trip spot, never on Spotlight: it goes with its last stop (2026-12-13). */
+    val spotPrivate: Boolean = false,
     /** Who made this stop's custom spot; null for other places. Delete dialogs say what happens to my own spots. */
     val spotMadeById: String? = null,
     /** The custom spot's own photos (its maker's, once public): they stay with the spot when the stop goes. */

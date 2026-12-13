@@ -415,14 +415,15 @@ internal sealed interface Dialog {
     /** The owner deletes a stop someone else added, with everything on it, once they agree. */
     data class DeleteOthersStop(val markerId: String) : Dialog
     /**
-     * My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). Its facts are fixed
-     * when it opens, so a trip reload can't change its words while it shows (Shahin, 2026-12-08).
+     * My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05), or that a trip spot
+     * goes with its last stop ([spotGoes], Shahin 2026-12-13). Its facts are fixed when it opens, so a trip reload can't
+     * change its words while it shows (Shahin, 2026-12-08).
      */
     data class DeleteMyStop(
         val markerId: String,
         val spotName: String,
         val isPublic: Boolean,
-        val isPrivate: Boolean,
+        val spotGoes: Boolean,
     ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {

@@ -583,10 +583,10 @@ sealed interface MapDialog {
     /** The owner deletes a stop someone else added: [stopName] and its comments and likes go for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
     /**
-     * My own stop at a spot I made ([spotName]): a public spot stays on the map; a
-     * private one stays in my Spots ([isPrivate]: as Private).
+     * My own stop at a spot I made ([spotName]): a public spot stays on the map, another stays in my Spots; a trip spot
+     * goes with its last stop, with my photos of it ([spotGoes]).
      */
-    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean) : MapDialog
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val spotGoes: Boolean) : MapDialog
     /** Other people's photos, comments or likes are on it; the server's [message] says what goes and what stays. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */

@@ -1,12 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import com.falcon.tripingly.core.designsystem.component.INLINE_ICON
-import com.falcon.tripingly.core.designsystem.component.IconText
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_goes
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_kept
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_private
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_public
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_my_stop_title
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip_message_public
@@ -212,25 +208,23 @@ private fun withMySpotsLine(text: String, hasMySpots: Boolean): String =
     if (hasMySpots) "$text ${stringResource(Res.string.map_my_spots_stay)}" else text
 
 /**
- * Deleting my own stop at a spot I made: what stays of the spot. A public one stays on the map, said in one line with no
- * photo talk (Shahin, 2026-12-09); a private one stays in my Spots (Shahin, 2026-12-05). Photos aren't deleted with a
- * stop any more (Two worlds, 2026-12-13), so none are counted.
+ * Deleting my own stop at a spot I made: what happens to the spot. A public one stays on the map, said in one line with
+ * no photo talk (Shahin, 2026-12-09); one out of Spotlight or hidden stays in my Spots (Shahin, 2026-12-05); a trip spot
+ * goes with its last stop, and my photos of it with it (Shahin, 2026-12-13).
  */
 @Composable
 private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAction) -> Unit) = AppDialog(
     title = stringResource(Res.string.map_delete_my_stop_title),
+    message = when {
+        dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
+        dialog.spotGoes -> stringResource(Res.string.map_delete_my_stop_goes, dialog.spotName)
+        else -> stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
+    },
     confirmLabel = stringResource(Res.string.map_confirm_delete),
     isDestructive = true,
     onConfirm = { onAction(MapAction.Dialog.Confirm) },
     onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
-) {
-    val text = when {
-        dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
-        dialog.isPrivate -> stringResource(Res.string.map_delete_my_stop_private, dialog.spotName, INLINE_ICON)
-        else -> stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
-    }
-    IconText(text, Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
-}
+)
 
 /** The best order, for the user to look at before it's saved. */
 @Composable

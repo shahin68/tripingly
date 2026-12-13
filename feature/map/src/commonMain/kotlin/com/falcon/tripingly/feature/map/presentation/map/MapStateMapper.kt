@@ -531,14 +531,14 @@ internal class MapStateMapper(
     }
 
     /** The open day has a stop at a spot I made: the spot stays in my Spots, and the day's dialogs say so. */
-    private fun dayHasMySpots(): Boolean = myUserId != null && days.getOrNull(activeIndex)?.markers.orEmpty().any { it.spotMadeById == myUserId }
+    private fun dayHasMySpots(): Boolean = myUserId != null && days.getOrNull(activeIndex)?.markers.orEmpty().any { it.spotMadeById == myUserId && !it.spotPrivate }
 
     private fun dialog(): MapDialog? = when (val dialog = model.dialog) {
         Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty(), isPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
-        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.isPrivate)
+        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.spotGoes)
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
         is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
