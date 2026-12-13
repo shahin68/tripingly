@@ -7,6 +7,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -103,20 +104,30 @@ fun AvatarCircle(
                 )
             }
         }
-        if (trusted && size >= AvatarSize.Small) {
-            val starSize = size * TRUSTED_STAR_SIZE
-            val label = stringResource(Res.string.trusted_star)
-            TrustStar(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .onTopEndCorner(cornerRadius = size / 2, indicatorSize = starSize)
-                    .size(starSize)
-                    .semantics { contentDescription = label },
-                ringColor = starRingColor,
-                ringWidth = if (size >= AvatarSize.Medium) TrustStarDefaults.RingWidth else AvatarSize.StarRing,
-            )
-        }
+        if (trusted) AvatarTrustStar(size, starRingColor)
     }
+}
+
+/**
+ * The gold [TrustStar] of an avatar [avatarSize] across, cut into its top end corner, in a box the avatar's size;
+ * [ringColor] is the colour behind it. [AvatarCircle] draws it itself; a caller that puts something over its avatars
+ * (a ring, the next face of a row) draws the avatars without it and this after them, so nothing covers the star.
+ * Left out below [AvatarSize.Small], where it couldn't be seen.
+ */
+@Composable
+fun BoxScope.AvatarTrustStar(avatarSize: Dp, ringColor: Color) {
+    if (avatarSize < AvatarSize.Small) return
+    val starSize = avatarSize * TRUSTED_STAR_SIZE
+    val label = stringResource(Res.string.trusted_star)
+    TrustStar(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .onTopEndCorner(cornerRadius = avatarSize / 2, indicatorSize = starSize)
+            .size(starSize)
+            .semantics { contentDescription = label },
+        ringColor = ringColor,
+        ringWidth = if (avatarSize >= AvatarSize.Medium) TrustStarDefaults.RingWidth else AvatarSize.StarRing,
+    )
 }
 
 /** [AvatarCircle] for a [user], with their trust star. */

@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
+import com.falcon.tripingly.core.designsystem.component.AvatarTrustStar
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.compactCount
@@ -244,13 +245,21 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
-                card.faces.forEach { face ->
-                    AvatarCircle(
-                        user = face,
-                        size = FaceSize,
-                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                    )
+            val ring = MaterialTheme.colorScheme.surfaceContainerHigh
+            Box {
+                Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
+                    card.faces.forEach { face ->
+                        // The ring is a circle behind the face, so nothing is drawn on top of the photo.
+                        Box(Modifier.size(FaceSize).background(ring, CircleShape), contentAlignment = Alignment.Center) {
+                            AvatarCircle(face.displayName, face.photo, size = FaceSize - FaceRing * 2)
+                        }
+                    }
+                }
+                // The stars after every face, so no face or ring covers one (Shahin, 2026-12-13).
+                Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
+                    card.faces.forEach { face ->
+                        Box(Modifier.size(FaceSize)) { if (face.trusted) AvatarTrustStar(FaceSize, ringColor = ring) }
+                    }
                 }
             }
             Text(
@@ -286,6 +295,8 @@ private val StripShape = RoundedCornerShape(StripRadius)
 private val StripHeight = 56.dp
 private val FaceSize = 44.dp
 private val FaceOverlap = 12.dp
+/** The ring around each face, in the strip's colour. */
+private val FaceRing = 2.dp
 
 
 @Composable
