@@ -58,6 +58,8 @@ import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.map.DayTabsState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripRoute
+import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.feature.map.presentation.map.rememberCameraMoves
 import com.falcon.tripingly.feature.map.presentation.map.rememberMapPanelLayout
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
@@ -243,7 +245,23 @@ internal fun SpotMapScreen(
             // Only the header limits the sheet.
             modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
             spotSheet = if (spot != null) {
-                { planCard, peekPart -> SpotBar(spot, onAction, plan = planCard, peekPart = peekPart) }
+                { planCard, peekPart ->
+                    SpotBar(
+                        spot = spot,
+                        onAction = onAction,
+                        // The same strip as a details sheet's: a tapped photo opens full screen, "+N" opens them all.
+                        photos = {
+                            PhotoStripRoute(
+                                PhotoOwner.Place(spot.id),
+                                canAdd = spot.canAddPhotos,
+                                onShowAll = { onAction(SpotMapAction.OpenPhotos) },
+                                onReport = { onMapAction(MapAction.Sheet.ReportPhoto(it)) },
+                            )
+                        },
+                        plan = planCard,
+                        peekPart = peekPart,
+                    )
+                }
             } else {
                 null
             },

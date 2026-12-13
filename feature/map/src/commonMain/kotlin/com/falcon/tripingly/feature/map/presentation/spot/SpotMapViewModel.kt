@@ -489,6 +489,7 @@ class SpotMapViewModel(
                 realQuestion = details.realQuestion,
                 commentCount = details.commentCount,
                 hasComments = details.hasSpotComments,
+                canAddPhotos = details.canAddPhotos,
             ),
             isLoading = spot.isLoading,
             loadError = spot.loadError,
@@ -580,6 +581,8 @@ data class SpotState(
     /** A custom spot on Spotlight: its comments button shows first in the bar, with [commentCount]. */
     val hasComments: Boolean = false,
     val commentCount: Int = 0,
+    /** Its photo strip offers "Add the first photo" (the server's flag, as in its Photos sheet). */
+    val canAddPhotos: Boolean = true,
 )
 
 sealed interface SpotMapAction {

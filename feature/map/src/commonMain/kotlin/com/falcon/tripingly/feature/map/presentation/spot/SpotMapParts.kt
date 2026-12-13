@@ -17,6 +17,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -96,7 +97,7 @@ import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
-import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionText
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
@@ -120,6 +121,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.label
 import com.falcon.tripingly.feature.map.presentation.map.ui.placeButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.rowMotion
+import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -331,8 +333,9 @@ internal fun SpotCard(
 /**
  * The spot's sheet (BottomCards' spot sheet): the [plan] (Go here's route or Around) while one shows, then the spot's
  * buttons as on a pin card, its photos, Go here and Around on the left and the green + onto one of my trips on the
- * right; these two are the [peekPart] that shows while it's pulled down (Shahin, 2026-12-07). Under them what its details
- * sheet would say (who made it, its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also
+ * right; these two are the [peekPart] that shows while it's pulled down (Shahin, 2026-12-07). Under them its first
+ * [photos] and its description in full, plain, as in a details sheet (Shahin, 2026-12-13), then what its details sheet
+ * would say (who made it, its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also
  * sees Edit spot, Put on Spotlight, Leave or Delete; anyone else Report spot for a custom spot. A custom spot on Spotlight
  * has its comments first in the buttons and "Is this spot real?" right under "Spot by".
  */
@@ -340,6 +343,7 @@ internal fun SpotCard(
 internal fun SpotBar(
     spot: SpotState,
     onAction: (SpotMapAction) -> Unit,
+    photos: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     plan: @Composable () -> Unit = {},
     peekPart: Modifier = Modifier,
@@ -368,9 +372,15 @@ internal fun SpotBar(
                 modifier = Modifier.padding(MaterialTheme.spacing.small),
             )
         }
+        // Under the buttons as in a details sheet: the photos as far in as the rows' content, as far below the buttons as
+        // above the description (Shahin, 2026-12-13).
+        Box(Modifier.padding(horizontal = MaterialTheme.spacing.medium).padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium)) {
+            photos()
+        }
         // The rows span the card, so their taps reach its edges, and pad their content themselves (Shahin, 2026-12-13).
         CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.medium) {
             Column {
+                Gliding(spot.description) { DescriptionText(it) }
                 HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
                 PlaceFacts(
                     addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
@@ -386,8 +396,7 @@ internal fun SpotBar(
                         modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium).padding(bottom = MaterialTheme.spacing.medium),
                     )
                 }
-                // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
-                Gliding(spot.description) { DescriptionFact(it) }
+                // A custom spot's rows (board 9 of the custom spots canvas): In N trips, Report spot.
                 SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
                 // Mine: Edit spot, Put on Spotlight, then Leave once others added to it, else Delete; someone else's custom
                 // spot: Report spot (an OpenStreetMap place has none of them).
@@ -460,7 +469,7 @@ private fun SpotPartsPreviewContent() {
             onOwnerClick = {},
             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
         )
-        SpotBar(PreviewOsmSpot, onAction = {})
+        SpotBar(PreviewUserSpot.copy(description = "Shade, a bench and the river right below."), onAction = {}, photos = { PhotoStripSkeleton() })
     }
 }
 

@@ -36,7 +36,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Language
@@ -262,11 +261,10 @@ private fun PinDetails(
                 buttons()
                 photoStrip()
                 Column(Modifier.bleed(MaterialTheme.spacing.large)) {
-                    // In full, plain, under the photos (Shahin, 2026-11-29).
-                    Gliding(description) {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large).padding(bottom = MaterialTheme.spacing.medium))
+                    CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.large) {
+                        Gliding(description) { DescriptionText(it) }
+                        facts()
                     }
-                    CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.large) { facts() }
                 }
             }
         }
@@ -369,9 +367,16 @@ internal fun SpotTripsFact(count: Int, covers: List<String>, other: Boolean, rin
     }
 }
 
-/** A custom spot's description as a fact row with the notes icon, where there is no room under photos (the spot map's bar). */
+/**
+ * A custom spot's description in full, plain, under the photos (Shahin, 2026-11-29), as far in as the facts' icons: in the
+ * details sheet and the spot map's bar (Shahin, 2026-12-13).
+ */
 @Composable
-internal fun DescriptionFact(description: String) = Fact(Icons.AutoMirrored.Outlined.Notes, description)
+internal fun DescriptionText(description: String) = Text(
+    description,
+    style = MaterialTheme.typography.bodyMedium,
+    modifier = Modifier.padding(horizontal = LocalFactInset.current).padding(bottom = MaterialTheme.spacing.medium),
+)
 
 /** Someone else's custom spot: not an OpenStreetMap place, not mine. */
 private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && !isFromOsm && mySpot == null && !spotDeleted
