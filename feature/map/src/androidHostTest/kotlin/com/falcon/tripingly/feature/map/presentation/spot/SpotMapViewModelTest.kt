@@ -451,13 +451,13 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `an OpenStreetMap place has no comments of its own so a push about them opens nothing`() = runTest(testDispatcher) {
+    fun `an OpenStreetMap place has comments of its own and a push about them opens them`() = runTest(testDispatcher) {
         places.isFromOsm = true
         val viewModel = viewModel(showComments = true)
         restOnTarget(viewModel)
 
-        assertFalse(viewModel.uiState.value.spot?.hasComments == true)
-        assertNull(viewModel.uiState.value.map.sheet)
+        assertTrue(viewModel.uiState.value.spot?.hasComments == true)
+        assertEquals(MapSheet.SpotComments(EIFFEL, "Eiffel Tower"), viewModel.uiState.value.map.sheet)
     }
 
     @Test

@@ -115,8 +115,8 @@ private val OnMapStates = setOf(SpotState.NEW, SpotState.NOTICED, SpotState.ALMO
 val MySpot.canPutOnSpotlight: Boolean get() = state == SpotState.PRIVATE && canPublish
 
 /**
- * A custom spot on Spotlight, which has comments of its own (a stop's comments stay on the stop): not an
- * OpenStreetMap place, not deleted, listed on Spotlight, and not one of mine off it.
+ * A place with comments of its own (a stop's comments stay on the stop): an OpenStreetMap place (Shahin, 2026-12-13),
+ * or a custom spot on Spotlight, not deleted and not one of mine off it.
  */
 val PlaceDetails.hasSpotComments: Boolean
-    get() = !isFromOsm && !spotDeleted && pin?.isTripinly == true && (mySpot?.isOnMap ?: true)
+    get() = isFromOsm || (!spotDeleted && pin?.isTripinly == true && (mySpot?.isOnMap ?: true))

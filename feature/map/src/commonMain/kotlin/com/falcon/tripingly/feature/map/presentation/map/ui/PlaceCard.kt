@@ -25,6 +25,7 @@ import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.hasSpotComments
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.*
@@ -70,6 +71,8 @@ internal fun PinCardScope.PlaceCard(
     onAround: (() -> Unit)? = null,
     /** "In N trips" under the credit: the place's public trips. */
     onOpenTrips: (() -> Unit)? = null,
+    /** A custom spot's comments, on its photo next to the flame (only where it has them, see [PlaceDetails.hasSpotComments]). */
+    onOpenComments: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState { images.orEmpty().size }
@@ -85,6 +88,9 @@ internal fun PinCardScope.PlaceCard(
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos.takeIf { address == null },
+                comments = details?.takeIf { it.hasSpotComments && address == null }?.let { commented ->
+                    onOpenComments?.let { PlaceComments(commented.commentCount, it) }
+                },
             )
         },
         credit = {

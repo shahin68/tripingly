@@ -72,6 +72,7 @@ internal fun MapPinCards(
                 onRoute = if (canRoute) ({ onAction(MapAction.PinRoute.Route) }) else null,
                 onAround = { onAction(MapAction.Around.Open) },
                 onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
+                onOpenComments = { card.details?.let { onAction(MapAction.Spot.OpenComments(it.id, it.name)) } },
             )
         }
         PinCard(
