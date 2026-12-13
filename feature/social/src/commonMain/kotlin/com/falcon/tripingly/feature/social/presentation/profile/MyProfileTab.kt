@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -46,12 +47,14 @@ internal fun MyProfileTab(
     onOpenProfile: (username: String) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
     onOpenStop: (tripId: String, stopId: String) -> Unit,
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    onOpenAppeal: (AppealItem) -> Unit,
     barsPadding: PaddingValues,
     onOpenNotifications: () -> Unit,
     hasUnseenNotifications: Boolean,
     showFollowers: Boolean,
     onFollowersShown: () -> Unit,
+    showPhotoId: String?,
+    onPhotoShown: () -> Unit,
     photoViewModel: MyProfilePhotoViewModel = koinViewModel(),
 ) {
     val photo by photoViewModel.uiState.collectAsStateWithLifecycle()
@@ -70,6 +73,8 @@ internal fun MyProfileTab(
             onFollowersShown()
         }
     }
+    // A link about one of my photos: my Photos open on it.
+    LaunchedEffect(showPhotoId) { if (showPhotoId != null) segment = ProfileSegment.Photos }
     // My spots load the first time their segment is picked and stay while the tab lives.
     val spots = if (segment == ProfileSegment.Spots) {
         val viewModel = koinViewModel<ProfileSpotsViewModel>(key = "spots:me") { parametersOf(null) }
@@ -80,7 +85,12 @@ internal fun MyProfileTab(
     // My photos too; they open in the viewer.
     val photos = if (segment == ProfileSegment.Photos) {
         val viewModel = koinViewModel<ProfilePhotosViewModel>(key = "photos:me") { parametersOf(null) }
-        ProfilePhotosViewer(viewModel, onOpenPlace = { it.open(onOpenStop, onOpenSpot) }, onReport = {})
+        LaunchedEffect(showPhotoId) {
+            if (showPhotoId == null) return@LaunchedEffect
+            viewModel.onAction(ProfilePhotosViewModel.Action.OpenWhenLoaded(showPhotoId))
+            onPhotoShown()
+        }
+        ProfilePhotosViewer(viewModel, onOpenPlace = { it.open(onOpenStop, onOpenSpot) }, onReport = {}, onAppeal = onOpenAppeal)
         viewModel.uiState.collectAsStateWithLifecycle().value to viewModel::onAction
     } else {
         null

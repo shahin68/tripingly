@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.data.trips
 
+import com.falcon.tripingly.core.data.places.toHidden
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.Destination
@@ -51,6 +52,7 @@ internal fun TripSummaryDto.toTrip() = Trip(
     savedByMe = savedByMe,
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
+    hidden = hidden?.toHidden(),
 )
 
 private fun TripSummaryDto.Visibility.toVisibility() = when (this) {
@@ -85,6 +87,7 @@ internal fun TripDto.toDetails(): TripDetails {
             savedByMe = savedByMe,
             createdAt = createdAt.toInstant(),
             updatedAt = updatedAt.toInstant(),
+            hidden = hidden?.toHidden(),
         ),
         days = days,
         members = members.map { it.toMember() },
@@ -134,6 +137,7 @@ internal fun MarkerDto.toMarker() = TripMarker(
     spotPrivate = spotPrivate == true,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount?.toInt() ?: 0,
+    hidden = hidden?.toHidden(),
 )
 
 internal fun DestinationDto.toDestination() = Destination(name = name, location = location.toGeoPoint())

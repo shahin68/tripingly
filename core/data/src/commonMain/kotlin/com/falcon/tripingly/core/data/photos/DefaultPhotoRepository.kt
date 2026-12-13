@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.common.result.onSuccess
+import com.falcon.tripingly.core.data.places.toHidden
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.realtime.Coalescer
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -12,6 +13,7 @@ import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.data.trips.isConnectionProblem
 import com.falcon.tripingly.core.data.trips.toMarker
 import com.falcon.tripingly.core.model.photo.Photo
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
@@ -285,6 +287,9 @@ internal class DefaultPhotoRepository(
         galleries.update { all -> all.mapValues { (_, gallery) -> gallery.map { if (it.id == photoId) change(it) else it } } }
     }
 
+    /** My hidden photo was appealed here: it shows Appealed in every gallery that shows it. */
+    fun markAppealed(photoId: String) = updatePhoto(photoId) { it.copy(hidden = it.hidden?.copy(appeal = AppealStatus.OPEN)) }
+
     /** Takes the photo out of every gallery that shows it (see [savePhoto]). */
     private fun removePhoto(photoId: String) {
         galleries.update { all -> all.mapValues { (_, gallery) -> gallery.filterNot { it.id == photoId } } }
@@ -338,6 +343,7 @@ internal fun PhotoDto.toPhoto() = Photo(
     uploader = uploader?.toUser(),
     credit = credit?.let { ImageCredit(it.author, it.title, it.license, it.licenseUrl, it.sourceUrl) },
     thumbCrop = thumbCrop?.toFloat(),
+    hidden = hidden?.toHidden(),
 )
 
 /** A trip album photo has its stop, a public album photo its place; one of my photos shown nowhere has neither. */
@@ -361,6 +367,7 @@ private fun ProfilePhotoDto.toProfilePhoto() = PhotoWithPlace(
         uploader = uploader?.toUser(),
         credit = null,
         thumbCrop = thumbCrop?.toFloat(),
+        hidden = hidden?.toHidden(),
     ),
     shownIn = shownIn?.let { place ->
         when (place.kind) {

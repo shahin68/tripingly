@@ -230,6 +230,7 @@
     <string name="map_trip_card_visibility">Sichtbar</string>
     <string name="map_trip_card_public">Öffentlich</string>
     <string name="map_trip_card_private">Privat</string>
+    <string name="map_trip_card_hidden">Ausgeblendet</string>
     <string name="map_trip_card_members">Mitglieder</string>
     <string name="map_trip_card_more">und %1$d weitere</string>
     <string name="map_trip_card_only">Nur %1$s</string>
@@ -318,6 +319,7 @@
     <string name="map_spot_hidden_for">Nach Meldungen ausgeblendet wegen „%1$s“.</string>
     <string name="map_spot_appeal">Einspruch</string>
     <string name="map_spot_appealed">Einspruch eingelegt</string>
+    <string name="map_appeal_photo_name">Dein Foto</string>
     <string name="map_edit_spot">Spot bearbeiten</string>
     <string name="map_edit_spot_save">Speichern</string>
     <string name="map_edit_spot_settled">Name und Art eines Hot Spots können nicht bearbeitet werden.</string>

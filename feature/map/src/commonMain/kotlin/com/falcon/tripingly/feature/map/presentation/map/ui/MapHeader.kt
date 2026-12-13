@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Flag
@@ -88,6 +89,7 @@ import com.falcon.tripingly.core.designsystem.component.SuggestionItem
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import com.falcon.tripingly.core.ui.rememberOpeningFocus
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -96,6 +98,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_cancel_join
 import com.falcon.tripingly.feature.map.generated.resources.map_join_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_report_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_share_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Share
@@ -313,7 +317,15 @@ private fun tripMenuActions(header: HeaderState, onAction: (MapAction) -> Unit):
             DropdownAction(stringResource(Res.string.map_report_trip), isDestructive = true, icon = Icons.Outlined.Flag) { onAction(MapAction.Header.ReportTrip) },
         )
     }.orEmpty()
-    return listOfNotNull(members, share) + viewer + listOfNotNull(leave)
+    // My trip hidden after reports: Appeal, a checked Appealed once sent, nothing once upheld (Shahin, 2026-12-13).
+    val appeal = header.hidden?.let { hidden ->
+        when (hidden.appeal) {
+            null -> DropdownAction(stringResource(Res.string.map_spot_appeal), icon = Icons.Outlined.Block) { onAction(MapAction.Header.AppealTrip) }
+            AppealStatus.OPEN -> DropdownAction(stringResource(Res.string.map_spot_appealed), icon = Icons.Outlined.Block, selected = true) {}
+            else -> null
+        }
+    }
+    return listOfNotNull(members, share, appeal) + viewer + listOfNotNull(leave)
 }
 
 @Composable

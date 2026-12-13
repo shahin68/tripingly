@@ -5,8 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.photos.PhotoRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoWithPlace
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -20,17 +23,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
  * A profile's Photos segment, newest first, a page at a time (Two worlds, 2026-12-13): [username] null is mine, every
  * photo I took with where it shows (or nowhere); someone else's are their photos in public albums. A photo opens in the
- * viewer, where I like it, delete my own, and open where it shows.
+ * viewer, where I like it, delete my own, and open where it shows. My photo hidden after reports has a crossed-out eye
+ * and Appeal (or a greyed Appealed) in the viewer.
  */
 class ProfilePhotosViewModel(
     private val username: String?,
     private val photoRepository: PhotoRepository,
+    spotRepository: SpotRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(State(isMine = username == null))
@@ -39,8 +45,17 @@ class ProfilePhotosViewModel(
     private var cursor: String? = null
     private var loading: Job? = null
 
+    /** A photo to open once the first page has it (a link about it). */
+    private var openWhenLoaded: String? = null
+
     init {
         load(first = true)
+        // The server sends no event for an appeal: my photo appealed here shows Appealed at once.
+        viewModelScope.launch {
+            spotRepository.appealed.filterIsInstance<AppealTarget.Photo>().collect { target ->
+                change(target.id) { it.copy(hidden = it.hidden?.copy(appeal = AppealStatus.OPEN)) }
+            }
+        }
     }
 
     fun onAction(action: Action) {
@@ -48,6 +63,7 @@ class ProfilePhotosViewModel(
             Action.LoadMore -> if (cursor != null) load(first = false)
             Action.Reload -> load(first = true)
             is Action.Open -> _uiState.update { it.copy(openPhotoId = action.photoId) }
+            is Action.OpenWhenLoaded -> openWhenLoaded(action.photoId)
             Action.Close -> _uiState.update { it.copy(openPhotoId = null) }
             is Action.ToggleLike -> toggleLike(action.photo)
             is Action.Delete -> _uiState.update { it.copy(photoToDelete = action.photo) }
@@ -71,6 +87,12 @@ class ProfilePhotosViewModel(
                         val photos = if (first) result.data.items else state.photos + result.data.items.filterNot { new -> state.photos.any { it.photo.id == new.photo.id } }
                         state.copy(photos = photos.toImmutableList(), isLoading = false, hasLoaded = true)
                     }
+                    if (first) {
+                        openWhenLoaded?.let { photoId ->
+                            openWhenLoaded = null
+                            if (_uiState.value.photos.any { it.photo.id == photoId }) _uiState.update { it.copy(openPhotoId = photoId) }
+                        }
+                    }
                 }
                 is AppResult.Error -> _uiState.update {
                     // Nothing shown yet: the error line with a retry; photos already shown stay, with a banner.
@@ -79,6 +101,15 @@ class ProfilePhotosViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * A notice's link to one of my photos: the list loads afresh (the notice says something changed, e.g. it was hidden,
+     * which the kept list doesn't know yet) and [photoId] opens from it; one not on its first page just leaves my Photos showing.
+     */
+    private fun openWhenLoaded(photoId: String) {
+        openWhenLoaded = photoId
+        load(first = true)
     }
 
     /** Shows at once and goes back on a refusal. */
@@ -143,6 +174,8 @@ class ProfilePhotosViewModel(
         data object LoadMore : Action
         data object Reload : Action
         data class Open(val photoId: String) : Action
+        /** Opens it once my photos have loaded (a link about it). */
+        data class OpenWhenLoaded(val photoId: String) : Action
         data object Close : Action
         data class ToggleLike(val photo: Photo) : Action
         /** Asks first; see [ConfirmDelete]. */

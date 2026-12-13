@@ -71,6 +71,7 @@
     <string name="social_error_profile_photo_remove">Nem sikerült eltávolítani a profilképedet.</string>
     <string name="social_trip_private">Privát</string>
     <string name="social_trip_public">Nyilvános</string>
+    <string name="social_trip_hidden">Bejelentések után elrejtve</string>
     <string name="social_trip_member">Benne vagy</string>
     <string name="social_trip_own">A te utazásod</string>
     <string name="social_notifications">Értesítések</string>
@@ -99,7 +100,7 @@
     <string name="social_appeal_title">Fellebbezés</string>
     <string name="social_appeal_hidden_for">Elrejtés oka: %1$s</string>
     <string name="social_appeal_label">Miért kerüljön vissza? (nem kötelező)</string>
-    <string name="social_appeal_note">Megnézzük, és értesítünk. Minden elrejtett hely vagy fotó ellen egyszer lehet fellebbezni.</string>
+    <string name="social_appeal_note">Megnézzük, és értesítünk. Minden elrejtett dolog ellen egyszer lehet fellebbezni.</string>
     <string name="social_appeal_sent">Fellebbezés elküldve. Értesítünk.</string>
     <string name="social_appeal_already">Már fellebbeztél. Értesítünk.</string>
     <string name="social_error_appeal">Nem sikerült elküldeni a fellebbezést.</string>
@@ -132,6 +133,8 @@
     <string name="social_photos_empty">Még nincsenek fotók</string>
     <string name="social_photos_empty_mine">Az általad hozzáadott fotók itt jelennek meg.</string>
     <string name="social_photo_shown_nowhere">Sehol sem látható</string>
+    <string name="social_photo_hidden">Bejelentések után elrejtve</string>
+    <string name="social_appeal_photo_name">A fotód</string>
     <string name="social_photo_open_stop">Megálló megnyitása</string>
     <string name="social_photo_open_place">Hely megnyitása</string>
     <string name="social_photo_delete">Fotó törlése</string>

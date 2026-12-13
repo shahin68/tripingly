@@ -7,6 +7,8 @@ import com.falcon.tripingly.core.database.entity.TripDayEntity
 import com.falcon.tripingly.core.database.entity.TripEntity
 import com.falcon.tripingly.core.database.entity.TripMemberEntity
 import com.falcon.tripingly.core.database.entity.TripWithDetails
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.trip.Destination
@@ -134,6 +136,9 @@ internal class RoomTripLocalDataSource(
         likeCount = details?.likeCount ?: 0,
         likedByMe = details?.likedByMe ?: false,
         saveCount = details?.saveCount ?: 0,
+        isHidden = hidden != null,
+        hiddenReason = hidden?.reason,
+        hiddenAppeal = hidden?.appeal?.name?.lowercase(),
     )
 }
 
@@ -154,7 +159,12 @@ internal fun TripEntity.toTrip() = Trip(
     savedByMe = savedByMe,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    hidden = hiddenOf(isHidden, hiddenReason, hiddenAppeal),
 )
+
+/** A cached hidden mark back: null unless [isHidden]; an appeal name the app doesn't know reads as none. */
+private fun hiddenOf(isHidden: Boolean, reason: String?, appeal: String?): HiddenInfo? =
+    if (!isHidden) null else HiddenInfo(reason, AppealStatus.entries.firstOrNull { it.name.equals(appeal, ignoreCase = true) })
 
 private fun TripWithDetails.toDetails() = TripDetails(
     trip = trip.toTrip(),
@@ -211,6 +221,7 @@ private fun MarkerEntity.toMarker() = TripMarker(
     spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
+    hidden = hiddenOf(isHidden, hiddenReason, hiddenAppeal),
 )
 
 private fun TripMarker.toEntity() = MarkerEntity(
@@ -243,6 +254,9 @@ private fun TripMarker.toEntity() = MarkerEntity(
     spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
+    isHidden = hidden != null,
+    hiddenReason = hidden?.reason,
+    hiddenAppeal = hidden?.appeal?.name?.lowercase(),
 )
 
 internal val TripRole.wireName: String get() = name.lowercase()

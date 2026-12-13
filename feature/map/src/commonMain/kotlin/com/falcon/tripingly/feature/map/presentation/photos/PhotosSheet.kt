@@ -53,6 +53,7 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.map.generated.resources.*
@@ -68,7 +69,8 @@ import org.koin.core.parameter.parametersOf
  * then its place's public album as a strip (read only here, added from Spotlight); a place's shows its public album.
  * [canAdd]: may add photos (a stop's owners and editors, to its trip album; anyone on a place). Everyone deletes only their
  * own photos; [isTripOwner] also takes others' off the stop (Two worlds, 2026-12-13). [onReport] reports the photo open
- * in the viewer. [isTripPublic]: the stop's trip is public, so its album is shown to anyone; else it says Private.
+ * in the viewer, [onAppeal] appeals my photo hidden after reports. [isTripPublic]: the stop's trip is public, so its
+ * album is shown to anyone; else it says Private.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,6 +82,7 @@ fun PhotosRoute(
     onDismiss: () -> Unit,
     isTripOwner: Boolean = false,
     isTripPublic: Boolean = false,
+    onAppeal: (AppealItem) -> Unit = {},
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -100,7 +103,7 @@ fun PhotosRoute(
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true)
+    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true, onAppeal = onAppeal)
 
     if (state.isCameraOpen) {
         PhotoCameraDialog(

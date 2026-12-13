@@ -20,6 +20,8 @@ import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.config.AppConfig
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -213,7 +215,7 @@ class SpotMapViewModel(
             SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, fromDetails = false)) } }
-            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
+            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Spot(placeId), it.name, it.mySpot?.hiddenReason))) }
             is SpotMapAction.SheetRested -> raisePins(action.pulledUp / 2)
         }
     }
@@ -310,7 +312,6 @@ class SpotMapViewModel(
     /** My spot's Edit spot, for a spot of mine around this one too (its details sheet). */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
             is MapAction.Spot.Save -> spots.save()
@@ -335,6 +336,7 @@ class SpotMapViewModel(
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
             is MapAction.Sheet.ReportPhoto -> sharing.reportPhoto(action.photo)
+            is MapAction.Sheet.Appeal -> sendEvent(MapEvent.OpenAppeal(action.item))
             is MapAction.Sheet.OpenProfile -> sendEvent(MapEvent.OpenProfile(action.username))
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)

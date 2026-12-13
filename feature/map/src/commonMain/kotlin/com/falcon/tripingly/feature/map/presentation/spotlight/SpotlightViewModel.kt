@@ -266,7 +266,6 @@ class SpotlightViewModel(
     /** A spot's details: my spot's Edit spot, Put on Spotlight, Leave and Delete; the real question; its comments. */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
             is MapAction.Spot.Save -> spots.save()
@@ -291,6 +290,7 @@ class SpotlightViewModel(
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
             is MapAction.Sheet.ReportPhoto -> sharing.reportPhoto(action.photo)
+            is MapAction.Sheet.Appeal -> sendEvent(MapEvent.OpenAppeal(action.item))
             is MapAction.Sheet.OpenProfile -> sendEvent(MapEvent.OpenProfile(action.username))
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)

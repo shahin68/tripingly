@@ -7,9 +7,11 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.network.model.HiddenInfoDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.PlaceImageDto
 import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.SpotField
@@ -143,4 +145,15 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     commentCount = commentCount?.toInt() ?: 0,
     canAddPhotos = canAddPhotos != false,
     realQuestion = realQuestion?.let { RealQuestion(canVote = it.canVote, myVote = it.myVote) },
+)
+
+/** My own hidden photo, trip or stop: why and its appeal, as the server says (it sends it to me only). */
+internal fun HiddenInfoDto.toHidden() = HiddenInfo(
+    reason = reason,
+    appeal = when (appealStatus) {
+        HiddenInfoDto.AppealStatus.OPEN -> AppealStatus.OPEN
+        HiddenInfoDto.AppealStatus.UPHELD -> AppealStatus.UPHELD
+        HiddenInfoDto.AppealStatus.RESTORED -> AppealStatus.RESTORED
+        null -> null
+    },
 )

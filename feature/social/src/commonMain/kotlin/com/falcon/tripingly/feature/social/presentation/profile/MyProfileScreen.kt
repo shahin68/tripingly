@@ -34,6 +34,8 @@ import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.generated.resources.Res
@@ -66,7 +68,7 @@ internal fun MyProfileScreen(
     onSpotsAction: (ProfileSpotsViewModel.Action) -> Unit,
     onOpenList: (PeopleList) -> Unit,
     onOpenSpot: (placeId: String) -> Unit,
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit = { _, _, _ -> },
+    onOpenAppeal: (AppealItem) -> Unit = {},
     barsPadding: PaddingValues = PaddingValues(),
     onOpenNotifications: () -> Unit = {},
     hasUnseenNotifications: Boolean = false,
@@ -138,7 +140,7 @@ internal fun MyProfileScreen(
                         state = spots,
                         isMine = true,
                         onOpen = { onOpenSpot(it.place.id) },
-                        onAppeal = { onOpenAppeal(it.place.id, it.place.name, it.mySpot?.hiddenReason) },
+                        onAppeal = { onOpenAppeal(AppealItem(AppealTarget.Spot(it.place.id), it.place.name, it.mySpot?.hiddenReason, it.place.coverThumbUrl)) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
                     )
                     ProfileSegment.Photos -> photoItems(photos, onPhotosAction)

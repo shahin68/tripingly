@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.model.photo
 
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.trip.UserSummary
 
@@ -39,6 +40,8 @@ data class Photo(
      * or bottom (it keeps the busy part in). Null while not known: the middle.
      */
     val thumbCrop: Float? = null,
+    /** My own photo hidden after reports: only I still see it, marked, with Appeal in the viewer. */
+    val hidden: HiddenInfo? = null,
 )
 
 enum class PhotoStatus {

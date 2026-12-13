@@ -51,4 +51,8 @@ data class MarkerEntity(
     /** Who made this stop's custom spot. */
     val spotMadeById: String? = null,
     val spotPhotoCount: Int = 0,
+    /** A stop I added, hidden after reports: why (a report reason key) and its appeal (`open`, `upheld`, `restored`). */
+    val isHidden: Boolean = false,
+    val hiddenReason: String? = null,
+    val hiddenAppeal: String? = null,
 )

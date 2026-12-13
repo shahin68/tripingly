@@ -34,6 +34,7 @@ import com.falcon.tripingly.core.designsystem.component.SearchSettingsPill
 import com.falcon.tripingly.core.designsystem.component.TabFab
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.deeplink.DeepLinks
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreRoute
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreSearchField
@@ -76,7 +77,7 @@ internal fun MainTabs(
     onOpenSpot: (placeId: String) -> Unit,
     /** Explore's Spotlight button: the map of every public spot. */
     onOpenSpotlight: () -> Unit,
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    onOpenAppeal: (AppealItem) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
@@ -90,6 +91,9 @@ internal fun MainTabs(
     // A link about several new followers: the Profile tab shows them.
     val showFollowers by deepLinks.followersRequested.collectAsStateWithLifecycle()
     LaunchedEffect(showFollowers) { if (showFollowers) pagerState.scrollToPage(MainTab.Profile.ordinal) }
+    // A link about one of my photos: the Profile tab opens it.
+    val showPhotoId by deepLinks.photoRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(showPhotoId) { if (showPhotoId != null) pagerState.scrollToPage(MainTab.Profile.ordinal) }
     val items = tabs.map { NavBarItem(stringResource(it.label), it.icon, hasBadge = it == MainTab.Profile && hasUnseenNotifications) }
     val shown = tabs[pagerState.currentPage]
     var searching by rememberSaveable { mutableStateOf(emptySet<MainTab>()) }
@@ -170,6 +174,8 @@ internal fun MainTabs(
                         hasUnseenNotifications = hasUnseenNotifications,
                         showFollowers = showFollowers,
                         onFollowersShown = deepLinks::followersShown,
+                        showPhotoId = showPhotoId,
+                        onPhotoShown = deepLinks::photoShown,
                     )
                 }
             }

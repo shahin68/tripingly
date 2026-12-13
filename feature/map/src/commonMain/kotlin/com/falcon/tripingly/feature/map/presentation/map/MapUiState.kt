@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.MapPlace
@@ -119,6 +120,8 @@ data class HeaderState(
      * and in the ⋮ menu while the day has no stops (and so no sheet).
      */
     val editorMenu: EditorMenu? = null,
+    /** My trip hidden after reports: ⋮ offers Appeal, or a checked Appealed once sent, nothing once upheld. */
+    val hidden: HiddenInfo? = null,
 )
 
 /**
@@ -135,6 +138,8 @@ data class TripCardState(
     val likedByMe: Boolean = false,
     val saveCount: Int = 0,
     val isPublic: Boolean = true,
+    /** My trip hidden after reports: the who-sees-it tile says Hidden with a crossed-out eye instead. */
+    val isHidden: Boolean = false,
     val faces: ImmutableList<UserSummary> = persistentListOf(),
     val memberCount: Int = 0,
     /** Beside the faces: "and N more" past them, or "Only Anna" for a trip of one. */

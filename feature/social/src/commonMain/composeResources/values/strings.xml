@@ -71,6 +71,7 @@
     <string name="social_error_profile_photo_remove">Couldn’t remove your profile photo.</string>
     <string name="social_trip_private">Private</string>
     <string name="social_trip_public">Public</string>
+    <string name="social_trip_hidden">Hidden after reports</string>
     <string name="social_trip_member">You’re in it</string>
     <string name="social_trip_own">Your trip</string>
     <string name="social_notifications">Notifications</string>
@@ -99,7 +100,7 @@
     <string name="social_appeal_title">Appeal</string>
     <string name="social_appeal_hidden_for">Hidden for: %1$s</string>
     <string name="social_appeal_label">Why should it come back? (optional)</string>
-    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot or photo can be appealed once.</string>
+    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot, photo, trip or stop can be appealed once.</string>
     <string name="social_appeal_sent">Appeal sent. We’ll let you know.</string>
     <string name="social_appeal_already">It was already appealed. We’ll let you know.</string>
     <string name="social_error_appeal">Couldn’t send your appeal.</string>
@@ -132,6 +133,8 @@
     <string name="social_photos_empty">No photos yet</string>
     <string name="social_photos_empty_mine">Photos you add will show here.</string>
     <string name="social_photo_shown_nowhere">Not shown anywhere</string>
+    <string name="social_photo_hidden">Hidden after reports</string>
+    <string name="social_appeal_photo_name">Your photo</string>
     <string name="social_photo_open_stop">Open stop</string>
     <string name="social_photo_open_place">Open place</string>
     <string name="social_photo_delete">Delete photo</string>

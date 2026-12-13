@@ -53,7 +53,10 @@ import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.canPutOnSpotlight
 import com.falcon.tripingly.core.model.place.hasSpotComments
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
@@ -158,7 +161,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
                 JoinedButtons(group, Modifier.horizontalScroll(rememberScrollState()))
             }
         },
-        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, onAction = onAction) },
+        stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, onAction = onAction, hiddenStop = stop) },
         description = card.place?.description,
         photoStrip = photoStrip,
     ) {
@@ -296,11 +299,20 @@ internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: Strin
  * a stop of its maker's trip ([isOnMap]). Appeal is a [ToggleButton].
  */
 @Composable
-private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (MapAction) -> Unit) {
+private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (MapAction) -> Unit, hiddenStop: MapMarker? = null) {
     val mySpot = place?.mySpot
-    val error = MaterialTheme.colorScheme.error
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val stopHidden = hiddenStop?.hidden
     val line: (@Composable () -> Unit)? = when {
+        // My stop hidden after reports comes first: it is what others no longer see (Shahin, 2026-12-13).
+        hiddenStop != null && stopHidden != null -> {
+            {
+                val name = hiddenStop.title.asString()
+                HiddenLine(stopHidden.reason, stopHidden.appeal) {
+                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Stop(hiddenStop.id), name, stopHidden.reason, hiddenStop.coverThumbUrl)))
+                }
+            }
+        }
         place == null -> null
         // Its maker deleted it: my stop keeps a copy nobody can edit or share, gone once I remove the stop (Shahin, 2026-11-30).
         place.spotDeleted -> {
@@ -308,17 +320,8 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
         }
         mySpot != null && mySpot.state == SpotState.HIDDEN -> {
             {
-                val reason = LocalReportReasons.current.firstOrNull { it.key == mySpot.hiddenReason }?.label
-                StateLine(
-                    icon = Icons.Outlined.Block,
-                    text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
-                    color = error,
-                ) {
-                    when (mySpot.appeal) {
-                        null -> ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = { onAction(MapAction.Spot.Appeal(place.id, place.name, mySpot.hiddenReason)) }, quietWhenChecked = true)
-                        AppealStatus.OPEN -> ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
-                        else -> Unit
-                    }
+                HiddenLine(mySpot.hiddenReason, mySpot.appeal) {
+                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Spot(place.id), place.name, mySpot.hiddenReason)))
                 }
             }
         }
@@ -340,6 +343,26 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
     Gliding(line) { Box(Modifier.padding(bottom = MaterialTheme.spacing.medium)) { it() } }
 }
 
+
+/**
+ * Mine hidden after reports, only I see it (a spot or a stop): red, why ([reason], a report reason key), then Appeal
+ * ([onAppeal]), a greyed Appealed once sent ([appeal] open), nothing once upheld.
+ */
+@Composable
+private fun HiddenLine(reason: String?, appeal: AppealStatus?, onAppeal: () -> Unit) {
+    val label = LocalReportReasons.current.firstOrNull { it.key == reason }?.label
+    StateLine(
+        icon = Icons.Outlined.Block,
+        text = label?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+        color = MaterialTheme.colorScheme.error,
+    ) {
+        when (appeal) {
+            null -> ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true)
+            AppealStatus.OPEN -> ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
+            else -> Unit
+        }
+    }
+}
 
 /** A state line with a button at its end. */
 @Composable

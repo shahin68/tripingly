@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -259,9 +260,18 @@ private fun TripCard(
                     }
                     AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, actions = tripActions(trip, onAction))
                 }
+                // Mine hidden after reports: a crossed-out eye instead (Shahin, 2026-12-13).
                 Icon(
-                    imageVector = if (trip.visibility == TripVisibility.PRIVATE) Icons.Outlined.Lock else Icons.Outlined.Public,
-                    contentDescription = if (trip.visibility == TripVisibility.PRIVATE) stringResource(Res.string.trip_private) else null,
+                    imageVector = when {
+                        trip.hidden != null -> Icons.Outlined.VisibilityOff
+                        trip.visibility == TripVisibility.PRIVATE -> Icons.Outlined.Lock
+                        else -> Icons.Outlined.Public
+                    },
+                    contentDescription = when {
+                        trip.hidden != null -> stringResource(Res.string.trip_hidden)
+                        trip.visibility == TripVisibility.PRIVATE -> stringResource(Res.string.trip_private)
+                        else -> null
+                    },
                     tint = muted,
                     modifier = Modifier.size(TimelineDefaults.VisibilityIcon).skeleton(CircleShape),
                 )

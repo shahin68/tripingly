@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.runtime.Immutable
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.ui.UiText
 
@@ -40,4 +41,9 @@ data class MapMarker(
     val spotOnMap: Boolean = false,
     /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */
     val spotHidden: Boolean = false,
-)
+    /** This stop, mine, hidden after reports: the same mark, and its details say why with Appeal (only I see it). */
+    val hidden: HiddenInfo? = null,
+) {
+    /** The crossed-out eye after its name: its spot or the stop itself is hidden. */
+    val showsHiddenMark: Boolean get() = spotHidden || hidden != null
+}

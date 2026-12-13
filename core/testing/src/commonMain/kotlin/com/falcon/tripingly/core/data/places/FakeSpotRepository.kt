@@ -34,6 +34,8 @@ class FakeSpotRepository : SpotRepository {
     var deleteGate: CompletableDeferred<Unit>? = null
     val changesFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val changes: Flow<String> get() = changesFlow
+    val appealedFlow = MutableSharedFlow<AppealTarget>(extraBufferCapacity = 8)
+    override val appealed: Flow<AppealTarget> get() = appealedFlow
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?) = similar.also { calls += "similar:$name" }
     /** What [create] answers; [details] when unset. */
@@ -76,7 +78,10 @@ class FakeSpotRepository : SpotRepository {
         cachedMyPins = emptyList()
     }
     override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }
-    override suspend fun appeal(target: AppealTarget, message: String?) = unit.also { calls += "appeal:${target.id}:$message" }
+    override suspend fun appeal(target: AppealTarget, message: String?) = unit.also {
+        calls += "appeal:${target::class.simpleName}:${target.id}:$message"
+        if (it is AppResult.Success) appealedFlow.tryEmit(target)
+    }
     override suspend fun appealSuspension(appealToken: String, message: String?) = unit.also { calls += "appealSuspension:$message" }
     override suspend fun deleteSuspendedAccount(appealToken: String) = unit.also { calls += "deleteSuspended" }
 }

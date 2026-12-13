@@ -40,7 +40,10 @@ import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.CategoryCount
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.MapPlace
@@ -1590,6 +1593,21 @@ class MapViewModelTest {
         assertEquals(listOf(true, false), viewModel.uiState.value.layers.stops.map { it.canDelete })
         assertEquals(false, viewModel.uiState.value.header.editorMenu?.canDeleteDay)
         assertEquals(false, viewModel.uiState.value.stopsCard?.canClear)
+    }
+
+    @Test
+    fun `my trip hidden after reports says so and its menu opens the appeal for it`() = runTest(testDispatcher) {
+        val mine = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(mine.copy(trip = mine.trip.copy(hidden = HiddenInfo(reason = "spam", appeal = null))))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        assertEquals(HiddenInfo("spam", null), viewModel.uiState.value.header.hidden)
+        assertEquals(true, viewModel.uiState.value.header.card.isHidden)
+
+        viewModel.events.test {
+            viewModel.onAction(MapAction.Header.AppealTrip)
+            assertEquals(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(trip.trip.id), trip.trip.name, "spam", trip.trip.coverThumbUrl)), awaitItem())
+        }
     }
 
     @Test

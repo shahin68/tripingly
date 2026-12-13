@@ -23,6 +23,12 @@ interface SpotRepository {
     /** Ids of my spots that moved on the map, on any device of mine (live), or that I appealed here, so lists and open details reload. */
     val changes: Flow<String>
 
+    /**
+     * What I appealed here (sent now, or already sent on another device): the server sends no event for an appeal, so
+     * the screens showing that photo, trip or stop mark it Appealed from this.
+     */
+    val appealed: Flow<AppealTarget>
+
     /** Spots near [at] named like [name], nearest first; the point is used for the request only. */
     suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String? = null): AppResult<List<SimilarSpot>, DataError.Network>
 
@@ -67,7 +73,7 @@ interface SpotRepository {
     /** Someone's spots on the map. */
     suspend fun spotsOf(username: String, cursor: String?): AppResult<Page<ProfileSpot>, DataError.Network>
 
-    /** Appeal a hidden spot or photo of mine; [message] is optional. */
+    /** Appeal a hidden spot, photo, trip or stop of mine; [message] is optional. */
     suspend fun appeal(target: AppealTarget, message: String?): AppResult<Unit, DataError.Network>
 
     /** Signed out, with the suspended sign-in's [appealToken]: appeal the suspension. */

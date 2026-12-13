@@ -19,6 +19,8 @@ import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.ui.toUiText
@@ -267,6 +269,9 @@ class MapViewModel(
             is MapAction.Header.ReportTrip -> sharing.report(ReportTarget.Trip, context.tripId)
             is MapAction.Header.ShareTrip -> trip.value?.trip?.let { sendEvent(MapEvent.ShareTrip(it.name, it.startDate, it.endDate)) }
             is MapAction.Header.LeaveTrip -> sharing.askToLeave()
+            is MapAction.Header.AppealTrip -> trip.value?.trip?.let {
+                sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(it.id), it.name, it.hidden?.reason, it.coverThumbUrl)))
+            }
         }
     }
 
@@ -378,7 +383,6 @@ class MapViewModel(
 
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
             is MapAction.Spot.Save -> spots.save()
@@ -403,6 +407,7 @@ class MapViewModel(
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
             is MapAction.Sheet.ReportPhoto -> sharing.reportPhoto(action.photo)
+            is MapAction.Sheet.Appeal -> sendEvent(MapEvent.OpenAppeal(action.item))
             is MapAction.Sheet.OpenProfile -> sendEvent(MapEvent.OpenProfile(action.username))
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)

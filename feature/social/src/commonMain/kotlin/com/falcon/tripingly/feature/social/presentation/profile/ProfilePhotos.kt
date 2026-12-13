@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.PinDrop
@@ -46,11 +47,16 @@ import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoShownIn
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PhotoWithPlace
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.feature.social.generated.resources.Res
+import com.falcon.tripingly.feature.social.generated.resources.social_appeal_photo_name
 import com.falcon.tripingly.feature.social.generated.resources.social_confirm_delete
 import com.falcon.tripingly.feature.social.generated.resources.social_photo_delete
 import com.falcon.tripingly.feature.social.generated.resources.social_photo_delete_message
 import com.falcon.tripingly.feature.social.generated.resources.social_photo_delete_title
+import com.falcon.tripingly.feature.social.generated.resources.social_photo_hidden
 import com.falcon.tripingly.feature.social.generated.resources.social_photo_open_place
 import com.falcon.tripingly.feature.social.generated.resources.social_photo_open_stop
 import com.falcon.tripingly.feature.social.generated.resources.social_report
@@ -58,6 +64,8 @@ import com.falcon.tripingly.feature.social.generated.resources.social_photo_show
 import com.falcon.tripingly.feature.social.generated.resources.social_photos_empty
 import com.falcon.tripingly.feature.social.generated.resources.social_photos_empty_mine
 import com.falcon.tripingly.feature.social.generated.resources.social_retry
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_appeal
+import com.falcon.tripingly.feature.social.generated.resources.social_spot_appealed
 import com.falcon.tripingly.feature.social.presentation.component.EmptyText
 import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel.State
@@ -120,8 +128,10 @@ private fun PhotoTile(item: PhotoWithPlace, isMine: Boolean, onClick: () -> Unit
             .clickable(onClick = onClick),
     ) {
         PhotoImage(photoId = photo.id, url = photo.thumbUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.fillMaxSize())
-        if (isMine && item.shownIn == null) {
-            PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(Res.string.social_photo_shown_nowhere), Modifier.align(Alignment.TopStart))
+        // Hidden after reports, or shown nowhere: the same crossed-out eye, only on mine.
+        if (isMine && (photo.hidden != null || item.shownIn == null)) {
+            val label = if (photo.hidden != null) Res.string.social_photo_hidden else Res.string.social_photo_shown_nowhere
+            PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(label), Modifier.align(Alignment.TopStart))
         }
     }
 }
@@ -129,25 +139,37 @@ private fun PhotoTile(item: PhotoWithPlace, isMine: Boolean, onClick: () -> Unit
 /**
  * Opens [viewModel]'s photos in the app's [PhotoViewer] when one is opened. [onOpenPlace] opens where the photo on show
  * shows (its trip's stop or its place); one shown nowhere has no such button. [onReport] reports someone else's photo.
+ * My photo hidden after reports has Appeal ([onAppeal]), or a greyed Appealed once sent, none once upheld.
  */
 @Composable
-internal fun ProfilePhotosViewer(viewModel: ProfilePhotosViewModel, onOpenPlace: (PhotoShownIn) -> Unit, onReport: (Photo) -> Unit) {
+internal fun ProfilePhotosViewer(
+    viewModel: ProfilePhotosViewModel,
+    onOpenPlace: (PhotoShownIn) -> Unit,
+    onReport: (Photo) -> Unit,
+    onAppeal: (AppealItem) -> Unit = {},
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val layer = LocalPhotoViewerLayer.current
     val openPlace = rememberUpdatedState(onOpenPlace)
     val report = rememberUpdatedState(onReport)
+    val appeal = rememberUpdatedState(onAppeal)
     val isOpen = state.openPhotoId != null
     LaunchedEffect(isOpen) {
-        if (isOpen) layer.show(viewModel) { ProfilePhotosViewerContent(viewModel, onOpenPlace = { openPlace.value(it) }, onReport = { report.value(it) }) }
+        if (isOpen) {
+            layer.show(viewModel) {
+                ProfilePhotosViewerContent(viewModel, onOpenPlace = { openPlace.value(it) }, onReport = { report.value(it) }, onAppeal = { appeal.value(it) })
+            }
+        }
     }
 }
 
 @Composable
-private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpenPlace: (PhotoShownIn) -> Unit, onReport: (Photo) -> Unit) {
+private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpenPlace: (PhotoShownIn) -> Unit, onReport: (Photo) -> Unit, onAppeal: (AppealItem) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val layer = LocalPhotoViewerLayer.current
     val onAction = viewModel::onAction
     val places = state.photos.associate { it.photo.id to it.shownIn }
+    val photoName = stringResource(Res.string.social_appeal_photo_name)
     PhotoViewer(
         photos = state.photos.map { it.photo }.filter { it.status == PhotoStatus.Ready }.toImmutableList(),
         openPhotoId = state.openPhotoId,
@@ -172,6 +194,21 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                 },
                 ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.social_report), shape, onClick = { onReport(photo) }) }
                     .takeUnless { state.isMine },
+                photo.hidden?.takeIf { state.isMine && it.appeal != AppealStatus.UPHELD }?.let { hidden ->
+                    ViewerAction("appeal") { shape ->
+                        JoinedButton(
+                            Icons.Outlined.Block,
+                            stringResource(if (hidden.appeal == AppealStatus.OPEN) Res.string.social_spot_appealed else Res.string.social_spot_appeal),
+                            shape,
+                            enabled = hidden.appeal == null,
+                            // The appeal screen covers the photo's tile, so the viewer fades where it is, as for its place.
+                            onClick = {
+                                layer.requestClose(inPlace = true)
+                                onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, hidden.reason, photo.thumbUrl))
+                            },
+                        )
+                    }
+                },
             )
         },
         endActions = { photo ->

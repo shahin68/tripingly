@@ -55,6 +55,9 @@ import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.navigation.AppealKind
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.auth.SessionEvents
 import com.falcon.tripingly.shell.UpdateRequired
@@ -170,7 +173,7 @@ private fun MainNavigation() {
     val session by koinInject<SessionRepository>().session.collectAsState()
     val myUserId = (session as? SessionState.SignedIn)?.account?.id
     val goBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) }
-    val openAppeal: (placeId: String, name: String, reason: String?) -> Unit = { placeId, name, reason -> backStack.openOnce(Appeal(placeId, name, reason)) }
+    val openAppeal: (AppealItem) -> Unit = { backStack.openOnce(it.toRoute()) }
     // A screen that is done closes first; its note shows on the banner once the screen under it is back (board 7).
     val banner = LocalMessageBanner.current
     val scope = rememberCoroutineScope()
@@ -201,6 +204,12 @@ private fun MainNavigation() {
                 is DeepLink.Followers -> {
                     while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
                     deepLinks.showFollowers()
+                    null
+                }
+                // My Photos are on the Profile tab too.
+                is DeepLink.MyPhoto -> {
+                    while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                    deepLinks.showPhoto(link.photoId)
                     null
                 }
                 is DeepLink.Notifications -> Notifications
@@ -296,7 +305,7 @@ private fun MainNavigation() {
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })
-                    is Appeal -> AppealRoute(placeId = key.placeId, name = key.name, reason = key.reason, onBack = { goBack() }, onSent = goBackWithNote)
+                    is Appeal -> AppealRoute(item = key.toItem(), onBack = { goBack() }, onSent = goBackWithNote)
                     is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.openOnce(Paywall) })
                     is Paywall -> PaywallRoute(onBack = { goBack() })
                 }
@@ -304,3 +313,28 @@ private fun MainNavigation() {
         }
     }
 }
+
+private fun AppealItem.toRoute() = Appeal(
+    kind = when (target) {
+        is AppealTarget.Spot -> AppealKind.Spot
+        is AppealTarget.Photo -> AppealKind.Photo
+        is AppealTarget.Trip -> AppealKind.Trip
+        is AppealTarget.Stop -> AppealKind.Stop
+    },
+    id = target.id,
+    name = name,
+    reason = reason,
+    photoUrl = photoUrl,
+)
+
+private fun Appeal.toItem() = AppealItem(
+    target = when (kind) {
+        AppealKind.Spot -> AppealTarget.Spot(id)
+        AppealKind.Photo -> AppealTarget.Photo(id)
+        AppealKind.Trip -> AppealTarget.Trip(id)
+        AppealKind.Stop -> AppealTarget.Stop(id)
+    },
+    name = name,
+    reason = reason,
+    photoUrl = photoUrl,
+)

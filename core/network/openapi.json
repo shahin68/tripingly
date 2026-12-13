@@ -7140,6 +7140,16 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "My own trip hidden after reports (only I still see it, in my trips and my profile): why and its appeal, shown as a crossed-out eye (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -7477,6 +7487,16 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "The stop itself hidden after reports, only to whoever added it (only they still see it): why and its appeal, so the app marks it and offers Appeal (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -7632,6 +7652,16 @@
           },
           "updatedAt": {
             "type": "string"
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "My own trip hidden after reports (only I still see it): why and its appeal, so the app marks it and offers Appeal in its menu (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -9801,6 +9831,16 @@
                 "$ref": "#/components/schemas/ImageCreditDto"
               }
             ]
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "My own photo hidden after reports (only I still see it, wherever it was): why and its appeal, so the apps mark it and offer Appeal (Shahin, 2026-12-13). Null for everything else, and always for someone else's photo",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
           }
         },
         "required": [
@@ -10030,6 +10070,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/PhotoShownInDto"
+              }
+            ]
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "My own photo hidden after reports (only I still see it, wherever it was): why and its appeal, so the apps mark it and offer Appeal (Shahin, 2026-12-13). Null for everything else, and always for someone else's photo",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
               }
             ]
           }
@@ -10841,7 +10891,8 @@
               "spot_hidden",
               "appeal_decided",
               "trip_made_public",
-              "trust_star"
+              "trust_star",
+              "content_hidden"
             ]
           },
           "actor": {
@@ -10895,6 +10946,16 @@
             "nullable": true,
             "description": "trust_star rows: my star was earned, paused by a strike, or is back; the row shows a star instead of a face (added 2026-12-13). Null for other types"
           },
+          "hiddenItem": {
+            "type": "string",
+            "enum": [
+              "photo",
+              "trip",
+              "stop"
+            ],
+            "nullable": true,
+            "description": "content_hidden rows: my photo, trip or stop hidden after reports; the row shows a crossed-out eye instead of a face (added 2026-12-13). Null for other types"
+          },
           "aboutComments": {
             "type": "boolean",
             "description": "About the stop's comments (a new comment or a like on one): its \"new\" mark clears when the comments are seen (added 2026-11-05)"
@@ -10942,6 +11003,9 @@
           "actors",
           "trip",
           "markerId",
+          "spot",
+          "trustStar",
+          "hiddenItem",
           "aboutComments",
           "newsKind",
           "count",
@@ -11523,7 +11587,9 @@
             "type": "string",
             "enum": [
               "place",
-              "photo"
+              "photo",
+              "trip",
+              "marker"
             ]
           },
           "targetId": {
@@ -11553,6 +11619,8 @@
             "enum": [
               "place",
               "photo",
+              "trip",
+              "marker",
               "user"
             ]
           },
@@ -11805,6 +11873,30 @@
           "items",
           "nextCursor",
           "attribution"
+        ]
+      },
+      "HiddenInfoDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "The reason key (app-config reportReasons), shown as \"Hidden after reports for “…”.\"; null when no reason is known"
+          },
+          "appealStatus": {
+            "type": "string",
+            "enum": [
+              "open",
+              "upheld",
+              "restored"
+            ],
+            "nullable": true,
+            "description": "Its appeal, if any: open shows a greyed Appealed, upheld none; null shows Appeal (POST /appeals)"
+          }
+        },
+        "required": [
+          "reason",
+          "appealStatus"
         ]
       }
     }

@@ -1,11 +1,15 @@
 package com.falcon.tripingly.feature.social
 
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoShownIn
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PhotoWithPlace
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel.Action
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +32,7 @@ class ProfilePhotosViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val photos = FakePhotoRepository()
+    private val spots = FakeSpotRepository()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -56,8 +61,8 @@ class ProfilePhotosViewModelTest {
     fun `my profile lists every photo of mine and someone else's lists theirs`() = runTest(dispatcher) {
         photos.mine = listOf(photo("p1", PhotoShownIn.Place("pl1", "Louvre")), photo("p2", null))
         photos.theirs = mapOf("anna" to listOf(photo("p3", PhotoShownIn.Place("pl1", "Louvre"))))
-        val mine = ProfilePhotosViewModel(username = null, photoRepository = photos)
-        val theirs = ProfilePhotosViewModel(username = "anna", photoRepository = photos)
+        val mine = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
+        val theirs = ProfilePhotosViewModel(username = "anna", photoRepository = photos, spotRepository = spots)
         advanceUntilIdle()
 
         assertTrue(mine.uiState.value.isMine)
@@ -70,7 +75,7 @@ class ProfilePhotosViewModelTest {
     @Test
     fun `deleting asks first and the viewer moves on to the next photo`() = runTest(dispatcher) {
         photos.mine = listOf(photo("p1", null), photo("p2", null), photo("p3", null))
-        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos)
+        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
         advanceUntilIdle()
         viewModel.onAction(Action.Open("p2"))
 
@@ -88,7 +93,7 @@ class ProfilePhotosViewModelTest {
     @Test
     fun `a like shows at once`() = runTest(dispatcher) {
         photos.mine = listOf(photo("p1", PhotoShownIn.Place("pl1", "Louvre")))
-        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos)
+        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
         advanceUntilIdle()
 
         viewModel.onAction(Action.ToggleLike(viewModel.uiState.value.photos.single().photo))
@@ -97,5 +102,45 @@ class ProfilePhotosViewModelTest {
         val liked = viewModel.uiState.value.photos.single().photo
         assertTrue(liked.likedByMe)
         assertEquals(1, liked.likeCount)
+    }
+
+    @Test
+    fun `a link about my photo opens it once my photos have loaded`() = runTest(dispatcher) {
+        photos.mine = listOf(photo("p1", null), photo("p2", null))
+        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
+
+        viewModel.onAction(Action.OpenWhenLoaded("p2"))
+        assertNull(viewModel.uiState.value.openPhotoId)
+        advanceUntilIdle()
+
+        assertEquals("p2", viewModel.uiState.value.openPhotoId)
+    }
+
+    @Test
+    fun `a link to a photo hidden since the list loaded opens it fresh with its hidden mark`() = runTest(dispatcher) {
+        photos.mine = listOf(photo("p1", null))
+        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
+        advanceUntilIdle()
+
+        val hidden = photo("p1", null).let { it.copy(photo = it.photo.copy(hidden = HiddenInfo(reason = "spam", appeal = null))) }
+        photos.mine = listOf(hidden)
+        viewModel.onAction(Action.OpenWhenLoaded("p1"))
+        advanceUntilIdle()
+
+        assertEquals("p1", viewModel.uiState.value.openPhotoId)
+        assertEquals(HiddenInfo(reason = "spam", appeal = null), viewModel.uiState.value.photos.single().photo.hidden)
+    }
+
+    @Test
+    fun `my hidden photo shows Appealed as soon as I appeal it`() = runTest(dispatcher) {
+        val hidden = photo("p1", null).let { it.copy(photo = it.photo.copy(hidden = HiddenInfo(reason = "spam", appeal = null))) }
+        photos.mine = listOf(hidden)
+        val viewModel = ProfilePhotosViewModel(username = null, photoRepository = photos, spotRepository = spots)
+        advanceUntilIdle()
+
+        spots.appeal(AppealTarget.Photo("p1"), message = null)
+        advanceUntilIdle()
+
+        assertEquals(HiddenInfo(reason = "spam", appeal = AppealStatus.OPEN), viewModel.uiState.value.photos.single().photo.hidden)
     }
 }

@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -73,6 +74,8 @@ sealed interface MapAction {
         data object ShareTrip : Header
         /** An editor leaves the trip, once they agree. */
         data object LeaveTrip : Header
+        /** Appeal in the ⋮ menu of my trip hidden after reports: the appeal screen for it. */
+        data object AppealTrip : Header
     }
 
     sealed interface Search : MapAction {
@@ -224,8 +227,6 @@ sealed interface MapAction {
     /** A spot in its details: my own spot's Edit spot with its sheets, Put on Spotlight, Leave and Delete; the real question; comments. */
     sealed interface Spot : MapAction {
         data class Edit(val placeId: String) : Spot
-        /** My hidden spot's Appeal: the appeal screen for it. */
-        data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot
         data class PickCategory(val category: PlaceCategory) : Spot
         /** Edit spot's Save: a new name or kind on Spotlight asks first ([ConfirmSave]). */
         data object Save : Spot
@@ -266,6 +267,8 @@ sealed interface MapAction {
         data class ReportPhoto(val photo: Photo) : Sheet
         /** "Added by" in a pin's details: that person's profile. */
         data class OpenProfile(val username: String) : Sheet
+        /** Appeal on my spot, photo or stop hidden after reports: the appeal screen for it. */
+        data class Appeal(val item: AppealItem) : Sheet
     }
 
     sealed interface Dialog : MapAction {

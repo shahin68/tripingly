@@ -5,10 +5,13 @@ import com.falcon.tripingly.core.data.trips.PendingTripWrites
 import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.data.trips.toMarker
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.network.realtime.RealtimeClient
 import com.falcon.tripingly.core.network.realtime.RealtimeEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -26,6 +29,8 @@ internal class RealtimeSync(
     /** The signed-in user's id. */
     private val currentUserId: () -> String?,
     private val scope: CoroutineScope,
+    /** What I appealed on this device (SpotRepository.appealed): the server sends no event for an appeal. */
+    private val appeals: Flow<AppealTarget> = emptyFlow(),
 ) : LiveUpdates {
 
     private var listening: Job? = null
@@ -40,6 +45,7 @@ internal class RealtimeSync(
         if (listening == null) {
             listening = scope.launch {
                 launch { realtime.events.collect { apply(it) } }
+                launch { appeals.collect { onAppealed(it) } }
                 realtime.connections.collect { onConnected() }
             }
         }
@@ -63,6 +69,19 @@ internal class RealtimeSync(
             // My spots are the spot screens' (SpotRepository.changes); an open place is its screen's (SocialRepository.placeChanges).
             is RealtimeEvent.SpotChanged, is RealtimeEvent.PlaceChanged,
             is RealtimeEvent.FollowsChanged, is RealtimeEvent.NotificationsChanged, is RealtimeEvent.ProChanged, RealtimeEvent.MeChanged -> Unit
+        }
+    }
+
+    /** My hidden trip or stop reloads with its appeal; my photo shows Appealed in its galleries. A spot is its screens'. */
+    internal suspend fun onAppealed(target: AppealTarget) {
+        when (target) {
+            is AppealTarget.Trip -> {
+                if (local.trip(target.id) != null) tripRefreshes.request(target.id)
+                myTripsRefreshes.request(MY_TRIPS)
+            }
+            is AppealTarget.Stop -> local.tripIdOfMarker(target.id)?.let { tripRefreshes.request(it) }
+            is AppealTarget.Photo -> photos.markAppealed(target.id)
+            is AppealTarget.Spot -> Unit
         }
     }
 

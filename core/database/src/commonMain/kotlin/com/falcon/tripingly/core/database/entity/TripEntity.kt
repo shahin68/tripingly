@@ -46,4 +46,8 @@ data class TripEntity(
     val saveCount: Int = 0,
     /** A stop of it is at a spot I made. */
     val hasMySpots: Boolean = false,
+    /** My own trip hidden after reports: why (a report reason key) and its appeal (`open`, `upheld`, `restored`). */
+    val isHidden: Boolean = false,
+    val hiddenReason: String? = null,
+    val hiddenAppeal: String? = null,
 )

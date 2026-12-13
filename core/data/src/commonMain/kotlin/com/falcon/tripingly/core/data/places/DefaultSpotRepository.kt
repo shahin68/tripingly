@@ -58,6 +58,9 @@ internal class DefaultSpotRepository(
 
     override val changes: Flow<String> = merge(realtime.events.filterIsInstance<RealtimeEvent.SpotChanged>().map { it.placeId }, sentHere)
 
+    private val appealedHere = MutableSharedFlow<AppealTarget>(extraBufferCapacity = 8)
+    override val appealed: Flow<AppealTarget> = appealedHere
+
     /** My spots the server sent this session, by id, for [cachedMyPinsIn]. */
     private val myPins = MutableStateFlow<Map<String, MapPlace>>(emptyMap())
 
@@ -158,14 +161,19 @@ internal class DefaultSpotRepository(
                 targetType = when (target) {
                     is AppealTarget.Spot -> CreateAppealDto.TargetType.PLACE
                     is AppealTarget.Photo -> CreateAppealDto.TargetType.PHOTO
+                    is AppealTarget.Trip -> CreateAppealDto.TargetType.TRIP
+                    is AppealTarget.Stop -> CreateAppealDto.TargetType.MARKER
                 },
                 targetId = target.id,
                 message = message?.trim()?.ifEmpty { null },
             ),
         ).map { }.also {
-            // Sent now, or earlier on another device: the server sends no event for an appeal, so my spot reloads from here.
+            // Sent now, or earlier on another device: the server sends no event for an appeal, so what shows it reloads from here.
             val sent = it is AppResult.Success || (it is AppResult.Error && it.error.hasCode(SpotErrorCodes.ALREADY_APPEALED))
-            if (sent && target is AppealTarget.Spot) sentHere.tryEmit(target.id)
+            if (sent) {
+                appealedHere.tryEmit(target)
+                if (target is AppealTarget.Spot) sentHere.tryEmit(target.id)
+            }
         }
 
     override suspend fun appealSuspension(appealToken: String, message: String?): AppResult<Unit, DataError.Network> =

@@ -231,6 +231,7 @@
     <string name="map_trip_card_visibility">Seen by</string>
     <string name="map_trip_card_public">Public</string>
     <string name="map_trip_card_private">Private</string>
+    <string name="map_trip_card_hidden">Hidden</string>
     <string name="map_trip_card_members">Members</string>
     <string name="map_trip_card_more">and %1$d more</string>
     <string name="map_trip_card_only">Only %1$s</string>
@@ -319,6 +320,7 @@
     <string name="map_spot_hidden_for">Hidden after reports for “%1$s”.</string>
     <string name="map_spot_appeal">Appeal</string>
     <string name="map_spot_appealed">Appealed</string>
+    <string name="map_appeal_photo_name">Your photo</string>
     <string name="map_edit_spot">Edit spot</string>
     <string name="map_edit_spot_save">Save</string>
     <string name="map_edit_spot_settled">The name and kind of a hot spot can’t be edited.</string>

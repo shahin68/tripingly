@@ -230,6 +230,7 @@
     <string name="map_trip_card_visibility">Láthatóság</string>
     <string name="map_trip_card_public">Nyilvános</string>
     <string name="map_trip_card_private">Privát</string>
+    <string name="map_trip_card_hidden">Elrejtve</string>
     <string name="map_trip_card_members">Tagok</string>
     <string name="map_trip_card_more">és még %1$d</string>
     <string name="map_trip_card_only">Csak %1$s</string>
@@ -318,6 +319,7 @@
     <string name="map_spot_hidden_for">Bejelentések után elrejtve: „%1$s”.</string>
     <string name="map_spot_appeal">Fellebbezés</string>
     <string name="map_spot_appealed">Fellebbezve</string>
+    <string name="map_appeal_photo_name">A fotód</string>
     <string name="map_edit_spot">Hely szerkesztése</string>
     <string name="map_edit_spot_save">Mentés</string>
     <string name="map_edit_spot_settled">Egy hot spot neve és fajtája nem szerkeszthető.</string>

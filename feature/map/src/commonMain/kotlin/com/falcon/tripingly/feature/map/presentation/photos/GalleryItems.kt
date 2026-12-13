@@ -28,7 +28,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.data.photos.PhotoUpload
+import com.falcon.tripingly.core.designsystem.component.PhotoCornerBadge
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoLike
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
@@ -52,6 +55,9 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.feature.map.generated.resources.*
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
@@ -103,6 +109,8 @@ internal fun GalleryPhoto(
                 PhotoLike(photo = photo, onToggle = { onAction(Action.OnToggleLike(photo)) }, modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp))
             }
         }
+        // Mine hidden after reports: only I still see it, with the crossed-out eye (Shahin, 2026-12-13).
+        if (photo.hidden != null) PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
     }
 }
 
@@ -170,6 +178,7 @@ internal fun GalleryViewerOpener(
     onReport: (Photo) -> Unit,
     aboveSheet: Boolean = false,
     onClosed: () -> Unit = {},
+    onAppeal: (AppealItem) -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val layer = LocalPhotoViewerLayer.current
@@ -177,11 +186,12 @@ internal fun GalleryViewerOpener(
     val owner = rememberUpdatedState(isTripOwner)
     val report = rememberUpdatedState(onReport)
     val closed = rememberUpdatedState(onClosed)
+    val appeal = rememberUpdatedState(onAppeal)
     val isOpen = state.openPhotoId != null
     LaunchedEffect(isOpen) {
         if (isOpen) {
             layer.show(viewModel, sheet) {
-                GalleryViewer(viewModel, isTripOwner = owner.value, onReport = { report.value(it) }, onClosed = { closed.value() })
+                GalleryViewer(viewModel, isTripOwner = owner.value, onReport = { report.value(it) }, onClosed = { closed.value() }, onAppeal = { appeal.value(it) })
             }
         }
     }
@@ -189,7 +199,8 @@ internal fun GalleryViewerOpener(
 
 /**
  * The ready photos in the app's [PhotoViewer], with what this gallery adds for the photo on show: report (not one's
- * own), Remove (the trip owner, someone else's trip album photo) and Delete (one's own, red, at the end).
+ * own), Appeal (one's own hidden after reports, a greyed Appealed once sent, none once upheld; [onAppeal]), Remove (the
+ * trip owner, someone else's trip album photo) and Delete (one's own, red, at the end).
  */
 @Composable
 private fun GalleryViewer(
@@ -197,9 +208,12 @@ private fun GalleryViewer(
     isTripOwner: Boolean,
     onReport: (Photo) -> Unit,
     onClosed: () -> Unit,
+    onAppeal: (AppealItem) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val onAction = viewModel::onAction
+    val layer = LocalPhotoViewerLayer.current
+    val photoName = stringResource(Res.string.map_appeal_photo_name)
     PhotoViewer(
         photos = state.viewable,
         openPhotoId = state.openPhotoId,
@@ -211,7 +225,23 @@ private fun GalleryViewer(
         },
         actions = { photo ->
             if (state.myUserId != null && photo.uploader?.id == state.myUserId) {
-                emptyList()
+                listOfNotNull(
+                    photo.hidden?.takeIf { it.appeal != AppealStatus.UPHELD }?.let { hidden ->
+                        ViewerAction("appeal") { shape ->
+                            JoinedButton(
+                                Icons.Outlined.Block,
+                                stringResource(if (hidden.appeal == AppealStatus.OPEN) Res.string.map_spot_appealed else Res.string.map_spot_appeal),
+                                shape,
+                                enabled = hidden.appeal == null,
+                                // The appeal screen covers the map, so the viewer fades where it is.
+                                onClick = {
+                                    layer.requestClose(inPlace = true)
+                                    onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, hidden.reason, photo.thumbUrl))
+                                },
+                            )
+                        }
+                    },
+                )
             } else {
                 listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
             }

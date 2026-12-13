@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.model.trip
 
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
@@ -73,6 +74,8 @@ data class TripMarker(
     val spotMadeById: String? = null,
     /** The custom spot's own photos (its maker's, once public): they stay with the spot when the stop goes. */
     val spotPhotoCount: Int = 0,
+    /** A stop I added, hidden after reports: only I still see it, marked, with Appeal. */
+    val hidden: HiddenInfo? = null,
 )
 
 data class GeoPoint(val lat: Double, val lng: Double)

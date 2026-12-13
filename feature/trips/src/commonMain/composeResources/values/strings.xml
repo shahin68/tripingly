@@ -15,6 +15,7 @@
     <!-- Trip list item -->
     <string name="trip_no_dates">No dates yet</string>
     <string name="trip_private">Private</string>
+    <string name="trip_hidden">Hidden after reports</string>
     <string name="trip_shared_by">Shared by @%1$s</string>
     <string name="trip_saved_by">Saved · by @%1$s</string>
     <plurals name="trip_shared_with">

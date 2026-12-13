@@ -178,6 +178,7 @@ internal class MapStateMapper(
                 likedByMe = like?.liked == true,
                 saveCount = details?.saveCount ?: 0,
                 isPublic = trip?.visibility != TripVisibility.PRIVATE,
+                isHidden = trip?.hidden != null,
                 faces = faces,
                 memberCount = memberCount,
                 membersNote = when {
@@ -189,6 +190,7 @@ internal class MapStateMapper(
             ),
             members = details?.members?.takeIf { it.isNotEmpty() }?.let { MembersEntry(it.size, details.pendingJoinRequestCount) },
             canShare = trip != null,
+            hidden = trip?.hidden,
             canLeave = role == TripRole.EDITOR,
             // Once the trip is known, so search never shows and then goes while a visitor's map loads (Shahin, 2026-11-24).
             canSearch = trip != null && !isVisitor,
@@ -637,6 +639,7 @@ internal class MapStateMapper(
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
         spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
+        hidden = hidden,
     )
 
     private companion object {

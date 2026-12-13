@@ -21,6 +21,13 @@ enum class SpotField { NAME, CATEGORY, DESCRIPTION }
 enum class AppealStatus { OPEN, UPHELD, RESTORED }
 
 /**
+ * One of my own photos, trips or stops hidden after reports: only I still see it (Shahin, 2026-12-13, "I only should be
+ * able to visibly see it needs an appeal"). Why ([reason], a report reason key; null when unknown) and its [appeal]: none
+ * offers Appeal, open shows a greyed Appealed, upheld nothing.
+ */
+data class HiddenInfo(val reason: String?, val appeal: AppealStatus?)
+
+/**
  * What only the maker sees of their spot. Its days as new on the map run from its first share and never restart:
  * [daysLeft] is what is left while new or private (0 once over: Public on then brings it back public, or hot at its
  * bar).
@@ -100,13 +107,18 @@ data class RealQuestion(
     val sending: Boolean? = null,
 )
 
-/** What an appeal is about: a hidden spot or photo of mine. */
+/** What an appeal is about: a hidden spot, photo, trip or stop of mine. */
 sealed interface AppealTarget {
     val id: String
 
     data class Spot(override val id: String) : AppealTarget
     data class Photo(override val id: String) : AppealTarget
+    data class Trip(override val id: String) : AppealTarget
+    data class Stop(override val id: String) : AppealTarget
 }
+
+/** The appeal screen's top: what is appealed ([target]), its [name], why it was hidden ([reason], a report reason key) and its photo. */
+data class AppealItem(val target: AppealTarget, val name: String, val reason: String?, val photoUrl: String? = null)
 
 /** My spot is on Spotlight: new, hot or approved. Off it while a trip spot, out or hidden. */
 val MySpot.isOnMap: Boolean get() = state in OnMapStates

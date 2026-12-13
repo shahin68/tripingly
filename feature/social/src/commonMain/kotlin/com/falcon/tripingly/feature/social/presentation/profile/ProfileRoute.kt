@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileViewModel.Action
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileViewModel.Event
@@ -28,8 +29,8 @@ fun ProfileRoute(
     onOpenSpot: (placeId: String) -> Unit,
     /** A photo's place button: the stop of a trip where it shows. */
     onOpenStop: (tripId: String, stopId: String) -> Unit = { tripId, _ -> onOpenTrip(tripId) },
-    /** On my own profile: a hidden spot's Appeal. */
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit = { _, _, _ -> },
+    /** On my own profile: Appeal on a hidden spot or photo. */
+    onOpenAppeal: (AppealItem) -> Unit = {},
     barsPadding: PaddingValues = PaddingValues(),
     /** On my own profile: the bell opens the notification center; a red dot while something new waits there. */
     onOpenNotifications: () -> Unit = {},
@@ -37,6 +38,9 @@ fun ProfileRoute(
     /** On my own profile: switch to my Followers (a tap on several new followers), then [onFollowersShown]. */
     showFollowers: Boolean = false,
     onFollowersShown: () -> Unit = {},
+    /** On my own profile: open my photo [showPhotoId] in the viewer (a link about it), then [onPhotoShown]. */
+    showPhotoId: String? = null,
+    onPhotoShown: () -> Unit = {},
     // Keyed by person, like the trip map: the class alone would hand everyone the first profile's view model.
     viewModel: ProfileViewModel = koinViewModel(key = "profile:${username.orEmpty()}") { parametersOf(username) },
 ) {
@@ -61,6 +65,8 @@ fun ProfileRoute(
             hasUnseenNotifications = hasUnseenNotifications,
             showFollowers = showFollowers,
             onFollowersShown = onFollowersShown,
+            showPhotoId = showPhotoId,
+            onPhotoShown = onPhotoShown,
         )
     } else {
         var segment by rememberSaveable { mutableStateOf(ProfileSegment.Trips) }

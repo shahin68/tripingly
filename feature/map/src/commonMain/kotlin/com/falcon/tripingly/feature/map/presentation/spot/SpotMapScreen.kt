@@ -256,6 +256,7 @@ internal fun SpotMapScreen(
                                 canAdd = spot.canAddPhotos,
                                 onShowAll = { onAction(SpotMapAction.OpenPhotos) },
                                 onReport = { onMapAction(MapAction.Sheet.ReportPhoto(it)) },
+                                onAppeal = { onMapAction(MapAction.Sheet.Appeal(it)) },
                             )
                         },
                         plan = planCard,

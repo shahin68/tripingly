@@ -35,9 +35,16 @@ data object Spotlight : Route
 @Serializable
 data class Profile(val username: String) : Route
 
-/** The appeal for my spot hidden after reports: its [name] and what it was hidden for ([reason], a report reason key). */
+/**
+ * The appeal for my spot, photo, trip or stop hidden after reports ([kind] and [id]): its [name], what it was hidden for
+ * ([reason], a report reason key) and its photo ([photoUrl]; a spot's loads from its details when null).
+ */
 @Serializable
-data class Appeal(val placeId: String, val name: String, val reason: String?) : Route
+data class Appeal(val kind: AppealKind, val id: String, val name: String, val reason: String?, val photoUrl: String? = null) : Route
+
+/** What an [Appeal] is about. */
+@Serializable
+enum class AppealKind { Spot, Photo, Trip, Stop }
 
 @Serializable
 data object Settings : Route
@@ -74,7 +81,7 @@ fun Route.isSameScreen(other: Route): Boolean = when (this) {
     is TripMap -> other is TripMap && other.tripId == tripId
     is SpotMap -> other is SpotMap && other.placeId == placeId
     is Profile -> other is Profile && other.username == username
-    is Appeal -> other is Appeal && other.placeId == placeId
+    is Appeal -> other is Appeal && other.kind == kind && other.id == id
     else -> other == this
 }
 

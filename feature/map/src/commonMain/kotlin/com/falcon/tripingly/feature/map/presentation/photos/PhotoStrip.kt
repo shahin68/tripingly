@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.falcon.tripingly.core.designsystem.component.PhotoCornerBadge
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.photoOrigin
@@ -32,10 +35,12 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_photos_add_first
 import com.falcon.tripingly.feature.map.generated.resources.map_photos_more
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_no_photos
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +52,7 @@ import org.koin.core.parameter.parametersOf
  * Photos sheet's, above the details sheet, which stays open under it, the last shows how many more there are and opens them all ([onShowAll]). [onReport] reports the photo
  * open in the viewer. Without photos, whoever may add some ([canAdd]) gets "Add the first photo": the picked ones upload
  * and the Photos sheet opens to show them. [isTripOwner] is the Photos sheet's, so the viewer shows the same Remove and
- * Delete as there.
+ * Delete as there. [onAppeal]: Appeal on my photo hidden after reports.
  */
 @Composable
 fun PhotoStripRoute(
@@ -57,6 +62,7 @@ fun PhotoStripRoute(
     onReport: (Photo) -> Unit,
     modifier: Modifier = Modifier,
     isTripOwner: Boolean = false,
+    onAppeal: (AppealItem) -> Unit = {},
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -66,7 +72,7 @@ fun PhotoStripRoute(
     }
     PhotoStrip(state.viewable, isLoading = state.isLoading, onShowAll = onShowAll, onAction = viewModel::onAction, onAddFirst = pickPhotos.takeIf { canAdd }, modifier = modifier)
     // The details sheet stays open under the viewer, as the Photos sheet does (Shahin, 2026-12-07).
-    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true)
+    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true, onAppeal = onAppeal)
 }
 
 /**
@@ -108,6 +114,7 @@ internal fun PhotoStrip(
                         .clickable { if (isMore) onShowAll() else onAction(Action.OnOpenPhoto(photo.id)) },
                 ) {
                     PhotoImage(photoId = photo.id, url = photo.thumbUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.fillMaxSize())
+                    if (photo.hidden != null && !isMore) PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
                     if (isMore) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
                             Text(stringResource(Res.string.map_photos_more, more), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)

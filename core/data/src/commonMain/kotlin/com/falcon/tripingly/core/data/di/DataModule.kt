@@ -121,6 +121,7 @@ val dataModule = module {
             photos = get(),
             currentUserId = { get<SessionRepository>().currentUserId() },
             scope = get(ApplicationScope),
+            appeals = get<SpotRepository>().appealed,
         )
     }
     single<LiveUpdates> { get<RealtimeSync>() }

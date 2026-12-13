@@ -153,7 +153,7 @@ internal fun PinCardScope.StopCard(
                         subtitle = stopSubtitle(card, position = imagePosition(images.size, pagerState.currentPage), photoBy = images.getOrNull(pagerState.currentPage)?.uploader),
                         isTitleLoading = stop.isNaming,
                         afterSubtitle = {
-                            if (stop.spotHidden) HiddenMark(Modifier.align(Alignment.CenterVertically))
+                            if (stop.showsHiddenMark) HiddenMark(Modifier.align(Alignment.CenterVertically))
                         },
                         image = if (images.isEmpty()) null else pager,
                         onClick = onOpenPhotos,
@@ -301,7 +301,7 @@ private fun StopPill(card: StopCardState, onDelete: (() -> Unit)?, onAdd: (() ->
         Column(Modifier.weight(1f, fill = false).padding(end = MaterialTheme.spacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                 LoadingTitle(stop.title.asString(), stop.isNaming, MaterialTheme.typography.titleSmall, Modifier.weight(1f, fill = false), maxLines = 2)
-                if (stop.spotHidden) HiddenMark()
+                if (stop.showsHiddenMark) HiddenMark()
             }
             Text(stopSubtitle(card, MaterialTheme.colorScheme.onSurface), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
@@ -405,7 +405,7 @@ private fun StopCardDarkPreview() {
 }
 
 /**
- * My spot hidden after reports: a small mark after its name, which only I see: ⊘ in the error red on a white circle, like
+ * My spot or my stop hidden after reports: a small mark after its name, which only I see: ⊘ in the error red on a white circle, like
  * the pin badges (board 7 C of the custom spots canvas).
  */
 @Composable

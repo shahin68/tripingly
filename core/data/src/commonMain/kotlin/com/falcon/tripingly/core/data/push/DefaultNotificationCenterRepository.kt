@@ -107,4 +107,5 @@ private fun NotificationEntryDto.toEntry() = NotificationEntry(
         "back" -> TrustStarNotice.BACK
         else -> null
     },
+    isAboutHidden = hiddenItem != null,
 )

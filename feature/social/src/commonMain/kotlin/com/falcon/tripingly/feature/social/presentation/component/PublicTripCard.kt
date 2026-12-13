@@ -64,6 +64,7 @@ import com.falcon.tripingly.feature.social.generated.resources.social_saved_trip
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_created
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_member
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_own
+import com.falcon.tripingly.feature.social.generated.resources.social_trip_hidden
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_private
 import com.falcon.tripingly.feature.social.generated.resources.social_trip_public
 import androidx.compose.ui.unit.em
@@ -72,6 +73,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.InlineTextContent
@@ -128,7 +130,15 @@ internal fun PublicTripCard(
                 val isPrivate = trip.trip.visibility == TripVisibility.PRIVATE
                 // On my profile every trip says whether it's private or public, with its small icon; someone else's keeps
                 // the plain "Private" (Shahin, 2026-12-01).
-                val visibility = stringResource(if (isPrivate) Res.string.social_trip_private else Res.string.social_trip_public)
+                // Mine hidden after reports says so with a crossed-out eye: nobody else sees it (Shahin, 2026-12-13).
+                val isHidden = isOnMyProfile && trip.trip.hidden != null
+                val visibility = stringResource(
+                    when {
+                        isHidden -> Res.string.social_trip_hidden
+                        isPrivate -> Res.string.social_trip_private
+                        else -> Res.string.social_trip_public
+                    },
+                )
                 val rest = buildList {
                     if (trip.saveCount > 0) add(pluralStringResource(Res.plurals.social_trip_save_count, trip.saveCount, trip.saveCount))
                     if (!isOnMyProfile && isPrivate) add(visibility)
@@ -146,7 +156,7 @@ internal fun PublicTripCard(
                         }
                         rest.forEach { append(" · $it") }
                     },
-                    inlineContent = visibilityIconContent(isPrivate),
+                    inlineContent = visibilityIconContent(isPrivate, isHidden),
                 )
                 DetailLine(AnnotatedString(stringResource(Res.string.social_trip_created, timeAgo(trip.trip.createdAt))))
             }
@@ -222,13 +232,18 @@ private fun DetailLine(text: AnnotatedString, inlineContent: Map<String, InlineT
 
 private const val VISIBILITY_ICON = "visibilityIcon"
 
-/** The lock or globe before Private or Public, in the line's own colour (light and dark). */
+/** The lock, globe or crossed-out eye before Private, Public or Hidden after reports, in the line's own colour (light and dark). */
 @Composable
-private fun visibilityIconContent(isPrivate: Boolean): Map<String, InlineTextContent> {
+private fun visibilityIconContent(isPrivate: Boolean, isHidden: Boolean): Map<String, InlineTextContent> {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    val icon = when {
+        isHidden -> Icons.Outlined.VisibilityOff
+        isPrivate -> Icons.Outlined.Lock
+        else -> Icons.Outlined.Public
+    }
     return mapOf(
         VISIBILITY_ICON to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
-            Icon(if (isPrivate) Icons.Outlined.Lock else Icons.Outlined.Public, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
         },
     )
 }

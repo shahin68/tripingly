@@ -44,6 +44,7 @@ import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.feature.social.generated.resources.Res
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_hidden_for
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_label
@@ -55,24 +56,22 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The appeal for my spot hidden after reports: [name], what it was hidden for ([reason], a report reason key), the form. */
+/** The appeal for my spot, photo, trip or stop hidden after reports: its photo and name, what it was hidden for, the form. */
 @Composable
 fun AppealRoute(
-    placeId: String,
-    name: String,
-    reason: String?,
+    item: AppealItem,
     onBack: () -> Unit,
     onSent: (note: String) -> Unit,
-    viewModel: AppealViewModel = koinViewModel(key = "appeal:$placeId") { parametersOf(placeId) },
+    viewModel: AppealViewModel = koinViewModel(key = "appeal:${item.target}") { parametersOf(item) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     // A primary button is felt only once it worked.
     LaunchedEffect(state.sent != null) { if (state.sent != null) haptics.success() }
-    AppealScreen(name, reason, viewModel.message, state, viewModel::onAction, onBack, onSent)
+    AppealScreen(item.name, item.reason, viewModel.message, state, viewModel::onAction, onBack, onSent)
 }
 
-/** Sent: [onSent] closes the screen first and then shows its note on the banner, over the spot (board 7). */
+/** Sent: [onSent] closes the screen first and then shows its note on the banner, over the item (board 7). */
 @Composable
 internal fun AppealScreen(
     name: String,
@@ -98,7 +97,7 @@ internal fun AppealScreen(
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
-                            SpotPhoto(state.photoUrl)
+                            ItemPhoto(state.photoUrl)
                             Column(Modifier.weight(1f)) {
                                 Text(name, style = MaterialTheme.typography.titleMedium)
                                 LocalReportReasons.current.firstOrNull { it.key == reason }?.let {
@@ -120,9 +119,9 @@ internal fun AppealScreen(
     }
 }
 
-/** The spot's photo in a circle, or a soft circle until it loads or without one. */
+/** The item's photo in a circle, or a soft circle until it loads or without one. */
 @Composable
-private fun SpotPhoto(url: String?) {
+private fun ItemPhoto(url: String?) {
     val circle = Modifier.size(AvatarSize.Row).clip(CircleShape)
     if (url != null) {
         PhotoImage(photoId = "appeal-$url", url = url, size = PhotoSize.Thumb, contentDescription = null, modifier = circle)

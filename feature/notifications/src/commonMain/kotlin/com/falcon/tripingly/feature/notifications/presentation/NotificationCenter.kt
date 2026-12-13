@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -242,8 +244,20 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
     )
 }
 
+/** A row's face that is no one's: [icon] in a soft circle, as big as a face. */
+@Composable
+private fun IconFace(icon: ImageVector) {
+    Box(
+        modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /**
- * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot.
+ * One entry on a card: who (or my spot's photo, a crossed-out eye for my hidden photo, trip or stop, or a bell for the
+ * app itself), what, when; unread ones carry a dot.
  */
 @Composable
 private fun NotificationRow(
@@ -266,6 +280,9 @@ private fun NotificationRow(
             val spotPhoto = entry.spot?.coverThumbUrl
             if (entry.trustStar != null) {
                 TrustStarBadge(paused = entry.trustStar == TrustStarNotice.PAUSED)
+            } else if (entry.isAboutHidden) {
+                // My photo, trip or stop hidden after reports: a crossed-out eye, as on the item itself (Shahin, 2026-12-13).
+                IconFace(Icons.Outlined.VisibilityOff)
             } else if (people.isNotEmpty()) {
                 AvatarStack(people)
             } else if (spotPhoto != null) {
@@ -278,12 +295,7 @@ private fun NotificationRow(
                     modifier = Modifier.size(AvatarSize.Row).clip(CircleShape),
                 )
             } else {
-                Box(
-                    modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Outlined.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                IconFace(Icons.Outlined.Notifications)
             }
             Column(Modifier.weight(1f)) {
                 Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())

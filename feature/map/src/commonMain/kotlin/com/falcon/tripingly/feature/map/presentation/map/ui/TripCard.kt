@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +64,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_close
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_dates
+import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_likes
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_members
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_new_requests
@@ -193,11 +195,15 @@ private fun DetailTiles(card: TripCardState, modifier: Modifier = Modifier) {
         }
         DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), Icons.Outlined.BookmarkBorder) }
         DetailTile(stringResource(Res.string.map_trip_card_visibility)) {
-            TileValue(
-                text = stringResource(if (card.isPublic) Res.string.map_trip_card_public else Res.string.map_trip_card_private),
-                icon = if (card.isPublic) Icons.Outlined.Public else Icons.Outlined.Lock,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            // Hidden after reports says so, not Public: nobody else sees it (Shahin, 2026-12-13).
+            when {
+                card.isHidden -> TileValue(stringResource(Res.string.map_trip_card_hidden), Icons.Outlined.VisibilityOff, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error)
+                else -> TileValue(
+                    text = stringResource(if (card.isPublic) Res.string.map_trip_card_public else Res.string.map_trip_card_private),
+                    icon = if (card.isPublic) Icons.Outlined.Public else Icons.Outlined.Lock,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }
