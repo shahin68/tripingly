@@ -76,6 +76,8 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     // disc, so the pill keeps the circle's height.
                     edgePadding = MaterialTheme.spacing.extraSmall,
                     chipHeight = CircleSize,
+                    // Clears New and My spots too, so it lights up for them as for a kind (Shahin, 2026-12-13).
+                    canClear = filter.isActive,
                 ) {
                     // Spotlight's new spots, picked like a kind, before mine (two worlds canvas, Shahin 2026-12-13); the
                     // chips' own gap between the two.

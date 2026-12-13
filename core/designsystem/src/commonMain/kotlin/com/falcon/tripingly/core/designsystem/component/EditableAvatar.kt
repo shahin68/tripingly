@@ -62,8 +62,6 @@ fun EditableAvatar(
             trusted = trusted,
             onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
             onClickLabel = edit,
-            // The pen's ring colour: the card it sits on.
-            starRingColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         )
         if (isSaving) {
             Box(Modifier.size(size).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape), contentAlignment = Alignment.Center) {

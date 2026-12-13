@@ -36,6 +36,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.AvatarTrustStar
+import com.falcon.tripingly.core.designsystem.component.cutAvatarTrustStar
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.compactCount
@@ -248,7 +251,18 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
         ) {
             val ring = MaterialTheme.colorScheme.surfaceContainerHigh
             Box {
-                Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
+                // One layer for the faces, so a star's gap is cut out of the next face under it too.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(-FaceOverlap),
+                    modifier = Modifier
+                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            card.faces.forEachIndexed { index, face ->
+                                if (face.trusted) cutAvatarTrustStar(FaceSize.toPx(), avatarStart = index * (FaceSize - FaceOverlap).toPx())
+                            }
+                        },
+                ) {
                     card.faces.forEach { face ->
                         // The ring is a circle behind the face, so nothing is drawn on top of the photo.
                         Box(Modifier.size(FaceSize).background(ring, CircleShape), contentAlignment = Alignment.Center) {
@@ -259,7 +273,7 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
                 // The stars after every face, so no face or ring covers one (Shahin, 2026-12-13).
                 Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
                     card.faces.forEach { face ->
-                        Box(Modifier.size(FaceSize)) { if (face.trusted) AvatarTrustStar(FaceSize, ringColor = ring) }
+                        Box(Modifier.size(FaceSize)) { if (face.trusted) AvatarTrustStar(FaceSize) }
                     }
                 }
             }

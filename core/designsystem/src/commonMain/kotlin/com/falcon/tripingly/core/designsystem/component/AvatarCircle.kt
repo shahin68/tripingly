@@ -26,6 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -50,10 +56,10 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A person as a round avatar: their profile [photo], or without one the first letter of [name] on a quiet
  * neutral circle (people have no colours). The letter also shows while the photo loads. A [trusted] person gets the
- * gold [TrustStar] cut into the circle's top end, as the red new dot sits on a pin (Shahin, 2026-12-13); inline
+ * gold [TrustStar] on the circle's top end, in a see-through gap cut into it (Shahin, 2026-12-13); inline
  * avatars smaller than [AvatarSize.Small] leave it out, where it couldn't be seen. [onClick] makes the avatar one
  * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
- * clipped to the circle; clip the avatar from outside and the star is cut off. [starRingColor] is the colour behind it.
+ * clipped to the circle; clip the avatar from outside and the star is cut off.
  * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
  */
 @Composable
@@ -65,7 +71,6 @@ fun AvatarCircle(
     trusted: Boolean = false,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
-    starRingColor: Color = MaterialTheme.colorScheme.surface,
     letterBackground: Color = MaterialTheme.extendedColors.avatar,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
@@ -86,6 +91,7 @@ fun AvatarCircle(
             modifier = Modifier
                 .matchParentSize()
                 .skeleton(CircleShape)
+                .then(if (trusted) Modifier.trustStarCut(size) else Modifier)
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
                 .background(letterBackground),
@@ -106,18 +112,18 @@ fun AvatarCircle(
                 )
             }
         }
-        if (trusted) AvatarTrustStar(size, starRingColor)
+        if (trusted) AvatarTrustStar(size)
     }
 }
 
 /**
- * The gold [TrustStar] of an avatar [avatarSize] across, cut into its top end corner, in a box the avatar's size;
- * [ringColor] is the colour behind it. [AvatarCircle] draws it itself; a caller that puts something over its avatars
- * (a ring, the next face of a row) draws the avatars without it and this after them, so nothing covers the star.
- * Left out below [AvatarSize.Small], where it couldn't be seen.
+ * The gold [TrustStar] of an avatar [avatarSize] across, on its top end corner, in a box the avatar's size; cut the
+ * avatar under it with [trustStarCut] (or [cutAvatarTrustStar] where several avatars overlap). [AvatarCircle] does both
+ * itself; a caller that puts something over its avatars (the next face of a row) draws the avatars without it and this
+ * after them, so nothing covers the star. Left out below [AvatarSize.Small], where it couldn't be seen.
  */
 @Composable
-fun BoxScope.AvatarTrustStar(avatarSize: Dp, ringColor: Color) {
+fun BoxScope.AvatarTrustStar(avatarSize: Dp) {
     if (avatarSize < AvatarSize.Small) return
     val starSize = avatarSize * TRUSTED_STAR_SIZE
     val label = stringResource(Res.string.trusted_star)
@@ -127,10 +133,39 @@ fun BoxScope.AvatarTrustStar(avatarSize: Dp, ringColor: Color) {
             .onTopEndCorner(cornerRadius = avatarSize / 2, indicatorSize = starSize)
             .size(starSize)
             .semantics { contentDescription = label },
-        ringColor = ringColor,
-        ringWidth = if (avatarSize >= AvatarSize.Medium) TrustStarDefaults.RingWidth else AvatarSize.StarRing,
     )
 }
+
+/** Cuts the gap for an [AvatarTrustStar] into this avatar, [avatarSize] across, so the background shows around the star. */
+fun Modifier.trustStarCut(avatarSize: Dp): Modifier =
+    if (avatarSize < AvatarSize.Small) {
+        this
+    } else {
+        graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                cutAvatarTrustStar(avatarSize.toPx(), avatarStart = 0f)
+            }
+    }
+
+/**
+ * Cuts the gap for the [AvatarTrustStar] of the avatar [avatarSize] across whose start edge is [avatarStart] from this
+ * layer's start (mirrored right to left), out of everything drawn so far: a row of overlapping faces cuts the next face
+ * too. Draw in an offscreen layer.
+ */
+fun DrawScope.cutAvatarTrustStar(avatarSize: Float, avatarStart: Float) {
+    val radius = avatarSize / 2
+    val fromCentre = radius * CORNER_POINT
+    val x = avatarStart + radius + fromCentre
+    cutTrustStar(
+        center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, radius - fromCentre),
+        starSize = avatarSize * TRUSTED_STAR_SIZE,
+        gap = TrustStarDefaults.Gap.toPx(),
+    )
+}
+
+/** Where a circle's top end corner point lies from its centre, across and up: cos 45°, as [onTopEndCorner] puts it. */
+private const val CORNER_POINT = 0.7071f
 
 /** [AvatarCircle] for a [user], with their trust star. */
 @Composable
@@ -249,7 +284,6 @@ object AvatarSize {
     internal val Ring = 2.dp
     internal val Badge = 20.dp
     internal val BadgePadding = 3.dp
-    internal val StarRing = 1.dp
 }
 
 

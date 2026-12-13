@@ -16,11 +16,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +63,7 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TrustStar
 import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
@@ -315,7 +314,7 @@ private fun NotificationRow(
 
 /**
  * My trust star's notice in place of a face (Shahin, 2026-12-13: "a very lovely yellow circle star"): a gold circle
- * with a white star when it is earned or back, the quiet circle with an outlined star while it is paused.
+ * with the app's one [TrustStar] in white when it is earned or back, the quiet circle with its outline while it is paused.
  */
 @Composable
 private fun TrustStarBadge(paused: Boolean) {
@@ -327,11 +326,11 @@ private fun TrustStarBadge(paused: Boolean) {
             .background(if (paused) SolidColor(MaterialTheme.colorScheme.surfaceVariant) else TrustStarDefaults.Gold),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = if (paused) Icons.Outlined.StarOutline else Icons.Filled.Star,
-            contentDescription = null,
-            tint = if (paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
+        // The app's one star, white on the gold, only its edge while paused.
+        TrustStar(
             modifier = Modifier.size(AvatarSize.Row * STAR_SIZE),
+            color = SolidColor(if (paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.White),
+            outlined = paused,
         )
     }
 }
