@@ -177,11 +177,12 @@ fun PhotoViewer(
 
     // Set once its own close has run to the end.
     val finished = remember { BooleanArray(1) }
-    val close: () -> Unit = {
+    // toItsPhoto: it shrinks back into the photo it showed; else it fades out where it is (no photo to go back to).
+    val closeTo: (toItsPhoto: Boolean) -> Unit = { toItsPhoto ->
         if (!closing) {
             closing = true
             scope.launch {
-                spot = shownId[0]?.let { layer.origin(it) }
+                spot = if (toItsPhoto) shownId[0]?.let { layer.origin(it) } else null
                 val spec = tween<Float>(CLOSE_MILLIS, easing = EmphasizedEasing)
                 shownZoom[0]?.takeUnless { it.isWhole }?.launch(this) { zoomOut(spec) }
                 progress.animateTo(0f, spec)
@@ -191,6 +192,7 @@ fun PhotoViewer(
             }
         }
     }
+    val close: () -> Unit = { closeTo(true) }
     // Gone before its close ran to the end (the sheet it was drawn above left with its screen): the layer is free for
     // the next one. The caller isn't told: the whole app may be building itself anew (a rotation), and its photo opens
     // again then.
@@ -212,7 +214,7 @@ fun PhotoViewer(
         if (gone) close()
     }
     val closeRequests = remember { layer.closeRequests }
-    LaunchedEffect(layer.closeRequests) { if (layer.closeRequests != closeRequests) close() }
+    LaunchedEffect(layer.closeRequests) { if (layer.closeRequests != closeRequests) closeTo(!layer.closesInPlace) }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
     // The phone's bars stay; their icons are light over the black while it's open.
     LightSystemBarIcons(light = !closing)

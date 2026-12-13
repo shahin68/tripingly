@@ -145,6 +145,7 @@ internal fun ProfilePhotosViewer(viewModel: ProfilePhotosViewModel, onOpenPlace:
 @Composable
 private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpenPlace: (PhotoShownIn) -> Unit, onReport: (Photo) -> Unit) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val layer = LocalPhotoViewerLayer.current
     val onAction = viewModel::onAction
     val places = state.photos.associate { it.photo.id to it.shownIn }
     PhotoViewer(
@@ -161,8 +162,9 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                             if (place is PhotoShownIn.Stop) Icons.Outlined.Place else Icons.Outlined.PinDrop,
                             stringResource(if (place is PhotoShownIn.Stop) Res.string.social_photo_open_stop else Res.string.social_photo_open_place),
                             shape,
+                            // The new screen covers the photo's tile, so the viewer fades where it is instead of shrinking into it.
                             onClick = {
-                                onAction(Action.Close)
+                                layer.requestClose(inPlace = true)
                                 onOpenPlace(place)
                             },
                         )
