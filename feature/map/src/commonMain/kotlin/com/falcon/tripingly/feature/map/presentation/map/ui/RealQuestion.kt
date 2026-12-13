@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
-import com.falcon.tripingly.core.designsystem.component.PrimaryButton
+import com.falcon.tripingly.core.designsystem.component.GlassDefaults
+import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.RealQuestion
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -38,8 +41,8 @@ import org.jetbrains.compose.resources.stringResource
  * "Is this spot real?" on a spot on Spotlight not yet approved, for someone who may answer (Two worlds, 2026-12-13): in
  * its own soft box like a [com.falcon.tripingly.core.designsystem.component.NoteCard], right under "Spot by" (board "A
  * new spot" of the Two worlds canvas; Shahin, 2026-12-13), with a line on why it matters and No and Yes side by side.
- * Once answered the same box thanks me and says what I said, and never asks again; the answer shows at once and goes back
- * only on an error, with the Error Banner (optimistic rule). Built from shared parts; nothing shared changes.
+ * Once answered the same box thanks me and says what I said, and never asks again; the tapped answer spins until the
+ * server has it (Shahin, 2026-12-13), an error puts the question back with the Error Banner.
  */
 @Composable
 internal fun RealQuestion(question: RealQuestion, onVote: (real: Boolean) -> Unit, modifier: Modifier = Modifier) {
@@ -52,21 +55,23 @@ internal fun RealQuestion(question: RealQuestion, onVote: (real: Boolean) -> Uni
                         Text(stringResource(Res.string.map_spot_real_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                        // Both answers look the same: a fair question, not a warning (Shahin, 2026-12-13).
-                        PrimaryButton(
-                            stringResource(Res.string.map_spot_real_no),
-                            onClick = { onVote(false) },
-                            enabled = question.canVote,
-                            size = ButtonSize.Small,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PrimaryButton(
-                            stringResource(Res.string.map_spot_real_yes),
-                            onClick = { onVote(true) },
-                            enabled = question.canVote,
-                            size = ButtonSize.Small,
-                            modifier = Modifier.weight(1f),
-                        )
+                        // Both answers look the same, in the soft green of a chosen chip with the glass's thin edge: a fair
+                        // question, not a warning or the card's main action (Shahin, 2026-12-13). The tapped one spins until
+                        // the server has it.
+                        val edge = BorderStroke(GlassDefaults.Edge, MaterialTheme.extendedColors.glassEdge)
+                        listOf(false to Res.string.map_spot_real_no, true to Res.string.map_spot_real_yes).forEach { (real, label) ->
+                            SecondaryButton(
+                                stringResource(label),
+                                onClick = { onVote(real) },
+                                enabled = question.canVote,
+                                isLoading = question.sending == real,
+                                size = ButtonSize.Small,
+                                containerColor = MaterialTheme.extendedColors.highlight,
+                                contentColor = MaterialTheme.extendedColors.onHighlight,
+                                border = edge,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             } else {
@@ -95,6 +100,7 @@ private fun RealQuestionPreviewContent() {
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
     ) {
         RealQuestion(RealQuestion(canVote = true, myVote = null), onVote = {})
+        RealQuestion(RealQuestion(canVote = false, myVote = null, sending = true), onVote = {})
         RealQuestion(RealQuestion(canVote = false, myVote = true), onVote = {})
         RealQuestion(RealQuestion(canVote = false, myVote = false), onVote = {})
     }

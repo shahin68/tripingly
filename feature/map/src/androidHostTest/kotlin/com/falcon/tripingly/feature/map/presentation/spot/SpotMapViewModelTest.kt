@@ -409,7 +409,7 @@ class SpotMapViewModelTest {
     }
 
     @Test
-    fun `my answer to Is this spot real shows at once and a refusal puts the question back`() = runTest(testDispatcher) {
+    fun `my answer to Is this spot real spins until the server has it and a refusal puts the question back`() = runTest(testDispatcher) {
         places.realQuestion = RealQuestion(canVote = true, myVote = null)
         val viewModel = viewModel()
         restOnTarget(viewModel)
@@ -420,7 +420,8 @@ class SpotMapViewModelTest {
         spots.voteGate = gate
         viewModel.onAction(SpotMapAction.Vote(real = true))
         testScheduler.advanceUntilIdle()
-        assertEquals(RealQuestion(canVote = false, myVote = true), viewModel.uiState.value.spot?.realQuestion)
+        // Asked, not answered yet: Yes spins, nothing thanks me before the server has it.
+        assertEquals(RealQuestion(canVote = false, myVote = null, sending = true), viewModel.uiState.value.spot?.realQuestion)
         gate.complete(Unit)
         testScheduler.advanceUntilIdle()
 

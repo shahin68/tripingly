@@ -244,13 +244,15 @@ internal class MapSpots(
     fun dismissDelete() = context.update { if ((it.dialog as? Dialog.DeleteSpot)?.isDeleting == false) it.copy(dialog = null) else it }
 
     /**
-     * "Is this spot real?": my answer shows at once and stays (optimistic rule); the server's answer only refreshes the
-     * rest of the details, and a refusal puts the question back as it was, with the Error Banner.
+     * "Is this spot real?": the button I tapped spins (both locked) until the server has my answer, then the server's
+     * details show the thanks box. A refusal puts the question back as it was, with the Error Banner.
      */
     fun vote(placeId: String, real: Boolean) {
         val details = detailsOf(placeId) ?: return
         val question = details.realQuestion?.takeIf { it.canVote } ?: return
-        showDetails(details.copy(realQuestion = question.copy(canVote = false, myVote = real)))
+        // The tapped answer spins until the server has it, then the thanks show (Shahin, 2026-12-13: a loading indicator
+        // until the server responds), not at once as other taps do.
+        showDetails(details.copy(realQuestion = question.copy(canVote = false, sending = real)))
         context.scope.launch {
             when (val result = spotRepository.vote(placeId, real)) {
                 is AppResult.Success -> showDetails(result.data)

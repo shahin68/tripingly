@@ -93,7 +93,11 @@ fun PrimaryButton(
     }
 }
 
-/** A quieter action next to or below a [PrimaryButton] ("Not now", "Edit profile"): a neutral filled pill. */
+/**
+ * A quieter action next to or below a [PrimaryButton] ("Not now", "Edit profile"): a neutral filled pill. [containerColor]
+ * and [contentColor] give it a soft tone instead, where the neutral grey is the card's own, and [border] an edge (Is this
+ * spot real?'s soft green with the glass's thin edge, Shahin 2026-12-13).
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -103,6 +107,9 @@ fun SecondaryButton(
     isLoading: Boolean = false,
     size: ButtonSize = ButtonSize.Large,
     icon: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    border: BorderStroke? = null,
 ) {
     // No touch margin around it, like [PrimaryButton].
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
@@ -111,10 +118,8 @@ fun SecondaryButton(
             enabled = enabled && !isLoading,
             shape = CircleShape,
             contentPadding = size.padding,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = containerColor, contentColor = contentColor),
+            border = border,
             modifier = modifier.heightIn(min = size.height).skeleton(CircleShape),
         ) {
             ButtonContent(text, isLoading, size, icon)

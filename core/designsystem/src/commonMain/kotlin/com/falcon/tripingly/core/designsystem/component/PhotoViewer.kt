@@ -75,6 +75,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
@@ -313,7 +316,15 @@ fun PhotoViewer(
                             val photo = photos[page]
                             val own = remember { ZoomState() }
                             ViewerPage(
-                                image = PageImage(photo.id, photo.displayUrl, PhotoSize.Display, photo.aspect(), placeholderKey(layer, photo.id)),
+                                image = PageImage(
+                                    photo.id,
+                                    photo.displayUrl,
+                                    PhotoSize.Display,
+                                    photo.aspect(),
+                                    placeholderKey(layer, photo.id),
+                                    // The square thumb stands in where the server cut it (the middle when it didn't say).
+                                    thumbCrop = (photo.thumbCrop ?: 0.5f).takeIf { (layer.origin(photo.id)?.size ?: PhotoSize.Thumb) == PhotoSize.Thumb },
+                                ),
                                 zoom = if (page == pagerState.currentPage) zoom else own,
                                 onTap = onTap,
                             )
@@ -358,8 +369,18 @@ fun PhotoViewer(
     }
 }
 
-/** One page's picture: [url] at [size], [aspect] (width / height) when known, and the smaller copy already in memory to show first. */
-private data class PageImage(val id: String, val url: String?, val size: PhotoSize, val aspect: Float?, val placeholderKey: String?)
+/**
+ * One page's picture: [url] at [size], [aspect] (width / height) when known, and the smaller copy already in memory to
+ * show first; [thumbCrop] when that copy is the square thumb, cut from there along the photo's long side (0 start, 1 end).
+ */
+private data class PageImage(
+    val id: String,
+    val url: String?,
+    val size: PhotoSize,
+    val aspect: Float?,
+    val placeholderKey: String?,
+    val thumbCrop: Float? = null,
+)
 
 /**
  * One photo, as large as fits, zoomed by [zoom]. It never fades in and never shimmers: the copy already on screen (the
@@ -394,11 +415,11 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
             zoom.contentSize = fit
         }
         val density = LocalDensity.current
-        Image(
-            painter = painter,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
+        // Until the full photo is there, the tile's square thumb sits in the square it was cut from, not in the middle,
+        // so the photo grows out of the tile and the full one lands on it with no jump (Shahin, 2026-12-13).
+        val standIn = image.thumbCrop?.takeIf { state is AsyncImagePainter.State.Loading && image.aspect != null }
+        Box(
+            Modifier
                 .size(with(density) { fit.width.toDp() }, with(density) { fit.height.toDp() })
                 .graphicsLayer {
                     scaleX = zoom.scale
@@ -406,7 +427,24 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
                     translationX = zoom.offset.x
                     translationY = zoom.offset.y
                 },
-        )
+        ) {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = if (standIn != null) ContentScale.Crop else ContentScale.Fit,
+                modifier = if (standIn != null) Modifier.thumbSquare(fit, standIn) else Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** The square a thumb was cut from a [fit]-sized photo: its short side, slid along the long side by [crop]. */
+private fun Modifier.thumbSquare(fit: Size, crop: Float) = layout { measurable, constraints ->
+    val side = minOf(fit.width, fit.height).roundToInt()
+    val slide = (crop.coerceIn(0f, 1f) * (maxOf(fit.width, fit.height) - side)).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        if (fit.width > fit.height) placeable.place(slide, 0) else placeable.place(0, slide)
     }
 }
 

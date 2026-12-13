@@ -96,6 +96,8 @@ data class RealQuestion(
     val canVote: Boolean,
     /** My answer: true Yes, false No, null not answered. */
     val myVote: Boolean?,
+    /** My answer on its way to the server, its button spinning until the server has it (Shahin, 2026-12-13). */
+    val sending: Boolean? = null,
 )
 
 /** What an appeal is about: a hidden spot or photo of mine. */
