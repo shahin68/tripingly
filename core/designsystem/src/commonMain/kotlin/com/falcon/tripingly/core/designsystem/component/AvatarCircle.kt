@@ -188,7 +188,8 @@ fun AvatarCircle(
     modifier: Modifier = Modifier,
     size: Dp = AvatarSize.Medium,
     onClick: (() -> Unit)? = null,
-) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick)
+    badgeSize: Dp = 0.dp,
+) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick, badgeSize = badgeSize)
 
 /** The trust star's size, as a part of the avatar's. */
 private const val TRUSTED_STAR_SIZE = 0.34f
@@ -298,6 +299,8 @@ object AvatarSize {
     internal val Ring = 2.dp
     internal val Badge = 20.dp
     internal val BadgePadding = 3.dp
+    /** The see-through gap cut around a badge on an avatar (the pen, the members sheet's +). */
+    val BadgeGap = 2.dp
 }
 
 

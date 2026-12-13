@@ -81,7 +81,7 @@ fun EditableAvatar(
                 .onBottomEndCorner(cornerRadius = size / 2, badgeSize = PenSize)
                 .size(PenSize)
                 // The gap around the pen is cut out of the avatar (badgeSize), not drawn.
-                .padding(PenGap)
+                .padding(AvatarSize.BadgeGap)
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
                 .padding(PenPadding),
         )
@@ -104,7 +104,6 @@ fun EditableAvatar(
 
 private const val SAVING_SCRIM = 0.35f
 private val PenSize = 22.dp
-private val PenGap = 2.dp
 private val PenPadding = 2.dp
 
 @Composable

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -293,19 +294,17 @@ internal fun FriendFace(friend: UserSummary, onAdd: () -> Unit, modifier: Modifi
         onClick = onAdd,
         modifier = modifier,
         onClickLabel = stringResource(Res.string.members_add_friend, friend.displayName),
+        badgeSize = FaceBadge,
     ) {
         Icon(
             imageVector = Icons.Default.Add,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(FaceBadge)
+                .fillMaxSize()
                 .skeleton(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
-                .padding(FaceBadgeRing)
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
-                .padding(FaceBadgeRing),
+                .padding(FaceBadgePadding),
         )
     }
 }
@@ -386,7 +385,7 @@ private val CardPadding = 12.dp
 private val CardTitleHeight = 32.dp
 private val MenuButtonWidth = 48.dp
 private val FaceBadge = 24.dp
-private val FaceBadgeRing = 2.dp
+private val FaceBadgePadding = 2.dp
 
 /** A request, the owner and an editor the owner can remove, a friend to add and the invite pill. */
 @Preview
