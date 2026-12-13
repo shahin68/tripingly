@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -107,6 +108,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
 import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.LeaveSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LocalFactInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.PutOnSpotlightFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.RealQuestion
 import com.falcon.tripingly.feature.map.presentation.map.ui.spotLine
@@ -366,28 +368,35 @@ internal fun SpotBar(
                 modifier = Modifier.padding(MaterialTheme.spacing.small),
             )
         }
-        Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
-            PlaceFacts(
-                addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
-                openingHours = spot.openingHours,
-                website = spot.website,
-                onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
-            )
-            // "Is this spot real?" in its box right under "Spot by", no line between (board 4 of the two worlds canvas).
-            Gliding(spot.realQuestion) { question ->
-                RealQuestion(question, onVote = { onAction(SpotMapAction.Vote(it)) }, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium))
+        // The rows span the card, so their taps reach its edges, and pad their content themselves (Shahin, 2026-12-13).
+        CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.medium) {
+            Column {
+                HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
+                PlaceFacts(
+                    addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
+                    openingHours = spot.openingHours,
+                    website = spot.website,
+                    onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
+                )
+                // "Is this spot real?" in its box right under "Spot by", no line between (board 4 of the two worlds canvas).
+                Gliding(spot.realQuestion) { question ->
+                    RealQuestion(
+                        question,
+                        onVote = { onAction(SpotMapAction.Vote(it)) },
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium).padding(bottom = MaterialTheme.spacing.medium),
+                    )
+                }
+                // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
+                Gliding(spot.description) { DescriptionFact(it) }
+                SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
+                // Mine: Edit spot, Put on Spotlight, then Leave once others added to it, else Delete; someone else's custom
+                // spot: Report spot (an OpenStreetMap place has none of them).
+                EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
+                PutOnSpotlightFact(spot.mySpot) { onAction(SpotMapAction.PutOnSpotlight) }
+                LeaveSpotFact(spot.mySpot) { onAction(SpotMapAction.Leave) }
+                DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
+                GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
             }
-            // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
-            Gliding(spot.description) { DescriptionFact(it) }
-            SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
-            // Mine: Edit spot, Put on Spotlight, then Leave once others added to it, else Delete; someone else's custom
-            // spot: Report spot (an OpenStreetMap place has none of them).
-            EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
-            PutOnSpotlightFact(spot.mySpot) { onAction(SpotMapAction.PutOnSpotlight) }
-            LeaveSpotFact(spot.mySpot) { onAction(SpotMapAction.Leave) }
-            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
-            GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
         }
     }
 }

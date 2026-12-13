@@ -74,6 +74,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,7 +178,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         ReportSpotFact(card.place, onAction)
         // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
         MySpotFacts(card.place, onAction)
-        StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(top = MaterialTheme.spacing.medium))
+        StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(horizontal = LocalFactInset.current).padding(top = MaterialTheme.spacing.medium))
     }
 }
 
@@ -230,7 +235,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             osm = card.address != null || card.details?.isFromOsm == true,
             credit = null,
             cropped = false,
-            modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+            modifier = Modifier.padding(horizontal = LocalFactInset.current).padding(top = MaterialTheme.spacing.medium),
         )
     }
 }
@@ -256,10 +261,12 @@ private fun PinDetails(
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                 buttons()
                 photoStrip()
-                Column {
+                Column(Modifier.bleed(MaterialTheme.spacing.large)) {
                     // In full, plain, under the photos (Shahin, 2026-11-29).
-                    Gliding(description) { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium)) }
-                    facts()
+                    Gliding(description) {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large).padding(bottom = MaterialTheme.spacing.medium))
+                    }
+                    CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.large) { facts() }
                 }
             }
         }
@@ -463,7 +470,7 @@ internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
 @Composable
 private fun RealQuestionFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
     Gliding(place?.realQuestion?.let { place.id to it }) { (id, question) ->
-        RealQuestion(question, onVote = { onAction(MapAction.Spot.Vote(id, it)) }, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium))
+        RealQuestion(question, onVote = { onAction(MapAction.Spot.Vote(id, it)) }, modifier = Modifier.padding(horizontal = LocalFactInset.current).padding(bottom = MaterialTheme.spacing.medium))
     }
 }
 
@@ -489,13 +496,16 @@ private fun Fact(
     isLoading: Boolean = false,
     label: (@Composable (Modifier) -> Unit)? = null,
 ) {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    // The row spans the card, so its tap reaches the card's edges, and its line is a bit shorter than the content on
+    // both sides (Shahin, 2026-12-13).
+    val inset = LocalFactInset.current
+    HorizontalDivider(Modifier.padding(horizontal = inset + MaterialTheme.spacing.medium), color = MaterialTheme.colorScheme.outlineVariant)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = FactHeight)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = MaterialTheme.spacing.small),
+            .padding(horizontal = inset, vertical = MaterialTheme.spacing.small),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -516,6 +526,19 @@ private fun Fact(
         end?.invoke()
         if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/**
+ * The details rows span their card, so a row's tap reaches its edges; this is how far in the card's content sits, which
+ * the rows (and anything else among them) pad themselves by.
+ */
+internal val LocalFactInset = compositionLocalOf { 0.dp }
+
+/** Lets the details rows reach past the sheet's side padding ([inset] on each side), to its edges. */
+private fun Modifier.bleed(inset: Dp) = layout { measurable, constraints ->
+    val extra = (inset * 2).roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = extra))
+    layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 private val FactHeight = 48.dp
