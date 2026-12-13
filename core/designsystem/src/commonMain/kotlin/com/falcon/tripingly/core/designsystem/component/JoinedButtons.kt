@@ -1,6 +1,9 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -199,6 +202,12 @@ fun HotJoinedButton(
  * the plane is squeezed and springs back on release, with a light tick on touch down. Sending, the plane flies off up
  * and to the end while a spinner fades in; once sent it comes back in from the start with a small overshoot. Greyed
  * while there's nothing to send.
+ *
+ * Held, it charges up (Shahin, 2026-12-13, idea 15b of the send press canvas): it starts growing at once and really
+ * grows, to [CHARGED_SCALE], so it pushes the field and the gap between them stays the same. It stays a circle all the
+ * way (its start corners grow with it). Let go at any point, it bounces back from however big it got, so a quick tap is
+ * only a small bounce. The row keeps its height: the button grows around a one-line field's middle, so nothing above it
+ * moves.
  */
 @Composable
 fun JoinedSendButton(
@@ -214,16 +223,36 @@ fun JoinedSendButton(
     val haptics = rememberHaptics()
     LaunchedEffect(pressed) { if (pressed) haptics.tick() }
     val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
-    val end = JoinedButtonDefaults.SendSize / 2
+    val grow = remember { Animatable(1f) }
+    LaunchedEffect(pressed) {
+        if (pressed) {
+            grow.animateTo(CHARGED_SCALE, tween(CHARGE_MILLIS, easing = ChargeEasing))
+        } else if (grow.value != 1f) {
+            grow.animateTo(1f, spring(dampingRatio = CHARGE_RELEASE_DAMPING, stiffness = CHARGE_RELEASE_STIFFNESS))
+        }
+    }
+    val end = JoinedButtonDefaults.SendSize * grow.value / 2
     val active = enabled || isSending
     Surface(
         onClick = onSend,
         enabled = enabled && !isSending,
-        shape = RoundedCornerShape(topStart = innerCorner, bottomStart = innerCorner, topEnd = end, bottomEnd = end),
+        // The start corners grow with the button, so held (round) it stays a circle however big it gets.
+        shape = RoundedCornerShape(
+            topStart = innerCorner * grow.value,
+            bottomStart = innerCorner * grow.value,
+            topEnd = end,
+            bottomEnd = end,
+        ),
         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
         contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
         interactionSource = interactionSource,
-        modifier = modifier.size(JoinedButtonDefaults.SendSize),
+        modifier = modifier.layout { measurable, _ ->
+            // Really its grown size, so the field gives up the room; the row's height stays a one-line field's.
+            val size = (JoinedButtonDefaults.SendSize * grow.value).roundToPx()
+            val row = JoinedButtonDefaults.SendSize.roundToPx()
+            val placeable = measurable.measure(Constraints.fixed(size, size))
+            layout(size, row) { placeable.place(0, (row - size) / 2) }
+        },
     ) {
         AnimatedContent(
             targetState = isSending,
@@ -310,6 +339,12 @@ private const val DISABLED_CONTAINER_ALPHA = 0.12f
 /** The shared corners' way back as Send is let go: they speed up, slow down a little past the small corner, settle. */
 private const val RELEASE_MILLIS = 260
 private val ReleaseEasing = CubicBezierEasing(0.5f, 0f, 0.3f, 1.4f)
+/** How big [JoinedSendButton] gets while held, how long it takes, and how it bounces back once let go. */
+private const val CHARGED_SCALE = 1.16f
+private const val CHARGE_MILLIS = 600
+private val ChargeEasing = CubicBezierEasing(0.2f, 0f, 0.4f, 1f)
+private const val CHARGE_RELEASE_DAMPING = 0.35f
+private const val CHARGE_RELEASE_STIFFNESS = 500f
 /** How small [JoinedSendButton]'s plane gets while held. */
 private const val PRESSED_ICON_SCALE = 0.85f
 /** [JoinedSendButton]'s flight out, the spinner's fade, and how much the plane overshoots coming back. */
