@@ -182,7 +182,7 @@ internal fun SheetPhotoViewerHost(layer: PhotoViewerLayer, sheet: Any) {
 }
 
 /** A layer placed at its window's top left corner. */
-private object WindowTopLeft : PopupPositionProvider {
+internal object WindowTopLeft : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
         IntOffset.Zero
 }
