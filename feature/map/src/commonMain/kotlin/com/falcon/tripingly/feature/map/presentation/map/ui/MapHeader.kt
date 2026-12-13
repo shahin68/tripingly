@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -138,6 +137,7 @@ internal fun MapHeader(
     onBackPlaced: (Rect) -> Unit = {},
     cardProgress: () -> Float = { 0f },
 ) {
+    val progress by animateFloatAsState(if (search != null) 1f else 0f, tween(SEARCH_MOTION_MILLIS))
     val actions = tripMenuActions(header, onAction)
     val hasMenu = actions.isNotEmpty()
     // The pill grows in only when its menu comes after the device read the trip without it: someone else's trip, from
@@ -146,69 +146,12 @@ internal fun MapHeader(
     if (header.isTripRead && !hasMenu) grows[0] = true
     val growth by animateFloatAsState(if (hasMenu) 1f else 0f, tween(SEARCH_MOTION_MILLIS, easing = Emphasized))
     val isGrowing by remember { derivedStateOf { growth > 0f } }
-    // How far past the header's padding the trip card pushes the buttons: off the screen, or out of the left half.
-    val pushedOut = MaterialTheme.spacing.medium
-    // Search and ⋮ come once the trip is known: the pill grows in place out of its end while the title shrinks to make
-    // room, once (Shahin, 2026-11-24); known as the map opens, it is just there. Search needs the trip, so it never shows
-    // without ⋮.
-    SearchHeader(
-        search = search,
-        onAction = onAction,
-        modifier = modifier,
-        canSearch = header.canSearch,
-        menu = { TripMenuButton(actions) },
-        showsPill = hasMenu || (grows[0] && isGrowing),
-        pillGrowth = { if (grows[0]) growth else if (hasMenu) 1f else 0f },
-        cardProgress = cardProgress,
-    ) {
-        GlassIconButton(
-            onClick = { onAction(MapAction.Header.Back) },
-            blur = false,
-            size = GlassButtonDefaults.HeaderSize,
-            modifier = Modifier
-                .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
-                .onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
-        ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
-        }
-        TripTitle(
-            header = header,
-            onClick = onTitleClick,
-            onOwnerClick = { onAction(MapAction.Header.OpenOwnerProfile) },
-            onToggleLike = { onAction(MapAction.Header.ToggleLike) },
-            modifier = Modifier
-                .weight(1f)
-                .graphicsLayer { alpha = if (isTitleHidden) 0f else 1f }
-                .onGloballyPositioned { onTitlePlaced(it.boundsInParent()) },
-        )
-    }
-}
-
-/**
- * A map header that search grows over, the trip map's and Spotlight's alike (Shahin, 2026-12-13: "both searches should
- * feel exactly the same"): the [row] (back button, title) and at its end the search pill, with the [menu] after search
- * where there is one (the trip's ⋮). Tapping search grows that pill to the left over the whole row from its own width
- * while the row fades; ✕ takes the end; closing shrinks it back. [canSearch] shows search in the pill; [showsPill] and
- * [pillGrowth] (0 to 1) let the trip map grow the pill in once its menu is known; as the trip card grows ([cardProgress],
- * 0 to 1) the pill is pushed out to the end, cut at the header's sides.
- */
-@Composable
-internal fun SearchHeader(
-    search: SearchState?,
-    onAction: (MapAction) -> Unit,
-    modifier: Modifier = Modifier,
-    canSearch: Boolean = true,
-    menu: (@Composable () -> Unit)? = null,
-    showsPill: Boolean = true,
-    pillGrowth: () -> Float = { 1f },
-    cardProgress: () -> Float = { 0f },
-    row: @Composable RowScope.() -> Unit,
-) {
-    val progress by animateFloatAsState(if (search != null) 1f else 0f, tween(SEARCH_MOTION_MILLIS))
     // Only whether search is still on its way in or out: the header doesn't compose again each frame of it.
     val isSearchMoving by remember { derivedStateOf { progress > 0f } }
+    // How far the pill has grown, 0 to 1; read each frame only by the layout.
+    val pillGrowth = { if (grows[0]) growth else if (hasMenu) 1f else 0f }
     val gap = MaterialTheme.spacing.small
-    // How far past the header's padding the trip card pushes the pill: off the screen, or out of the left half.
+    // How far past the header's padding the trip card pushes the buttons: off the screen, or out of the left half.
     val pushedOut = MaterialTheme.spacing.medium
     // The search pill's width with just its buttons, kept while the field is open.
     val collapsedWidth = remember { intArrayOf(0) }
@@ -225,18 +168,41 @@ internal fun SearchHeader(
                 modifier = Modifier.graphicsLayer { alpha = 1f - progress }.then(if (search != null || isSearchMoving) Modifier.clipToBounds() else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
-                content = row,
-            )
-            if (showsPill) GlassButtonRow(blur = false, height = GlassButtonDefaults.HeaderSize) {
+            ) {
+                GlassIconButton(
+                    onClick = { onAction(MapAction.Header.Back) },
+                    blur = false,
+                    size = GlassButtonDefaults.HeaderSize,
+                    modifier = Modifier
+                        .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
+                        .onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+                }
+                TripTitle(
+                    header = header,
+                    onClick = onTitleClick,
+                    onOwnerClick = { onAction(MapAction.Header.OpenOwnerProfile) },
+                    onToggleLike = { onAction(MapAction.Header.ToggleLike) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .graphicsLayer { alpha = if (isTitleHidden) 0f else 1f }
+                        .onGloballyPositioned { onTitlePlaced(it.boundsInParent()) },
+                )
+            }
+            // Search and ⋮ come once the trip is known: the pill grows in place out of its end while the title shrinks to
+            // make room, once (Shahin, 2026-11-24); known as the map opens, it is just there. Search needs the trip, so it
+            // never shows without ⋮.
+            if (hasMenu || (grows[0] && isGrowing)) GlassButtonRow(blur = false, height = GlassButtonDefaults.HeaderSize) {
                 if (search != null) {
                     SearchField(search, onAction, Modifier.weight(1f))
                 } else {
                     // At the end while the pill shrinks back, so search and ⋮ stay put and don't glide. A visitor's
-                    // trip map has no search (Shahin, 2026-11-22): the pill is just ⋮, and search glides in once a join
-                    // is accepted.
+                    // map has no search (Shahin, 2026-11-22): the pill is just ⋮, and search glides in once a join is
+                    // accepted.
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                         androidx.compose.animation.AnimatedVisibility(
-                            visible = canSearch,
+                            visible = header.canSearch,
                             enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
                             exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
                         ) {
@@ -246,40 +212,26 @@ internal fun SearchHeader(
                         }
                     }
                 }
-                if (menu != null) {
-                    // While searching, the end button closes the search: ⋮ turns into ✕ in its place and back (Shahin,
-                    // 2026-11-21).
-                    AnimatedVisibility(
-                        visible = canSearch,
-                        enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
-                        exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
-                    ) {
-                        GlassButtonDivider()
-                    }
-                    AnimatedContent(
-                        targetState = search != null,
-                        transitionSpec = {
-                            (scaleIn(tween(ICON_SWAP_MILLIS), initialScale = 0.6f) + fadeIn(tween(ICON_SWAP_MILLIS))) togetherWith
-                                (scaleOut(tween(ICON_SWAP_MILLIS), targetScale = 0.6f) + fadeOut(tween(ICON_SWAP_MILLIS))) using
-                                SizeTransform(clip = false)
-                        },
-                        contentAlignment = Alignment.Center,
-                        label = "menu or close",
-                    ) { isSearching ->
-                        if (isSearching) CloseSearchButton(onAction) else menu()
-                    }
-                } else {
-                    // No menu: ✕ comes after the field while searching, and goes as the pill shrinks back to search.
-                    AnimatedVisibility(
-                        visible = search != null,
-                        enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
-                        exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            GlassButtonDivider()
-                            CloseSearchButton(onAction)
-                        }
-                    }
+                // While searching, the end button closes the search: ⋮ turns into ✕ in its place and back (Shahin,
+                // 2026-11-21).
+                AnimatedVisibility(
+                    visible = header.canSearch,
+                    enter = expandHorizontally(expandFrom = Alignment.End) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
+                ) {
+                    GlassButtonDivider()
+                }
+                AnimatedContent(
+                    targetState = search != null,
+                    transitionSpec = {
+                        (scaleIn(tween(ICON_SWAP_MILLIS), initialScale = 0.6f) + fadeIn(tween(ICON_SWAP_MILLIS))) togetherWith
+                            (scaleOut(tween(ICON_SWAP_MILLIS), targetScale = 0.6f) + fadeOut(tween(ICON_SWAP_MILLIS))) using
+                            SizeTransform(clip = false)
+                    },
+                    contentAlignment = Alignment.Center,
+                    label = "menu or close",
+                ) { isSearching ->
+                    if (isSearching) CloseSearchButton(onAction) else TripMenuButton(actions)
                 }
             }
         },
