@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.network.model.BlockedUsersDto
 import com.falcon.tripingly.core.network.model.ProfileDto
+import com.falcon.tripingly.core.network.model.StarScreenDto
 import com.falcon.tripingly.core.network.model.UserPageDto
 import com.falcon.tripingly.core.network.model.UserSearchPageDto
 import de.jensklingenberg.ktorfit.http.DELETE
@@ -79,4 +80,8 @@ interface UsersApi {
         @Query("cursor") cursor: String?,
         @Query("limit") limit: Int,
     ): AppResult<UserPageDto, DataError.Network>
+
+    /** The trusted star screen: its words and what the star gives, written by the server. */
+    @GET("me/star")
+    suspend fun star(): AppResult<StarScreenDto, DataError.Network>
 }

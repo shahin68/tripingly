@@ -19,6 +19,7 @@ class DeepLinkTest {
         assertEquals(DeepLink.Marker("m1", "n4", showComments = true), DeepLink.parse("tripinly://markers/m1/comments", "n4"))
         assertEquals(DeepLink.Followers("n5"), DeepLink.parse("tripinly://me/followers", "n5"))
         assertEquals(DeepLink.MyPhoto("p1", "n6"), DeepLink.parse("tripinly://me/photos/p1", "n6"))
+        assertEquals(DeepLink.Star("n7"), DeepLink.parse("tripinly://me/star", "n7"))
         assertEquals(DeepLink.Home(), DeepLink.parse("tripinly://me/photos"))
     }
 

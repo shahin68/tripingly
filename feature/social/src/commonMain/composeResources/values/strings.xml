@@ -146,4 +146,6 @@
     <string name="social_error_delete_photo">Couldn’t delete the photo.</string>
     <string name="social_spot_approved">Approved</string>
     <string name="social_spot_out">Out of Spotlight</string>
+    <string name="social_error_load_star">Couldn’t load your star.</string>
+    <string name="social_star_close">Close</string>
 </resources>

@@ -8,6 +8,7 @@ import com.falcon.tripingly.feature.social.presentation.profile.MyProfilePhotoVi
 import com.falcon.tripingly.feature.social.presentation.profile.ProfilePhotosViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileSpotsViewModel
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileViewModel
+import com.falcon.tripingly.feature.social.presentation.star.TrustStarViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -16,6 +17,7 @@ val socialModule = module {
     viewModelOf(::ExploreViewModel)
     viewModelOf(::WhereViewModel)
     viewModelOf(::MyProfilePhotoViewModel)
+    viewModelOf(::TrustStarViewModel)
     viewModel { params ->
         ProfileViewModel(
             username = params.getOrNull(),

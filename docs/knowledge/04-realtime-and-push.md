@@ -90,6 +90,7 @@
 | `tripinly://markers/{id}` | Trip screen on the stop's day, the camera on the stop (zoom 16), its card closed so its "new" mark shows; a stop that is gone opens the trip as usual |
 | `tripinly://markers/{id}/comments` | The same, with the stop's comments sheet open (comments, replies, mentions, comment likes; 2026-11-07) |
 | `tripinly://me/followers` | Several new followers: from the center, my Followers segment; a push just opens the app for now (2026-11-07) |
+| `tripinly://me/star` | My trusted star was earned or is back (also a pause on the account itself): the star screen (`Route.TrustStar`, Shahin 2026-12-13) |
 | `tripinly://users/{username}` | That person's profile (follows, new friends) |
 | `tripinly://places/{id}` | The spot map of that spot (flame milestones on a spot I made; 2026-11-23) |
 | `tripinly://settings` | Settings (iOS's "Tripinly notification settings" link; 2026-11-19) |

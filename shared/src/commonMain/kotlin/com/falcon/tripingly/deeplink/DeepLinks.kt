@@ -27,6 +27,9 @@ sealed interface DeepLink {
     /** One of my photos, open in the viewer on my profile's Photos (my photo hidden after reports). */
     data class MyPhoto(val photoId: String, override val notificationId: String? = null) : DeepLink
 
+    /** My trusted star screen (`tripinly://me/star`). */
+    data class Star(override val notificationId: String? = null) : DeepLink
+
     /** Someone's profile, by username. */
     data class User(val username: String, override val notificationId: String? = null) : DeepLink
 
@@ -43,7 +46,7 @@ sealed interface DeepLink {
         /**
          * `tripinly://trips/{id}`, `tripinly://trips/{id}/members`, `tripinly://markers/{id}`,
          * `tripinly://markers/{id}/comments`, `tripinly://places/{id}`, `tripinly://places/{id}/comments`, `tripinly://me/followers`,
-         * `tripinly://me/photos/{photoId}`, `tripinly://users/{username}`,
+         * `tripinly://me/photos/{photoId}`, `tripinly://me/star`, `tripinly://users/{username}`,
          * `tripinly://notifications`, `tripinly://settings`; anything else opens the app.
          */
         fun parse(url: String, notificationId: String? = null): DeepLink {
@@ -58,6 +61,7 @@ sealed interface DeepLink {
                 path.size == 2 && path[0] == "markers" -> Marker(id, notificationId)
                 path.size == 3 && path[0] == "markers" && path[2] == "comments" -> Marker(id, notificationId, showComments = true)
                 path == listOf("me", "followers") -> Followers(notificationId)
+                path == listOf("me", "star") -> Star(notificationId)
                 path.size == 3 && path[0] == "me" && path[1] == "photos" && path[2].isNotBlank() -> MyPhoto(path[2], notificationId)
                 path.size == 2 && path[0] == "places" -> Place(id, notificationId)
                 path.size == 3 && path[0] == "places" && path[2] == "comments" -> Place(id, notificationId, showComments = true)

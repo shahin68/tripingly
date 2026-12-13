@@ -8,6 +8,10 @@ import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Person
 import com.falcon.tripingly.core.model.social.Profile
+import com.falcon.tripingly.core.model.social.StarPerk
+import com.falcon.tripingly.core.model.social.StarPerkIcon
+import com.falcon.tripingly.core.model.social.StarScreen
+import com.falcon.tripingly.core.model.social.StarState
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +36,20 @@ class FakeUserRepository : UserRepository {
     private val blocked = mutableSetOf<String>()
 
     override val followChanges: Flow<FollowChange> = emptyFlow()
+
+    /** What [star] answers; tests change it. */
+    var starScreen: AppResult<StarScreen, DataError.Network> = AppResult.Success(
+        StarScreen(
+            state = StarState.Shown,
+            title = "You're a star!",
+            body = "People trust your spots and photos.",
+            perks = listOf(StarPerk(StarPerkIcon.Star, "Everyone sees your star"), StarPerk(StarPerkIcon.Vote, "Your vote on new spots counts 3×")),
+            footer = "Keep sharing real places to keep it.",
+            button = "Yay!",
+        ),
+    )
+
+    override suspend fun star(): AppResult<StarScreen, DataError.Network> = starScreen
 
     private val _blocks = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val blocks: Flow<String> = _blocks.asSharedFlow()

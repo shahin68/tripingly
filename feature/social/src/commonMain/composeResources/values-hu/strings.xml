@@ -146,4 +146,6 @@
     <string name="social_error_delete_photo">Nem sikerült törölni a fotót.</string>
     <string name="social_spot_approved">Jóváhagyva</string>
     <string name="social_spot_out">Kikerült a Spotlightról</string>
+    <string name="social_error_load_star">Nem sikerült betölteni a csillagodat.</string>
+    <string name="social_star_close">Bezárás</string>
 </resources>

@@ -53,6 +53,10 @@ data object Settings : Route
 @Serializable
 data object Notifications : Route
 
+/** The trusted star screen: what my star gives, opened by `tripinly://me/star` (the earned and back notices). */
+@Serializable
+data object TrustStar : Route
+
 /** Tripinly Pro: what it unlocks, buying it and restoring earlier purchases. */
 @Serializable
 data object Paywall : Route
@@ -68,6 +72,7 @@ val NavConfig = SavedStateConfiguration {
             subclass(Appeal::class, Appeal.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(Notifications::class, Notifications.serializer())
+            subclass(TrustStar::class, TrustStar.serializer())
             subclass(Paywall::class, Paywall.serializer())
         }
     }

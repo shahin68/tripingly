@@ -69,6 +69,7 @@ import com.falcon.tripingly.core.navigation.Paywall
 import com.falcon.tripingly.core.navigation.Profile
 import com.falcon.tripingly.core.navigation.Settings
 import com.falcon.tripingly.core.navigation.TripMap
+import com.falcon.tripingly.core.navigation.TrustStar
 import com.falcon.tripingly.core.navigation.openOnce
 import com.falcon.tripingly.deeplink.DeepLink
 import com.falcon.tripingly.deeplink.DeepLinks
@@ -79,6 +80,7 @@ import com.falcon.tripingly.feature.social.presentation.appeal.AppealRoute
 import com.falcon.tripingly.feature.paywall.presentation.PaywallRoute
 import com.falcon.tripingly.feature.settings.presentation.SettingsRoute
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
+import com.falcon.tripingly.feature.social.presentation.star.TrustStarRoute
 import com.falcon.tripingly.feature.trips.presentation.members.TripMembersSheets
 import com.falcon.tripingly.shell.KeepMapSceneStrategy
 import com.falcon.tripingly.shell.entryKey
@@ -212,6 +214,7 @@ private fun MainNavigation() {
                     deepLinks.showPhoto(link.photoId)
                     null
                 }
+                is DeepLink.Star -> TrustStar
                 is DeepLink.Notifications -> Notifications
                 is DeepLink.Settings -> Settings
                 is DeepLink.Home -> null
@@ -308,6 +311,7 @@ private fun MainNavigation() {
                     is Appeal -> AppealRoute(item = key.toItem(), onBack = { goBack() }, onSent = goBackWithNote)
                     is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.openOnce(Paywall) })
                     is Paywall -> PaywallRoute(onBack = { goBack() })
+                    is TrustStar -> TrustStarRoute(onClose = { goBack() })
                 }
             }
         }
