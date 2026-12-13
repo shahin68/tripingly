@@ -250,7 +250,7 @@ internal fun GoogleSdkMapView(
                     when {
                         // The open place's own pin, drawn bigger on top: a tap on it opens its card again, as on any pin.
                         // A second tap within the double-tap time comes this way, not as the quick tap (Shahin, 2026-11-11).
-                        key == SELECTED_PLACE_KEY -> selected?.let(currentOnPlacePinClick)
+                        key.startsWith(SELECTED_PLACE_KEY) -> selected?.let(currentOnPlacePinClick)
                         key.startsWith(PLACE_KEY) ->
                             currentPlacePins.find { PLACE_KEY + it.place.id == key }?.let { currentOnPlacePinClick(it.place) }
                         key.startsWith(CLUSTER_KEY) ->
@@ -503,7 +503,9 @@ internal fun GoogleSdkMapView(
                 ),
             )
             GoogleMapMarker(
-                key = SELECTED_PLACE_KEY,
+                // A key per place, so another tapped pin gets its own marker: one marker moved to the new place slid
+                // across the map there (Google's own position animation; Shahin, 2026-12-13).
+                key = SELECTED_PLACE_KEY + it.id,
                 latitude = it.location.lat,
                 longitude = it.location.lng,
                 title = it.name,
@@ -603,7 +605,7 @@ internal fun GoogleSdkMapView(
 private fun PlaceCluster.key() = "$CLUSTER_KEY${location.lat},${location.lng}"
 
 // Marker keys that aren't stop ids: stop ids are UUIDs.
-private const val SELECTED_PLACE_KEY = "selected-place"
+private const val SELECTED_PLACE_KEY = "selected-place:"
 private const val ROUTE_END_KEY = "route-end:"
 private const val LINE_MARK_KEY = "line-mark:"
 
