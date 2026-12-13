@@ -46,19 +46,18 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.SpotOutReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.canPutOnSpotlight
 import com.falcon.tripingly.core.model.place.hasSpotComments
-import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_comments
+import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_approved_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_out_faded
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_out_votes
@@ -88,6 +87,7 @@ import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.CreditLine
 import com.falcon.tripingly.core.designsystem.component.HotJoinedButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
@@ -118,8 +118,9 @@ import org.jetbrains.compose.resources.stringResource
  * 2026-11-12; for custom spots board 4 F and G of the custom spots canvas, 2026-11-29): the name and type with Delete or
  * + joined with ✕, a custom spot's state line right under them, the card's buttons, the first photos (one tapped opens
  * full screen, "+N" or the photos button switches the sheet to the photos), the spot's description in full, then the
- * facts (Added by, Spot by, In N trips, Report, Edit and Delete spot) and the credit. No comments row: the comments
- * button opens them (Shahin, 2026-11-29). Landscape shows the same sheet.
+ * facts (Added by, Spot by, "Is this spot real?" in its box, In N trips, Report, Edit and Delete spot) and the credit.
+ * No comments row: the comments button opens them, on a stop and on a spot on Spotlight (Shahin, 2026-11-29 and
+ * 2026-12-13). Landscape shows the same sheet.
  */
 
 /** A stop's details. [photoStrip]: its first photos. */
@@ -154,7 +155,6 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
             }
         },
         stateLine = { SpotStateLine(card.place, isOnMap = stop.spotOnMap, onAction = onAction) },
-        realQuestion = { RealQuestionFact(card.place, onAction) },
         description = card.place?.description,
         photoStrip = photoStrip,
     ) {
@@ -162,6 +162,8 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         Gliding(card.addedBy) { AddedByFact(it, it.text(), openProfile) }
         Gliding(card.spotBy) { AddedByFact(it, it.spotText(), openProfile) }
         PlaceFacts(addedBy = null, card.place?.openingHours, card.place?.website, openProfile)
+        // In its box right under "Spot by", no line between (board 4 of the two worlds canvas).
+        RealQuestionFact(card.place, onAction)
         SpotTripsFact(card.place, other = true, onAction)
         // One report row (board 4 F): at someone else's custom spot it reports the spot, else a viewer reports the stop.
         val reportsSpot = card.place.isOthersSpot()
@@ -197,8 +199,14 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             val flame: JoinedButtonSlot = { shape ->
                 flamed?.let { HotJoinedButton(hot = it.hotByMe, count = it.hotCount, shape = shape, onToggle = { onAction(MapAction.PlaceCard.ToggleHot) }, enabled = it.canMarkHot) }
             }
+            // A custom spot on Spotlight: its comments next, with their count even at 0 (Shahin, 2026-12-13).
+            val commented = card.details?.takeIf { it.hasSpotComments }
+            val commentsLabel = stringResource(Res.string.map_stop_comment)
+            val comments: JoinedButtonSlot = { shape ->
+                commented?.let { JoinedButton(Icons.AutoMirrored.Outlined.Comment, commentsLabel, shape, onClick = { onAction(MapAction.Spot.OpenComments(it.id, it.name)) }, count = it.commentCount) }
+            }
             JoinedButtons(
-                listOfNotNull(flame.takeIf { flamed != null }) + placeButtons(
+                listOfNotNull(flame.takeIf { flamed != null }, comments.takeIf { commented != null }) + placeButtons(
                     hasPhotos = card.address == null,
                     onOpenPhotos = { onAction(MapAction.PlaceCard.OpenPhotos) },
                     routes = card.routes,
@@ -210,13 +218,12 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             )
         },
         stateLine = { SpotStateLine(card.details, isOnMap = card.details?.mySpot?.isOnMap == true, onAction = onAction) },
-        realQuestion = { RealQuestionFact(card.details, onAction) },
         description = card.details?.description,
         photoStrip = photoStrip,
     ) {
         PlaceFacts(card.addedBy, card.details?.openingHours, card.details?.website) { onAction(MapAction.Sheet.OpenProfile(it)) }
+        RealQuestionFact(card.details, onAction)
         SpotTripsFact(card.details, other = card.inOtherTrips, onAction)
-        SpotCommentsFact(card.details, onAction)
         ReportSpotFact(card.details, onAction)
         MySpotFacts(card.details, onAction)
         CreditLine(
@@ -237,7 +244,6 @@ private fun PinDetails(
     onClose: () -> Unit,
     buttons: @Composable () -> Unit,
     stateLine: @Composable () -> Unit,
-    realQuestion: @Composable () -> Unit,
     description: String?,
     photoStrip: @Composable () -> Unit,
     facts: @Composable () -> Unit,
@@ -253,7 +259,6 @@ private fun PinDetails(
                 Column {
                     // In full, plain, under the photos (Shahin, 2026-11-29).
                     Gliding(description) { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = MaterialTheme.spacing.medium)) }
-                    realQuestion()
                     facts()
                 }
             }
@@ -376,18 +381,6 @@ internal fun ReportSpotFact(onReport: () -> Unit) {
     Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
 }
 
-/** My spot approved, or out of Spotlight and why (only I see the line), on the spot map's bar. */
-@Composable
-internal fun MySpotStateFact(mySpot: MySpot?) {
-    Gliding(mySpot?.takeIf { it.state == SpotState.APPROVED || it.state == SpotState.OUT }) {
-        if (it.state == SpotState.APPROVED) {
-            Fact(icon = Icons.Outlined.Verified, text = stringResource(Res.string.map_spot_approved_line))
-        } else {
-            Fact(icon = Icons.Outlined.VisibilityOff, text = it.outLine())
-        }
-    }
-}
-
 /** Why my spot is out of Spotlight: not approved in its days, or people said it isn't real. */
 @Composable
 private fun MySpot.outLine(): String =
@@ -466,24 +459,7 @@ internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
     }
 }
 
-/** "Comments" with their count: a custom spot on Spotlight, whose comments are its own (a stop's stay on the stop). */
-@Composable
-private fun SpotCommentsFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
-    Gliding(place?.takeIf { it.hasSpotComments }) { shown -> SpotCommentsFact(shown.commentCount) { onAction(MapAction.Spot.OpenComments(shown.id, shown.name)) } }
-}
-
-/** "Comments", with [count] at its end once there are some. */
-@Composable
-internal fun SpotCommentsFact(count: Int, onOpen: () -> Unit) {
-    Fact(
-        Icons.Outlined.ChatBubbleOutline,
-        stringResource(Res.string.map_spot_comments),
-        onClick = onOpen,
-        end = { if (count > 0) Text(compactCount(count), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-    )
-}
-
-/** "Is this spot real?" for someone who may answer, with a gap under it. */
+/** "Is this spot real?" in its box for someone who may answer, with a gap under it. */
 @Composable
 private fun RealQuestionFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
     Gliding(place?.realQuestion?.let { place.id to it }) { (id, question) ->

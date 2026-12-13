@@ -409,6 +409,8 @@ data class NewSpotCardState(
     val descriptionMaxChars: Int = 200,
     /** ✓ waits for the similar-spot check. */
     val isChecking: Boolean = false,
+    /** Made on Spotlight, so it goes on Spotlight: the card says everyone can see it; on a trip map it says nothing. */
+    val isOnSpotlight: Boolean = false,
 )
 
 /**

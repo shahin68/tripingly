@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,8 +36,13 @@ import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_in_trips
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_line_approved
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_line_community
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_line_hot
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_line_out
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_new_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_on_map_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_promoted_days
@@ -88,21 +96,44 @@ internal fun InTripsText(count: Int, other: Boolean, style: TextStyle, modifier:
     }
 }
 
-/** What a spot's state line says on its card: new on Spotlight, my own new spot's promoted days, or my spot on Spotlight. */
+/**
+ * What a spot's state line says on its card, one short line under "Spot by" (board 4 and 5 of the Two worlds canvas;
+ * Shahin, 2026-12-13): new, hot or a community spot for everyone; approved or out of Spotlight only for its maker, who
+ * also sees a new spot's promoted days; my spot on Spotlight on a stop of my trip.
+ */
 internal sealed interface SpotLine {
     data object New : SpotLine
     /** Only its maker sees how many promoted days are left (Shahin, 2026-12-05). */
     data class Promoted(val daysLeft: Int) : SpotLine
+    data object Hot : SpotLine
+    /** Its maker left it. */
+    data object Community : SpotLine
+    /** Only its maker sees it; others see no line for an approved spot. */
+    data object Approved : SpotLine
+    /** Only its maker sees it: nobody else sees the spot anymore. */
+    data object Out : SpotLine
     data object OnTheMap : SpotLine
 }
 
 /**
- * The line for a spot [isNew] on Spotlight (its maker sees [myDaysLeft]), else for my spot [isOnMap]; null for neither. A
- * trip's stop card leaves [isOnMap] out: trips show no Spotlight marks (Two worlds, 2026-12-13).
+ * The line for a spot: my own spot's state ([myState], approved or out), a spot [isNew] on Spotlight (its maker sees
+ * [myDaysLeft]), a [community] spot, a [hot] one, else my spot [isOnMap]; null for none. A trip's stop card leaves
+ * [isOnMap] out: trips show no Spotlight marks (Two worlds, 2026-12-13).
  */
-internal fun spotLine(isNew: Boolean, isOnMap: Boolean = false, myDaysLeft: Int? = null): SpotLine? = when {
+internal fun spotLine(
+    isNew: Boolean,
+    isOnMap: Boolean = false,
+    myDaysLeft: Int? = null,
+    myState: SpotState? = null,
+    hot: Boolean = false,
+    community: Boolean = false,
+): SpotLine? = when {
+    myState == SpotState.APPROVED -> SpotLine.Approved
+    myState == SpotState.OUT -> SpotLine.Out
     isNew && myDaysLeft != null -> SpotLine.Promoted(myDaysLeft)
     isNew -> SpotLine.New
+    community -> SpotLine.Community
+    hot || myState == SpotState.HOT -> SpotLine.Hot
     isOnMap -> SpotLine.OnTheMap
     else -> null
 }
@@ -118,6 +149,10 @@ internal fun SpotLineText(line: SpotLine, modifier: Modifier = Modifier, color: 
     val (icon, text) = when (line) {
         SpotLine.New -> Icons.Outlined.LocalFireDepartment to stringResource(Res.string.map_spot_new_line)
         is SpotLine.Promoted -> Icons.Outlined.LocalFireDepartment to promotedDaysText(line.daysLeft)
+        SpotLine.Hot -> Icons.Outlined.LocalFireDepartment to stringResource(Res.string.map_spot_line_hot)
+        SpotLine.Community -> Icons.Outlined.Groups to stringResource(Res.string.map_spot_line_community)
+        SpotLine.Approved -> Icons.Outlined.Verified to stringResource(Res.string.map_spot_line_approved)
+        SpotLine.Out -> Icons.Outlined.VisibilityOff to stringResource(Res.string.map_spot_line_out)
         SpotLine.OnTheMap -> Icons.Outlined.Public to stringResource(Res.string.map_spot_on_map_line)
     }
     IconLine(icon, text, color, modifier)

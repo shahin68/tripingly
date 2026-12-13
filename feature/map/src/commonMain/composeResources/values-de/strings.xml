@@ -306,7 +306,7 @@
         <item quantity="one">In %1$d anderen Reise</item>
         <item quantity="other">In %1$d anderen Reisen</item>
     </plurals>
-    <string name="map_spot_new_line">Neuer Spot auf Spotlight.</string>
+    <string name="map_spot_new_line">Neuer Spot</string>
     <string name="map_spot_on_map_line">Auf Spotlight</string>
     <string name="map_report_spot">Spot melden</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
@@ -376,10 +376,18 @@
     <string name="map_spot_approved_line">Bestätigt. Er bleibt auf Spotlight.</string>
     <string name="map_spot_out_faded">Nicht mehr auf Spotlight. Er wurde nicht rechtzeitig bestätigt.</string>
     <string name="map_spot_out_votes">Nicht mehr auf Spotlight. Andere sagten, es gibt ihn nicht.</string>
-    <string name="map_spot_comments">Kommentare</string>
     <string name="map_spot_real_question">Gibt es diesen Spot wirklich?</string>
     <string name="map_spot_real_yes">Ja</string>
     <string name="map_spot_real_no">Nein</string>
+    <string name="map_spot_real_hint">Hilf anderen zu wissen, dass sie ihm vertrauen können.</string>
+    <string name="map_spot_real_thanks">Danke für deine Hilfe</string>
+    <string name="map_spot_real_said_yes">Du hast gesagt, dass es diesen Spot gibt.</string>
+    <string name="map_spot_real_said_no">Du hast gesagt, dass es diesen Spot nicht gibt.</string>
+    <string name="map_spot_line_hot">Hotspot</string>
+    <string name="map_spot_line_community">Community-Spot</string>
+    <string name="map_spot_line_approved">Bestätigt</string>
+    <string name="map_spot_line_out">Nicht mehr auf Spotlight</string>
+    <string name="map_new_spot_on_spotlight">Alle sehen ihn auf Spotlight.</string>
     <string name="map_spot_left">Du hast %1$s verlassen.</string>
     <string name="map_spot_leave_failed">Der Spot konnte nicht verlassen werden. Versuch es noch einmal.</string>
     <string name="map_spot_put_on_failed">Konnte nicht auf Spotlight gestellt werden. Versuch es noch einmal.</string>

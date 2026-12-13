@@ -138,6 +138,7 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     description = description,
     mySpot = mySpot?.toMySpot(),
     approved = approved == true,
+    hot = hot == true,
     community = community == true,
     commentCount = commentCount?.toInt() ?: 0,
     canAddPhotos = canAddPhotos != false,

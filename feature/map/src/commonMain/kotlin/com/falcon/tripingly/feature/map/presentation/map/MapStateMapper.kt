@@ -143,6 +143,7 @@ internal class MapStateMapper(
                 description = it.description,
                 descriptionMaxChars = config.spotDescriptionMaxChars,
                 isChecking = it.isChecking,
+                isOnSpotlight = isSpotlight,
             )
         },
         layers = layers,

@@ -101,6 +101,8 @@ data class PlaceDetails(
     val mySpot: MySpot? = null,
     /** A spot people said is real. */
     val approved: Boolean = false,
+    /** A custom spot on Spotlight that is hot now: its card says "Hot spot". */
+    val hot: Boolean = false,
     /** A community spot: its maker left it. No "Spot by", nobody edits or deletes it. */
     val community: Boolean = false,
     /** Comments on this spot on Spotlight; 0 for places without spot comments. */

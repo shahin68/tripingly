@@ -306,7 +306,7 @@
         <item quantity="one">%1$d másik utazásban</item>
         <item quantity="other">%1$d másik utazásban</item>
     </plurals>
-    <string name="map_spot_new_line">Új hely a Spotlighton.</string>
+    <string name="map_spot_new_line">Új hely</string>
     <string name="map_spot_on_map_line">A Spotlighton</string>
     <string name="map_report_spot">Hely jelentése</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
@@ -376,10 +376,18 @@
     <string name="map_spot_approved_line">Jóváhagyva. A Spotlighton marad.</string>
     <string name="map_spot_out_faded">Kikerült a Spotlightról. Nem hagyták jóvá időben.</string>
     <string name="map_spot_out_votes">Kikerült a Spotlightról. Mások szerint nem létezik.</string>
-    <string name="map_spot_comments">Hozzászólások</string>
     <string name="map_spot_real_question">Valódi ez a hely?</string>
     <string name="map_spot_real_yes">Igen</string>
     <string name="map_spot_real_no">Nem</string>
+    <string name="map_spot_real_hint">Segíts másoknak, hogy tudják, megbízhatnak benne.</string>
+    <string name="map_spot_real_thanks">Köszönjük a segítséged</string>
+    <string name="map_spot_real_said_yes">Azt mondtad, ez a hely valódi.</string>
+    <string name="map_spot_real_said_no">Azt mondtad, ez a hely nem valódi.</string>
+    <string name="map_spot_line_hot">Hotspot</string>
+    <string name="map_spot_line_community">Közösségi hely</string>
+    <string name="map_spot_line_approved">Jóváhagyva</string>
+    <string name="map_spot_line_out">Kikerült a Spotlightról</string>
+    <string name="map_new_spot_on_spotlight">Mindenki látja a Spotlighton.</string>
     <string name="map_spot_left">Kiléptél a(z) %1$s helyből.</string>
     <string name="map_spot_leave_failed">Nem sikerült kilépni ebből a helyből. Próbáld újra.</string>
     <string name="map_spot_put_on_failed">Nem sikerült feltenni a Spotlightra. Próbáld újra.</string>

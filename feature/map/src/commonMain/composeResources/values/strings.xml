@@ -307,7 +307,7 @@
         <item quantity="one">In %1$d other trip</item>
         <item quantity="other">In %1$d other trips</item>
     </plurals>
-    <string name="map_spot_new_line">New spot on Spotlight.</string>
+    <string name="map_spot_new_line">New spot</string>
     <string name="map_spot_on_map_line">On Spotlight</string>
     <string name="map_report_spot">Report spot</string>
     <string name="map_spot_trip_row">@%1$s · %2$s</string>
@@ -377,10 +377,18 @@
     <string name="map_spot_approved_line">Approved. It stays on Spotlight.</string>
     <string name="map_spot_out_faded">Out of Spotlight. It wasn’t approved in time.</string>
     <string name="map_spot_out_votes">Out of Spotlight. People said it isn’t real.</string>
-    <string name="map_spot_comments">Comments</string>
     <string name="map_spot_real_question">Is this spot real?</string>
     <string name="map_spot_real_yes">Yes</string>
     <string name="map_spot_real_no">No</string>
+    <string name="map_spot_real_hint">Help others know they can trust it.</string>
+    <string name="map_spot_real_thanks">Thanks for helping</string>
+    <string name="map_spot_real_said_yes">You said this spot is real.</string>
+    <string name="map_spot_real_said_no">You said this spot isn’t real.</string>
+    <string name="map_spot_line_hot">Hot spot</string>
+    <string name="map_spot_line_community">Community spot</string>
+    <string name="map_spot_line_approved">Approved</string>
+    <string name="map_spot_line_out">Out of Spotlight</string>
+    <string name="map_new_spot_on_spotlight">Everyone can see it on Spotlight.</string>
     <string name="map_spot_left">You left %1$s.</string>
     <string name="map_spot_leave_failed">Couldn’t leave this spot. Try again.</string>
     <string name="map_spot_put_on_failed">Couldn’t put it on Spotlight. Try again.</string>

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +59,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_add_photo
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_create
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_remove_photo
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.pinTop
@@ -69,7 +71,8 @@ import org.jetbrains.compose.resources.stringResource
  * The card over a long-pressed point (Shahin, 2026-11-23, layout D): the photo, the spot's name and a round Create in
  * one row, then an optional description, one sideways row of every kind of place (Spot first, picked until another
  * is). On a trip map Create first checks for spots nearby (a small spinner meanwhile), then makes a trip spot and adds it
- * as a stop on the open day; on Spotlight it puts the spot on Spotlight (Two worlds, 2026-12-13: no Public switch). It
+ * as a stop on the open day; on Spotlight it puts the spot on Spotlight and says so under the kinds (Two worlds,
+ * 2026-12-13: no Public switch). It
  * stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
  * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: the kinds are nearest.
  */
@@ -92,12 +95,14 @@ internal fun PinCardScope.NewSpotCard(
             onCreate()
         }
     }
+    // The Spotlight line is the row nearest the pin, the others count on from it.
+    val lift = if (card.isOnSpotlight) 1 else 0
     Column(
         modifier.widthIn(max = MapCardMaxWidth).padding(vertical = MaterialTheme.spacing.small),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Row(
-            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2),
+            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2 + lift),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -126,7 +131,7 @@ internal fun PinCardScope.NewSpotCard(
         AppTextField(
             state = card.description,
             placeholder = stringResource(Res.string.map_new_spot_description),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1 + lift),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
             inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
@@ -138,8 +143,17 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.tick()
                 onPickCategory(category)
             },
-            modifier = Modifier.bloomRow(fromPin = 0),
+            modifier = Modifier.bloomRow(fromPin = lift),
         )
+        // On Spotlight it goes on Spotlight for everyone (board 4 of the two worlds canvas); a trip spot stays in the trip.
+        if (card.isOnSpotlight) {
+            IconLine(
+                Icons.Outlined.Public,
+                stringResource(Res.string.map_new_spot_on_spotlight),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.padding(horizontal = MaterialTheme.spacing.medium).bloomRow(fromPin = 0),
+            )
+        }
     }
 }
 
@@ -218,6 +232,7 @@ private fun NewSpotCardPreviewContent() {
         PlaceCategory("fast_food"),
         photo = null,
         description = rememberTextFieldState("Best fries near the station"),
+        isOnSpotlight = true,
     )
     PinCard(card = card, key = { it.location }, pinClearance = pinTop(SelectedPinSize)) { shown ->
         NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onCreate = {})

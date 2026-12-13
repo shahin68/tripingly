@@ -99,12 +99,15 @@ class SpotMapViewModelTest {
         var isFromOsm = false
         /** Its public album takes my photos. */
         var canAddPhotos = true
+        /** Hot on Spotlight now, and a community spot. */
+        var hot = false
+        var community = false
 
         override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             // As the server answers: my own spot's flame is a count only.
             return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map {
-                it.copy(mySpot = mySpot, canMarkHot = mySpot == null, realQuestion = realQuestion, isFromOsm = isFromOsm, commentCount = 2, canAddPhotos = canAddPhotos)
+                it.copy(mySpot = mySpot, canMarkHot = mySpot == null, realQuestion = realQuestion, isFromOsm = isFromOsm, commentCount = 2, canAddPhotos = canAddPhotos, hot = hot, community = community)
             }
         }
     }
@@ -434,6 +437,17 @@ class SpotMapViewModelTest {
         assertTrue(viewModel.uiState.value.spot?.hasComments == true)
         assertEquals(2, viewModel.uiState.value.spot?.commentCount)
         assertEquals(MapSheet.SpotComments(EIFFEL, "Eiffel Tower"), viewModel.uiState.value.map.sheet)
+    }
+
+    @Test
+    fun `its card knows a hot spot and a community spot`() = runTest(testDispatcher) {
+        places.hot = true
+        places.community = true
+        val viewModel = viewModel()
+        restOnTarget(viewModel)
+
+        assertTrue(viewModel.uiState.value.spot?.isHotSpot == true)
+        assertTrue(viewModel.uiState.value.spot?.community == true)
     }
 
     @Test

@@ -463,6 +463,8 @@ class SpotMapViewModel(
                 showsHot = details.showsHot,
                 canMarkHot = details.canMarkHot,
                 isNew = pin.isNew,
+                community = details.community,
+                isHotSpot = details.hot,
                 tripCount = details.tripCount,
                 tripCovers = details.tripCovers,
                 description = details.description,
@@ -543,6 +545,10 @@ data class SpotState(
     val canMarkHot: Boolean = true,
     /** A custom spot new on the map: the card says flames keep it there. */
     val isNew: Boolean = false,
+    /** A community spot: its maker left it, its card says so. */
+    val community: Boolean = false,
+    /** A custom spot on Spotlight that is hot now: its card says "Hot spot" (not [isHot], my own flame). */
+    val isHotSpot: Boolean = false,
     /** Trips with a stop here (mine, private too, and others' public ones), and the covers of the first three. */
     val tripCount: Int,
     val tripCovers: List<String> = emptyList(),
@@ -557,7 +563,7 @@ data class SpotState(
     val mySpot: MySpot? = null,
     /** "Is this spot real?" for me; null when I can't answer it. */
     val realQuestion: RealQuestion? = null,
-    /** A custom spot on Spotlight: its comments row shows, with [commentCount]. */
+    /** A custom spot on Spotlight: its comments button shows first in the bar, with [commentCount]. */
     val hasComments: Boolean = false,
     val commentCount: Int = 0,
 )
