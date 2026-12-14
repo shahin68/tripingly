@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,18 +17,11 @@ import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.LocalPhotoViewerSheet
 import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.ui.UiText
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,14 +85,14 @@ internal fun GalleryPhoto(
             )
             PhotoStatus.Failed -> {
                 Icon(
-                    Icons.Default.ErrorOutline,
+                    TripinlyIcons.Error,
                     contentDescription = stringResource(Res.string.map_photo_failed),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.align(Alignment.Center),
                 )
                 if (canDelete) {
                     IconButton(onClick = { onAction(Action.OnDeletePhoto(photo)) }, modifier = Modifier.align(Alignment.TopEnd)) {
-                        Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.map_photo_delete))
+                        Icon(TripinlyIcons.Delete, contentDescription = stringResource(Res.string.map_photo_delete))
                     }
                 }
             }
@@ -110,7 +101,7 @@ internal fun GalleryPhoto(
             }
         }
         // Mine hidden after reports: only I still see it, with the crossed-out eye (Shahin, 2026-12-13).
-        if (photo.hidden != null) PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
+        if (photo.hidden != null) PhotoCornerBadge(TripinlyIcons.Hidden, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
     }
 }
 
@@ -152,11 +143,11 @@ internal fun GalleryUpload(upload: PhotoUpload, onAction: (Action) -> Unit, modi
                     // An unreadable file stays unreadable, so only a lost connection or a refusal gets Retry.
                     if (uploadState.error != null) {
                         IconButton(onClick = { onAction(Action.OnRetryUpload(upload.key)) }) {
-                            Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.map_retry))
+                            Icon(TripinlyIcons.Refresh, contentDescription = stringResource(Res.string.map_retry))
                         }
                     }
                     IconButton(onClick = { onAction(Action.OnRemoveUpload(upload.key)) }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_photo_remove))
+                        Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_photo_remove))
                     }
                 }
             }
@@ -229,7 +220,7 @@ private fun GalleryViewer(
                     photo.hidden?.takeIf { it.appeal != AppealStatus.UPHELD }?.let { hidden ->
                         ViewerAction("appeal") { shape ->
                             JoinedButton(
-                                Icons.Outlined.Block,
+                                TripinlyIcons.Block,
                                 stringResource(if (hidden.appeal == AppealStatus.OPEN) Res.string.map_spot_appealed else Res.string.map_spot_appeal),
                                 shape,
                                 enabled = hidden.appeal == null,
@@ -243,13 +234,13 @@ private fun GalleryViewer(
                     },
                 )
             } else {
-                listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
+                listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
             }
         },
         endActions = { photo ->
             val remove = ViewerAction("remove") { shape ->
                 JoinedButton(
-                    Icons.Outlined.RemoveCircleOutline,
+                    TripinlyIcons.Remove,
                     stringResource(Res.string.photo_remove_from_trip),
                     shape,
                     onClick = { onAction(Action.OnRemovePhoto(photo)) },
@@ -258,7 +249,7 @@ private fun GalleryViewer(
             }
             val delete = ViewerAction("delete") { shape ->
                 JoinedButton(
-                    Icons.Outlined.Delete,
+                    TripinlyIcons.Delete,
                     stringResource(Res.string.map_photo_delete),
                     shape,
                     onClick = { onAction(Action.OnDeletePhoto(photo)) },

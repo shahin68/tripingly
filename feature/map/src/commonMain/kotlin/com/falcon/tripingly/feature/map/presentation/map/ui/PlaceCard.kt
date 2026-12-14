@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
@@ -198,7 +197,7 @@ private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: Pag
 @Composable
 internal fun placeButtons(hasPhotos: Boolean, onOpenPhotos: () -> Unit, routes: PinRoutesState, onGoHere: () -> Unit, onRoute: (() -> Unit)?, onAround: (() -> Unit)? = null): List<JoinedButtonSlot> {
     val photos = stringResource(Res.string.map_place_photos)
-    val photo: JoinedButtonSlot = { shape -> JoinedButton(Icons.Outlined.PhotoLibrary, photos, shape, onClick = onOpenPhotos) }
+    val photo: JoinedButtonSlot = { shape -> JoinedButton(TripinlyIcons.Photos, photos, shape, onClick = onOpenPhotos) }
     return listOfNotNull(photo.takeIf { hasPhotos }) + routeButtons(routes, onGoHere, onRoute, onAround)
 }
 

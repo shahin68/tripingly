@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +73,7 @@ fun EditableAvatar(
             }
         }
         Icon(
-            imageVector = Icons.Outlined.Edit,
+            imageVector = TripinlyIcons.Edit,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
@@ -94,11 +90,11 @@ fun EditableAvatar(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
             actions = listOf(
-                DropdownAction(stringResource(Res.string.profile_photo_choose), icon = Icons.Outlined.PhotoLibrary) {
+                DropdownAction(stringResource(Res.string.profile_photo_choose), icon = TripinlyIcons.Photos) {
                     menuOpen = false
                     onChoose()
                 },
-                DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = Icons.Outlined.Delete) {
+                DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = TripinlyIcons.Delete) {
                     menuOpen = false
                     onRemove()
                 },

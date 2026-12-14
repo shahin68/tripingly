@@ -29,14 +29,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CleaningServices
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -70,6 +62,7 @@ import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.ScrambleText
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -93,8 +86,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_stop_comments_co
 import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.CountLabel
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import com.falcon.tripingly.feature.map.presentation.component.lineColor
 import com.falcon.tripingly.feature.map.presentation.map.EditorMenu
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
@@ -159,9 +150,9 @@ internal fun StopsCard(
                         )
                     },
                     icon = when {
-                        isAround -> Icons.Default.Close
-                        card.isRouteFailed -> Icons.Outlined.Refresh
-                        else -> Icons.Outlined.Directions
+                        isAround -> TripinlyIcons.Close
+                        card.isRouteFailed -> TripinlyIcons.Refresh
+                        else -> TripinlyIcons.Directions
                     },
                     // Only the route's own failure makes it Retry; Around's shows in its banner and its ✕ stays.
                     isFailed = !isAround && card.isRouteFailed,
@@ -278,7 +269,7 @@ internal fun PointRouteCard(
     PlanCardColumn(modifier) {
         PlanTitleRow(title = { Text(stringResource(Res.string.map_route_between, card.fromLabel?.asString() ?: card.from.name, card.toLabel?.asString() ?: card.to.name), it, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }) {
             IconButton(onClick = { onAction(MapAction.Plan.ClosePointRoute) }) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_route_close))
+                Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_route_close))
             }
         }
         RouteCardSlot(card.route, onAction, Modifier.padding(top = RowGap).padding(horizontal = MaterialTheme.spacing.medium), listKey = card.from to card.to)
@@ -321,11 +312,11 @@ private fun PlanTitleRow(title: @Composable (Modifier) -> Unit, buttons: @Compos
 @Composable
 private fun DayMenuButton(dayNumber: Int, card: StopsCardState, editorMenu: EditorMenu?, onAction: (MapAction) -> Unit) {
     val actions = listOfNotNull(
-        DropdownAction(stringResource(Res.string.map_best_order), icon = Icons.Outlined.AutoAwesome) { onAction(MapAction.Plan.FindBestOrder) }
+        DropdownAction(stringResource(Res.string.map_best_order), icon = TripinlyIcons.Sparkle) { onAction(MapAction.Plan.FindBestOrder) }
             .takeIf { card.canFindBestOrder && !card.isFindingBestOrder },
-        DropdownAction(stringResource(Res.string.map_clear_day, dayNumber), icon = Icons.Outlined.CleaningServices) { onAction(MapAction.Plan.ClearAll) }
+        DropdownAction(stringResource(Res.string.map_clear_day, dayNumber), icon = TripinlyIcons.CleanUp) { onAction(MapAction.Plan.ClearAll) }
             .takeIf { card.canClear },
-        DropdownAction(stringResource(Res.string.map_delete_day), isDestructive = true, icon = Icons.Outlined.Delete) { onAction(MapAction.Header.DeleteDay) }
+        DropdownAction(stringResource(Res.string.map_delete_day), isDestructive = true, icon = TripinlyIcons.Delete) { onAction(MapAction.Header.DeleteDay) }
             .takeIf { editorMenu?.canDeleteDay == true },
     )
     if (actions.isEmpty()) return
@@ -335,7 +326,7 @@ private fun DayMenuButton(dayNumber: Int, card: StopsCardState, editorMenu: Edit
             onClick = { isExpanded = true },
             colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         ) {
-            Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(Res.string.map_day_menu))
+            Icon(TripinlyIcons.MoreHoriz, contentDescription = stringResource(Res.string.map_day_menu))
         }
         AppDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }, actions = actions)
     }
@@ -356,8 +347,8 @@ private fun StopChipCounts(stop: MapMarker, color: Color) {
         horizontalArrangement = Arrangement.spacedBy(ChipCountsGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (stop.commentCount > 0) CountLabel(Icons.AutoMirrored.Outlined.Comment, stop.commentCount, color = color, size = CountLabelSize.Compact)
-        if (stop.hotCount > 0) CountLabel(Icons.Outlined.LocalFireDepartment, stop.hotCount, color = color, size = CountLabelSize.Compact)
+        if (stop.commentCount > 0) CountLabel(TripinlyIcons.Comment, stop.commentCount, color = color, size = CountLabelSize.Compact)
+        if (stop.hotCount > 0) CountLabel(TripinlyIcons.Flame, stop.hotCount, color = color, size = CountLabelSize.Compact)
     }
 }
 
@@ -403,7 +394,7 @@ private fun StopChip(stop: MapMarker, isSelected: Boolean, onAction: (MapAction)
                                 if (removing) {
                                     CircularProgressIndicator(modifier = Modifier.size(ChipCloseSize), strokeWidth = 2.dp, color = LocalContentColor.current)
                                 } else {
-                                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
+                                    Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_remove_stop), modifier = Modifier.size(ChipCloseSize))
                                 }
                             }
                         }

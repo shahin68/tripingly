@@ -12,8 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +27,7 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -167,7 +166,7 @@ internal fun ProfileSegments(segment: ProfileSegment, onSegment: (ProfileSegment
 private fun NotificationsButton(hasBadge: Boolean, onClick: () -> Unit) {
     Box {
         FilledTonalIconButton(onClick = onClick) {
-            Icon(Icons.Outlined.Notifications, contentDescription = stringResource(Res.string.social_notifications))
+            Icon(TripinlyIcons.Notifications, contentDescription = stringResource(Res.string.social_notifications))
         }
         // On the button's round edge, ringed in the profile card's colour.
         if (hasBadge) {

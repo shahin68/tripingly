@@ -37,11 +37,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -479,7 +474,7 @@ private fun ViewerTopBar(position: Int?, count: Int, onClose: () -> Unit, modifi
             .padding(MaterialTheme.spacing.medium),
     ) {
         GlassIconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.photo_viewer_close))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.photo_viewer_close))
         }
         if (position != null && count > 1) {
             val spoken = stringResource(Res.string.photo_viewer_photo, position, count)
@@ -583,7 +578,7 @@ private fun LikeJoinedButton(photo: Photo, shape: Shape, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BurstIcon(
-                icon = if (photo.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                icon = if (photo.likedByMe) TripinlyIcons.HeartOn else TripinlyIcons.Heart,
                 contentDescription = stringResource(Res.string.like),
                 tint = if (photo.likedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 burst = burst,
@@ -720,7 +715,7 @@ private fun PhotoViewerPreviewContent(openPhotoId: String) {
         isFinding = false,
         onToggleLike = {},
         onClosed = {},
-        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, "Report", shape, onClick = {}) }) },
+        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, "Report", shape, onClick = {}) }) },
     )
 }
 

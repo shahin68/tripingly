@@ -20,7 +20,6 @@ import androidx.compose.animation.slideOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.LaunchedEffect
@@ -38,15 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -187,7 +177,7 @@ fun HotJoinedButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BurstIcon(
-                icon = if (hot) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment,
+                icon = if (hot) TripinlyIcons.FlameOn else TripinlyIcons.Flame,
                 contentDescription = stringResource(Res.string.mark_hot),
                 // Like a heart: the content colour until marked, then the flame's own (Shahin, 2026-11-14).
                 tint = if (hot) flame else MaterialTheme.colorScheme.onSurface,
@@ -290,7 +280,7 @@ fun JoinedSendButton(
                     CircularProgressIndicator(Modifier.size(JoinedButtonDefaults.IconSize), strokeWidth = SpinnerWidth, color = LocalContentColor.current)
                 } else {
                     Icon(
-                        Icons.AutoMirrored.Filled.Send,
+                        TripinlyIcons.Send,
                         contentDescription = contentDescription,
                         modifier = Modifier.size(JoinedButtonDefaults.IconSize).graphicsLayer {
                             scaleX = iconScale
@@ -379,21 +369,21 @@ private fun JoinedButtonsPreviewContent() {
         JoinedButtons(
             listOf<JoinedButtonSlot>(
                 { HotJoinedButton(hot = true, count = 12, shape = it, onToggle = {}) },
-                { JoinedButton(Icons.AutoMirrored.Outlined.Comment, "Comments", it, onClick = {}, count = 1_204, isNew = true) },
-                { JoinedButton(Icons.Outlined.PhotoLibrary, "Photos", it, onClick = {}, count = 3, enabled = false) },
+                { JoinedButton(TripinlyIcons.Comment, "Comments", it, onClick = {}, count = 1_204, isNew = true) },
+                { JoinedButton(TripinlyIcons.Photos, "Photos", it, onClick = {}, count = 3, enabled = false) },
             ),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             JoinedButtons(
                 listOf<JoinedButtonSlot>(
-                    { JoinedButton(Icons.Outlined.Info, "Details", it, onClick = {}) },
-                    { JoinedButton(Icons.Outlined.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) },
+                    { JoinedButton(TripinlyIcons.Info, "Details", it, onClick = {}) },
+                    { JoinedButton(TripinlyIcons.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) },
                 ),
             )
             JoinedButtons(
                 listOf<JoinedButtonSlot>(
-                    { JoinedButton(Icons.Outlined.Add, "Add", it, onClick = {}, colors = JoinedButtonDefaults.accent()) },
-                    { JoinedButton(Icons.Default.Close, "Close", it, onClick = {}) },
+                    { JoinedButton(TripinlyIcons.Add, "Add", it, onClick = {}, colors = JoinedButtonDefaults.accent()) },
+                    { JoinedButton(TripinlyIcons.Close, "Close", it, onClick = {}) },
                 ),
             )
         }

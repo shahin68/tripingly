@@ -15,11 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +60,7 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.TrustStar
 import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
 import com.falcon.tripingly.core.designsystem.component.glassSource
@@ -135,7 +131,7 @@ internal fun NotificationCenterScreen(state: State, onBack: () -> Unit, onAction
                 actions = {
                     if (state.entries.isNotEmpty()) {
                         IconButton(onClick = { onAction(Action.OnClearAll) }) {
-                            Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(Res.string.notifications_clear_all))
+                            Icon(TripinlyIcons.ClearAll, contentDescription = stringResource(Res.string.notifications_clear_all))
                         }
                     }
                 },
@@ -225,7 +221,7 @@ private fun SwipeToDelete(onDelete: () -> Unit, modifier: Modifier = Modifier, c
                         .padding(horizontal = MaterialTheme.spacing.large),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
-                    Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onError)
+                    Icon(TripinlyIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onError)
                 }
             }
         },
@@ -282,7 +278,7 @@ private fun NotificationRow(
                 TrustStarBadge(paused = entry.trustStar == TrustStarNotice.PAUSED)
             } else if (entry.isAboutHidden) {
                 // My photo, trip or stop hidden after reports: a crossed-out eye, as on the item itself (Shahin, 2026-12-13).
-                IconFace(Icons.Outlined.VisibilityOff)
+                IconFace(TripinlyIcons.Hidden)
             } else if (people.isNotEmpty()) {
                 AvatarStack(people)
             } else if (spotPhoto != null) {
@@ -295,7 +291,7 @@ private fun NotificationRow(
                     modifier = Modifier.size(AvatarSize.Row).clip(CircleShape),
                 )
             } else {
-                IconFace(Icons.Outlined.Notifications)
+                IconFace(TripinlyIcons.Notifications)
             }
             Column(Modifier.weight(1f)) {
                 Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())

@@ -9,9 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.Museum
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -43,12 +40,12 @@ fun SuggestionItem(
 private fun SuggestionItemPreviewContent() {
     Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
         SuggestionItem(title = "Eiffel Tower", subtitle = "Avenue Gustave Eiffel, Paris, France", onClick = {})
-        SuggestionItem(title = "Paris", subtitle = null, onClick = {}, icon = Icons.Default.LocationCity)
+        SuggestionItem(title = "Paris", subtitle = null, onClick = {}, icon = TripinlyIcons.City)
         SuggestionItem(
             title = "Musée national des Arts asiatiques – Guimet, the long name of a museum",
             subtitle = "6 Place d'Iéna, 75116 Paris, Île-de-France, France",
             onClick = {},
-            icon = Icons.Default.Museum,
+            icon = appIcon(null),
         )
     }
 }

@@ -31,18 +31,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.GpsOff
-import androidx.compose.material.icons.outlined.Info
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.feature.map.generated.resources.map_location_turn_on
 import com.falcon.tripingly.feature.map.generated.resources.map_location_off
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.outlined.LocationOff
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.LayersClear
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -327,7 +319,7 @@ internal fun MapCredits(
             } else {
                 IconButton(onClick = { isOpen = true }, modifier = Modifier.size(CreditsIconSize + CreditsIconPadding * 2)) {
                     Icon(
-                        Icons.Outlined.Info,
+                        TripinlyIcons.Info,
                         contentDescription = stringResource(Res.string.map_credits),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(CreditsIconSize),
@@ -385,9 +377,9 @@ private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, c
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(onClick = { onAction(MapAction.Days.TogglePlaces) }) {
                     if (arePlacesHidden) {
-                        Icon(Icons.Outlined.LayersClear, contentDescription = stringResource(Res.string.map_show_places))
+                        Icon(TripinlyIcons.LayersOff, contentDescription = stringResource(Res.string.map_show_places))
                     } else {
-                        Icon(Icons.Outlined.Layers, contentDescription = stringResource(Res.string.map_hide_places))
+                        Icon(TripinlyIcons.Layers, contentDescription = stringResource(Res.string.map_hide_places))
                     }
                 }
                 GlassButtonColumnDivider()
@@ -401,7 +393,7 @@ private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, c
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 IconButton(onClick = { onAction(MapAction.Days.FitDay) }) {
-                    Icon(Icons.Outlined.CenterFocusStrong, contentDescription = stringResource(Res.string.map_fit_day))
+                    Icon(TripinlyIcons.FitView, contentDescription = stringResource(Res.string.map_fit_day))
                 }
                 GlassButtonColumnDivider()
             }
@@ -409,8 +401,8 @@ private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, c
         IconButton(onClick = { onAction(MapAction.Location.CenterOnUser) }) {
             when {
                 location.isLoading -> CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                location.isFollowing -> Icon(Icons.Filled.NearMe, contentDescription = stringResource(Res.string.map_stop_following), tint = MaterialTheme.colorScheme.primary)
-                else -> Icon(Icons.Outlined.NearMe, contentDescription = stringResource(Res.string.map_follow_location))
+                location.isFollowing -> Icon(TripinlyIcons.NearMeOn, contentDescription = stringResource(Res.string.map_stop_following), tint = MaterialTheme.colorScheme.primary)
+                else -> Icon(TripinlyIcons.NearMe, contentDescription = stringResource(Res.string.map_follow_location))
             }
         }
     }
@@ -425,7 +417,7 @@ private fun GpsLostNote() {
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TripinlyIcons.GpsOff, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(Res.string.map_gps_lost), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -440,7 +432,7 @@ private fun LocationOffNote(onTurnOn: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.LocationOff, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TripinlyIcons.LocationOff, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(Res.string.map_location_off), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton(onClick = onTurnOn) { Text(stringResource(Res.string.map_location_turn_on)) }
         }

@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +31,7 @@ import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -213,14 +210,14 @@ private fun ProfileMenu(onAction: (Action) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more))
+            Icon(TripinlyIcons.MoreVert, contentDescription = stringResource(Res.string.social_more))
         }
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             actions = listOf(
-                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = Icons.Outlined.Flag) { onAction(Action.Person.Report) },
-                DropdownAction(stringResource(Res.string.social_block), isDestructive = true, icon = Icons.Outlined.Block) { onAction(Action.Person.Block) },
+                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = TripinlyIcons.Flag) { onAction(Action.Person.Report) },
+                DropdownAction(stringResource(Res.string.social_block), isDestructive = true, icon = TripinlyIcons.Block) { onAction(Action.Person.Block) },
             ),
         )
     }

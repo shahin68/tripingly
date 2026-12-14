@@ -32,12 +32,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsBike
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Tram
-import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +58,7 @@ import com.falcon.tripingly.core.common.util.NumberUtils
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -296,7 +291,7 @@ private fun RouteIcon(isLoading: Boolean) {
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(SpinnerSize), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimaryContainer)
             } else {
-                Icon(Icons.Outlined.Directions, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Icon(TripinlyIcons.Directions, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             }
         }
     }
@@ -408,10 +403,10 @@ private fun TravelMode.label() = when (this) {
 }
 
 private fun TravelMode.icon() = when (this) {
-    TravelMode.Walking -> Icons.AutoMirrored.Filled.DirectionsWalk
-    TravelMode.Cycling -> Icons.AutoMirrored.Filled.DirectionsBike
-    TravelMode.Driving -> Icons.Default.DirectionsCar
-    TravelMode.Transit -> Icons.Default.Tram
+    TravelMode.Walking -> TripinlyIcons.Walk
+    TravelMode.Cycling -> TripinlyIcons.Bike
+    TravelMode.Driving -> TripinlyIcons.Car
+    TravelMode.Transit -> TripinlyIcons.Tram
 }
 
 private const val COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"

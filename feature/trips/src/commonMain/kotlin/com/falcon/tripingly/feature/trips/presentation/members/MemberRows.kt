@@ -21,13 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,6 +47,7 @@ import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -206,7 +200,7 @@ private fun MemberMenu(user: UserSummary, onRemove: () -> Unit) {
     Box {
         IconButton(onClick = { isOpen = true }) {
             Icon(
-                Icons.Default.MoreVert,
+                TripinlyIcons.MoreVert,
                 contentDescription = stringResource(Res.string.members_more, user.displayName),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -218,7 +212,7 @@ private fun MemberMenu(user: UserSummary, onRemove: () -> Unit) {
                 DropdownAction(
                     stringResource(Res.string.members_remove),
                     isDestructive = true,
-                    icon = Icons.Outlined.PersonRemove,
+                    icon = TripinlyIcons.PersonRemove,
                     onClick = onRemove
                 )
             ),
@@ -247,7 +241,7 @@ internal fun JoinRequestRow(
                     modifier = Modifier.skeleton(CircleShape)
                 ) {
                     Icon(
-                        Icons.Default.Close,
+                        TripinlyIcons.Close,
                         contentDescription = stringResource(Res.string.members_join_decline)
                     )
                 }
@@ -257,7 +251,7 @@ internal fun JoinRequestRow(
                     modifier = Modifier.skeleton(CircleShape)
                 ) {
                     Icon(
-                        Icons.Default.Check,
+                        TripinlyIcons.Check,
                         contentDescription = stringResource(Res.string.members_join_accept)
                     )
                 }
@@ -297,7 +291,7 @@ internal fun FriendFace(friend: UserSummary, onAdd: () -> Unit, modifier: Modifi
         badgeSize = FaceBadge,
     ) {
         Icon(
-            imageVector = Icons.Default.Add,
+            imageVector = TripinlyIcons.Add,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
@@ -348,7 +342,7 @@ internal fun InvitePill(isCreating: Boolean, onShare: () -> Unit, modifier: Modi
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             Icon(
-                Icons.Default.Link,
+                TripinlyIcons.Link,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(InviteIconSize)

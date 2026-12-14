@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.spotlight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.withFrameNanos
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import kotlin.math.sin
 import kotlin.math.PI
 import com.falcon.tripingly.feature.map.generated.resources.map_search
@@ -14,7 +15,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -46,9 +46,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -407,7 +404,7 @@ private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit,
                 size = GlassButtonDefaults.HeaderSize,
                 modifier = Modifier.onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+                Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.map_back))
             }
             GlassSurface(modifier = Modifier.weight(1f).height(GlassButtonDefaults.HeaderSize), shape = CircleShape, blur = false) {
                 SpotlightTitle()
@@ -479,7 +476,7 @@ private fun SearchBloom(
                     // The magnifier turns into ✕ in one place, the button's middle at rest.
                     Box(Modifier.size(SearchIconBox), contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Outlined.Search,
+                            TripinlyIcons.Search,
                             contentDescription = searchLabel.takeIf { !isSearching },
                             modifier = Modifier.graphicsLayer {
                                 val turned = turn()
@@ -524,7 +521,7 @@ private fun SpotlightTitle() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(AvatarSize.Row).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(JoinedButtonDefaults.IconSize))
+            Icon(TripinlyIcons.Public, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(JoinedButtonDefaults.IconSize))
         }
         Text(stringResource(Res.string.map_spotlight), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

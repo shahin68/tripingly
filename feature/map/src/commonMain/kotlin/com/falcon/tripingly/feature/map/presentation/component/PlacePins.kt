@@ -1,6 +1,5 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset

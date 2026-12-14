@@ -12,12 +12,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.em
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.model.place.isOnMap
@@ -36,19 +35,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.automirrored.outlined.Logout
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.SpotOutReason
 import com.falcon.tripingly.core.model.place.SpotState
@@ -177,7 +163,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         // One report row (board 4 F): at someone else's custom spot it reports the spot, else a viewer reports the stop.
         val reportsSpot = card.place.isOthersSpot()
         GlidingIf(card.canReport && !reportsSpot) {
-            Fact(icon = Icons.Outlined.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
+            Fact(icon = TripinlyIcons.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
         }
         ReportSpotFact(card.place, onAction)
         // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
@@ -212,7 +198,7 @@ internal fun PlaceDetailsContent(card: PlaceCardState, onAction: (MapAction) -> 
             val commented = card.details?.takeIf { it.hasSpotComments }
             val commentsLabel = stringResource(Res.string.map_stop_comment)
             val comments: JoinedButtonSlot = { shape ->
-                commented?.let { JoinedButton(Icons.AutoMirrored.Outlined.Comment, commentsLabel, shape, onClick = { onAction(MapAction.Spot.OpenComments(it.id, it.name)) }, count = it.commentCount) }
+                commented?.let { JoinedButton(TripinlyIcons.Comment, commentsLabel, shape, onClick = { onAction(MapAction.Spot.OpenComments(it.id, it.name)) }, count = it.commentCount) }
             }
             JoinedButtons(
                 listOfNotNull(flame.takeIf { flamed != null }, comments.takeIf { commented != null }) + placeButtons(
@@ -284,9 +270,9 @@ private fun PinDetails(
 internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: String?, onOpenProfile: (username: String) -> Unit) {
     val uriHandler = LocalUriHandler.current
     Gliding(addedBy) { AddedByFact(it, it.spotText(), onOpenProfile) }
-    Gliding(openingHours) { Fact(Icons.Outlined.Schedule, "${stringResource(Res.string.map_place_opening_hours)}: $it") }
+    Gliding(openingHours) { Fact(TripinlyIcons.Schedule, "${stringResource(Res.string.map_place_opening_hours)}: $it") }
     Gliding(website) { site ->
-        Fact(Icons.Outlined.Language, site, onClick = {
+        Fact(TripinlyIcons.Website, site, onClick = {
             val url = if ("://" in site) site else "https://$site"
             // OpenStreetMap's value may not be a link a browser takes.
             runCatching { uriHandler.openUri(url) }
@@ -318,7 +304,7 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
         place == null -> null
         // Its maker deleted it: my stop keeps a copy nobody can edit or share, gone once I remove the stop (Shahin, 2026-11-30).
         place.spotDeleted -> {
-            { IconLine(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_spot_deleted_line), quiet) }
+            { IconLine(TripinlyIcons.Delete, stringResource(Res.string.map_spot_deleted_line), quiet) }
         }
         mySpot != null && mySpot.state == SpotState.HIDDEN -> {
             {
@@ -328,10 +314,10 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
             }
         }
         mySpot != null && mySpot.state == SpotState.APPROVED -> {
-            { IconLine(Icons.Outlined.Verified, stringResource(Res.string.map_spot_approved_line), quiet) }
+            { IconLine(TripinlyIcons.Verified, stringResource(Res.string.map_spot_approved_line), quiet) }
         }
         mySpot != null && mySpot.state == SpotState.OUT -> {
-            { IconLine(Icons.Outlined.VisibilityOff, mySpot.outLine(), quiet) }
+            { IconLine(TripinlyIcons.Hidden, mySpot.outLine(), quiet) }
         }
         place.pin?.isNew == true -> {
             { SpotLineText(mySpot?.daysLeft?.let { SpotLine.Promoted(it) } ?: SpotLine.New) }
@@ -354,7 +340,7 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
 private fun HiddenLine(reason: String?, appeal: AppealStatus?, onAppeal: () -> Unit) {
     val label = LocalReportReasons.current.firstOrNull { it.key == reason }?.label
     StateLine(
-        icon = Icons.Outlined.Block,
+        icon = TripinlyIcons.Block,
         text = label?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
         color = MaterialTheme.colorScheme.error,
     ) {
@@ -386,7 +372,7 @@ private fun SpotTripsFact(place: PlaceDetails?, other: Boolean, onAction: (MapAc
 @Composable
 internal fun SpotTripsFact(count: Int, covers: List<String>, other: Boolean, ring: Color = MaterialTheme.colorScheme.surfaceContainerLow, onOpen: () -> Unit) {
     Gliding((count to covers).takeIf { count > 0 }) { (shown, shownCovers) ->
-        Fact(Icons.Outlined.Luggage, inTripsText(shown, other), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) }) { modifier ->
+        Fact(TripinlyIcons.Trip, inTripsText(shown, other), onClick = onOpen, end = { TripCovers(shownCovers, ring = ring) }) { modifier ->
             InTripsText(shown, other, MaterialTheme.typography.bodyMedium, modifier)
         }
     }
@@ -415,7 +401,7 @@ private fun ReportSpotFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) 
 /** "Report spot", in the error colour. */
 @Composable
 internal fun ReportSpotFact(onReport: () -> Unit) {
-    Fact(Icons.Outlined.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
+    Fact(TripinlyIcons.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
 }
 
 /** Why my spot is out of Spotlight: not approved in its days, or people said it isn't real. */
@@ -432,7 +418,7 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
     Gliding(mySpot?.takeIf { it.state == SpotState.HIDDEN }) { hidden ->
         val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
         Fact(
-            icon = Icons.Outlined.Block,
+            icon = TripinlyIcons.Block,
             color = MaterialTheme.colorScheme.error,
             text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
             end = when (hidden.appeal) {
@@ -452,7 +438,7 @@ internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
 @Composable
 internal fun EditSpotFact(mySpot: MySpot?, onEdit: () -> Unit) {
     GlidingIf(mySpot != null && mySpot.state != SpotState.HIDDEN) {
-        Fact(Icons.Outlined.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
+        Fact(TripinlyIcons.Edit, stringResource(Res.string.map_edit_spot), onClick = onEdit)
     }
 }
 
@@ -473,7 +459,7 @@ private fun MySpotFacts(place: PlaceDetails?, onAction: (MapAction) -> Unit) {
 @Composable
 internal fun PutOnSpotlightFact(mySpot: MySpot?, onPut: () -> Unit) {
     GlidingIf(mySpot?.canPutOnSpotlight == true) {
-        Fact(Icons.Outlined.Public, stringResource(Res.string.map_put_on_spotlight), onClick = onPut)
+        Fact(TripinlyIcons.Public, stringResource(Res.string.map_put_on_spotlight), onClick = onPut)
     }
 }
 
@@ -481,7 +467,7 @@ internal fun PutOnSpotlightFact(mySpot: MySpot?, onPut: () -> Unit) {
 @Composable
 internal fun LeaveSpotFact(mySpot: MySpot?, onLeave: () -> Unit) {
     GlidingIf(mySpot?.canLeave == true) {
-        Fact(Icons.AutoMirrored.Outlined.Logout, stringResource(Res.string.map_leave_spot), onClick = onLeave, color = MaterialTheme.colorScheme.error)
+        Fact(TripinlyIcons.Leave, stringResource(Res.string.map_leave_spot), onClick = onLeave, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -492,7 +478,7 @@ internal fun LeaveSpotFact(mySpot: MySpot?, onLeave: () -> Unit) {
 @Composable
 internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
     GlidingIf(mySpot != null && mySpot.canDelete && !mySpot.canLeave) {
-        Fact(Icons.Outlined.DeleteOutline, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
+        Fact(TripinlyIcons.Delete, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -508,7 +494,7 @@ private fun RealQuestionFact(place: PlaceDetails?, onAction: (MapAction) -> Unit
 @Composable
 private fun AddedByFact(addedBy: AddedBy, text: String, onOpenProfile: (username: String) -> Unit) {
     val user = addedBy.user
-    Fact(Icons.Outlined.Person, text, avatar = user, onClick = user?.takeUnless { addedBy.isMe }?.let { { onOpenProfile(it.username) } })
+    Fact(TripinlyIcons.Person, text, avatar = user, onClick = user?.takeUnless { addedBy.isMe }?.let { { onOpenProfile(it.username) } })
 }
 
 /**
@@ -554,7 +540,7 @@ private fun Fact(
         }
         label?.invoke(Modifier.weight(1f)) ?: Text(text, style = MaterialTheme.typography.bodyMedium, color = color, modifier = Modifier.weight(1f))
         end?.invoke()
-        if (onClick != null) Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (onClick != null) Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

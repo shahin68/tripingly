@@ -14,11 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -41,6 +36,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.skeleton
@@ -158,7 +154,7 @@ internal fun SpotRow(spot: ProfileSpot, onClick: () -> Unit, onAppeal: () -> Uni
                 }
                 Spacer(Modifier.weight(1f))
                 CountLabel(
-                    Icons.Outlined.LocalFireDepartment,
+                    TripinlyIcons.Flame,
                     spot.place.hotCount,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     countFirst = true,
@@ -226,10 +222,10 @@ private fun StateLine(mine: MySpot) {
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
         // Every icon in the text's colour (Shahin, 2026-12-01).
         when (mine.state) {
-            SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT -> Icons.Outlined.LocalFireDepartment
-            SpotState.APPROVED -> Icons.Outlined.Verified
-            SpotState.OUT -> Icons.Outlined.VisibilityOff
-            SpotState.PRIVATE -> Icons.Outlined.Lock
+            SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST, SpotState.HOT -> TripinlyIcons.Flame
+            SpotState.APPROVED -> TripinlyIcons.Verified
+            SpotState.OUT -> TripinlyIcons.Hidden
+            SpotState.PRIVATE -> TripinlyIcons.Lock
             SpotState.HIDDEN -> null
         }?.let { Icon(it, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(StateIconSize).skeleton(CircleShape)) }
         Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())

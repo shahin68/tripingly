@@ -10,15 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Directions
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +21,7 @@ import com.falcon.tripingly.core.designsystem.component.JoinedButtonColors
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -97,7 +89,7 @@ internal fun PinCardButtons(
         }
         val details = stringResource(Res.string.map_card_details)
         // None on the spot map, which shows the details under its buttons.
-        val info: JoinedButtonSlot? = if (onDetails == null) null else { shape -> JoinedButton(Icons.Outlined.Info, details, shape, onClick = onDetails) }
+        val info: JoinedButtonSlot? = if (onDetails == null) null else { shape -> JoinedButton(TripinlyIcons.Info, details, shape, onClick = onDetails) }
         JoinedButtons(listOfNotNull(info, pinAction(onDelete, onAdd, addLabel)))
     }
 }
@@ -114,8 +106,8 @@ internal fun PinAdd.label(): String = when (this) {
  * slim pill.
  */
 internal fun pinAction(onDelete: (() -> Unit)?, onAdd: (() -> Unit)?, addLabel: String = ""): JoinedButtonSlot? = when {
-    onDelete != null -> { shape -> JoinedButton(Icons.Outlined.Delete, stringResource(Res.string.map_card_delete), shape, onClick = onDelete, colors = JoinedButtonDefaults.destructive()) }
-    onAdd != null -> { shape -> JoinedButton(Icons.Outlined.Add, addLabel, shape, onClick = onAdd, colors = JoinedButtonDefaults.accent()) }
+    onDelete != null -> { shape -> JoinedButton(TripinlyIcons.Delete, stringResource(Res.string.map_card_delete), shape, onClick = onDelete, colors = JoinedButtonDefaults.destructive()) }
+    onAdd != null -> { shape -> JoinedButton(TripinlyIcons.Add, addLabel, shape, onClick = onAdd, colors = JoinedButtonDefaults.accent()) }
     else -> null
 }
 
@@ -136,10 +128,10 @@ internal fun routeButtons(routes: PinRoutesState, onGoHere: () -> Unit, onRoute:
         routes.hasLocation -> neutral
         else -> neutral.copy(content = neutral.content.copy(alpha = DIMMED_ALPHA))
     }
-    val goHereButton: JoinedButtonSlot = { shape -> JoinedButton(Icons.Outlined.NearMe, goHere, shape, onClick = onGoHere, colors = goHereColors) }
+    val goHereButton: JoinedButtonSlot = { shape -> JoinedButton(TripinlyIcons.NearMe, goHere, shape, onClick = onGoHere, colors = goHereColors) }
     val buttons = mutableListOf(goHereButton)
     if (onRoute != null) {
-        val routeButton: JoinedButtonSlot = { shape -> JoinedButton(if (routes.isRouteTo) Icons.Outlined.Flag else Icons.Outlined.Directions, route, shape, onClick = onRoute, colors = if (routes.isRouteOn) on else neutral) }
+        val routeButton: JoinedButtonSlot = { shape -> JoinedButton(if (routes.isRouteTo) TripinlyIcons.Flag else TripinlyIcons.Directions, route, shape, onClick = onRoute, colors = if (routes.isRouteOn) on else neutral) }
         buttons += routeButton
     }
     onAround?.let { buttons += aroundButton(routes.isAroundOn, it) }
@@ -151,7 +143,7 @@ internal fun routeButtons(routes: PinRoutesState, onGoHere: () -> Unit, onRoute:
 private fun aroundButton(isOn: Boolean, onClick: () -> Unit): JoinedButtonSlot {
     val label = stringResource(Res.string.map_around)
     val colors = if (isOn) JoinedButtonColors(AlongTheWayPinColor.copy(alpha = ROUTE_TINT), AlongTheWayPinColor) else JoinedButtonDefaults.neutral()
-    return { shape -> JoinedButton(Icons.Outlined.TravelExplore, label, shape, onClick = onClick, colors = colors) }
+    return { shape -> JoinedButton(TripinlyIcons.TravelExplore, label, shape, onClick = onClick, colors = colors) }
 }
 
 /** The cards' widest, so they don't stretch across a tablet or a landscape phone. */
@@ -164,7 +156,7 @@ private fun MapCardPartsPreviewContent() {
     Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium).width(340.dp), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
         PinCardButtons(
             group = listOf<JoinedButtonSlot>(
-                { JoinedButton(Icons.Outlined.PhotoLibrary, "Photos", it, onClick = {}) },
+                { JoinedButton(TripinlyIcons.Photos, "Photos", it, onClick = {}) },
             ),
             onDetails = {},
             onDelete = {},

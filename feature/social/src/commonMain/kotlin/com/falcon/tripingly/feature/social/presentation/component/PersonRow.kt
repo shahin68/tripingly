@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.component
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.nameOrYou
 import androidx.compose.ui.unit.Dp
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,9 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,7 +83,7 @@ internal fun PersonRow(user: UserSummary, onClick: () -> Unit, modifier: Modifie
                 Box {
                     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
+                            Icon(TripinlyIcons.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
                         }
                     }
                     AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, actions = actions)
@@ -98,7 +96,7 @@ internal fun PersonRow(user: UserSummary, onClick: () -> Unit, modifier: Modifie
 /** One of my people lists' ⋮: unfollow (friends and people I follow). */
 @Composable
 internal fun unfollowAction(onUnfollow: () -> Unit) =
-    DropdownAction(stringResource(Res.string.social_unfollow), icon = Icons.Outlined.PersonRemove, onClick = onUnfollow)
+    DropdownAction(stringResource(Res.string.social_unfollow), icon = TripinlyIcons.PersonRemove, onClick = onUnfollow)
 
 @Composable
 private fun PersonRowPreviewContent() {

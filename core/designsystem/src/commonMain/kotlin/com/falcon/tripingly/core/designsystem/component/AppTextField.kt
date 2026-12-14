@@ -26,10 +26,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -108,7 +104,7 @@ fun AppTextField(
     clearable: Boolean = true,
     onClose: (() -> Unit)? = null,
     onImeAction: (() -> Unit)? = null,
-    leadingIcon: ImageVector? = if (style == AppTextFieldStyle.Search) Icons.Default.Search else null,
+    leadingIcon: ImageVector? = if (style == AppTextFieldStyle.Search) TripinlyIcons.Search else null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     isError: Boolean = false,
@@ -171,7 +167,7 @@ fun AppTextField(
                             onClose?.invoke()
                         }) {
                             val label = if (onClose != null) Res.string.common_close else Res.string.common_clear
-                            Icon(Icons.Default.Close, contentDescription = stringResource(label), modifier = Modifier.size(IconSize))
+                            Icon(TripinlyIcons.Close, contentDescription = stringResource(label), modifier = Modifier.size(IconSize))
                         }
                     }
                 }
@@ -295,8 +291,8 @@ private fun AppTextFieldPreviewContent() {
             Modifier.fillMaxWidth(),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
         )
-        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) }, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
-        FieldButton(null, "Add dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) })
+        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) }, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
+        FieldButton(null, "Add dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) })
         // In a dialog, on the dialog's own colour.
         Column(
             Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).padding(MaterialTheme.spacing.medium),
@@ -304,7 +300,7 @@ private fun AppTextFieldPreviewContent() {
         ) {
             AppTextField(rememberTextFieldState("Meidling"), "Trip name", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog)
             AppTextField(rememberTextFieldState(), "Details (optional)", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog, isError = true)
-            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) }, style = AppTextFieldStyle.Dialog)
+            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) }, style = AppTextFieldStyle.Dialog)
         }
     }
 }

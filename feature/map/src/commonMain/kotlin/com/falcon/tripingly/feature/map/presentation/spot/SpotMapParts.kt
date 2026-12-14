@@ -33,11 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -75,6 +70,7 @@ import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
@@ -168,7 +164,7 @@ internal fun SpotHeader(
                 .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
                 .onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+            Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.map_back))
         }
         Spacer(Modifier.width(MaterialTheme.spacing.small))
         GlassSurface(
@@ -323,8 +319,8 @@ internal fun SpotCard(
             spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft, myState = spot.mySpot?.state, hot = spot.isHotSpot, community = spot.community)?.let { SpotLineText(it, transition.rowMotion(row++)) }
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
-                DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
-                DetailTile(stringResource(Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), Icons.Outlined.Luggage) }
+                DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), TripinlyIcons.Flame) }
+                DetailTile(stringResource(Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), TripinlyIcons.Trip) }
             }
         }
     }
@@ -354,7 +350,7 @@ internal fun SpotBar(
             val comments = stringResource(Res.string.map_stop_comment)
             // A custom spot on Spotlight: its comments first, with their count even at 0 (Shahin, 2026-12-13).
             val commentsButton: JoinedButtonSlot? = if (!spot.hasComments) null else { shape ->
-                JoinedButton(Icons.AutoMirrored.Outlined.Comment, comments, shape, onClick = { onAction(SpotMapAction.OpenComments) }, count = spot.commentCount)
+                JoinedButton(TripinlyIcons.Comment, comments, shape, onClick = { onAction(SpotMapAction.OpenComments) }, count = spot.commentCount)
             }
             PinCardButtons(
                 group = listOfNotNull(commentsButton) + placeButtons(

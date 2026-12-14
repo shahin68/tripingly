@@ -30,8 +30,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,6 +60,7 @@ import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -166,7 +165,7 @@ private fun Words(isShown: Boolean, isLandscape: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // A stand-in until the app has its logo.
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
+                    Icon(TripinlyIcons.Explore, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
                 }
                 Text(
                     text = stringResource(Res.string.app_name),

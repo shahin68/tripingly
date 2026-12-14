@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CarRental
 import androidx.compose.material.icons.filled.Castle
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Festival
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Landscape
@@ -38,10 +37,8 @@ import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.TheaterComedy
 import androidx.compose.material.icons.filled.Toys
-import androidx.compose.material.icons.filled.Train
 import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material.icons.filled.WineBar
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,12 +47,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
  * The app's icon table: the server names an icon by its ID (place kinds, Explore periods in `GET /app-config`), and
  * this is the only place that says what each ID looks like (Shahin, 2026-11-23). An ID keeps its meaning forever and
  * is never reused; an ID the app doesn't know shows the plain Spot icon (1). Custom icons replace these one by one,
- * with nothing else changing.
+ * with nothing else changing. Kinds of places are filled, as the pins draw them; an icon the screens also use comes
+ * from [TripinlyIcons], so one look is one resource (the filled spot and camera here are kinds, the outlined ones there
+ * are buttons).
  */
 private val AppIcons: Map<Int, ImageVector> = mapOf(
     1 to Icons.Default.Place, // other
     2 to Icons.Default.PhotoCamera, // photo_spot
-    3 to Icons.Default.Favorite, // romantic
+    3 to TripinlyIcons.HeartOn, // romantic
     4 to Icons.Default.LocalCafe, // cafe
     5 to Icons.Default.Restaurant, // restaurant
     6 to Icons.Default.LocalBar, // bar
@@ -83,7 +82,7 @@ private val AppIcons: Map<Int, ImageVector> = mapOf(
     28 to Icons.Default.LocalGroceryStore, // groceries
     29 to Icons.Default.Hotel, // stay
     30 to Icons.Default.Festival, // camping
-    31 to Icons.Default.Train, // transport
+    31 to TripinlyIcons.Train, // transport
     32 to Icons.Default.CarRental, // rental
     33 to Icons.Default.LocalGasStation, // fuel
     34 to Icons.Default.LocalParking, // parking
@@ -93,7 +92,7 @@ private val AppIcons: Map<Int, ImageVector> = mapOf(
     38 to Icons.Default.Wc, // toilets
     39 to Icons.Default.School, // education
     40 to Icons.Default.Business, // public_office
-    60 to Icons.Outlined.CalendarMonth, // a time period
+    60 to TripinlyIcons.Calendar, // a time period
     61 to Icons.Outlined.History, // all time
     62 to Icons.Outlined.Update, // upcoming (Shahin, 2026-12-03)
 )

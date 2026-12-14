@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,7 +38,7 @@ fun PhotoCornerBadge(icon: ImageVector, contentDescription: String?, modifier: M
 @Composable
 private fun PhotoCornerBadgePreviewContent() {
     Box(Modifier.size(104.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-        PhotoCornerBadge(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.align(Alignment.TopStart))
+        PhotoCornerBadge(TripinlyIcons.Hidden, contentDescription = null, modifier = Modifier.align(Alignment.TopStart))
     }
 }
 

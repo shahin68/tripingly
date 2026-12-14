@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.component
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.foundation.shape.CircleShape
 import com.falcon.tripingly.core.designsystem.component.skeletonText
@@ -16,13 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,9 +66,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -164,7 +155,7 @@ internal fun PublicTripCard(
                 if (!isMember) {
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
+                            Icon(TripinlyIcons.MoreVert, contentDescription = stringResource(Res.string.social_more), modifier = Modifier.skeleton(CircleShape))
                         }
                         AppDropdownMenu(
                             expanded = menuOpen,
@@ -205,14 +196,14 @@ internal fun publicTripActions(trip: PublicTrip, onToggleSave: () -> Unit, onAsk
     return listOf(
         DropdownAction(
             label = stringResource(if (trip.trip.savedByMe) Res.string.social_saved_trip else Res.string.social_save_trip),
-            icon = if (trip.trip.savedByMe) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+            icon = if (trip.trip.savedByMe) TripinlyIcons.BookmarkOn else TripinlyIcons.Bookmark,
             selected = trip.trip.savedByMe,
         ) {
             haptics.toggle(!trip.trip.savedByMe)
             onToggleSave()
         },
-        DropdownAction(stringResource(Res.string.social_ask_to_join), icon = Icons.Outlined.PersonAdd, onClick = onAskToJoin),
-        DropdownAction(stringResource(Res.string.social_report), isDestructive = true, icon = Icons.Outlined.Flag, onClick = onReport),
+        DropdownAction(stringResource(Res.string.social_ask_to_join), icon = TripinlyIcons.PersonAdd, onClick = onAskToJoin),
+        DropdownAction(stringResource(Res.string.social_report), isDestructive = true, icon = TripinlyIcons.Flag, onClick = onReport),
     )
 }
 
@@ -237,9 +228,9 @@ private const val VISIBILITY_ICON = "visibilityIcon"
 private fun visibilityIconContent(isPrivate: Boolean, isHidden: Boolean): Map<String, InlineTextContent> {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val icon = when {
-        isHidden -> Icons.Outlined.VisibilityOff
-        isPrivate -> Icons.Outlined.Lock
-        else -> Icons.Outlined.Public
+        isHidden -> TripinlyIcons.Hidden
+        isPrivate -> TripinlyIcons.Lock
+        else -> TripinlyIcons.Public
     }
     return mapOf(
         VISIBILITY_ICON to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
@@ -257,7 +248,7 @@ private fun TripCover(trip: PublicTrip) {
         PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = cover)
     } else {
         Box(cover.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TripinlyIcons.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

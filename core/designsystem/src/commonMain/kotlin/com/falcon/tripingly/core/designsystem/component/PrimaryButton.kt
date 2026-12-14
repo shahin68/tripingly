@@ -24,11 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -264,12 +259,12 @@ private fun ButtonsPreviewContent() {
         SecondaryButton("Not now", {}, Modifier.fillMaxWidth())
         PrimaryButton("Try again", {}, size = ButtonSize.Medium)
         SecondaryButton("Edit profile", {}, size = ButtonSize.Medium)
-        PrimaryButton("Add photos", {}, size = ButtonSize.Small, icon = Icons.Outlined.AddPhotoAlternate)
-        SecondaryButton("Best order", {}, size = ButtonSize.Small, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Route", checked = false, onClick = {}, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Route", checked = true, onClick = {}, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Retry", checked = true, onClick = {}, icon = Icons.Outlined.Refresh, isFailed = true)
-        ToggleButton(null, checked = false, onClick = {}, icon = Icons.Default.Close, tint = Color(0xFF8A5AAB))
+        PrimaryButton("Add photos", {}, size = ButtonSize.Small, icon = TripinlyIcons.AddPhoto)
+        SecondaryButton("Best order", {}, size = ButtonSize.Small, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Route", checked = false, onClick = {}, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Route", checked = true, onClick = {}, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Retry", checked = true, onClick = {}, icon = TripinlyIcons.Refresh, isFailed = true)
+        ToggleButton(null, checked = false, onClick = {}, icon = TripinlyIcons.Close, tint = Color(0xFF8A5AAB))
         ToggleButton("Follow", checked = false, onClick = {}, quietWhenChecked = true)
         ToggleButton("Following", checked = true, onClick = {}, quietWhenChecked = true, isLoading = true)
     }

@@ -17,10 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +45,7 @@ import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -170,7 +167,7 @@ private fun SuspensionInfo(suspension: Suspension, state: State, onAction: (Acti
                     color = if (sent) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.errorContainer,
                     contentColor = if (sent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 ) {
-                    Icon(if (sent) Icons.Filled.Email else Icons.Filled.Lock, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.medium).size(MarkSize))
+                    Icon(if (sent) TripinlyIcons.Email else TripinlyIcons.Lock, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.medium).size(MarkSize))
                 }
                 Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -220,7 +217,7 @@ private fun SuspensionAppealForm(suspension: Suspension, state: State, message: 
                         )
                     }
                 }
-                NoteCard(Icons.Outlined.Info, stringResource(Res.string.suspended_appeal_note))
+                NoteCard(TripinlyIcons.Info, stringResource(Res.string.suspended_appeal_note))
             }
         }
     }

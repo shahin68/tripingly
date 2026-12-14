@@ -16,9 +16,6 @@ import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.TextCount
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
@@ -194,11 +192,11 @@ private fun SpotTextField(
                         state.setTextAndPlaceCursorAtEnd(before)
                         focusManager.clearFocus()
                     }) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_edit_spot_cancel_field), modifier = Modifier.size(20.dp))
+                        Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_edit_spot_cancel_field), modifier = Modifier.size(20.dp))
                     }
                 } else {
                     IconButton(onClick = { focusRequester.requestFocus() }) {
-                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.map_edit_spot_edit_field), modifier = Modifier.size(20.dp))
+                        Icon(TripinlyIcons.Edit, contentDescription = stringResource(Res.string.map_edit_spot_edit_field), modifier = Modifier.size(20.dp))
                     }
                 }
             }

@@ -6,10 +6,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -32,6 +28,7 @@ import com.falcon.tripingly.core.designsystem.component.FloatingNavigationBar
 import com.falcon.tripingly.core.designsystem.component.NavBarItem
 import com.falcon.tripingly.core.designsystem.component.SearchSettingsPill
 import com.falcon.tripingly.core.designsystem.component.TabFab
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.AppealItem
@@ -54,9 +51,9 @@ import org.koin.compose.koinInject
 
 /** The three tabs, in the bottom bar's order, with the title each shows in the top bar. */
 internal enum class MainTab(val label: StringResource, val icon: ImageVector, val title: StringResource = label, val hasSearch: Boolean = false) {
-    Trips(Res.string.tab_trips, Icons.Outlined.Luggage, Res.string.tab_trips_title, hasSearch = true),
-    Explore(Res.string.tab_explore, Icons.Outlined.Explore, hasSearch = true),
-    Profile(Res.string.tab_profile, Icons.Outlined.Person),
+    Trips(Res.string.tab_trips, TripinlyIcons.Trip, Res.string.tab_trips_title, hasSearch = true),
+    Explore(Res.string.tab_explore, TripinlyIcons.Explore, hasSearch = true),
+    Profile(Res.string.tab_profile, TripinlyIcons.Person),
 }
 
 /**

@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
@@ -59,7 +57,7 @@ private const val ICON_ID = "icon"
 @Composable
 private fun IconTextPreviewContent() {
     Column {
-        IconText("Hello stays in your Spots as $INLINE_ICON Private.", Icons.Outlined.Lock, style = MaterialTheme.typography.bodyMedium)
+        IconText("Hello stays in your Spots as $INLINE_ICON Private.", TripinlyIcons.Lock, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

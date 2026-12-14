@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,12 +112,12 @@ private val SegmentIconSize = 18.dp
 @Composable
 private fun VisibilityTogglePreviewContent(publicSelected: Boolean) = Column {
     SegmentedToggle(Modifier.fillMaxWidth().padding(16.dp)) {
-        SegmentedToggleOption("Public", publicSelected, {}, icon = Icons.Default.Public)
-        SegmentedToggleOption("Private", !publicSelected, {}, icon = Icons.Default.Lock)
+        SegmentedToggleOption("Public", publicSelected, {}, icon = TripinlyIcons.Public)
+        SegmentedToggleOption("Private", !publicSelected, {}, icon = TripinlyIcons.Lock)
     }
     SegmentedToggle(Modifier.padding(16.dp)) {
-        SegmentedToggleOption("Walk", true, {}, icon = Icons.Default.Public)
-        SegmentedToggleOption("Car", false, {}, icon = Icons.Default.Lock, showLabel = false)
+        SegmentedToggleOption("Walk", true, {}, icon = TripinlyIcons.Public)
+        SegmentedToggleOption("Car", false, {}, icon = TripinlyIcons.Lock, showLabel = false)
     }
 }
 

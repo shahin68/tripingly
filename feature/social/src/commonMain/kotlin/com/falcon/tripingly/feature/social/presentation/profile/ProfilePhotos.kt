@@ -11,13 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.PinDrop
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +32,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PhotoViewer
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.ViewerAction
 import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -131,7 +125,7 @@ private fun PhotoTile(item: PhotoWithPlace, isMine: Boolean, onClick: () -> Unit
         // Hidden after reports, or shown nowhere: the same crossed-out eye, only on mine.
         if (isMine && (photo.hidden != null || item.shownIn == null)) {
             val label = if (photo.hidden != null) Res.string.social_photo_hidden else Res.string.social_photo_shown_nowhere
-            PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(label), Modifier.align(Alignment.TopStart))
+            PhotoCornerBadge(TripinlyIcons.Hidden, stringResource(label), Modifier.align(Alignment.TopStart))
         }
     }
 }
@@ -181,7 +175,7 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                 places[photo.id]?.let { place ->
                     ViewerAction("place") { shape ->
                         JoinedButton(
-                            if (place is PhotoShownIn.Stop) Icons.Outlined.Place else Icons.Outlined.PinDrop,
+                            if (place is PhotoShownIn.Stop) TripinlyIcons.Place else TripinlyIcons.PinDrop,
                             stringResource(if (place is PhotoShownIn.Stop) Res.string.social_photo_open_stop else Res.string.social_photo_open_place),
                             shape,
                             // The new screen covers the photo's tile, so the viewer fades where it is instead of shrinking into it.
@@ -192,12 +186,12 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                         )
                     }
                 },
-                ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, stringResource(Res.string.social_report), shape, onClick = { onReport(photo) }) }
+                ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, stringResource(Res.string.social_report), shape, onClick = { onReport(photo) }) }
                     .takeUnless { state.isMine },
                 photo.hidden?.takeIf { state.isMine && it.appeal != AppealStatus.UPHELD }?.let { hidden ->
                     ViewerAction("appeal") { shape ->
                         JoinedButton(
-                            Icons.Outlined.Block,
+                            TripinlyIcons.Block,
                             stringResource(if (hidden.appeal == AppealStatus.OPEN) Res.string.social_spot_appealed else Res.string.social_spot_appeal),
                             shape,
                             enabled = hidden.appeal == null,
@@ -215,7 +209,7 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
             listOfNotNull(
                 ViewerAction("delete") { shape ->
                     JoinedButton(
-                        Icons.Outlined.Delete,
+                        TripinlyIcons.Delete,
                         stringResource(Res.string.social_photo_delete),
                         shape,
                         onClick = { onAction(Action.Delete(photo)) },

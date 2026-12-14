@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.isMe
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by_you
 import androidx.compose.animation.core.MutableTransitionState
@@ -21,15 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -173,7 +165,7 @@ internal fun CardTitleRow(title: String, byline: String?, onClose: () -> Unit, m
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close), modifier = Modifier.size(16.dp))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_close), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -188,19 +180,19 @@ private fun DetailTiles(card: TripCardState, modifier: Modifier = Modifier) {
         // Not a button (the title pill's heart is): filled red when I like the trip (Shahin, 2026-11-30).
         DetailTile(stringResource(Res.string.map_trip_card_likes)) {
             if (card.likedByMe) {
-                TileValue(compactCount(card.likeCount), Icons.Filled.Favorite, iconTint = MaterialTheme.colorScheme.error)
+                TileValue(compactCount(card.likeCount), TripinlyIcons.HeartOn, iconTint = MaterialTheme.colorScheme.error)
             } else {
-                TileValue(compactCount(card.likeCount), Icons.Outlined.FavoriteBorder)
+                TileValue(compactCount(card.likeCount), TripinlyIcons.Heart)
             }
         }
-        DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), Icons.Outlined.BookmarkBorder) }
+        DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), TripinlyIcons.Bookmark) }
         DetailTile(stringResource(Res.string.map_trip_card_visibility)) {
             // Hidden after reports says so, not Public: nobody else sees it (Shahin, 2026-12-13).
             when {
-                card.isHidden -> TileValue(stringResource(Res.string.map_trip_card_hidden), Icons.Outlined.VisibilityOff, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error)
+                card.isHidden -> TileValue(stringResource(Res.string.map_trip_card_hidden), TripinlyIcons.Hidden, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error)
                 else -> TileValue(
                     text = stringResource(if (card.isPublic) Res.string.map_trip_card_public else Res.string.map_trip_card_private),
-                    icon = if (card.isPublic) Icons.Outlined.Public else Icons.Outlined.Lock,
+                    icon = if (card.isPublic) TripinlyIcons.Public else TripinlyIcons.Lock,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -279,7 +271,7 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.map_trip_card_members), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             }
         }
         if (card.hasNewJoinRequests) {

@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -90,7 +87,7 @@ fun PillChip(
                 if (onRemove != null) {
                     IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(ChipHeight)) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = TripinlyIcons.Close,
                             contentDescription = stringResource(Res.string.chip_remove, label),
                             modifier = Modifier.size(RemoveIconSize),
                         )
@@ -160,13 +157,13 @@ private fun PillChipPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        PillChip(label = "Add dates", onClick = {}, leading = { Icon(Icons.Default.DateRange, null, Modifier.padding(start = 8.dp)) })
+        PillChip(label = "Add dates", onClick = {}, leading = { Icon(TripinlyIcons.Calendar, null, Modifier.padding(start = 8.dp)) })
         PillChip(label = "@anna", onRemove = {}, leading = { AvatarCircle("Anna", photo = null, size = AvatarSize.Small) })
         PillChip(label = "@nobody", onRemove = {}, error = "No one has that username.")
         PillChip(label = "This month", onClick = {}, selected = true)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PillIconChip(Icons.Default.Close, contentDescription = "Clear", onClick = {})
-            PillIconChip(Icons.Default.Close, contentDescription = "Clear", onClick = {}, enabled = false)
+            PillIconChip(TripinlyIcons.Close, contentDescription = "Clear", onClick = {})
+            PillIconChip(TripinlyIcons.Close, contentDescription = "Clear", onClick = {}, enabled = false)
         }
     }
 }

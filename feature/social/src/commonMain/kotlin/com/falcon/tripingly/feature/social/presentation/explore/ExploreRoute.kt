@@ -14,8 +14,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +39,7 @@ import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.TabFabAction
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -149,7 +148,7 @@ fun ExploreRoute(
 fun rememberSpotlightFab(onOpenSpotlight: () -> Unit, viewModel: ExploreViewModel = koinViewModel()): TabFabAction {
     val expanded by remember(viewModel) { derivedStateOf { viewModel.grid.firstVisibleItemIndex == 0 } }
     val label = stringResource(Res.string.social_spotlight)
-    return TabFabAction(key = "spotlight", label = label, icon = Icons.Outlined.Map, expanded = expanded, onClick = onOpenSpotlight)
+    return TabFabAction(key = "spotlight", label = label, icon = TripinlyIcons.Map, expanded = expanded, onClick = onOpenSpotlight)
 }
 
 /** The Explore tab's part of the shell's top bar: the search, sent with the filters, on the tab's own view model. */

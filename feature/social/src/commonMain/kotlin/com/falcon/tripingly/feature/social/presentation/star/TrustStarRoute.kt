@@ -22,16 +22,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AddAPhoto
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.HowToVote
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -61,6 +51,7 @@ import com.falcon.tripingly.core.designsystem.component.GlassIconButton
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.TrustStar
 import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
 import com.falcon.tripingly.core.designsystem.component.skeleton
@@ -108,7 +99,7 @@ internal fun TrustStarScreen(state: State, onAction: (Action) -> Unit, onClose: 
             state.screen?.let { StarContent(it, celebrate = it.state == StarState.Shown, onClose = onClose) }
         }
         GlassIconButton(onClick = onClose, blur = false, modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.social_star_close))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.social_star_close))
         }
     }
 }
@@ -259,14 +250,14 @@ private fun PerkRow(perk: StarPerk, modifier: Modifier = Modifier) {
 }
 
 private fun StarPerkIcon.vector(): ImageVector = when (this) {
-    StarPerkIcon.Star -> Icons.Outlined.StarOutline
-    StarPerkIcon.Vote -> Icons.Outlined.HowToVote
-    StarPerkIcon.Photo -> Icons.Outlined.AddAPhoto
-    StarPerkIcon.Spot -> Icons.Outlined.Place
-    StarPerkIcon.Trip -> Icons.Outlined.Map
-    StarPerkIcon.Comment -> Icons.AutoMirrored.Outlined.Comment
-    StarPerkIcon.Flame -> Icons.Outlined.LocalFireDepartment
-    StarPerkIcon.Check -> Icons.Outlined.Check
+    StarPerkIcon.Star -> TripinlyIcons.Star
+    StarPerkIcon.Vote -> TripinlyIcons.Vote
+    StarPerkIcon.Photo -> TripinlyIcons.AddAPhoto
+    StarPerkIcon.Spot -> TripinlyIcons.Place
+    StarPerkIcon.Trip -> TripinlyIcons.Map
+    StarPerkIcon.Comment -> TripinlyIcons.Comment
+    StarPerkIcon.Flame -> TripinlyIcons.Flame
+    StarPerkIcon.Check -> TripinlyIcons.Check
 }
 
 /** Rises a little and fades in as [progress] goes from 0 to 1. */

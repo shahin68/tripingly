@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HowToReg
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -131,9 +128,9 @@ private fun InviteButtonPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        InviteButton(text = "Ask to join", icon = Icons.Outlined.PersonAdd, onClick = {})
-        InviteButton(text = "Ask to join", icon = Icons.Outlined.PersonAdd, onClick = null, isLoading = true)
-        InviteButton(text = "Request sent", icon = Icons.Outlined.HowToReg, onClick = null)
+        InviteButton(text = "Ask to join", icon = TripinlyIcons.PersonAdd, onClick = {})
+        InviteButton(text = "Ask to join", icon = TripinlyIcons.PersonAdd, onClick = null, isLoading = true)
+        InviteButton(text = "Request sent", icon = TripinlyIcons.PersonCheck, onClick = null)
     }
 }
 

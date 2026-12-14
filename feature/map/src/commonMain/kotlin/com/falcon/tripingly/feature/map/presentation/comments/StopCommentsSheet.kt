@@ -38,11 +38,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -106,6 +101,7 @@ import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.isMe
@@ -454,7 +450,7 @@ private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
         )
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
             IconButton(onClick = onCancel, modifier = Modifier.width(JoinedButtonDefaults.SendSize)) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
+                Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
             }
         }
     }
@@ -595,7 +591,7 @@ private fun CommentRow(
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(AvatarSize.Small)) {
                     Icon(
-                        Icons.Default.MoreVert,
+                        TripinlyIcons.MoreVert,
                         contentDescription = stringResource(Res.string.map_comment_menu),
                         modifier = Modifier.size(SmallIconSize).skeleton(CircleShape),
                     )
@@ -607,9 +603,9 @@ private fun CommentRow(
                 // Mine, or on my trip: deleted rather than reported.
                 actions = listOf(
                     if (comment.canDelete) {
-                        DropdownAction(stringResource(Res.string.map_comment_delete), isDestructive = true, icon = Icons.Outlined.Delete) { onAction(Action.OnDelete(comment)) }
+                        DropdownAction(stringResource(Res.string.map_comment_delete), isDestructive = true, icon = TripinlyIcons.Delete) { onAction(Action.OnDelete(comment)) }
                     } else {
-                        DropdownAction(stringResource(Res.string.map_comment_report), icon = Icons.Outlined.Flag) { onAction(Action.OnReport(comment)) }
+                        DropdownAction(stringResource(Res.string.map_comment_report), icon = TripinlyIcons.Flag) { onAction(Action.OnReport(comment)) }
                     },
                 ),
             )

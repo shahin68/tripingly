@@ -13,13 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.SpotState
@@ -148,13 +142,13 @@ internal fun promotedDaysText(daysLeft: Int): String =
 @Composable
 internal fun SpotLineText(line: SpotLine, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     val (icon, text) = when (line) {
-        SpotLine.New -> Icons.Outlined.LocalFireDepartment to stringResource(Res.string.map_spot_new_line)
-        is SpotLine.Promoted -> Icons.Outlined.LocalFireDepartment to promotedDaysText(line.daysLeft)
-        SpotLine.Hot -> Icons.Outlined.LocalFireDepartment to stringResource(Res.string.map_spot_line_hot)
-        SpotLine.Community -> Icons.Outlined.Groups to stringResource(Res.string.map_spot_line_community)
-        SpotLine.Approved -> Icons.Outlined.Verified to stringResource(Res.string.map_spot_line_approved)
-        SpotLine.Out -> Icons.Outlined.VisibilityOff to stringResource(Res.string.map_spot_line_out)
-        SpotLine.OnTheMap -> Icons.Outlined.Public to stringResource(Res.string.map_spot_on_map_line)
+        SpotLine.New -> TripinlyIcons.Flame to stringResource(Res.string.map_spot_new_line)
+        is SpotLine.Promoted -> TripinlyIcons.Flame to promotedDaysText(line.daysLeft)
+        SpotLine.Hot -> TripinlyIcons.Flame to stringResource(Res.string.map_spot_line_hot)
+        SpotLine.Community -> TripinlyIcons.Community to stringResource(Res.string.map_spot_line_community)
+        SpotLine.Approved -> TripinlyIcons.Verified to stringResource(Res.string.map_spot_line_approved)
+        SpotLine.Out -> TripinlyIcons.Hidden to stringResource(Res.string.map_spot_line_out)
+        SpotLine.OnTheMap -> TripinlyIcons.Public to stringResource(Res.string.map_spot_on_map_line)
     }
     IconLine(icon, text, color, modifier)
 }
@@ -187,7 +181,7 @@ private fun SpotTripsRow(count: Int, covers: List<String>, other: Boolean, onCli
     ) {
         TripCovers(covers, ring = MaterialTheme.colorScheme.surfaceContainerHigh)
         InTripsText(count, other, MaterialTheme.typography.labelLarge, Modifier.weight(1f))
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

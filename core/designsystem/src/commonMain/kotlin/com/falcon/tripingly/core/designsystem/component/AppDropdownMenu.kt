@@ -24,12 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.DateRange
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -270,7 +264,7 @@ private fun MenuRow(action: DropdownAction, edgeInset: PaddingValues, onClick: (
         }
         when {
             action.badge != null -> MenuBadge(action.badge)
-            action.selected -> Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            action.selected -> Icon(TripinlyIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -459,10 +453,10 @@ private const val TURN_SEARCH_STEPS = 16
 private val RowEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 private val previewActions = listOf(
-    DropdownAction("Trip members · 4", icon = Icons.Outlined.Group, badge = "2", onClick = {}),
-    DropdownAction("Rename trip", icon = Icons.Outlined.Edit, onClick = {}),
-    DropdownAction("Change dates", icon = Icons.Outlined.DateRange, selected = true, onClick = {}),
-    DropdownAction("Delete trip", isDestructive = true, icon = Icons.Outlined.Delete, onClick = {}),
+    DropdownAction("Trip members · 4", icon = TripinlyIcons.Group, badge = "2", onClick = {}),
+    DropdownAction("Rename trip", icon = TripinlyIcons.Edit, onClick = {}),
+    DropdownAction("Change dates", icon = TripinlyIcons.Calendar, selected = true, onClick = {}),
+    DropdownAction("Delete trip", isDestructive = true, icon = TripinlyIcons.Delete, onClick = {}),
 )
 
 @Preview

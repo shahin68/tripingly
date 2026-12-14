@@ -32,10 +32,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -160,7 +156,7 @@ fun SearchSettingsPill(onSearch: (() -> Unit)?, onSettings: () -> Unit, modifier
         AnimatedVisibility(visible = onSearch != null, enter = SearchButtonIn, exit = SearchButtonOut) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onSearch?.invoke() }) {
-                    Icon(Icons.Outlined.Search, contentDescription = stringResource(Res.string.common_search))
+                    Icon(TripinlyIcons.Search, contentDescription = stringResource(Res.string.common_search))
                 }
                 GlassButtonDivider()
             }
@@ -173,7 +169,7 @@ fun SearchSettingsPill(onSearch: (() -> Unit)?, onSettings: () -> Unit, modifier
 @Composable
 fun SettingsAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {
-        Icon(Icons.Outlined.Settings, contentDescription = stringResource(Res.string.common_settings))
+        Icon(TripinlyIcons.Settings, contentDescription = stringResource(Res.string.common_settings))
     }
 }
 
@@ -181,7 +177,7 @@ fun SettingsAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 fun BackAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.common_back))
+        Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.common_back))
     }
 }
 

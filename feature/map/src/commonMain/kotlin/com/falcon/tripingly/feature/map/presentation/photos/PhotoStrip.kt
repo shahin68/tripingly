@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
@@ -28,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.PhotoCornerBadge
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.photoOrigin
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -114,7 +113,7 @@ internal fun PhotoStrip(
                         .clickable { if (isMore) onShowAll() else onAction(Action.OnOpenPhoto(photo.id)) },
                 ) {
                     PhotoImage(photoId = photo.id, url = photo.thumbUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.fillMaxSize())
-                    if (photo.hidden != null && !isMore) PhotoCornerBadge(Icons.Outlined.VisibilityOff, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
+                    if (photo.hidden != null && !isMore) PhotoCornerBadge(TripinlyIcons.Hidden, stringResource(Res.string.map_spot_hidden), Modifier.align(Alignment.TopStart))
                     if (isMore) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)), contentAlignment = Alignment.Center) {
                             Text(stringResource(Res.string.map_photos_more, more), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = Color.White)

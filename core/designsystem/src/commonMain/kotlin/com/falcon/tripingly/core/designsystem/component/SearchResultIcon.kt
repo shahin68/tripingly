@@ -1,14 +1,5 @@
 package com.falcon.tripingly.core.designsystem.component
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Cottage
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Signpost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -25,12 +16,12 @@ fun PlaceSearchResult.icon(): ImageVector = place?.category?.icon() ?: type.icon
 
 private val SearchResultType.icon: ImageVector
     get() = when (this) {
-        SearchResultType.House -> Icons.Default.Home
-        SearchResultType.Street -> Icons.Default.Signpost
-        SearchResultType.Locality -> Icons.Default.Cottage
-        SearchResultType.District -> Icons.Default.Apartment
-        SearchResultType.City -> Icons.Default.LocationCity
-        SearchResultType.County, SearchResultType.State -> Icons.Default.Map
-        SearchResultType.Country -> Icons.Default.Public
-        SearchResultType.Place, SearchResultType.Other -> Icons.Default.Place
+        SearchResultType.House -> TripinlyIcons.House
+        SearchResultType.Street -> TripinlyIcons.Street
+        SearchResultType.Locality -> TripinlyIcons.Village
+        SearchResultType.District -> TripinlyIcons.District
+        SearchResultType.City -> TripinlyIcons.City
+        SearchResultType.County, SearchResultType.State -> TripinlyIcons.Map
+        SearchResultType.Country -> TripinlyIcons.Public
+        SearchResultType.Place, SearchResultType.Other -> appIcon(null)
     }

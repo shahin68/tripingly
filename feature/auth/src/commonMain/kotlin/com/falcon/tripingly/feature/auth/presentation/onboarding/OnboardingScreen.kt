@@ -26,11 +26,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AlternateEmail
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Cake
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DisplayMode
@@ -72,6 +67,7 @@ import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -247,7 +243,7 @@ private fun ColumnScope.ProfileStep(
                 state = username,
                 onTextChange = { onAction(Action.OnUsernameChange(it)) },
                 placeholder = stringResource(Res.string.onboarding_username_placeholder),
-                leadingIcon = Icons.Outlined.AlternateEmail,
+                leadingIcon = TripinlyIcons.Username,
                 inputTransformation = UsernameInput,
                 isError = isError,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
@@ -273,7 +269,7 @@ private fun ColumnScope.ProfileStep(
             text = state.birthDate?.let(DateUtils::formatFormal),
             placeholder = stringResource(Res.string.onboarding_birth_date_placeholder),
             onClick = { onAction(Action.OnBirthDateClick) },
-            leadingIcon = { Icon(Icons.Outlined.Cake, contentDescription = null) },
+            leadingIcon = { Icon(TripinlyIcons.Birthday, contentDescription = null) },
             modifier = Modifier.fillMaxWidth(),
         )
         // The note turns into the under-16 line (and back) as a cross-fade, its height gliding.
@@ -342,7 +338,7 @@ private fun BirthDatePicker(initial: LocalDate?, onPicked: (LocalDate?) -> Unit)
                 }
                 IconButton(onClick = { pickerState.displayMode = if (isTyping) DisplayMode.Picker else DisplayMode.Input }) {
                     Icon(
-                        imageVector = if (isTyping) Icons.Outlined.CalendarMonth else Icons.Outlined.Edit,
+                        imageVector = if (isTyping) TripinlyIcons.Calendar else TripinlyIcons.Edit,
                         contentDescription = stringResource(if (isTyping) Res.string.onboarding_birth_date_calendar else Res.string.onboarding_birth_date_type),
                     )
                 }

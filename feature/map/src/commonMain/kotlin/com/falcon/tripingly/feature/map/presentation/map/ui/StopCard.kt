@@ -22,13 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,6 +63,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoBanner
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PinMark
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -158,16 +152,16 @@ internal fun PinCardScope.StopCard(
                         image = if (images.isEmpty()) null else pager,
                         onClick = onOpenPhotos,
                         mark = { PinMark(card.category, isStop = true) },
-                        topEnd = { BannerButton({ isExpanded = false }, Icons.Outlined.ExpandMore, stringResource(Res.string.map_stop_collapse)) },
+                        topEnd = { BannerButton({ isExpanded = false }, TripinlyIcons.ChevronDown, stringResource(Res.string.map_stop_collapse)) },
                         trailing = {
                             // The two things that make a spot hot, as real buttons on the photo: one joined group of glass
                             // pills 12 dp lower than ⌄, the flame filled with its own colour once marked (Shahin, 2026-11-23).
                             val comments = stringResource(Res.string.map_stop_comment)
                             val hot: JoinedButtonSlot = { BannerHotButton(stop.hotByMe, stop.hotCount, onToggleHot, shape = it) }
-                            val comment: JoinedButtonSlot = { BannerCountButton(Icons.AutoMirrored.Outlined.Comment, comments, stop.commentCount, onClick = onOpenComments, isNew = card.news.comments, shape = it) }
+                            val comment: JoinedButtonSlot = { BannerCountButton(TripinlyIcons.Comment, comments, stop.commentCount, onClick = onOpenComments, isNew = card.news.comments, shape = it) }
                             // My own spot's flames, which I can't give: the count only, plain without a pill, since only
                             // what can be tapped gets one (Shahin, 2026-11-30).
-                            if (stop.showsHot && !stop.canMarkHot) BannerCount(Icons.Outlined.LocalFireDepartment, stop.hotCount)
+                            if (stop.showsHot && !stop.canMarkHot) BannerCount(TripinlyIcons.Flame, stop.hotCount)
                             JoinedButtons(listOfNotNull(hot.takeIf { stop.canMarkHot }, comment))
                         },
                     )
@@ -226,7 +220,7 @@ internal fun stopButtons(
         HotJoinedButton(hot = stop.hotByMe, count = stop.hotCount, shape = shape, onToggle = onToggleHot, enabled = stop.canMarkHot)
     }
     val comment: JoinedButtonSlot = { shape ->
-        JoinedButton(Icons.AutoMirrored.Outlined.Comment, comments, shape, onClick = onOpenComments, count = stop.commentCount, isNew = news.comments)
+        JoinedButton(TripinlyIcons.Comment, comments, shape, onClick = onOpenComments, count = stop.commentCount, isNew = news.comments)
     }
     return listOfNotNull(hot.takeIf { stop.showsHot }, comment, photoButton(news, onOpenPhotos))
 }
@@ -235,7 +229,7 @@ internal fun stopButtons(
 @Composable
 private fun photoButton(news: StopCardNews, onOpenPhotos: () -> Unit): JoinedButtonSlot {
     val photos = stringResource(Res.string.map_stop_photos)
-    return { shape -> JoinedButton(Icons.Outlined.PhotoLibrary, photos, shape, onClick = onOpenPhotos, isNew = news.photos) }
+    return { shape -> JoinedButton(TripinlyIcons.Photos, photos, shape, onClick = onOpenPhotos, isNew = news.photos) }
 }
 
 /** Which of [count] images shows ("2 / 3"), for more than one. */
@@ -308,7 +302,7 @@ private fun StopPill(card: StopCardState, onDelete: (() -> Unit)?, onAdd: (() ->
         // Delete is for whoever added the stop or owns the trip; a viewer's + puts it on one of their trips.
         pinAction(onDelete, onAdd, addLabel)?.let { action -> JoinedButtons(listOf(action)) }
         FilledTonalIconButton(onClick = onExpand, modifier = Modifier.size(PillImageSize)) {
-            Icon(Icons.Outlined.ExpandLess, contentDescription = stringResource(Res.string.map_stop_expand), modifier = Modifier.size(JoinedButtonDefaults.IconSize))
+            Icon(TripinlyIcons.ChevronUp, contentDescription = stringResource(Res.string.map_stop_expand), modifier = Modifier.size(JoinedButtonDefaults.IconSize))
         }
     }
 }
@@ -411,7 +405,7 @@ private fun StopCardDarkPreview() {
 @Composable
 private fun HiddenMark(modifier: Modifier = Modifier) {
     Box(modifier.size(HiddenMarkSize).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(Icons.Outlined.Block, contentDescription = stringResource(Res.string.map_spot_hidden), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(HiddenIconSize))
+        Icon(TripinlyIcons.Block, contentDescription = stringResource(Res.string.map_spot_hidden), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(HiddenIconSize))
     }
 }
 

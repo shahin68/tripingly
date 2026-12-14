@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.designsystem.component.BannerHotButton
 import androidx.compose.foundation.clickable
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,7 +38,6 @@ import com.falcon.tripingly.core.designsystem.component.BannerCount
 import com.falcon.tripingly.core.designsystem.component.BannerCountButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.JoinedButtons
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 
 /**
@@ -81,7 +79,7 @@ internal fun PlaceBanner(
         trailing = {
             // One joined group of glass pills, as on a stop: the flame I can give, then the comments. My own spot's
             // flames are plain, as only what can be tapped gets a pill.
-            if (flame != null && flame.onToggle == null) BannerCount(Icons.Outlined.LocalFireDepartment, flame.count)
+            if (flame != null && flame.onToggle == null) BannerCount(TripinlyIcons.Flame, flame.count)
             val commentsLabel = stringResource(Res.string.map_stop_comment)
             val onToggle = flame?.onToggle
             val hot: JoinedButtonSlot? = if (flame != null && onToggle != null) {
@@ -90,7 +88,7 @@ internal fun PlaceBanner(
                 null
             }
             val comment: JoinedButtonSlot? = if (comments != null) {
-                { shape -> BannerCountButton(Icons.AutoMirrored.Outlined.Comment, commentsLabel, comments.count, onClick = comments.onOpen, shape = shape) }
+                { shape -> BannerCountButton(TripinlyIcons.Comment, commentsLabel, comments.count, onClick = comments.onOpen, shape = shape) }
             } else {
                 null
             }

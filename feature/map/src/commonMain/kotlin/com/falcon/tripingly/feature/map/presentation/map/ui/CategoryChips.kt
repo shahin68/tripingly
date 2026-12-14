@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.PillChip
 import com.falcon.tripingly.core.designsystem.component.PillIconChip
@@ -80,7 +79,7 @@ internal fun CategoryChipRow(
         val buttonSize = chipHeight.takeOrElse { ClearButtonSize }
         Box(Modifier.padding(end = edgePadding), contentAlignment = Alignment.Center) {
             PillIconChip(
-                icon = Icons.Outlined.FilterAltOff,
+                icon = TripinlyIcons.FilterOff,
                 contentDescription = stringResource(Res.string.map_category_clear),
                 onClick = {
                     haptics.tick()

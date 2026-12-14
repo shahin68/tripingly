@@ -1,8 +1,6 @@
 package com.falcon.tripingly.feature.trips.presentation.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,6 +13,7 @@ import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.designsystem.component.AppDialog
 import com.falcon.tripingly.core.designsystem.component.AppTextFieldStyle
 import com.falcon.tripingly.core.designsystem.component.FieldButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.reschedule_trip_button_reschedule
@@ -69,7 +68,7 @@ fun RescheduleTripDialog(
             text = DateUtils.formatRange(startDate, endDate),
             placeholder = stringResource(Res.string.reschedule_trip_dates_label),
             onClick = { showDatePicker = true },
-            leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+            leadingIcon = { Icon(TripinlyIcons.Calendar, contentDescription = null) },
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth(),
             style = AppTextFieldStyle.Dialog,

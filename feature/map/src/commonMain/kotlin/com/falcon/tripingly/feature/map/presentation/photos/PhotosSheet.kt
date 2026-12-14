@@ -17,10 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -47,6 +43,7 @@ import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -182,13 +179,13 @@ fun PhotosScreen(
             actions = {
                 if (canAdd) {
                     FilledTonalIconButton(onClick = { onAction(Action.OnOpenCamera) }) {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = stringResource(Res.string.map_camera_take_photo))
+                        Icon(TripinlyIcons.Camera, contentDescription = stringResource(Res.string.map_camera_take_photo))
                     }
                     PrimaryButton(
                         text = stringResource(Res.string.map_photos_add),
                         onClick = onAddPhotos,
                         size = ButtonSize.Small,
-                        icon = Icons.Default.AddPhotoAlternate,
+                        icon = TripinlyIcons.AddPhoto,
                     )
                 }
             },
@@ -203,7 +200,7 @@ fun PhotosScreen(
             // A public trip's album shows to anyone: whoever can add to it is told (Shahin, 2026-12-03, shorter 2026-12-13).
             if (isStop && isTripPublic && canAdd) {
                 item(key = "public-trip", span = fullWidth) {
-                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_public_trip), Modifier.padding(bottom = MaterialTheme.spacing.small))
+                    NoteCard(TripinlyIcons.Public, stringResource(Res.string.map_photos_public_trip), Modifier.padding(bottom = MaterialTheme.spacing.small))
                 }
             }
             if (isStop) {

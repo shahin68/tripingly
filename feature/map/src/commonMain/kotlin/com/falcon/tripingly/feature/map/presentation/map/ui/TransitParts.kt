@@ -21,20 +21,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.DirectionsBoat
-import androidx.compose.material.icons.filled.DirectionsBus
-import androidx.compose.material.icons.filled.DirectionsSubway
-import androidx.compose.material.icons.filled.DirectionsTransit
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Train
-import androidx.compose.material.icons.filled.Tram
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -73,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -153,7 +141,7 @@ internal fun TransitLegsButton(legs: ImmutableList<TransitChip>, onAction: (MapA
                 // One per walk or ride, in order; a route's chips only change with the route, so the index is their key.
                 itemsIndexed(legs, key = { index, _ -> index }) { index, chip -> TransitChipItem(chip, isFirst = index == 0) }
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(TripinlyIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -162,10 +150,10 @@ internal fun TransitLegsButton(legs: ImmutableList<TransitChip>, onAction: (MapA
 @Composable
 private fun TransitChipItem(chip: TransitChip, isFirst: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(LegGap)) {
-        if (!isFirst) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(16.dp))
+        if (!isFirst) Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(16.dp))
         when (chip) {
             is TransitChip.Walk -> {
-                Icon(Icons.AutoMirrored.Filled.DirectionsWalk, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(TripinlyIcons.Walk, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(wholeMinutes(chip.durationSeconds).toString(), style = BoldLabel, maxLines = 1)
             }
             is TransitChip.Ride -> {
@@ -194,9 +182,9 @@ internal fun LeaveAtButton(leaveAt: LeaveAtState, onAction: (MapAction) -> Unit,
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(LegGap),
         ) {
-            Icon(if (leaveAt.isArriveBy) Icons.Default.Flag else Icons.Default.Schedule, contentDescription = label, modifier = Modifier.size(16.dp))
+            Icon(if (leaveAt.isArriveBy) TripinlyIcons.Flag else TripinlyIcons.Schedule, contentDescription = label, modifier = Modifier.size(16.dp))
             Text(leaveAt.time, style = BoldLabel, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
-            Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(16.dp))
+            Icon(TripinlyIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -303,7 +291,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
             row.detail?.let { detail ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                     Icon(
-                        imageVector = row.ride?.vehicle?.icon ?: Icons.AutoMirrored.Filled.DirectionsWalk,
+                        imageVector = row.ride?.vehicle?.icon ?: TripinlyIcons.Walk,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(DetailIconSize),
@@ -324,7 +312,7 @@ private fun TimelineMark(mark: TransitMark, modifier: Modifier = Modifier) {
         is TransitMark.Line -> lineColor(mark.color)
         TransitMark.Stop -> MaterialTheme.colorScheme.primary
         // In the stops' colour, like the route's end on the map.
-        TransitMark.End -> return Icon(Icons.Default.Flag, contentDescription = null, tint = MaterialTheme.extendedColors.stop, modifier = modifier.size(TrackWidth))
+        TransitMark.End -> return Icon(TripinlyIcons.Flag, contentDescription = null, tint = MaterialTheme.extendedColors.stop, modifier = modifier.size(TrackWidth))
     }
     val fill = if (mark == TransitMark.Stop) ring else MaterialTheme.colorScheme.surface
     Box(modifier.size(MarkSize).clip(CircleShape).background(fill).border(RingWidth, ring, CircleShape))
@@ -345,8 +333,8 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
             Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = when {
-                        icon.isMyLocation -> Icons.Default.MyLocation
-                        else -> icon.category?.icon() ?: Icons.Default.Place
+                        icon.isMyLocation -> TripinlyIcons.MyLocation
+                        else -> icon.category?.icon() ?: appIcon(null)
                     },
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -402,12 +390,12 @@ private fun DrawScope.drawTimelinePath(path: TransitPath, color: Color, x: Float
 /** The way public transport travels, as its icon. */
 private val TransitVehicle.icon: ImageVector
     get() = when (this) {
-        TransitVehicle.Tram -> Icons.Default.Tram
-        TransitVehicle.Subway -> Icons.Default.DirectionsSubway
-        TransitVehicle.Bus -> Icons.Default.DirectionsBus
-        TransitVehicle.Train -> Icons.Default.Train
-        TransitVehicle.Ferry -> Icons.Default.DirectionsBoat
-        TransitVehicle.CableCar, TransitVehicle.Other -> Icons.Default.DirectionsTransit
+        TransitVehicle.Tram -> TripinlyIcons.Tram
+        TransitVehicle.Subway -> TripinlyIcons.Subway
+        TransitVehicle.Bus -> TripinlyIcons.Bus
+        TransitVehicle.Train -> TripinlyIcons.Train
+        TransitVehicle.Ferry -> TripinlyIcons.Boat
+        TransitVehicle.CableCar, TransitVehicle.Other -> TripinlyIcons.Transit
     }
 
 private fun lineColor(color: Long?): Color = color?.let { Color(it) } ?: MapColors.Transit

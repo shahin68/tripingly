@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +72,7 @@ fun LikeButton(
         val label = @Composable { Text(text = compactCount(count), style = MaterialTheme.typography.labelLarge, modifier = Modifier.skeletonText()) }
         if (countFirst) label()
         BurstIcon(
-            icon = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            icon = if (liked) TripinlyIcons.HeartOn else TripinlyIcons.Heart,
             contentDescription = stringResource(Res.string.like),
             tint = if (liked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             burst = burst,
@@ -92,7 +89,7 @@ fun LikeButton(
 @Composable
 fun LikeCount(count: Int, modifier: Modifier = Modifier, size: CountLabelSize = CountLabelSize.Large, countFirst: Boolean = false) {
     CountLabel(
-        icon = Icons.Filled.Favorite,
+        icon = TripinlyIcons.HeartOn,
         count = count,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         size = size,

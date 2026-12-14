@@ -21,16 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,7 +120,7 @@ internal fun PinCardScope.NewSpotCard(
                 if (card.isChecking) {
                     CircularProgressIndicator(Modifier.size(ChipIconSize), strokeWidth = 2.dp, color = LocalContentColor.current)
                 } else {
-                    Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                    Icon(TripinlyIcons.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
                 }
             }
         }
@@ -148,7 +144,7 @@ internal fun PinCardScope.NewSpotCard(
         // On Spotlight it goes on Spotlight for everyone (board 4 of the two worlds canvas); a trip spot stays in the trip.
         if (card.isOnSpotlight) {
             IconLine(
-                Icons.Outlined.Public,
+                TripinlyIcons.Public,
                 stringResource(Res.string.map_new_spot_on_spotlight),
                 MaterialTheme.colorScheme.onSurfaceVariant,
                 Modifier.padding(horizontal = MaterialTheme.spacing.medium).bloomRow(fromPin = 0),
@@ -171,7 +167,7 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
         if (shown == null) {
             Surface(onClick = onAdd, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(RoundButtonSize)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = stringResource(Res.string.map_new_spot_add_photo))
+                    Icon(TripinlyIcons.AddPhoto, contentDescription = stringResource(Res.string.map_new_spot_add_photo))
                 }
             }
         } else {
@@ -186,7 +182,7 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
                 PickedPhotoPreview(shown, RoundButtonSize, Modifier.fillMaxSize())
                 Box(Modifier.size(RemoveBadgeSize).clip(CircleShape).background(PhotoScrim), contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Default.Close,
+                        TripinlyIcons.Close,
                         contentDescription = stringResource(Res.string.map_new_spot_remove_photo),
                         tint = Color.White,
                         modifier = Modifier.size(ChipIconSize),

@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,9 +67,9 @@ private fun CountButtonPreviewContent() {
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CountButton(Icons.AutoMirrored.Outlined.Comment, "Comments", 12, onClick = {})
-        CountButton(Icons.AutoMirrored.Outlined.Comment, "Comments", 0, onClick = {}, isNew = true)
-        CountButton(Icons.AutoMirrored.Outlined.Comment, "Comments", 12_480, onClick = {})
+        CountButton(TripinlyIcons.Comment, "Comments", 12, onClick = {})
+        CountButton(TripinlyIcons.Comment, "Comments", 0, onClick = {}, isNew = true)
+        CountButton(TripinlyIcons.Comment, "Comments", 12_480, onClick = {})
     }
 }
 

@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.MapColors
@@ -170,7 +169,7 @@ internal fun PinHoldLayer(
             .border(2.dp, MapColors.PinStroke, CircleShape),
     ) {
         Icon(
-            imageVector = Icons.Filled.ArrowUpward,
+            imageVector = TripinlyIcons.ArrowUp,
             contentDescription = null,
             // White on the light theme's dark green; the one deep green on the dark theme's light green (Shahin, 2026-11-16).
             tint = MaterialTheme.extendedColors.onStopIcon,

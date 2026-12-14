@@ -1,8 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -39,6 +37,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -308,7 +307,7 @@ internal fun GoogleSdkMapView(
     // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
     val kinds = LocalPlaceKinds.current
     val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
-    val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
+    val flame = rememberVectorPainter(TripinlyIcons.FlameOn)
     val placeColor = MaterialTheme.extendedColors.place
     val onPlaceColor = MaterialTheme.colorScheme.onSecondary
     val hotSpotColor = MaterialTheme.extendedColors.place

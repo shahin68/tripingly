@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -42,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.falcon.tripingly.core.designsystem.component.FullScreenLayer
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassIconButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.fullScreenInsets
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.PickedImage
@@ -92,7 +91,7 @@ internal fun PhotoCameraDialog(isShown: Boolean, onPhoto: (PickedImage) -> Unit,
                 .windowInsetsPadding(fullScreenInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(MaterialTheme.spacing.medium),
         ) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_close))
         }
     }
 }
