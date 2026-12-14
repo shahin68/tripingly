@@ -195,6 +195,8 @@ writeFileSync(`${iconDir}/icon.json`, JSON.stringify({
     specular: true,
     shadow: { kind: 'neutral', opacity: 0.5 },
     translucency: { enabled: true, value: 0.5 }, // see-through, so the pieces read as glass and not as white paint
+    // Tinted and Clear paint the mark grey, so it needs to be clearer still for the shine to show (Shahin, 2026-12-14).
+    'translucency-specializations': [{ appearance: 'tinted', value: { enabled: true, value: 0.8 } }],
   })),
   'supported-platforms': { squares: 'shared' },
 }, null, 2) + '\n');

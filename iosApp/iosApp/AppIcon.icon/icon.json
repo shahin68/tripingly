@@ -35,7 +35,16 @@
       "translucency": {
         "enabled": true,
         "value": 0.5
-      }
+      },
+      "translucency-specializations": [
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.8
+          }
+        }
+      ]
     },
     {
       "name": "pin",
@@ -61,7 +70,16 @@
       "translucency": {
         "enabled": true,
         "value": 0.5
-      }
+      },
+      "translucency-specializations": [
+        {
+          "appearance": "tinted",
+          "value": {
+            "enabled": true,
+            "value": 0.8
+          }
+        }
+      ]
     }
   ],
   "supported-platforms": {
