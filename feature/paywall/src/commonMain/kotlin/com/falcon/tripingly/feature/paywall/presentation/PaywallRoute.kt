@@ -211,20 +211,19 @@ private fun Perks(screen: ProScreen?, contentPadding: PaddingValues, modifier: M
     Box(modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         // The shimmering rows fade into the perks when the words arrive (Shahin, 2026-12-14: "it suddenly disappears").
         Crossfade(
-            targetState = screen,
+            targetState = screen == null,
             modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(contentPadding),
             animationSpec = RowFade,
             label = "perks",
-            contentKey = { it == null },
-        ) { shown ->
+        ) { loading ->
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
-                if (shown == null) {
+                if (loading || screen == null) {
                     Skeleton { Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
                         // Only shimmering bars show: the words are a stand-in for their length.
                         repeat(SKELETON_PERKS) { Perk("Walking, cycling and driving routes") }
                     } }
                 } else {
-                    shown.perks.forEach { Perk(it) }
+                    screen.perks.forEach { Perk(it) }
                 }
             }
         }
