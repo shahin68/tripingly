@@ -271,7 +271,7 @@ private fun Panel(
     isFullHeight: Boolean = false,
 ) {
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = PanelShadow, modifier = modifier) {
-        BoxWithConstraints { Box(Modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        BoxWithConstraints { val panelHeight = maxHeight; Box(Modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             val phase = state.panelPhase()
             // One state to the next (loading, the plans, Pro bought…) cross-fades, the new one growing in a little from
             // the middle while the panel's height glides to it (Shahin, 2026-12-14: "it snaps").
@@ -287,7 +287,7 @@ private fun Panel(
                 modifier = Modifier
                     .widthIn(max = ContentMaxWidth)
                     .fillMaxWidth()
-                    .then(if (isFullHeight) Modifier.heightIn(min = maxHeight) else Modifier)
+                    .then(if (isFullHeight) Modifier.heightIn(min = panelHeight) else Modifier)
                     .padding(contentPadding),
                 label = "paywall panel",
             ) { phase ->
