@@ -365,13 +365,14 @@ internal fun SpotBar(
                 onDelete = null,
                 onAdd = { onAction(SpotMapAction.Add) },
                 addLabel = PinAdd.ToMyTrip.label(),
-                // As far in as the photos and the rows' content below, so their edges line up (Shahin, 2026-12-14).
-                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+                // As far in as the photos and the rows' content below, so their edges line up, and as far above the
+                // sheet's bottom while it's pulled down (Shahin, 2026-12-14).
+                modifier = Modifier.padding(start = MaterialTheme.spacing.medium, top = MaterialTheme.spacing.small, end = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium),
             )
         }
-        // Under the buttons as in a details sheet: the photos as far in as the rows' content, as far below the buttons as
-        // above the description (Shahin, 2026-12-13).
-        Box(Modifier.padding(horizontal = MaterialTheme.spacing.medium).padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium)) {
+        // Under the buttons as in a details sheet: the photos as far in as the rows' content, as far below the buttons
+        // (their own bottom gap) as above the description (Shahin, 2026-12-13).
+        Box(Modifier.padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium)) {
             photos()
         }
         // The rows span the card, so their taps reach its edges, and pad their content themselves (Shahin, 2026-12-13).
