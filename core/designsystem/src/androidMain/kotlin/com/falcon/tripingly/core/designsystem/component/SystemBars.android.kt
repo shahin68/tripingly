@@ -62,3 +62,6 @@ private fun View.setLightBarIcons(bits: Int) {
         root.systemUiVisibility = (root.systemUiVisibility and DarkIconFlags.inv()) or bits
     }
 }
+
+/** See the expect: only iOS reports the lift as a flick back. */
+internal actual val listFlingCanPointBack: Boolean = false
