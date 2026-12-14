@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -184,6 +185,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
                     // Beside the bar, from the top to the home bar: it scrolls only where a short screen can't hold it.
                     contentPadding = PaddingValues(start = MaterialTheme.spacing.medium, end = end, top = statusTop + MaterialTheme.spacing.medium, bottom = bottom + MaterialTheme.spacing.medium),
                     modifier = Modifier.width(PanelWidth).fillMaxHeight(),
+                    isFullHeight = true,
                 )
             }
         } else {
@@ -266,19 +268,27 @@ private fun Panel(
     shape: RoundedCornerShape,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    isFullHeight: Boolean = false,
 ) {
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = PanelShadow, modifier = modifier) {
-        Box(Modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        BoxWithConstraints { Box(Modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+            val phase = state.panelPhase()
             // One state to the next (loading, the plans, Pro bought…) cross-fades, the new one growing in a little from
             // the middle while the panel's height glides to it (Shahin, 2026-12-14: "it snaps").
             AnimatedContent(
-                targetState = state.panelPhase(),
+                targetState = phase,
                 transitionSpec = {
                     (fadeIn(RowFade) + scaleIn(RowFade, initialScale = BLOOM_FROM)) togetherWith fadeOut(RowFade) using
                         SizeTransform(clip = false) { _, _ -> RowGlide }
                 },
-                contentAlignment = Alignment.TopCenter,
-                modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(contentPadding),
+                // In landscape, where the panel is as tall as the screen, Pro bought sits in its middle: no plans or
+                // buttons fill it then (Shahin, 2026-12-14).
+                contentAlignment = if (isFullHeight && phase == PanelPhase.ACTIVE) Alignment.Center else Alignment.TopCenter,
+                modifier = Modifier
+                    .widthIn(max = ContentMaxWidth)
+                    .fillMaxWidth()
+                    .then(if (isFullHeight) Modifier.heightIn(min = maxHeight) else Modifier)
+                    .padding(contentPadding),
                 label = "paywall panel",
             ) { phase ->
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
@@ -297,7 +307,7 @@ private fun Panel(
                     }
                 }
             }
-        }
+        } }
     }
 }
 
@@ -316,7 +326,8 @@ private fun State.panelPhase() = when {
 @Composable
 private fun Active(state: State, screen: ProScreen) {
     val uriHandler = LocalUriHandler.current
-    Text(screen.activeTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+    // Bigger and bolder than the rest of the panel: it's the news (Shahin, 2026-12-14).
+    Text(screen.activeTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     Hint(screen.activeBody)
     state.managementUrl?.let { url ->
         SecondaryButton(text = screen.manage, onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth())
