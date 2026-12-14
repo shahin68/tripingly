@@ -71,6 +71,7 @@ internal fun MyProfileScreen(
     barsPadding: PaddingValues = PaddingValues(),
     onOpenNotifications: () -> Unit = {},
     hasUnseenNotifications: Boolean = false,
+    onOpenStar: () -> Unit = {},
 ) {
     val contentPadding = screenContentPadding(barsPadding)
     val message = state.message ?: spots?.message ?: photos?.message ?: photo.message
@@ -129,6 +130,7 @@ internal fun MyProfileScreen(
                             onRemovePhoto = { onPhotoAction(MyProfilePhotoViewModel.Action.Remove) },
                             onOpenList = onOpenList,
                             modifier = Modifier.animateItem(),
+                            onOpenStar = onOpenStar,
                         ) {
                             NotificationsButton(hasBadge = hasUnseenNotifications, onClick = onOpenNotifications)
                         }

@@ -77,6 +77,7 @@ internal fun MainTabs(
     onOpenAppeal: (AppealItem) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenStar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tabs = MainTab.entries
@@ -169,6 +170,7 @@ internal fun MainTabs(
                         barsPadding = barsPadding,
                         onOpenNotifications = onOpenNotifications,
                         hasUnseenNotifications = hasUnseenNotifications,
+                        onOpenStar = onOpenStar,
                         showFollowers = showFollowers,
                         onFollowersShown = deepLinks::followersShown,
                         showPhotoId = showPhotoId,

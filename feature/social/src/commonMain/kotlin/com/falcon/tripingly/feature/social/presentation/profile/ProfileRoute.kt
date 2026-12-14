@@ -35,6 +35,8 @@ fun ProfileRoute(
     /** On my own profile: the bell opens the notification center; a red dot while something new waits there. */
     onOpenNotifications: () -> Unit = {},
     hasUnseenNotifications: Boolean = false,
+    /** On my own profile: a tap on my star opens the star screen. */
+    onOpenStar: () -> Unit = {},
     /** On my own profile: switch to my Followers (a tap on several new followers), then [onFollowersShown]. */
     showFollowers: Boolean = false,
     onFollowersShown: () -> Unit = {},
@@ -63,6 +65,7 @@ fun ProfileRoute(
             barsPadding = barsPadding,
             onOpenNotifications = onOpenNotifications,
             hasUnseenNotifications = hasUnseenNotifications,
+            onOpenStar = onOpenStar,
             showFollowers = showFollowers,
             onFollowersShown = onFollowersShown,
             showPhotoId = showPhotoId,

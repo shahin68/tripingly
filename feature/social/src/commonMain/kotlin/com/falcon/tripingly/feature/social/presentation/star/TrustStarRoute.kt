@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,8 @@ fun TrustStarRoute(onClose: () -> Unit, viewModel: TrustStarViewModel = koinView
  */
 @Composable
 internal fun TrustStarScreen(state: State, onAction: (Action) -> Unit, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+    // Its own background, so the screen under it never shows through while it slides in or out (Shahin, 2026-12-14).
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
         LoadStateContent(
             isLoading = state.isLoading,
             errorMessage = state.error?.asString(),

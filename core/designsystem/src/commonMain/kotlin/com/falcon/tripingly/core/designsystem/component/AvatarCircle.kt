@@ -61,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
  * clipped to the circle; clip the avatar from outside and the star is cut off.
  * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
  * [badgeSize] cuts a round gap that big on the bottom end curve for a badge the caller draws there with
- * [onBottomEndCorner] (the pen on my own profile).
+ * [onBottomEndCorner] (the pen on my own profile). [onStarClick] makes the star a button of its own, without a ripple.
  */
 @Composable
 fun AvatarCircle(
@@ -74,6 +74,7 @@ fun AvatarCircle(
     onClickLabel: String? = null,
     letterBackground: Color = MaterialTheme.extendedColors.avatar,
     badgeSize: Dp = 0.dp,
+    onStarClick: (() -> Unit)? = null,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
     // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
@@ -114,7 +115,7 @@ fun AvatarCircle(
                 )
             }
         }
-        if (trusted) AvatarTrustStar(size)
+        if (trusted) AvatarTrustStar(size, onStarClick)
     }
 }
 
@@ -125,7 +126,7 @@ fun AvatarCircle(
  * after them, so nothing covers the star. Left out below [AvatarSize.Small], where it couldn't be seen.
  */
 @Composable
-fun BoxScope.AvatarTrustStar(avatarSize: Dp) {
+fun BoxScope.AvatarTrustStar(avatarSize: Dp, onClick: (() -> Unit)? = null) {
     if (avatarSize < AvatarSize.Small) return
     val starSize = avatarSize * TRUSTED_STAR_SIZE
     val label = stringResource(Res.string.trusted_star)
@@ -134,6 +135,8 @@ fun BoxScope.AvatarTrustStar(avatarSize: Dp) {
             .align(Alignment.TopEnd)
             .onTopEndCorner(cornerRadius = avatarSize / 2, indicatorSize = starSize)
             .size(starSize)
+            // A star of its own to tap, without a ripple (Shahin, 2026-12-14): on my profile it opens the star screen.
+            .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick) else Modifier)
             .semantics { contentDescription = label },
     )
 }

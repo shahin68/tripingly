@@ -267,6 +267,7 @@ private fun MainNavigation() {
                         onOpenAppeal = openAppeal,
                         onOpenSettings = { backStack.openOnce(Settings) },
                         onOpenNotifications = { backStack.openOnce(Notifications) },
+                        onOpenStar = { backStack.openOnce(TrustStar) },
                     )
                     is TripMap -> {
                         MapRoute(

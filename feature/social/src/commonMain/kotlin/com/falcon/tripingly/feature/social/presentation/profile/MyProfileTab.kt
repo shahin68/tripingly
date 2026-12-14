@@ -51,6 +51,7 @@ internal fun MyProfileTab(
     barsPadding: PaddingValues,
     onOpenNotifications: () -> Unit,
     hasUnseenNotifications: Boolean,
+    onOpenStar: () -> Unit,
     showFollowers: Boolean,
     onFollowersShown: () -> Unit,
     showPhotoId: String?,
@@ -113,6 +114,7 @@ internal fun MyProfileTab(
         barsPadding = barsPadding,
         onOpenNotifications = onOpenNotifications,
         hasUnseenNotifications = hasUnseenNotifications,
+        onOpenStar = onOpenStar,
     )
     sheetList?.let { list ->
         // One list per tile, each loaded the first time its sheet opens and kept while the tab lives.

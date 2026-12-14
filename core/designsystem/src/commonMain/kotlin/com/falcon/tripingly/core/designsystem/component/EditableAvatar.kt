@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * My own avatar with a small pen at its bottom right (like Telegram), and my trust star at its top right when I'm
- * [trusted]. Tapping it opens the photo picker
+ * [trusted]; a tap on the star alone calls [onStarClick]. Tapping the avatar opens the photo picker
  * ([onChoose]); with a [photo] it first offers Choose and Remove ([onRemove]). [isSaving] dims it under a
  * progress ring while a new photo goes up.
  */
@@ -48,6 +48,7 @@ fun EditableAvatar(
     modifier: Modifier = Modifier,
     size: Dp = AvatarSize.Medium,
     trusted: Boolean = false,
+    onStarClick: (() -> Unit)? = null,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val edit = stringResource(Res.string.profile_photo_edit)
@@ -61,6 +62,7 @@ fun EditableAvatar(
             onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
             onClickLabel = edit,
             badgeSize = PenSize,
+            onStarClick = onStarClick,
         )
         // Over the avatar, taking no room of its own: it fades in and out instead of popping, and the new photo fades in
         // under it as it goes (Shahin, 2026-12-14: "check the photo upload and removal").
