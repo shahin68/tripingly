@@ -107,6 +107,7 @@ internal fun PersonProfileScreen(
                 message = stringResource(Res.string.social_profile_not_found),
                 contentPadding = contentPadding,
                 illustration = Illustration.ProfileMissing,
+                modifier = Modifier.glassSource(),
             )
             return@Scaffold
         }
@@ -121,10 +122,12 @@ internal fun PersonProfileScreen(
             },
             contentPadding = contentPadding,
         ) {
+            // What the floating top bar blurs: the profile, its skeleton and its error screen alike.
             LoadStateContent(
                 isLoading = state.profile == null && state.isLoading,
                 errorMessage = state.loadError?.asString(),
                 onRetry = { onAction(Action.Retry) },
+                modifier = Modifier.glassSource(),
                 contentPadding = contentPadding,
                 // The profile's own layout, drawn from placeholders.
                 loading = {
@@ -161,7 +164,7 @@ private fun PersonProfileContent(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize().glassSource(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {

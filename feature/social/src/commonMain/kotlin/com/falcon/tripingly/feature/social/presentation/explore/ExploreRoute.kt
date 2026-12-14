@@ -207,14 +207,16 @@ internal fun ExploreScreen(
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
-            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
+            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding, modifier = Modifier.glassSource())
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
             AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = fixedPadding) {
+                // What the floating bars and filters blur: the feed, its skeleton and its error screen alike.
                 LoadStateContent(
                     isLoading = !state.feed.hasLoaded,
                     errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
+                    modifier = Modifier.glassSource(),
                     contentPadding = fixedPadding,
                     loading = {
                         ExploreSkeleton(listPadding, rememberLazyStaggeredGridState()) {
@@ -258,7 +260,7 @@ private fun ExploreList(
     contentPadding: PaddingValues,
 ) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
-    ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
+    ExploreGrid(contentPadding, gridState) { lanes, sizes ->
         topAnchor()
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)

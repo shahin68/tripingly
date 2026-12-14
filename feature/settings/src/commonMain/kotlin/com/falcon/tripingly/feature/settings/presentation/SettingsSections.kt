@@ -184,7 +184,7 @@ internal fun About(legalDocuments: ImmutableList<LegalDocument>, appVersion: Str
 @Composable
 internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = MaterialTheme.spacing.extraSmall), content = content)
+        Column(content = content)
     }
 }
 

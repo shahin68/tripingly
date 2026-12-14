@@ -98,10 +98,12 @@ internal fun MyProfileScreen(
         },
         contentPadding = contentPadding,
     ) {
+        // What the floating bars blur: the profile, its skeleton and its error screen alike.
         LoadStateContent(
             isLoading = state.profile == null && state.isLoading,
             errorMessage = state.loadError?.asString(),
             onRetry = { onAction(Action.Retry) },
+            modifier = Modifier.glassSource(),
             contentPadding = contentPadding,
             loading = { MyProfileSkeleton(segment, contentPadding) },
         ) {
@@ -115,7 +117,7 @@ internal fun MyProfileScreen(
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize().glassSource(),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             ) {

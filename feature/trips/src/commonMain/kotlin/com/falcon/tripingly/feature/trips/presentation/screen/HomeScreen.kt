@@ -57,10 +57,12 @@ fun HomeScreen(
         contentPadding = contentPadding,
         modifier = modifier,
     ) {
+        // What the floating bars blur: the trips, their skeleton, the empty and the error screen alike.
         LoadStateContent(
             isLoading = !state.hasLoaded,
             errorMessage = state.loadError?.asString(),
             onRetry = { onAction(Action.Trips.Refresh) },
+            modifier = Modifier.glassSource(),
             contentPadding = contentPadding,
             loading = { TimelineSkeleton(contentPadding) },
         ) {
@@ -82,7 +84,7 @@ private fun TripTimelineList(
     listState: LazyListState,
 ) {
     val today = timeline.today
-    LazyColumn(modifier = Modifier.fillMaxSize().glassSource(), state = listState, contentPadding = contentPadding) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = contentPadding) {
         // Without a trip on today, a "Today" row stands above what's coming; otherwise those trips carry today's ring.
         if (today != null && timeline.showsTodayRow) item(key = "today") { TodayHeader(today, Modifier.animateItem()) }
         items(timeline.upcoming, key = { it.trip.id }) { entry ->

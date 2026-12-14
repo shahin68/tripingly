@@ -39,6 +39,7 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -56,7 +57,7 @@ import com.falcon.tripingly.feature.settings.generated.resources.settings_notifi
 import com.falcon.tripingly.feature.settings.generated.resources.settings_privacy
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_active
-import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_get
+import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_free
 import com.falcon.tripingly.feature.settings.generated.resources.settings_sign_out
 import com.falcon.tripingly.feature.settings.generated.resources.settings_signed_in_as
 import com.falcon.tripingly.feature.settings.generated.resources.settings_title
@@ -107,7 +108,8 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
             onShown = { onAction(Action.DismissMessage) },
             isError = state.message !is UiText.Note,
         )
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        // What the floating top bar blurs (a screen with a floating bar marks its whole content).
+        Box(Modifier.fillMaxSize().glassSource().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
@@ -116,7 +118,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                 SettingsCard {
                     LinkRow(
                         label = stringResource(Res.string.settings_pro),
-                        detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_get),
+                        detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
                         icon = Icons.Default.Directions,
                         onClick = onOpenPro,
                     )

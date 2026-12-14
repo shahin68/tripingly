@@ -61,6 +61,7 @@ import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
+import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -149,6 +150,8 @@ internal fun OnboardingScreen(
                 onRetry = { onAction(Action.OnRetryDocumentsClick) },
                 message = stringResource(Res.string.onboarding_error_load_documents),
                 contentPadding = padding,
+                // What the floating top bar blurs, as the form below.
+                modifier = Modifier.glassSource(),
             )
             return@Scaffold
         }
@@ -157,6 +160,7 @@ internal fun OnboardingScreen(
         val focusManager = LocalFocusManager.current
         Box(
             Modifier.fillMaxSize()
+                .glassSource()
                 .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
                 .verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
