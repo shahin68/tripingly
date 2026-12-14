@@ -1,5 +1,15 @@
 package com.falcon.tripingly.feature.paywall.presentation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -61,8 +72,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.BackAction
 import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
+import com.falcon.tripingly.core.designsystem.component.Gliding
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
+import com.falcon.tripingly.core.designsystem.component.RowFade
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -246,27 +260,48 @@ private fun Panel(
 ) {
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = PanelShadow, modifier = modifier) {
         Box(Modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(
+            // One state to the next (loading, the plans, Pro bought…) cross-fades, the new one growing in a little from
+            // the middle while the panel's height glides to it (Shahin, 2026-12-14: "it snaps").
+            AnimatedContent(
+                targetState = state.panelPhase(),
+                transitionSpec = {
+                    (fadeIn(RowFade) + scaleIn(RowFade, initialScale = BLOOM_FROM)) togetherWith fadeOut(RowFade) using
+                        SizeTransform(clip = false) { _, _ -> RowGlide }
+                },
+                contentAlignment = Alignment.TopCenter,
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(contentPadding),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
-            ) {
-                val screen = state.screen
-                when {
-                    screen == null -> PlansSkeleton()
-                    state.hasPro -> Active(state, screen)
-                    !state.isAvailable -> Hint(stringResource(Res.string.paywall_unavailable))
-                    state.offers.isNotEmpty() -> Offers(state, screen, onAction)
-                    state.isLoadingOffers -> PlansSkeleton()
-                    // Failed, or the store sold nothing: retry, and Restore stays (the stores ask for it on the paywall).
-                    else -> {
-                        Hint(stringResource(Res.string.paywall_offers_failed))
-                        SecondaryButton(text = stringResource(Res.string.paywall_retry), onClick = { onAction(Action.OnRetryOffers) }, modifier = Modifier.fillMaxWidth())
-                        Links(state, screen, onRestore = { onAction(Action.OnRestore) })
+                label = "paywall panel",
+            ) { phase ->
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
+                    val screen = state.screen
+                    when {
+                        phase == PanelPhase.LOADING || screen == null -> PlansSkeleton()
+                        phase == PanelPhase.ACTIVE -> Active(state, screen)
+                        phase == PanelPhase.UNAVAILABLE -> Hint(stringResource(Res.string.paywall_unavailable))
+                        phase == PanelPhase.OFFERS -> Offers(state, screen, onAction)
+                        // Failed, or the store sold nothing: retry, and Restore stays (the stores ask for it on the paywall).
+                        else -> {
+                            Hint(stringResource(Res.string.paywall_offers_failed))
+                            SecondaryButton(text = stringResource(Res.string.paywall_retry), onClick = { onAction(Action.OnRetryOffers) }, modifier = Modifier.fillMaxWidth())
+                            Links(state, screen, onRestore = { onAction(Action.OnRestore) })
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/** What the panel shows: each change of it cross-fades in the panel. */
+private enum class PanelPhase { LOADING, ACTIVE, UNAVAILABLE, OFFERS, FAILED }
+
+private fun State.panelPhase() = when {
+    screen == null -> PanelPhase.LOADING
+    hasPro -> PanelPhase.ACTIVE
+    !isAvailable -> PanelPhase.UNAVAILABLE
+    offers.isNotEmpty() -> PanelPhase.OFFERS
+    isLoadingOffers -> PanelPhase.LOADING
+    else -> PanelPhase.FAILED
 }
 
 @Composable
@@ -300,8 +335,16 @@ private fun Offers(state: State, screen: ProScreen, onAction: (Action) -> Unit) 
         isLoading = state.isBuying,
         modifier = Modifier.fillMaxWidth(),
     )
-    // When and how often the picked plan charges, and how to cancel (the stores ask for it next to the button).
-    state.offers.firstOrNull { it.id == state.selectedOfferId }?.let { offer -> screen.plans[offer.period]?.billingFor(offer) }?.let { Hint(it) }
+    // When and how often the picked plan charges, and how to cancel (the stores ask for it next to the button). Another
+    // plan's line cross-fades in while its height glides, so the panel never jumps (Shahin, 2026-12-14).
+    val billing = state.offers.firstOrNull { it.id == state.selectedOfferId }?.let { offer -> screen.plans[offer.period]?.billingFor(offer) }
+    Gliding(billing) { line ->
+        AnimatedContent(
+            targetState = line,
+            transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = false) { _, _ -> RowGlide } },
+            label = "billing line",
+        ) { Hint(it) }
+    }
     Links(state, screen, onRestore = { onAction(Action.OnRestore) })
 }
 
@@ -325,10 +368,20 @@ private fun OfferRow(offer: ProOffer, screen: ProScreen?, selected: Boolean, ena
     val texts = screen?.plans?.get(offer.period)
     val primary = MaterialTheme.colorScheme.primary
     val shape = MaterialTheme.shapes.large
+    // The pick moves from row to row as a colour glide, not a switch.
+    val fill by animateColorAsState(
+        if (selected) primary.copy(alpha = PICKED_FILL_ALPHA) else MaterialTheme.colorScheme.onSurface.copy(alpha = ROW_FILL_ALPHA),
+        RowColorFade,
+    )
+    val ring by animateColorAsState(
+        if (selected) primary.copy(alpha = PICKED_RING_ALPHA) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = ROW_RING_ALPHA),
+        RowColorFade,
+    )
+    val ringWidth by animateDpAsState(if (selected) 1.5.dp else 1.dp, tween(RowColorFade.durationMillis))
     Surface(
         shape = shape,
-        color = if (selected) primary.copy(alpha = PICKED_FILL_ALPHA) else MaterialTheme.colorScheme.onSurface.copy(alpha = ROW_FILL_ALPHA),
-        border = if (selected) BorderStroke(1.5.dp, primary.copy(alpha = PICKED_RING_ALPHA)) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = ROW_RING_ALPHA)),
+        color = fill,
+        border = BorderStroke(ringWidth, ring),
         modifier = Modifier.fillMaxWidth().clip(shape).selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect),
     ) {
         Row(
@@ -408,6 +461,9 @@ private const val ROW_FILL_ALPHA = 0.04f
 private const val ROW_RING_ALPHA = 0.6f
 private val ContentMaxWidth = 600.dp
 private val PanelWidth = 360.dp
+/** A state's words grow in from 96 %: a soft bloom, not a pop. */
+private const val BLOOM_FROM = 0.96f
+private val RowColorFade = tween<Color>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
 private val PanelCorner = 28.dp
 private val PanelShadow = 6.dp
 private val PerkCircle = 36.dp
