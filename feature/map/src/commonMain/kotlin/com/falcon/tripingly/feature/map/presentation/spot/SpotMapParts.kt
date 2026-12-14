@@ -365,7 +365,8 @@ internal fun SpotBar(
                 onDelete = null,
                 onAdd = { onAction(SpotMapAction.Add) },
                 addLabel = PinAdd.ToMyTrip.label(),
-                modifier = Modifier.padding(MaterialTheme.spacing.small),
+                // As far in as the photos and the rows' content below, so their edges line up (Shahin, 2026-12-14).
+                modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
             )
         }
         // Under the buttons as in a details sheet: the photos as far in as the rows' content, as far below the buttons as
