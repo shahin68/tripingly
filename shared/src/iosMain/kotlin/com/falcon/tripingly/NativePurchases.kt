@@ -31,8 +31,8 @@ interface NativePurchases {
     fun managementUrl(completion: (String?) -> Unit)
 }
 
-/** [period] is `monthly`, `yearly` or `lifetime`; [price] is the store's, formatted. */
-data class NativeOffer(val id: String, val period: String, val price: String)
+/** [period] is `monthly`, `yearly` or `lifetime`; [price] and [pricePerMonth] (a subscription's, else null) are the store's, formatted. */
+data class NativeOffer(val id: String, val period: String, val price: String, val pricePerMonth: String?)
 
 /** What Swift reports for a purchase or restore, and the error names offers use. */
 object NativePurchaseResult {
@@ -105,7 +105,7 @@ internal class IosStorePurchases(private val native: NativePurchases) : StorePur
             "lifetime" -> ProPeriod.Lifetime
             else -> return null
         }
-        return ProOffer(id = id, period = period, price = price)
+        return ProOffer(id = id, period = period, price = price, pricePerMonth = pricePerMonth.takeIf { period == ProPeriod.Yearly })
     }
 
     private fun String?.toPurchaseError(): DataError.Purchase = when (this) {

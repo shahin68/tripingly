@@ -51,7 +51,12 @@ final class AppNativePurchases: NativePurchases {
                 case .lifetime: period = "lifetime"
                 default: return nil
                 }
-                return NativeOffer(id: package.identifier, period: period, price: package.storeProduct.localizedPriceString)
+                return NativeOffer(
+                    id: package.identifier,
+                    period: period,
+                    price: package.storeProduct.localizedPriceString,
+                    pricePerMonth: package.storeProduct.localizedPricePerMonth
+                )
             }
             completion(offers, nil)
         }

@@ -1,27 +1,8 @@
 <resources>
     <string name="paywall_title">Tripinly Pro</string>
-    <string name="paywall_intro">Plan your days with real routes, not just lines between stops.</string>
-    <string name="paywall_benefit_routes">Routes along streets for walking, cycling and driving</string>
-    <string name="paywall_benefit_times">Travel times for every leg of your day</string>
-    <string name="paywall_benefit_along">Places worth a stop along the way</string>
-    <string name="paywall_benefit_between">Routes from any place to any other</string>
-    <string name="paywall_monthly">Monthly</string>
-    <string name="paywall_monthly_price">%1$s per month</string>
-    <string name="paywall_yearly">Yearly</string>
-    <string name="paywall_yearly_price">%1$s per year</string>
-    <string name="paywall_lifetime">Lifetime</string>
-    <string name="paywall_lifetime_price">%1$s once, yours forever</string>
-    <string name="paywall_buy">Continue</string>
-    <string name="paywall_restore">Restore purchases</string>
     <string name="paywall_offers_failed">Couldn’t load the prices. Check your connection and try again.</string>
     <string name="paywall_retry">Try again</string>
     <string name="paywall_unavailable">Purchases aren’t available in this version of the app.</string>
-    <string name="paywall_active">You have Tripinly Pro.</string>
-    <string name="paywall_active_hint">Routes, travel times and places along the way are on for your account on every device you sign in to.</string>
-    <string name="paywall_manage">Manage subscription</string>
-    <string name="paywall_fine_print">Payment is charged to your store account. Subscriptions renew automatically unless you cancel at least 24 hours before the current period ends. You can cancel any time in your store account settings.</string>
-    <string name="paywall_terms">Terms of Service</string>
-    <string name="paywall_privacy">Privacy Policy</string>
     <string name="paywall_welcome">Welcome to Tripinly Pro!</string>
     <string name="paywall_confirming">Thanks! We’re confirming your purchase. Pro turns on in a moment.</string>
     <string name="paywall_pending">Your payment is waiting for approval. Pro turns on once it’s paid.</string>

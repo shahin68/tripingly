@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.network.model.DataExportDto
 import com.falcon.tripingly.core.network.model.LegalDocumentsDto
 import com.falcon.tripingly.core.network.model.MeDto
 import com.falcon.tripingly.core.network.model.NotificationSettingsDto
+import com.falcon.tripingly.core.network.model.ProScreenDto
 import com.falcon.tripingly.core.network.model.ProStatusDto
 import com.falcon.tripingly.core.network.model.RecordConsentDto
 import com.falcon.tripingly.core.network.model.UpdateMeDto
@@ -30,6 +31,10 @@ interface AccountApi {
     /** Right after a purchase or restore: the server reads my Pro from RevenueCat now and answers it. */
     @POST("me/pro/sync")
     suspend fun syncPro(): AppResult<ProStatusDto, DataError.Network>
+
+    /** The paywall's words, in my language: written by the server, so they change without an app update. */
+    @GET("me/pro/screen")
+    suspend fun proScreen(): AppResult<ProScreenDto, DataError.Network>
 
     @PATCH("me")
     @Headers("Content-Type: application/json")

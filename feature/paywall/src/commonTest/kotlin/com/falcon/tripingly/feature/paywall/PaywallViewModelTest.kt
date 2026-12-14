@@ -4,12 +4,14 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.AccountRepository
 import com.falcon.tripingly.core.data.account.FakeAccountBackend
+import com.falcon.tripingly.core.data.account.FakeProScreen
 import com.falcon.tripingly.core.data.billing.FakeProRepository
 import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.billing.PurchaseOutcome
 import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.ProOffer
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.paywall.presentation.PaywallViewModel
@@ -81,10 +83,12 @@ class PaywallViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.isLoadingOffers, "the skeleton shows")
         assertTrue(viewModel.uiState.value.offers.isEmpty() && viewModel.uiState.value.legalDocuments.isEmpty())
+        assertNull(viewModel.uiState.value.screen)
 
         viewModel.onAction(Action.OnArrived)
         advanceUntilIdle()
-        assertEquals(listOf(monthly, yearly), viewModel.uiState.value.offers)
+        assertEquals(listOf(yearly, monthly), viewModel.uiState.value.offers)
+        assertEquals(FakeProScreen, viewModel.uiState.value.screen)
 
         // Arriving again (a rotation) loads nothing more.
         viewModel.onAction(Action.OnArrived)
@@ -92,12 +96,13 @@ class PaywallViewModelTest {
     }
 
     @Test
-    fun opening_showsTheOffers_withYearlyPicked() = runTest {
-        val viewModel = viewModel(fakePro(offers = AppResult.Success(listOf(lifetime, yearly, monthly))))
+    fun opening_showsTheOffers_yearlyFirstAndPicked() = runTest {
+        val viewModel = viewModel(fakePro(offers = AppResult.Success(listOf(lifetime, monthly, yearly))))
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals(listOf(monthly, yearly, lifetime), state.offers)
+        assertEquals(listOf(yearly, monthly, lifetime), state.offers)
+        assertEquals(FakeProScreen, state.screen)
         assertEquals(yearly.id, state.selectedOfferId)
         assertFalse(state.hasPro)
         assertTrue(state.legalDocuments.isNotEmpty())
@@ -201,6 +206,39 @@ class PaywallViewModelTest {
     }
 
     @Test
+    fun wordsThatFailToLoad_holdBackTheOffers_untilARetryBringsThem() = runTest {
+        val account = signedIn()
+        var wordsFail = true
+        val words = object : AccountRepository by account {
+            override suspend fun proScreen(): AppResult<ProScreen, DataError.Network> =
+                if (wordsFail) AppResult.Error(DataError.Network.NoInternet) else account.proScreen()
+        }
+        val viewModel = PaywallViewModel(fakePro(offers = AppResult.Success(listOf(yearly))), words, languageTag = { "en" }).also { it.onAction(Action.OnArrived) }
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.hasOffersFailed)
+        assertNull(viewModel.uiState.value.screen)
+        assertTrue(viewModel.uiState.value.offers.isEmpty())
+
+        wordsFail = false
+        viewModel.onAction(Action.OnRetryOffers)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasOffersFailed)
+        assertEquals(FakeProScreen, viewModel.uiState.value.screen)
+        assertEquals(listOf(yearly), viewModel.uiState.value.offers)
+    }
+
+    @Test
+    fun thePlansWords_takeTheStoresPrices() {
+        val yearlyTexts = FakeProScreen.plans.getValue(ProPeriod.Yearly)
+        assertEquals("€2.08 a month", yearlyTexts.noteFor(yearly.copy(pricePerMonth = "€2.08")))
+        assertEquals("€24.99 today, then every year.", yearlyTexts.billingFor(yearly))
+        // Without the store's price per month the note is left out, never shown with a gap.
+        assertNull(yearlyTexts.noteFor(yearly))
+        assertEquals("Every month", FakeProScreen.plans.getValue(ProPeriod.Monthly).noteFor(monthly))
+    }
+
+    @Test
     fun aProAccount_seesItActive_withTheStoresManagePage() = runTest {
         val viewModel = viewModel(fakePro(entitlements = setOf("routes")))
         advanceUntilIdle()
@@ -248,5 +286,7 @@ class PaywallViewModelTest {
         assertFalse(viewModel.uiState.value.isAvailable)
         assertFalse(viewModel.uiState.value.isLoadingOffers)
         assertTrue(viewModel.uiState.value.offers.isEmpty())
+        // The words and links still load: the screen says what Pro is, and that this build can't buy it.
+        assertEquals(FakeProScreen, viewModel.uiState.value.screen)
     }
 }
