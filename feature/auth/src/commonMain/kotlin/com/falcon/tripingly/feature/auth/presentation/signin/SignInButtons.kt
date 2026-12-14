@@ -151,18 +151,30 @@ private val GoogleLogo: ImageVector by lazy {
         .build()
 }
 
-/** The Apple logo (outline from Font Awesome Free, CC BY 4.0, fontawesome.com), tinted by the button. */
+/**
+ * The Apple logo from Apple's own "Sign in with Apple" logo files (Apple Design Resources, which the Human Interface
+ * Guidelines point to for custom buttons), cut to the logo itself and tinted by the button. Shown only on iPhone.
+ */
 private val AppleLogo: ImageVector by lazy {
-    ImageVector.Builder(name = "Apple", defaultWidth = 15.dp, defaultHeight = 20.dp, viewportWidth = 384f, viewportHeight = 512f)
+    ImageVector.Builder(name = "Apple", defaultWidth = 15.dp, defaultHeight = 19.dp, viewportWidth = 15f, viewportHeight = 19f)
+        // Apple's file draws the logo in a 56 × 56 square; this moves it to the corner so the logo fills the icon.
+        .addGroup(translationX = -20.5f, translationY = -16f)
         .addPath(
             addPathNodes(
-                "M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7" +
-                    "C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9" +
-                    " 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9" +
-                    "-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z",
+                "M28.2226,20.3846 C29.0546,20.3846 30.0976,19.8048 30.7187,19.0317 C31.2812,18.3312 31.6914,17.3528 " +
+                    "31.6914,16.3744 C31.6914,16.2415 31.6796,16.1087 31.6562,16 C30.7304,16.0362 29.6171,16.6401 28.9492,17.4494 " +
+                    "C28.4218,18.0654 27.9414,19.0317 27.9414,20.0222 C27.9414,20.1671 27.9648,20.3121 27.9765,20.3604 " +
+                    "C28.0351,20.3725 28.1289,20.3846 28.2226,20.3846 Z M25.2929,35 C26.4296,35 26.9335,34.2148 28.3515,34.2148 " +
+                    "C29.7929,34.2148 30.1093,34.9758 31.375,34.9758 C32.6171,34.9758 33.4492,33.7921 34.2343,32.6325 " +
+                    "C35.1132,31.3038 35.4765,29.9993 35.5,29.9389 C35.4179,29.9148 33.0390,28.9122 33.0390,26.0979 " +
+                    "C33.0390,23.6579 34.9140,22.5588 35.0195,22.4742 C33.7773,20.6382 31.8906,20.5899 31.375,20.5899 " +
+                    "C29.9804,20.5899 28.8437,21.4596 28.1289,21.4596 C27.3554,21.4596 26.3359,20.6382 25.1289,20.6382 " +
+                    "C22.8320,20.6382 20.5,22.5950 20.5,26.2911 C20.5,28.5861 21.3671,31.0139 22.4335,32.5842 C23.3476,33.9129 " +
+                    "24.1445,35 25.2929,35 Z",
             ),
             fill = SolidColor(Color.Black),
         )
+        .clearGroup()
         .build()
 }
 
