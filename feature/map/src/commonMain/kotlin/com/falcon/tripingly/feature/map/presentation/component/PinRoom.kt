@@ -1,15 +1,11 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.trip.GeoPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -90,9 +86,10 @@ internal fun Map<String, Float>.grownAt(zoom: Float, floorZoom: Float, allFromZo
 }
 
 /**
- * The pins grown at the camera's zoom step ([grownPinIds]). The grow zooms are worked out off the main thread
- * (Shahin, 2026-12-08) and only when the pins, the stops or the tapped place change; zooming only compares numbers and
- * panning changes nothing. Until the first answer is ready (a frame or two after the map opens) every pin is a dot.
+ * The pins grown at the camera's zoom step ([grownPinIds]). The grow zooms are worked out only when the pins, the stops
+ * or the tapped place change, right in the frame that shows them (under a millisecond), so a day switch never draws a
+ * frame with the old day's room (Shahin picked "Work out room right away", 2026-12-14; before, it ran in the background
+ * and left about two frames of the wrong pins). Zooming only compares numbers and panning changes nothing.
  */
 @Composable
 internal fun rememberGrownPins(
@@ -103,9 +100,7 @@ internal fun rememberGrownPins(
     floorZoom: Float,
     allFromZoom: Float,
 ): Set<String> {
-    val growZooms by produceState(emptyMap<String, Float>(), pins, stops, selectedPlace) {
-        value = withContext(Dispatchers.Default) { growZooms(pins, stops, selectedPlace) }
-    }
+    val growZooms = remember(pins, stops, selectedPlace) { growZooms(pins, stops, selectedPlace) }
     return remember(growZooms, zoomStep, floorZoom, allFromZoom) { growZooms.grownAt(zoomStep, floorZoom, allFromZoom) }
 }
 
