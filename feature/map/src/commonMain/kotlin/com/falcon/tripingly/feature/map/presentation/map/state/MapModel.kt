@@ -351,6 +351,8 @@ internal data class PinsModel(
     val clusters: List<PlaceCluster> = emptyList(),
     /** The view the pins are for, once the camera has rested. */
     val area: PinArea? = null,
+    /** The open day the pins were built for: its stops' places are left out of them ([MapLayersState.roomStops]). */
+    val dayId: String? = null,
 )
 
 internal data class PinArea(val bounds: GeoBounds, val squares: List<PlaceSquare>)

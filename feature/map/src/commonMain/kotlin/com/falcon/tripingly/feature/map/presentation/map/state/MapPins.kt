@@ -326,7 +326,7 @@ internal class MapPins(
         }
         // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old.
         if (context.model.value.pins.area != area) return
-        update { it.copy(pins = pins, clusters = clusters) }
+        update { it.copy(pins = pins, clusters = clusters, dayId = day?.id) }
     }
 
     private fun update(change: (PinsModel) -> PinsModel) = context.update { it.copy(pins = change(it.pins)) }

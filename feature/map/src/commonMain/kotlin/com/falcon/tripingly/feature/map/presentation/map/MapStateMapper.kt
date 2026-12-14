@@ -395,8 +395,14 @@ internal class MapStateMapper(
         }
         val stopPath = stops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         val endColor = route.travelMode.lineColor
+        // Another day just opened: its stops show at once, the pins follow a moment later (MapPins.show). Until then
+        // the room also counts the stops the pins were built around, so no pin grows into their room for a frame and
+        // shrinks again (Shahin, 2026-12-14).
+        val pinsDay = days.firstOrNull { it.id == model.pins.dayId }?.takeIf { it.id != days.getOrNull(activeIndex)?.id }
+        val roomStops = if (pinsDay == null) stops else stops + pinsDay.markers.mapIndexed { index, it -> it.toMapMarker(index + 1) }
         return MapLayersState(
             stops = stops.toImmutableList(),
+            roomStops = roomStops.toImmutableList(),
             placePins = placePins.toImmutableList(),
             pinDotBelowZoom = config.pinDotBelowZoom,
             pinGrowAllFromZoom = config.pinGrowAllFromZoom,

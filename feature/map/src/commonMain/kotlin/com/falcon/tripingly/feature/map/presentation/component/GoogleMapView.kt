@@ -85,6 +85,11 @@ data class MapLayersState(
     /** The open day's stops, numbered. */
     val stops: ImmutableList<MapMarker> = persistentListOf(),
     /**
+     * The stops the place pins make room for ([rememberGrownPins]): [stops], and right after another day opens also the
+     * stops of the day the pins were still built for, until they are rebuilt for the open day.
+     */
+    val roomStops: ImmutableList<MapMarker> = stops,
+    /**
      * Place pins in view, the most liked and best known first, and the places along a route: our places and
      * OpenStreetMap places, drawn under the stops as markers that keep their size on screen, the first ones on top.
      */

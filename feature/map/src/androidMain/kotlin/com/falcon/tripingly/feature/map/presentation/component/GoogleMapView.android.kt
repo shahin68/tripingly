@@ -125,7 +125,7 @@ actual fun GoogleMapView(
     // Pins grow from their dots where they have room, the best first (rank and room, see grownPinIds). Read at quarter
     // zoom steps, so the map's moves don't recompose this.
     val zoomStep by remember { derivedStateOf { roomZoomStep(cameraPositionState.position.zoom) } }
-    val grown = rememberGrownPins(placePins, markers, selectedPlace, zoomStep, pinDotBelowZoom, layers.pinGrowAllFromZoom)
+    val grown = rememberGrownPins(placePins, layers.roomStops, selectedPlace, zoomStep, pinDotBelowZoom, layers.pinGrowAllFromZoom)
     val currentGrown by rememberUpdatedState(grown)
     // Zoomed in deep, every place with a photo shows it, following the pinch as growing does (see drawnAt).
     val isDeep = zoomStep >= layers.pinGrowAllFromZoom
