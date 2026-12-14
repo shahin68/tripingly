@@ -308,7 +308,7 @@ private val PreviewShown = StarScreen(
     body = "People trust your spots and photos.",
     perks = listOf(
         StarPerk(StarPerkIcon.Star, "Everyone sees your star"),
-        StarPerk(StarPerkIcon.Vote, "Your vote on new spots counts 3×"),
+        StarPerk(StarPerkIcon.Vote, "Your vote on new spots counts more"),
         StarPerk(StarPerkIcon.Photo, "Add photos to chain places"),
     ),
     footer = "Keep sharing real places to keep it.",

@@ -43,7 +43,7 @@ class FakeUserRepository : UserRepository {
             state = StarState.Shown,
             title = "You're a star!",
             body = "People trust your spots and photos.",
-            perks = listOf(StarPerk(StarPerkIcon.Star, "Everyone sees your star"), StarPerk(StarPerkIcon.Vote, "Your vote on new spots counts 3×")),
+            perks = listOf(StarPerk(StarPerkIcon.Star, "Everyone sees your star"), StarPerk(StarPerkIcon.Vote, "Your vote on new spots counts more")),
             footer = "Keep sharing real places to keep it.",
             button = "Yay!",
         ),
