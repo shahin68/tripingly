@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.BackAction
@@ -281,21 +282,24 @@ private fun Panel(
                     (fadeIn(RowFade) + scaleIn(RowFade, initialScale = BLOOM_FROM)) togetherWith fadeOut(RowFade) using
                         SizeTransform(clip = false) { _, _ -> RowGlide }
                 },
-                // In landscape, where the panel is as tall as the screen, Pro bought sits in its middle: no plans or
-                // buttons fill it then (Shahin, 2026-12-14).
-                contentAlignment = if (isFullHeight && phase == PanelPhase.ACTIVE) Alignment.Center else Alignment.TopCenter,
-                modifier = Modifier
-                    .widthIn(max = ContentMaxWidth)
-                    .fillMaxWidth()
-                    .then(if (isFullHeight) Modifier.heightIn(min = panelHeight) else Modifier)
-                    .padding(contentPadding),
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(contentPadding),
                 label = "paywall panel",
             ) { phase ->
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
                     val screen = state.screen
                     when {
                         phase == PanelPhase.LOADING || screen == null -> PlansSkeleton()
-                        phase == PanelPhase.ACTIVE -> Active(state, screen)
+                        phase == PanelPhase.ACTIVE -> Active(
+                            state = state,
+                            screen = screen,
+                            // The panel's height inside its paddings, when it's as tall as the screen (landscape).
+                            fillHeight = if (isFullHeight) {
+                                panelHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding()
+                            } else {
+                                null
+                            },
+                        )
                         phase == PanelPhase.UNAVAILABLE -> Hint(stringResource(Res.string.paywall_unavailable))
                         phase == PanelPhase.OFFERS -> Offers(state, screen, onAction)
                         // Failed, or the store sold nothing: retry, and Restore stays (the stores ask for it on the paywall).
@@ -324,15 +328,35 @@ private fun State.panelPhase() = when {
 }
 
 @Composable
-private fun Active(state: State, screen: ProScreen) {
+private fun Active(state: State, screen: ProScreen, fillHeight: Dp?) {
     val uriHandler = LocalUriHandler.current
     // Bigger and bolder than the rest of the panel: it's the news (Shahin, 2026-12-14).
-    Text(screen.activeTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-    Hint(screen.activeBody)
-    state.managementUrl?.let { url ->
-        SecondaryButton(text = screen.manage, onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth())
+    val title = @Composable {
+        Text(screen.activeTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
     }
-    Links(state, screen, onRestore = null)
+    val details = @Composable {
+        Hint(screen.activeBody)
+        state.managementUrl?.let { url ->
+            SecondaryButton(text = screen.manage, onClick = { runCatching { uriHandler.openUri(url) } }, modifier = Modifier.fillMaxWidth())
+        }
+        Links(state, screen, onRestore = null)
+    }
+    if (fillHeight == null) {
+        title()
+        details()
+    } else {
+        // Landscape, where the panel is the screen's height: the title in the middle of the room above the note, the
+        // links and Manage, which sit at its foot (Shahin, 2026-12-14); never over them on a short screen. Portrait stays.
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(min = fillHeight),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
+        ) {
+            Spacer(Modifier.weight(1f))
+            title()
+            Spacer(Modifier.weight(1f))
+            details()
+        }
+    }
 }
 
 @Composable
