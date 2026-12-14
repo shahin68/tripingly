@@ -345,7 +345,7 @@
     <string name="map_spot_deleted">%1$s törölve.</string>
     <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
-    <string name="map_photos_public_trip">Ez az utazás nyilvános. Bárki láthatja a fotóit.</string>
+    <string name="map_photos_public_trip">Ez az utazás nyilvános. Bárki láthatja az utazás albumát.</string>
     <string name="map_my_spots_stay">Az általad létrehozott helyek megmaradnak a Helyeid között.</string>
     <string name="map_comment_delete_replies">A válaszai egy „Törölt hozzászólás” sor alatt maradnak.</string>
     <string name="map_leave_trip_message_public">Amíg a(z) „%1$s” nyilvános, továbbra is látod, de nem szerkesztheted. A tulajdonos újra hozzáadhat.</string>

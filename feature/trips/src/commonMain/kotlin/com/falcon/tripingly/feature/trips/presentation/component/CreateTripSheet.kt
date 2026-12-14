@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -151,7 +150,7 @@ internal fun CreateTripSheetContent(
                 text = DateUtils.formatRange(form.startDate, end),
                 placeholder = stringResource(Res.string.create_trip_dates_add),
                 onClick = { showDatePicker = true },
-                leadingIcon = { Icon(TripinlyIcons.Calendar, contentDescription = null) },
+                leadingIcon = TripinlyIcons.Calendar,
                 trailing = {
                     if (form.startDate != null && end != null) {
                         val days = form.startDate.daysUntil(end) + 1

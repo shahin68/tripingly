@@ -234,7 +234,7 @@ fun FieldButton(
     placeholder: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     style: AppTextFieldStyle = AppTextFieldStyle.Field,
@@ -253,7 +253,8 @@ fun FieldButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
         ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { leadingIcon?.invoke() }
+            // The same size as a text field's icon, so a form's icons match (Shahin, 2026-12-14: the calendar looked bigger).
+            leadingIcon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(IconSize), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(
                 text = text ?: placeholder,
                 style = MaterialTheme.typography.bodyLarge,
@@ -291,8 +292,8 @@ private fun AppTextFieldPreviewContent() {
             Modifier.fillMaxWidth(),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
         )
-        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) }, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
-        FieldButton(null, "Add dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) })
+        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = TripinlyIcons.Calendar, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
+        FieldButton(null, "Add dates", {}, leadingIcon = TripinlyIcons.Calendar)
         // In a dialog, on the dialog's own colour.
         Column(
             Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).padding(MaterialTheme.spacing.medium),
@@ -300,7 +301,7 @@ private fun AppTextFieldPreviewContent() {
         ) {
             AppTextField(rememberTextFieldState("Meidling"), "Trip name", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog)
             AppTextField(rememberTextFieldState(), "Details (optional)", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog, isError = true)
-            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = { Icon(TripinlyIcons.Calendar, null) }, style = AppTextFieldStyle.Dialog)
+            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = TripinlyIcons.Calendar, style = AppTextFieldStyle.Dialog)
         }
     }
 }

@@ -345,7 +345,7 @@
     <string name="map_spot_deleted">%1$s ist gelöscht.</string>
     <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_similar_keep_mine">Meinen behalten</string>
-    <string name="map_photos_public_trip">Diese Reise ist öffentlich. Alle können ihre Fotos sehen.</string>
+    <string name="map_photos_public_trip">Diese Reise ist öffentlich. Alle können das Reisealbum sehen.</string>
     <string name="map_my_spots_stay">Spots, die du erstellt hast, bleiben in deinen Spots.</string>
     <string name="map_comment_delete_replies">Die Antworten bleiben unter einer Zeile „Kommentar gelöscht“.</string>
     <string name="map_leave_trip_message_public">Solange „%1$s“ öffentlich ist, kannst du die Reise noch sehen, aber nicht bearbeiten. Die Besitzerin oder der Besitzer kann dich wieder hinzufügen.</string>

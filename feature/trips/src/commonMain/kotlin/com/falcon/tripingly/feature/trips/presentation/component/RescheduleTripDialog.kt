@@ -1,7 +1,6 @@
 package com.falcon.tripingly.feature.trips.presentation.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,7 +67,7 @@ fun RescheduleTripDialog(
             text = DateUtils.formatRange(startDate, endDate),
             placeholder = stringResource(Res.string.reschedule_trip_dates_label),
             onClick = { showDatePicker = true },
-            leadingIcon = { Icon(TripinlyIcons.Calendar, contentDescription = null) },
+            leadingIcon = TripinlyIcons.Calendar,
             enabled = !isSaving,
             modifier = Modifier.fillMaxWidth(),
             style = AppTextFieldStyle.Dialog,

@@ -269,7 +269,7 @@ private fun ColumnScope.ProfileStep(
             text = state.birthDate?.let(DateUtils::formatFormal),
             placeholder = stringResource(Res.string.onboarding_birth_date_placeholder),
             onClick = { onAction(Action.OnBirthDateClick) },
-            leadingIcon = { Icon(TripinlyIcons.Birthday, contentDescription = null) },
+            leadingIcon = TripinlyIcons.Birthday,
             modifier = Modifier.fillMaxWidth(),
         )
         // The note turns into the under-16 line (and back) as a cross-fade, its height gliding.

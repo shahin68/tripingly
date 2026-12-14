@@ -346,7 +346,7 @@
     <string name="map_spot_deleted">%1$s is deleted.</string>
     <string name="map_spot_delete_failed">Couldn’t delete your spot.</string>
     <string name="map_similar_keep_mine">Keep mine</string>
-    <string name="map_photos_public_trip">This trip is public. Anyone can see its photos.</string>
+    <string name="map_photos_public_trip">This trip is public. Anyone can see the trip album.</string>
     <string name="map_my_spots_stay">Spots you made stay in your Spots.</string>
     <string name="map_comment_delete_replies">Its replies stay under a “Comment deleted” line.</string>
     <string name="map_leave_trip_message_public">You can still see “%1$s” while it’s public, but can’t edit it. The owner can add you again.</string>
