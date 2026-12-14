@@ -35,6 +35,7 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -115,7 +116,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                     LinkRow(
                         label = stringResource(Res.string.settings_pro),
                         detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
-                        icon = TripinlyIcons.Directions,
+                        icon = TripinlyLogo,
                         onClick = onOpenPro,
                     )
                 }

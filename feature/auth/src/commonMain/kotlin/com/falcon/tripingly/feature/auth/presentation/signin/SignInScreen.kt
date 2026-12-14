@@ -60,7 +60,7 @@ import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -163,9 +163,9 @@ private fun Words(isShown: Boolean, isLandscape: Boolean) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // A stand-in until the app has its logo.
+                // The logo mark (docs/logo), in the brand colour.
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Icon(TripinlyIcons.Explore, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
+                    Icon(TripinlyLogo, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
                 }
                 Text(
                     text = stringResource(Res.string.app_name),
