@@ -386,12 +386,14 @@ internal class MapStateMapper(
         // A result stays a red full pin whatever else it is now, a route's end, kept or along the way (Shahin,
         // 2026-11-19).
         val resultIds = if (isNamed) (pins.filter { it.isSearchResult } + addressPins).mapTo(HashSet()) { it.place.id } else emptySet()
+        // The trip's stops on other days: their place pins show at once on a day switch, no fade (Shahin, 2026-12-14).
+        val tripStopIds = days.flatMapTo(HashSet()) { day -> day.markers.map { it.placeId } }
         val placePins = pinsShown.map { pin ->
             val isResult = pin.place.id in resultIds
             // New spots are Spotlight's: a trip map never shows the flame badge, also on my own new spots (two worlds,
             // Shahin 2026-12-13).
             val place = if (isTripMap && pin.place.isNew) pin.place.copy(isNew = false) else pin.place
-            pin.copy(place = place, photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)
+            pin.copy(place = place, photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult, isTripStop = pin.place.id in tripStopIds)
         }
         val stopPath = stops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         val endColor = route.travelMode.lineColor

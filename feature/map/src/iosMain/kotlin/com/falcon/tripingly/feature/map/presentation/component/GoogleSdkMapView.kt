@@ -461,7 +461,7 @@ internal fun GoogleSdkMapView(
                 },
                 showsInfoWindow = false,
                 // Places along the way show at once with their route (Shahin, 2026-11-10).
-                fadesIn = !pin.isAlongTheWay,
+                fadesIn = !pin.isAlongTheWay && !pin.isTripStop,
                 // While the map is searched by name or Around shows, only the results and Around's places stay clear; a dot
                 // is see-through while a route shows. The tapped place's own pin is hidden under its bigger copy, so it never
                 // peeks out below it (Shahin, 2026-12-09); the same marker shows again once the card closes.

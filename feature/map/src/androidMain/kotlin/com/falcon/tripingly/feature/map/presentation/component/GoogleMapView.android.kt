@@ -674,8 +674,9 @@ private fun PlacePinMarkers(
     alpha: Float,
     onClick: (PlacePin) -> Boolean,
 ) {
-    // Places along the way show at once with their route (Shahin, 2026-11-10).
-    val fadeIn = remember { Animatable(if (pin.isAlongTheWay) 1f else 0f) }
+    // Places along the way show at once with their route (Shahin, 2026-11-10), the trip's stops on other days on a day
+    // switch (Shahin, 2026-12-14).
+    val fadeIn = remember { Animatable(if (pin.isAlongTheWay || pin.isTripStop) 1f else 0f) }
     LaunchedEffect(Unit) { fadeIn.animateTo(1f, tween(PIN_FADE_MILLIS)) }
     val position = LatLng(pin.place.location.lat, pin.place.location.lng)
     // Under the clusters and the stops. Taken from the place, not from its place in the list, so a pin's z-order stays the

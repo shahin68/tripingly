@@ -60,6 +60,11 @@ data class PlacePin(
     val isSearchResult: Boolean = false,
     /** Has a photo it shows only zoomed in deep ([drawnAt]): a place with a photo that isn't ours or well known. */
     val deepPhoto: Boolean = false,
+    /**
+     * A stop of the trip on another day: shows at once, no fade, so a day switch looks like the stop turning into its
+     * place's pin (Shahin, 2026-12-14).
+     */
+    val isTripStop: Boolean = false,
 )
 
 /**
