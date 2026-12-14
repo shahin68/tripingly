@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -41,10 +41,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
 import com.falcon.tripingly.core.designsystem.generated.resources.common_cancel
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /** Most days in a trip I own (`GET /me` `tripMaxDays`, higher with Pro; app-config's before sign-in), provided once at the app's root. */
 val LocalTripMaxDays = staticCompositionLocalOf { 20 }
@@ -116,7 +117,8 @@ fun PickerDialog(
                         header()
                     }
                     pickerArea(Modifier.fillMaxWidth().weight(1f, fill = scrolls))
-                    Box(Modifier.padding(start = MaterialTheme.spacing.large, end = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.large)) {
+                    // A clear gap between the last dates and the buttons (Shahin, 2026-12-14: "too close to the dates").
+                    Box(Modifier.padding(start = MaterialTheme.spacing.large, top = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.large, bottom = MaterialTheme.spacing.large)) {
                         buttons()
                     }
                 }
@@ -134,12 +136,32 @@ private fun PickerTitle(title: String) {
     )
 }
 
-/** Cancel and the confirm button at the end, as in [AppDialog]. */
+/**
+ * Cancel and the confirm button at the end, as small glassy pills with the glass's thin edge (Shahin, 2026-12-14): Cancel
+ * in the glass's tint, the confirm one in the soft green of a chosen chip, like Is this spot real?'s answers.
+ */
 @Composable
 private fun PickerButtons(confirmLabel: String, confirmEnabled: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.extendedColors
+    val edge = BorderStroke(GlassDefaults.Edge, colors.glassEdge)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small, Alignment.End)) {
-        TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel)) }
-        TextButton(onClick = onConfirm, enabled = confirmEnabled) { Text(confirmLabel) }
+        SecondaryButton(
+            text = stringResource(Res.string.common_cancel),
+            onClick = onDismiss,
+            size = ButtonSize.Small,
+            containerColor = colors.glass,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = edge,
+        )
+        SecondaryButton(
+            text = confirmLabel,
+            onClick = onConfirm,
+            enabled = confirmEnabled,
+            size = ButtonSize.Small,
+            containerColor = colors.highlight,
+            contentColor = colors.onHighlight,
+            border = edge,
+        )
     }
 }
 
