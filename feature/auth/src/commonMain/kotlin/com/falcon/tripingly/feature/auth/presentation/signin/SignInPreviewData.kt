@@ -10,8 +10,9 @@ internal class SignInScreenPreviewStates : PreviewParameterProvider<SignInViewMo
     override val values = sequenceOf(
         SignInViewModel.State(),
         SignInViewModel.State(appleAvailable = true),
-        SignInViewModel.State(appleAvailable = true, isLoading = true),
+        SignInViewModel.State(appleAvailable = true, signingIn = SignInViewModel.Method.APPLE),
         SignInViewModel.State(error = UiMessage.Resource(Res.string.signin_error_failed)),
         SignInViewModel.State(developerSignInAvailable = true),
+        SignInViewModel.State(appleAvailable = true, developerSignInAvailable = true, signingIn = SignInViewModel.Method.DEVELOPER),
     )
 }

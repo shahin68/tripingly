@@ -1,16 +1,29 @@
 package com.falcon.tripingly.feature.auth.presentation.signin
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -19,31 +32,37 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.AppTextField
-import com.falcon.tripingly.core.designsystem.component.FormField
-import com.falcon.tripingly.core.designsystem.component.PrimaryButton
+import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
+import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.SignOutReason
@@ -59,8 +78,10 @@ import com.falcon.tripingly.feature.auth.generated.resources.signin_reason_accou
 import com.falcon.tripingly.feature.auth.generated.resources.signin_reason_session_expired
 import com.falcon.tripingly.feature.auth.generated.resources.signin_reason_under_age
 import com.falcon.tripingly.feature.auth.generated.resources.signin_tagline
-import org.jetbrains.compose.resources.stringResource
+import com.falcon.tripingly.feature.auth.generated.resources.signin_title
+import com.falcon.tripingly.feature.auth.presentation.signin.SignInViewModel.Method
 import com.falcon.tripingly.feature.auth.presentation.suspended.SuspendedRoute
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -75,7 +96,12 @@ internal fun SignInRoute(reason: SignOutReason?) {
     SignInScreen(state = state, developerSubject = viewModel.developerSubject, reason = reason, onAction = viewModel::onAction)
 }
 
-/** The app's mark, name and tagline, with the sign-in buttons under them; one centred column in landscape too. */
+/**
+ * Big words (Shahin, 2026-12-14, canvas "Sign-in redesign" D): the mark and name small, "Plan trips together." big,
+ * the sign-in buttons low where the thumb is; in landscape the words on the left and the buttons on the right, each
+ * centred in its half. A tap puts the spinner inside the tapped button and dims the rest: nothing moves. While the
+ * keyboard is up (the test box) the words fold away, and in landscape the Apple and Google buttons step aside too, so the test box sits right above the keyboard.
+ */
 @Composable
 internal fun SignInScreen(
     state: SignInViewModel.State,
@@ -89,70 +115,163 @@ internal fun SignInScreen(
         onShown = { reasonDismissed = true },
     )
     ShowMessage(message = state.error?.asString(), onShown = { onAction(SignInViewModel.Action.OnDismissError) })
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    val isKeyboardUp by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
-            Column(
-                modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(MaterialTheme.spacing.large),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-            ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.medium).size(MarkSize))
+        BoxWithConstraints(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeSides.union(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical))),
+        ) {
+            val isLandscape = maxWidth > maxHeight
+            // At least the screen's height, so the words and buttons spread over it; a short screen (big text) scrolls.
+            val screen = Modifier.heightIn(min = maxHeight).padding(MaterialTheme.spacing.large)
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().then(screen),
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.weight(1f)) {
+                            Words(isShown = !isKeyboardUp, isLandscape = true)
+                        }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Buttons(state, developerSubject, isKeyboardUp, onAction, Modifier.widthIn(max = ButtonsMaxWidth))
+                        }
+                    }
+                } else {
+                    // A tablet keeps the phone's width, centred.
+                    Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().then(screen)) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+                            Words(isShown = !isKeyboardUp, isLandscape = false)
+                        }
+                        Buttons(state, developerSubject, isKeyboardUp = false, onAction, Modifier.padding(top = MaterialTheme.spacing.large))
+                    }
                 }
-                Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.displaySmall)
-                Text(
-                    text = stringResource(Res.string.signin_tagline),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(MaterialTheme.spacing.large))
-                PrimaryButton(
-                    text = stringResource(Res.string.signin_google),
-                    onClick = { onAction(SignInViewModel.Action.OnGoogleClick) },
-                    enabled = !state.isLoading,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (state.appleAvailable) {
-                    // Apple's guidelines: Sign in with Apple is at least as prominent as other options.
-                    PrimaryButton(
-                        text = stringResource(Res.string.signin_apple),
-                        onClick = { onAction(SignInViewModel.Action.OnAppleClick) },
-                        enabled = !state.isLoading,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (state.isLoading) CircularProgressIndicator(Modifier.size(SpinnerSize), strokeWidth = 2.dp)
-                if (state.developerSignInAvailable) DeveloperSignIn(state = state, subject = developerSubject, onAction = onAction)
             }
         }
     }
 }
 
-/** Local and staging builds only: signs in with any test subject, no Google or Apple account needed. */
+/** The mark and name, the big words with their last line in the brand colour, and the tagline. */
+@Composable
+private fun Words(isShown: Boolean, isLandscape: Boolean) {
+    AnimatedVisibility(
+        visible = isShown,
+        // Folding as they fade, so the buttons glide to their new place instead of jumping once the words are gone.
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically(),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // A stand-in until the app has its logo.
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
+                }
+                Text(
+                    text = stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = MaterialTheme.spacing.small),
+                )
+            }
+            BigWords(if (isLandscape) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall)
+            Text(
+                text = stringResource(Res.string.signin_tagline),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** "Plan trips together.": every language breaks its own line; the last line takes the brand colour. */
+@Composable
+private fun BigWords(style: TextStyle) {
+    val title = stringResource(Res.string.signin_title)
+    val lastLine = title.lastIndexOf('\n') + 1
+    val primary = MaterialTheme.colorScheme.primary
+    val text = remember(title, primary) {
+        buildAnnotatedString {
+            append(title.substring(0, lastLine))
+            withStyle(SpanStyle(color = primary)) { append(title.substring(lastLine)) }
+        }
+    }
+    Text(text = text, style = style)
+}
+
+/**
+ * Apple first where it exists (iPhone), then Google, then the test box in local and staging builds. The tapped one
+ * shows the spinner, the others dim and wait. [isKeyboardUp] (landscape only) moves Apple and Google aside.
+ */
+@Composable
+private fun Buttons(
+    state: SignInViewModel.State,
+    developerSubject: TextFieldState,
+    isKeyboardUp: Boolean,
+    onAction: (SignInViewModel.Action) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+        AnimatedVisibility(visible = !isKeyboardUp, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                if (state.appleAvailable) {
+                    // Apple's guidelines: Sign in with Apple is at least as prominent as other options.
+                    AppleSignInButton(
+                        text = stringResource(Res.string.signin_apple),
+                        onClick = { onAction(SignInViewModel.Action.OnAppleClick) },
+                        signingIn = state.signingIn,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                GoogleSignInButton(
+                    text = stringResource(Res.string.signin_google),
+                    onClick = { onAction(SignInViewModel.Action.OnGoogleClick) },
+                    signingIn = state.signingIn,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        if (state.developerSignInAvailable) DeveloperSignIn(state = state, subject = developerSubject, onAction = onAction)
+    }
+}
+
+/** Local and staging builds only: signs in with any test account name, no Google or Apple account needed. */
 @Composable
 private fun DeveloperSignIn(state: SignInViewModel.State, subject: TextFieldState, onAction: (SignInViewModel.Action) -> Unit) {
-    HorizontalDivider(Modifier.padding(vertical = MaterialTheme.spacing.small))
-    FormField(stringResource(Res.string.signin_developer_title)) {
-        AppTextField(
-            state = subject,
-            placeholder = stringResource(Res.string.signin_developer_subject),
-            onImeAction = { onAction(SignInViewModel.Action.OnDeveloperSignInClick) },
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SecondaryButton(
-            text = stringResource(Res.string.signin_developer_button),
-            onClick = { onAction(SignInViewModel.Action.OnDeveloperSignInClick) },
-            enabled = !state.isLoading && subject.text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val alpha by animateFloatAsState(dimmedAlpha(state.signingIn, Method.DEVELOPER), label = "developer sign-in dim")
+    Column(
+        modifier = Modifier.fillMaxWidth().graphicsLayer { this.alpha = alpha },
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        SectionLabel(stringResource(Res.string.signin_developer_title))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
+            AppTextField(
+                state = subject,
+                placeholder = stringResource(Res.string.signin_developer_subject),
+                onImeAction = { onAction(SignInViewModel.Action.OnDeveloperSignInClick) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Go),
+                enabled = !state.isLoading,
+                modifier = Modifier.weight(1f),
+            )
+            SecondaryButton(
+                text = stringResource(Res.string.signin_developer_button),
+                onClick = { onAction(SignInViewModel.Action.OnDeveloperSignInClick) },
+                enabled = !state.isLoading && subject.text.isNotBlank(),
+                isLoading = state.signingIn == Method.DEVELOPER,
+                size = ButtonSize.Medium,
+                // Wide enough for the word and the spinner alike, so the field doesn't move when it spins.
+                modifier = Modifier.widthIn(min = DeveloperButtonMinWidth),
+            )
+        }
     }
 }
 
 private val ContentMaxWidth = 480.dp
-private val MarkSize = 40.dp
-private val SpinnerSize = 24.dp
+private val ButtonsMaxWidth = 420.dp
+private val MarkIconSize = 18.dp
+private val MarkPadding = 6.dp
+private val DeveloperButtonMinWidth = 104.dp
 
 private fun SignOutReason.message() = when (this) {
     SignOutReason.SESSION_EXPIRED -> Res.string.signin_reason_session_expired

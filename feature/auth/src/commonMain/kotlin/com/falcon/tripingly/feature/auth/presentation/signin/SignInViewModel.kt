@@ -30,15 +30,19 @@ internal class SignInViewModel(
     private val socialSignIn: SocialSignIn,
 ) : ViewModel() {
 
+    /** Which button started the sign-in that is running: its spinner shows inside that button. */
+    enum class Method { GOOGLE, APPLE, DEVELOPER }
+
     data class State(
-        val isLoading: Boolean = false,
+        val signingIn: Method? = null,
         val error: UiMessage? = null,
         val appleAvailable: Boolean = false,
         val developerSignInAvailable: Boolean = false,
         /** A suspended account's sign-in: its screen instead of sign-in until Back. */
         val suspension: Suspension? = null,
-        /** Any stable text: the same subject signs in to the same test account. */
-    )
+    ) {
+        val isLoading: Boolean get() = signingIn != null
+    }
 
     sealed interface Action {
         data object OnGoogleClick : Action
@@ -62,12 +66,12 @@ internal class SignInViewModel(
 
     fun onAction(action: Action) {
         when (action) {
-            Action.OnGoogleClick -> signIn { exchange(socialSignIn.google()) }
-            Action.OnAppleClick -> signIn { exchange(socialSignIn.apple()) }
+            Action.OnGoogleClick -> signIn(Method.GOOGLE) { exchange(socialSignIn.google()) }
+            Action.OnAppleClick -> signIn(Method.APPLE) { exchange(socialSignIn.apple()) }
             Action.OnDeveloperSignInClick -> {
                 val subject = developerSubject.text.toString().trim()
                 if (subject.isNotEmpty()) {
-                    signIn { sessionRepository.signInForDevelopment(subject, name = null).toDeveloperOutcome() }
+                    signIn(Method.DEVELOPER) { sessionRepository.signInForDevelopment(subject, name = null).toDeveloperOutcome() }
                 }
             }
             Action.OnDismissError -> _uiState.update { it.copy(error = null) }
@@ -76,12 +80,12 @@ internal class SignInViewModel(
     }
 
     /** Success needs no handling here: the session changes and the gate moves on. */
-    private fun signIn(block: suspend () -> UiMessage?) {
+    private fun signIn(method: Method, block: suspend () -> UiMessage?) {
         if (_uiState.value.isLoading) return
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        _uiState.update { it.copy(signingIn = method, error = null) }
         viewModelScope.launch {
             val error = block()
-            _uiState.update { it.copy(isLoading = false, error = error) }
+            _uiState.update { it.copy(signingIn = null, error = error) }
         }
     }
 
