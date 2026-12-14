@@ -105,12 +105,11 @@ fun PhotosRoute(
 
     GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true, onAppeal = onAppeal)
 
-    if (state.isCameraOpen) {
-        PhotoCameraDialog(
-            onPhoto = { viewModel.onAction(Action.OnAddPhotos(listOf(it))) },
-            onDismiss = { viewModel.onAction(Action.OnCloseCamera) },
-        )
-    }
+    PhotoCameraDialog(
+        isShown = state.isCameraOpen,
+        onPhoto = { viewModel.onAction(Action.OnAddPhotos(listOf(it))) },
+        onDismiss = { viewModel.onAction(Action.OnCloseCamera) },
+    )
 
     // Asked in the viewer while it's open.
     if (state.openPhotoId == null) {

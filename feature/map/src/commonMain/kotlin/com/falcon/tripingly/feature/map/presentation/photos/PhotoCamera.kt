@@ -80,9 +80,10 @@ internal expect fun CameraPreview(
  * soon as it's taken, so it uploads right away. Asks for the camera permission first.
  */
 @Composable
-internal fun PhotoCameraDialog(onPhoto: (PickedImage) -> Unit, onDismiss: () -> Unit) {
-    // Edge to edge like the photo viewer, also from the Photos sheet (a dialog stopped at iOS's status and home bars).
-    FullScreenLayer(onBack = onDismiss) {
+internal fun PhotoCameraDialog(isShown: Boolean, onPhoto: (PickedImage) -> Unit, onDismiss: () -> Unit) {
+    // Edge to edge like the photo viewer, also from the Photos sheet (a dialog stopped at iOS's status and home bars),
+    // sliding in and out like a screen.
+    FullScreenLayer(isShown = isShown, onBack = onDismiss) {
         CameraPermissionGate { LiveCamera(onPhoto) }
         GlassIconButton(
             onClick = onDismiss,
