@@ -130,7 +130,18 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
             if marker.groundAnchor != anchor { marker.groundAnchor = anchor }
             if marker.zIndex != item.zIndex { marker.zIndex = item.zIndex }
             // See-through while the map is searched by name, unless it's a result. A dim change applies once.
-            if marker.opacity != item.opacity { marker.opacity = item.opacity }
+            if marker.opacity != item.opacity {
+                // The tapped place's own pin hides under its bigger copy (opacity 0) and shows again, in the frame the
+                // copy goes, when the card closes: without Core Animation's implicit fade, which left the spot empty for
+                // a frame and faded the pin back in (Shahin, 2026-12-14). Other opacity changes keep it.
+                let isHideOrShow = marker.opacity == 0 || item.opacity == 0
+                if isHideOrShow {
+                    CATransaction.begin()
+                    CATransaction.setDisableActions(true)
+                }
+                marker.opacity = item.opacity
+                if isHideOrShow { CATransaction.commit() }
+            }
             marker.userData = item
             if isNew {
                 // Google's own fade, drawn once (a Core Animation fade on the layer drew the pin in full for a frame first:
