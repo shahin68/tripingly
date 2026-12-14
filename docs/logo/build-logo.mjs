@@ -13,6 +13,8 @@ const BACKGROUND_ANGLE = 160; // degrees, as in CSS: 180 runs straight down
 const MARK = '#FFFFFF'; // the mark on the green background
 const DARK_BACKGROUND = ['#202422', '#0B0D0C']; // iPhone dark icon
 const DARK_MARK = '#86C79A'; // IvyDark
+const LAUNCH_BACKGROUND = '#F1F2F0'; // the app's background (BackgroundLight), behind the iPhone launch screen's icon
+const DARK_LAUNCH_BACKGROUND = '#121413'; // BackgroundDark
 const MARK_SCALE = 0.8; // the mark's 100 box is this share of the icon's visible width (launchers, iPhone)
 // iPhone Liquid Glass: which logo.svg paths (by order) make one glass piece, back to front. Each piece gets its own
 // shine on its edges and its own shadow, so shapes that touch (the start dot and its line) go in one piece.
@@ -143,6 +145,27 @@ for (const [d, size] of Object.entries(densities)) {
   await png(`androidApp/src/main/res/mipmap-${d}/ic_launcher.png`, size, icon({ size, radius: '18%', background: gradient(BACKGROUND), color: MARK }));
   await png(`androidApp/src/main/res/mipmap-${d}/ic_launcher_round.png`, size, icon({ size, radius: '50%', background: gradient(BACKGROUND), color: MARK }));
 }
+// iPhone launch screen, like Android's splash (Theme.Tripinly.Starting): the icon in a 160 pt circle in the middle
+// of the app's background colour, shown until the app draws its first frame.
+const launch = 'iosApp/iosApp/Assets.xcassets';
+mkdirSync(`${launch}/LaunchLogo.imageset`, { recursive: true });
+for (const scale of [1, 2, 3]) {
+  await png(`${launch}/LaunchLogo.imageset/launch-logo@${scale}x.png`, 160 * scale, icon({ size: 160 * scale, radius: '50%', background: gradient(BACKGROUND), color: MARK }));
+}
+writeFileSync(`${launch}/LaunchLogo.imageset/Contents.json`, JSON.stringify({
+  images: [1, 2, 3].map((scale) => ({ filename: `launch-logo@${scale}x.png`, idiom: 'universal', scale: `${scale}x` })),
+  info: { author: 'xcode', version: 1 },
+}, null, 2) + '\n');
+mkdirSync(`${launch}/LaunchBackground.colorset`, { recursive: true });
+const colorEntry = (hex, dark) => ({
+  color: { 'color-space': 'srgb', components: { red: `0x${hex.slice(1, 3)}`, green: `0x${hex.slice(3, 5)}`, blue: `0x${hex.slice(5, 7)}`, alpha: '1.000' } },
+  idiom: 'universal',
+  ...(dark ? { appearances: [{ appearance: 'luminosity', value: 'dark' }] } : {}),
+});
+writeFileSync(`${launch}/LaunchBackground.colorset/Contents.json`, JSON.stringify({
+  colors: [colorEntry(LAUNCH_BACKGROUND, false), colorEntry(DARK_LAUNCH_BACKGROUND, true)],
+  info: { author: 'xcode', version: 1 },
+}, null, 2) + '\n');
 await browser.close();
 
 // iPhone: an Icon Composer file (iOS 26 Liquid Glass; Xcode 26 makes the flat icons for older iOS from it). The
@@ -171,6 +194,7 @@ writeFileSync(`${iconDir}/icon.json`, JSON.stringify({
     }],
     specular: true,
     shadow: { kind: 'neutral', opacity: 0.5 },
+    translucency: { enabled: true, value: 0.5 }, // see-through, so the pieces read as glass and not as white paint
   })),
   'supported-platforms': { squares: 'shared' },
 }, null, 2) + '\n');

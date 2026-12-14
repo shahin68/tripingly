@@ -14,6 +14,7 @@ Today's logo is a stand-in, "A · Day line" from the logo canvas (https://claude
 | Android push (status bar and notification) | `drawable/ic_notification.xml` (the mark in white; Android tints it) |
 | Android launch screen | the launcher icon, nothing of its own |
 | iPhone home screen | `iosApp/iosApp/AppIcon.icon` (Icon Composer file: the green as its fill, the mark as white glass pieces in `Assets/`, so iOS 26 adds the Liquid Glass shine on their edges, depth, and the Dark, Tinted and Clear looks; Xcode 26 makes the flat icons for older iOS from it) |
+| iPhone launch screen | `Assets.xcassets/LaunchLogo.imageset` (the icon in a 160 pt circle, like Android's splash) on `LaunchBackground.colorset` (the app's background, light and dark), named in `Info.plist` `UILaunchScreen` |
 | iPhone push | the app icon, nothing of its own |
 | In the app (sign-in, the Tripinly Pro row in Settings) | `core:designsystem` `TripinlyLogo` (an `ImageVector`, tinted by the theme) |
 
