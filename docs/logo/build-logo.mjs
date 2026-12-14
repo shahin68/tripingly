@@ -1,7 +1,7 @@
 // Makes every app icon from docs/logo/logo.svg (see README.md). Run from the repo root:
 //   node docs/logo/build-logo.mjs
 // Needs Node 18+ and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`) for the PNGs.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 // CommonJS lookup, so a global Playwright install is found too.
@@ -14,6 +14,9 @@ const MARK = '#FFFFFF'; // the mark on the green background
 const DARK_BACKGROUND = ['#202422', '#0B0D0C']; // iPhone dark icon
 const DARK_MARK = '#86C79A'; // IvyDark
 const MARK_SCALE = 0.8; // the mark's 100 box is this share of the icon's visible width (launchers, iPhone)
+// iPhone Liquid Glass: which logo.svg paths (by order) make one glass piece, back to front. Each piece gets its own
+// shine on its edges and its own shadow, so shapes that touch (the start dot and its line) go in one piece.
+const GLASS_PIECES = [['route', [0, 1]], ['pin', [2]]];
 
 const svg = readFileSync('docs/logo/logo.svg', 'utf8');
 const paths = [...svg.matchAll(/<path\s([^>]*?)\/>/g)].map(([, attrs]) => {
@@ -118,10 +121,11 @@ ${kt}
 }
 `);
 
-// PNGs: older Android launchers (before adaptive icons) and the iPhone app icon -------------------
-const inner = paths.map((p) => p.stroke
+// PNGs: older Android launchers (before adaptive icons) ----------------------------------------------
+const innerPaths = paths.map((p) => p.stroke
   ? `<path d="${p.d}" fill="none" stroke="currentColor" stroke-width="${p.stroke}" stroke-linecap="round" stroke-linejoin="round"/>`
-  : `<path d="${p.d}" fill="currentColor"${p.evenOdd ? ' fill-rule="evenodd"' : ''}/>`).join('');
+  : `<path d="${p.d}" fill="currentColor"${p.evenOdd ? ' fill-rule="evenodd"' : ''}/>`);
+const inner = innerPaths.join('');
 const gradient = (colors) => `linear-gradient(${BACKGROUND_ANGLE}deg,${colors.map((c, i) => `${c} ${Math.round((i / (colors.length - 1)) * 100)}%`).join(',')})`;
 const icon = ({ size, radius, background, color }) =>
   `<div style="width:${size}px;height:${size}px;border-radius:${radius};background:${background};color:${color};display:grid;place-items:center;overflow:hidden">` +
@@ -139,10 +143,35 @@ for (const [d, size] of Object.entries(densities)) {
   await png(`androidApp/src/main/res/mipmap-${d}/ic_launcher.png`, size, icon({ size, radius: '18%', background: gradient(BACKGROUND), color: MARK }));
   await png(`androidApp/src/main/res/mipmap-${d}/ic_launcher_round.png`, size, icon({ size, radius: '50%', background: gradient(BACKGROUND), color: MARK }));
 }
-// iPhone: square and opaque (iOS rounds the corners). Default, Dark and Tinted (grey; iOS adds the colour).
-const ios = 'iosApp/iosApp/Assets.xcassets/AppIcon.appiconset';
-await png(`${ios}/app-icon-1024.png`, 1024, icon({ size: 1024, radius: 0, background: gradient(BACKGROUND), color: MARK }), false);
-await png(`${ios}/app-icon-1024-dark.png`, 1024, icon({ size: 1024, radius: 0, background: gradient(DARK_BACKGROUND), color: DARK_MARK }), false);
-await png(`${ios}/app-icon-1024-tinted.png`, 1024, icon({ size: 1024, radius: 0, background: '#000', color: '#FFFFFF' }), false);
 await browser.close();
+
+// iPhone: an Icon Composer file (iOS 26 Liquid Glass; Xcode 26 makes the flat icons for older iOS from it). The
+// background is a fill, the mark white glass pieces on top, so iOS adds the shine on their edges, the depth and the
+// Dark, Tinted and Clear looks itself. Format: icon.json + Assets/, as Icon Composer saves it.
+const iconDir = 'iosApp/iosApp/AppIcon.icon';
+rmSync(iconDir, { recursive: true, force: true });
+mkdirSync(`${iconDir}/Assets`, { recursive: true });
+const srgb = (hex) => `srgb:${[1, 3, 5].map((i) => round(parseInt(hex.slice(i, i + 2), 16) / 255)).join(',')},1`;
+const usedPaths = GLASS_PIECES.flatMap(([, indexes]) => indexes).sort();
+if (usedPaths.join() !== paths.map((_, i) => i).join()) throw new Error('GLASS_PIECES must use every logo.svg path once');
+const offset = (1024 * (1 - MARK_SCALE)) / 2;
+for (const [name, indexes] of GLASS_PIECES) {
+  const piece = indexes.map((i) => innerPaths[i]).join('').replaceAll('currentColor', '#FFFFFF');
+  writeFileSync(`${iconDir}/Assets/${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">` +
+    `<g transform="translate(${round(offset)} ${round(offset)}) scale(${round(1024 * MARK_SCALE / 100)})">${piece}</g></svg>\n`);
+}
+writeFileSync(`${iconDir}/icon.json`, JSON.stringify({
+  fill: { 'automatic-gradient': srgb(BACKGROUND[1]) },
+  'fill-specializations': [{ appearance: 'dark', value: { 'automatic-gradient': srgb(DARK_BACKGROUND[0]) } }],
+  groups: GLASS_PIECES.map(([name]) => ({ // back to front
+    name,
+    layers: [{
+      name, 'image-name': `${name}.svg`,
+      'fill-specializations': [{ appearance: 'dark', value: { solid: srgb(DARK_MARK) } }],
+    }],
+    specular: true,
+    shadow: { kind: 'neutral', opacity: 0.5 },
+  })),
+  'supported-platforms': { squares: 'shared' },
+}, null, 2) + '\n');
 console.log('Made every icon from docs/logo/logo.svg.');
