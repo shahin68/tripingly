@@ -115,12 +115,6 @@ data class MapLayersState(
     val aroundIds: ImmutableSet<String> = persistentSetOf(),
     /** From this camera zoom on every place pin is full, room or not (server value). */
     val pinGrowAllFromZoom: Float = 18f,
-    /**
-     * The stops the place pins make room for ([rememberGrownPins]): [stops], and right after another day opens also the
-     * stops of the day the pins were still built for, until they are rebuilt for the open day. Last, so the Android map
-     * view's destructuring of the first fields keeps its order.
-     */
-    val roomStops: ImmutableList<MapMarker> = stops,
 )
 
 /** How much of [stop] shows: clear while its card is open or Around is around it, else as everything that isn't a search result. */

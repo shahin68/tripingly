@@ -395,16 +395,16 @@ internal class MapStateMapper(
             val place = if (isTripMap && pin.place.isNew) pin.place.copy(isNew = false) else pin.place
             pin.copy(place = place, photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult, isTripStop = pin.place.id in tripStopIds)
         }
-        val stopPath = stops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         val endColor = route.travelMode.lineColor
-        // Another day just opened: its stops show at once, the pins follow a moment later (MapPins.show). Until then
-        // the room also counts the stops the pins were built around, so no pin grows into their room for a frame and
-        // shrinks again (Shahin, 2026-12-14).
-        val pinsDay = days.firstOrNull { it.id == model.pins.dayId }?.takeIf { it.id != days.getOrNull(activeIndex)?.id }
-        val roomStops = if (pinsDay == null) stops else stops + pinsDay.markers.mapIndexed { index, it -> it.toMapMarker(index + 1) }
+        // Another day just opened: its tab and plan show at once, but the place pins are rebuilt for it a moment later
+        // (MapPins.show). Until then the map keeps the stops and line of the day the pins were built for, so stops and
+        // pins swap in the same frame: no empty spot, no pin growing for a frame (Shahin, 2026-12-14). With places off
+        // or no pins built yet, the open day's.
+        val pinsDay = days.firstOrNull { it.id == model.pins.dayId }?.takeIf { !arePlacesOff && model.pins.area != null && it.id != days.getOrNull(activeIndex)?.id }
+        val mapStops = pinsDay?.markers?.mapIndexed { index, it -> it.toMapMarker(index + 1) } ?: stops
+        val stopPath = mapStops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         return MapLayersState(
-            stops = stops.toImmutableList(),
-            roomStops = roomStops.toImmutableList(),
+            stops = mapStops.toImmutableList(),
             placePins = placePins.toImmutableList(),
             pinDotBelowZoom = config.pinDotBelowZoom,
             pinGrowAllFromZoom = config.pinGrowAllFromZoom,

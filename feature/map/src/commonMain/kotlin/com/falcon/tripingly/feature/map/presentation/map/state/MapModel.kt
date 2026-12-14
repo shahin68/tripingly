@@ -351,7 +351,7 @@ internal data class PinsModel(
     val clusters: List<PlaceCluster> = emptyList(),
     /** The view the pins are for, once the camera has rested. */
     val area: PinArea? = null,
-    /** The open day the pins were built for: its stops' places are left out of them ([MapLayersState.roomStops]). */
+    /** The open day the pins were built for: its stops' places are left out of them, and the map shows its stops until the pins follow another day. */
     val dayId: String? = null,
 )
 

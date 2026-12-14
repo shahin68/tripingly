@@ -92,7 +92,9 @@ internal class MapPins(
         }
         context.whileShown {
             combine(context.trip, context.model.map { it.activeDayIndex }.distinctUntilChanged()) { trip, _ -> trip }
-                .map { trip -> context.activeDay().let { day -> stopPlaceIds(day) to tripStopPlaces(trip?.days.orEmpty(), day) } }
+                // The day itself counts too: the map shows the stops of the day the pins were built for (PinsModel.dayId),
+                // so another day always rebuilds them, also one with the same stops' places.
+                .map { trip -> context.activeDay().let { day -> Triple(day?.id, stopPlaceIds(day), tripStopPlaces(trip?.days.orEmpty(), day)) } }
                 .distinctUntilChanged().drop(1).collect { show() }
         }
         // A stop that leaves the trip shows its place again; a spot made public after its square loaded isn't in it,
@@ -286,8 +288,9 @@ internal class MapPins(
 
     /** The pins of the squares the camera rests on, from what the repository keeps; the named squares' are results. */
     private suspend fun show(addOnly: Boolean = false) {
-        val area = context.model.value.pins.area ?: return
         val day = context.activeDay()
+        // No pins to build yet: the map shows the open day's stops (MapStateMapper reads no day without an area).
+        val area = context.model.value.pins.area ?: return
         // Other days' stops come along as places: a custom spot only on this private trip is in no square. With their
         // own kind, they follow the map's filter like any place (Shahin, 2026-11-17).
         val picked = area.squares.firstOrNull()?.categories.orEmpty()
@@ -324,8 +327,9 @@ internal class MapPins(
             (pins + shown.pins.filter { it.place.id !in pinIds && it.place.id !in hidden }) to
                 (clusters + shown.clusters.filter { it.location !in clusterSpots })
         }
-        // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old.
-        if (context.model.value.pins.area != area) return
+        // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old. The
+        // same once another day opened: its own pass follows, and the map never goes back to this day's stops.
+        if (context.model.value.pins.area != area || context.activeDay()?.id != day?.id) return
         update { it.copy(pins = pins, clusters = clusters, dayId = day?.id) }
     }
 

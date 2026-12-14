@@ -47,7 +47,6 @@ actual fun GoogleMapView(
             contentPadding = contentPadding,
             freePadding = freePadding,
             markers = layers.stops,
-            roomStops = layers.roomStops,
             placePins = layers.placePins,
             pinDotBelowZoom = layers.pinDotBelowZoom,
             pinGrowAllFromZoom = layers.pinGrowAllFromZoom,
