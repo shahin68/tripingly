@@ -97,7 +97,6 @@ import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.TripOrigin
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /**
@@ -149,7 +148,6 @@ object TripinlyIcons {
     val Birthday: ImageVector get() = Icons.Outlined.Cake
     val Notifications: ImageVector get() = Icons.Outlined.Notifications
     val Sparkle: ImageVector get() = Icons.Outlined.AutoAwesome
-    val Bolt: ImageVector get() = Icons.Rounded.Bolt
     val Verified: ImageVector get() = Icons.Outlined.Verified
     val Star: ImageVector get() = Icons.Outlined.StarOutline
     val Vote: ImageVector get() = Icons.Outlined.HowToVote

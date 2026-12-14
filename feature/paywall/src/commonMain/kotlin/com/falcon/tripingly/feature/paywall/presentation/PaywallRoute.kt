@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -106,9 +108,17 @@ fun PaywallRoute(
  */
 @Composable
 internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () -> Unit) {
+    val hasFailed = state.screen == null && state.hasOffersFailed
     Scaffold(
         topBar = {
-            FloatingTopBar(title = state.screen?.title ?: stringResource(Res.string.paywall_title), navigationIcon = { BackAction(onBack) })
+            // In landscape the bar stays over the list and the panel runs the full height beside it.
+            val window = LocalWindowInfo.current.containerSize
+            val safeEnd = WindowInsets.safeSides.asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
+            FloatingTopBar(
+                title = state.screen?.title ?: stringResource(Res.string.paywall_title),
+                navigationIcon = { BackAction(onBack) },
+                modifier = if (window.width > window.height && !hasFailed) Modifier.padding(end = (PanelWidth - safeEnd).coerceAtLeast(0.dp)) else Modifier,
+            )
         },
     ) { padding ->
         ShowMessage(
@@ -117,7 +127,7 @@ internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () 
             isError = state.message !is UiText.Note,
         )
         val screen = state.screen
-        if (screen == null && state.hasOffersFailed) {
+        if (hasFailed) {
             ErrorScreen(
                 onRetry = { onAction(Action.OnRetryOffers) },
                 modifier = Modifier.glassSource(),
@@ -133,7 +143,7 @@ internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () 
 
 @Composable
 private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) -> Unit, padding: PaddingValues) {
-    // What the floating top bar blurs: the whole screen, the panel too (it runs under the bar in landscape).
+    // What the floating top bar blurs: the whole screen.
     BoxWithConstraints(Modifier.fillMaxSize().glassSource()) {
         val layoutDirection = LocalLayoutDirection.current
         val sides = WindowInsets.safeSides.asPaddingValues()
@@ -141,6 +151,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
         val end = sides.calculateEndPadding(layoutDirection) + MaterialTheme.spacing.medium
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val top = padding.calculateTopPadding()
+        val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         if (maxWidth > maxHeight) {
             Row(Modifier.fillMaxSize()) {
                 Perks(
@@ -152,8 +163,8 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
                     state = state,
                     onAction = onAction,
                     shape = RoundedCornerShape(topStart = PanelCorner, bottomStart = PanelCorner),
-                    // Under the bar, beside the home bar: it scrolls only where a short screen can't hold it.
-                    contentPadding = PaddingValues(start = MaterialTheme.spacing.medium, end = end, top = top + MaterialTheme.spacing.small, bottom = bottom + MaterialTheme.spacing.medium),
+                    // Beside the bar, from the top to the home bar: it scrolls only where a short screen can't hold it.
+                    contentPadding = PaddingValues(start = MaterialTheme.spacing.medium, end = end, top = statusTop + MaterialTheme.spacing.medium, bottom = bottom + MaterialTheme.spacing.medium),
                     modifier = Modifier.width(PanelWidth).fillMaxHeight(),
                 )
             }
@@ -205,7 +216,7 @@ private fun Perk(text: String) {
 }
 
 /**
- * One icon for every perk (the server sends only words; Shahin, 2026-12-14): a bolt in a soft glassy circle, a faint
+ * One icon for every perk (the server sends only words; Shahin, 2026-12-14): a sparkle in a soft glassy circle, a faint
  * tint of the brand colour with a thin ring of it, the same in light and dark.
  */
 @Composable
@@ -220,7 +231,7 @@ private fun PerkIcon() {
             .border(1.dp, primary.copy(alpha = PERK_RING_ALPHA), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(TripinlyIcons.Bolt, contentDescription = null, tint = primary, modifier = Modifier.size(PerkIconSize))
+        Icon(TripinlyIcons.Sparkle, contentDescription = null, tint = primary, modifier = Modifier.size(PerkIconSize))
     }
 }
 
