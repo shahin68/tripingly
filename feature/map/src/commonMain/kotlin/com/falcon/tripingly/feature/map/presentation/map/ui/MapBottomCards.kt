@@ -1,5 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.RowGlide
+import com.falcon.tripingly.core.designsystem.component.RowFade
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.animation.togetherWith

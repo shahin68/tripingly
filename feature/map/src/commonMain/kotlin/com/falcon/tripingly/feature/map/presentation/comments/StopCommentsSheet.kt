@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -146,8 +148,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comments_empty
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
-import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
-import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds

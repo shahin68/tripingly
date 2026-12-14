@@ -1,5 +1,13 @@
 package com.falcon.tripingly.feature.auth.presentation.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,6 +65,10 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.FieldButton
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
 import com.falcon.tripingly.core.designsystem.component.FormField
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.GlidingIf
+import com.falcon.tripingly.core.designsystem.component.RowFade
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.PickerDialog
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
@@ -139,7 +151,12 @@ internal fun OnboardingScreen(
         },
         bottomBar = {
             // The consent choice and its button stay anchored at the bottom; the documents scroll above.
-            if (state.step == Step.CONSENT && !state.isLoadingDocuments && state.documents.isNotEmpty()) {
+            // It rises from the bottom once the documents are in, instead of popping in.
+            AnimatedVisibility(
+                visible = state.step == Step.CONSENT && !state.isLoadingDocuments && state.documents.isNotEmpty(),
+                enter = expandVertically(RowGlide, expandFrom = Alignment.Bottom) + fadeIn(RowFade),
+                exit = shrinkVertically(RowGlide, shrinkTowards = Alignment.Bottom) + fadeOut(RowFade),
+            ) {
                 ConsentFooter(state, onAction, Modifier.windowInsetsPadding(WindowInsets.bottomSystemBar))
             }
         },
@@ -165,13 +182,21 @@ internal fun OnboardingScreen(
                 .verticalScroll(rememberScrollState()),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Column(
-                modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-            ) {
-                when (state.step) {
-                    Step.PROFILE -> ProfileStep(state, displayName, username, onAction, onChoosePhoto)
-                    Step.CONSENT -> ConsentStep(state)
+            // The profile fades into the documents (and back), its height gliding, instead of swapping at once.
+            AnimatedContent(
+                targetState = state.step,
+                transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = false) { _, _ -> RowGlide } },
+                contentAlignment = Alignment.TopCenter,
+                label = "onboarding step",
+            ) { step ->
+                Column(
+                    modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
+                ) {
+                    when (step) {
+                        Step.PROFILE -> ProfileStep(state, displayName, username, onAction, onChoosePhoto)
+                        Step.CONSENT -> ConsentStep(state)
+                    }
                 }
             }
         }
@@ -189,7 +214,7 @@ private fun ColumnScope.ProfileStep(
     onAction: (Action) -> Unit,
     onChoosePhoto: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         EditableAvatar(
             name = state.displayName,
             photo = state.photo,
@@ -198,8 +223,11 @@ private fun ColumnScope.ProfileStep(
             onRemove = { onAction(Action.OnRemovePhotoClick) },
             size = PhotoSize,
         )
-        if (state.photo == null) {
-            TextButton(onClick = onChoosePhoto, enabled = !state.isSavingPhoto) { Text(stringResource(Res.string.onboarding_add_photo)) }
+        // Goes once a photo is set and comes back when it's removed, the fields below gliding along; its gap goes with it.
+        GlidingIf(state.photo == null) {
+            TextButton(onClick = onChoosePhoto, enabled = !state.isSavingPhoto, modifier = Modifier.padding(top = MaterialTheme.spacing.small)) {
+                Text(stringResource(Res.string.onboarding_add_photo))
+            }
         }
     }
     FormField(stringResource(Res.string.onboarding_display_name)) {
@@ -212,18 +240,32 @@ private fun ColumnScope.ProfileStep(
         )
     }
     FormField(stringResource(Res.string.onboarding_username)) {
-        val isError = state.usernameStatus == UsernameStatus.TAKEN || state.usernameStatus == UsernameStatus.INVALID
-        AppTextField(
-            state = username,
-            onTextChange = { onAction(Action.OnUsernameChange(it)) },
-            placeholder = stringResource(Res.string.onboarding_username_placeholder),
-            leadingIcon = Icons.Outlined.AlternateEmail,
-            inputTransformation = UsernameInput,
-            isError = isError,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        usernameHint(state.usernameStatus)?.let { FieldHint(stringResource(it), isError) }
+        val isError = state.usernameStatus.isError
+        // The field and its hint as one, so the hint's gap glides in and out with it.
+        Column(Modifier.fillMaxWidth()) {
+            AppTextField(
+                state = username,
+                onTextChange = { onAction(Action.OnUsernameChange(it)) },
+                placeholder = stringResource(Res.string.onboarding_username_placeholder),
+                leadingIcon = Icons.Outlined.AlternateEmail,
+                inputTransformation = UsernameInput,
+                isError = isError,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            // Checking… → Available or Taken: the words cross-fade, and the line glides in and out instead of pushing the
+            // fields below down at once.
+            Gliding(state.usernameStatus.takeUnless { it == UsernameStatus.IDLE }) { status ->
+                AnimatedContent(
+                    targetState = status,
+                    transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = false) { _, _ -> RowGlide } },
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.small),
+                    label = "username hint",
+                ) { shown ->
+                    usernameHint(shown)?.let { FieldHint(stringResource(it), shown.isError) }
+                }
+            }
+        }
     }
     FormField(stringResource(Res.string.onboarding_birth_date)) {
         // No date is preselected, so no age is suggested.
@@ -234,7 +276,14 @@ private fun ColumnScope.ProfileStep(
             leadingIcon = { Icon(Icons.Outlined.Cake, contentDescription = null) },
             modifier = Modifier.fillMaxWidth(),
         )
-        FieldHint(stringResource(if (state.isUnderAge) Res.string.onboarding_under_age else Res.string.onboarding_birth_date_private), state.isUnderAge)
+        // The note turns into the under-16 line (and back) as a cross-fade, its height gliding.
+        AnimatedContent(
+            targetState = state.isUnderAge,
+            transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = false) { _, _ -> RowGlide } },
+            label = "birth date hint",
+        ) { isUnderAge ->
+            FieldHint(stringResource(if (isUnderAge) Res.string.onboarding_under_age else Res.string.onboarding_birth_date_private), isUnderAge)
+        }
     }
     PrimaryButton(
         text = stringResource(Res.string.common_continue),
@@ -310,6 +359,8 @@ private fun BirthDatePicker(initial: LocalDate?, onPicked: (LocalDate?) -> Unit)
         )
     }
 }
+
+private val UsernameStatus.isError get() = this == UsernameStatus.TAKEN || this == UsernameStatus.INVALID
 
 private fun usernameHint(status: UsernameStatus) = when (status) {
     UsernameStatus.IDLE -> null

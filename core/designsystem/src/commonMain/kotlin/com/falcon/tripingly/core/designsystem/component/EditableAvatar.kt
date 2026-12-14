@@ -1,5 +1,8 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -63,7 +66,9 @@ fun EditableAvatar(
             onClickLabel = edit,
             badgeSize = PenSize,
         )
-        if (isSaving) {
+        // Over the avatar, taking no room of its own: it fades in and out instead of popping, and the new photo fades in
+        // under it as it goes (Shahin, 2026-12-14: "check the photo upload and removal").
+        AnimatedVisibility(visible = isSaving, enter = fadeIn(RowFade), exit = fadeOut(RowFade)) {
             Box(
                 Modifier.size(size).avatarCut(size, star = trusted, badgeSize = PenSize).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape),
                 contentAlignment = Alignment.Center,

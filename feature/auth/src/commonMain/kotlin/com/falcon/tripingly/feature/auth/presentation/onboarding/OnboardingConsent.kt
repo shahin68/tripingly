@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.auth.presentation.onboarding
 
+import androidx.compose.animation.animateContentSize
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +53,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ConsentStep(state: OnboardingViewModel.State) {
     val uriHandler = LocalUriHandler.current
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = MaterialTheme.spacing.extraSmall)) {
+        // Three placeholder rows turn into however many documents there are: the card's height glides, never snaps.
+        Column(Modifier.animateContentSize(RowGlide).padding(vertical = MaterialTheme.spacing.extraSmall)) {
             if (state.isLoadingDocuments) {
                 // Placeholder titles only: drawn as the rows' shimmering bars, never as text.
                 Skeleton { Column { listOf("Terms of Service", "Privacy Policy", "Marketing").forEach { DocumentRow(it, onClick = {}) } } }

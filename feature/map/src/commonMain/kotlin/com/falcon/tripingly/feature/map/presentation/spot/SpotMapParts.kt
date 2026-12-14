@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.GlidingIf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
@@ -100,8 +102,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionText
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
-import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
