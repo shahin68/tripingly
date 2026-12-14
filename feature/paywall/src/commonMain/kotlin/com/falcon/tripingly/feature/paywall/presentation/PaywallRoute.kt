@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.paywall.presentation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -163,6 +164,9 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
         val sides = WindowInsets.safeSides.asPaddingValues()
         val start = sides.calculateStartPadding(layoutDirection) + MaterialTheme.spacing.medium
         val end = sides.calculateEndPadding(layoutDirection) + MaterialTheme.spacing.medium
+        // The perks sit further in than the panel's plans (Shahin, 2026-12-14: "too close to the edge").
+        val perksStart = sides.calculateStartPadding(layoutDirection) + MaterialTheme.spacing.large
+        val perksEnd = sides.calculateEndPadding(layoutDirection) + MaterialTheme.spacing.large
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val top = padding.calculateTopPadding()
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -170,7 +174,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
             Row(Modifier.fillMaxSize()) {
                 Perks(
                     screen = screen,
-                    contentPadding = PaddingValues(start = start, end = MaterialTheme.spacing.medium, top = top + MaterialTheme.spacing.small, bottom = bottom + MaterialTheme.spacing.medium),
+                    contentPadding = PaddingValues(start = perksStart, end = MaterialTheme.spacing.large, top = top + MaterialTheme.spacing.small, bottom = bottom + MaterialTheme.spacing.medium),
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 Panel(
@@ -186,7 +190,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
             Column(Modifier.fillMaxSize()) {
                 Perks(
                     screen = screen,
-                    contentPadding = PaddingValues(start = start, end = end, top = top + MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium),
+                    contentPadding = PaddingValues(start = perksStart, end = perksEnd, top = top + MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
                 Panel(
@@ -205,17 +209,23 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
 @Composable
 private fun Perks(screen: ProScreen?, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     Box(modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(
+        // The shimmering rows fade into the perks when the words arrive (Shahin, 2026-12-14: "it suddenly disappears").
+        Crossfade(
+            targetState = screen,
             modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
-        ) {
-            if (screen == null) {
-                Skeleton { Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
-                    // Only shimmering bars show: the words are a stand-in for their length.
-                    repeat(SKELETON_PERKS) { Perk("Walking, cycling and driving routes") }
-                } }
-            } else {
-                screen.perks.forEach { Perk(it) }
+            animationSpec = RowFade,
+            label = "perks",
+            contentKey = { it == null },
+        ) { shown ->
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
+                if (shown == null) {
+                    Skeleton { Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
+                        // Only shimmering bars show: the words are a stand-in for their length.
+                        repeat(SKELETON_PERKS) { Perk("Walking, cycling and driving routes") }
+                    } }
+                } else {
+                    shown.perks.forEach { Perk(it) }
+                }
             }
         }
     }
