@@ -137,9 +137,12 @@ internal fun PinCardScope.PlaceViewCard(
     onToggleHot: () -> Unit,
     modifier: Modifier = Modifier,
     showsHot: Boolean = true,
+    /** Its height with the photo at full height ([BigPinCard]). */
+    onFullHeight: ((Int) -> Unit)? = null,
 ) {
     val pagerState = rememberPagerState { card.images.orEmpty().size }
     BigPinCard(
+        onFullHeight = onFullHeight,
         modifier = modifier.widthIn(max = MapCardMaxWidth),
         banner = {
             PlaceBanner(

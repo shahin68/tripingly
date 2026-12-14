@@ -12,11 +12,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
+import com.falcon.tripingly.core.designsystem.component.PhotoBannerDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonColors
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
@@ -57,10 +62,27 @@ internal fun PinCardScope.BigPinCard(
     /** None on the spot map, whose buttons are in its bottom bar. */
     buttons: (@Composable () -> Unit)?,
     modifier: Modifier = Modifier,
+    /** The card's height in px with its photo at full height, also while it's shorter (the spot map keeps room for it). */
+    onFullHeight: ((Int) -> Unit)? = null,
 ) {
-    Column(modifier.padding(MaterialTheme.spacing.small)) {
+    val bannerHeight = remember { IntArray(1) }
+    val fullBanner = with(LocalDensity.current) { PhotoBannerDefaults.Height.roundToPx() }
+    Column(
+        modifier
+            .then(if (onFullHeight == null) Modifier else Modifier.onSizeChanged { onFullHeight(it.height - bannerHeight[0] + fullBanner) })
+            .padding(MaterialTheme.spacing.small),
+    ) {
         // Measured last: where the card has less room above its pin, the photo gets shorter, never the rows.
-        Box(Modifier.weight(1f, fill = false).bloomRow(fromPin = if (buttons != null) 2 else 1)) { banner() }
+        Box(
+            Modifier
+                .weight(1f, fill = false)
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    bannerHeight[0] = placeable.height
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+                .bloomRow(fromPin = if (buttons != null) 2 else 1),
+        ) { banner() }
         // Its rows glide themselves as they come, go or change (a place's credit arriving with its details, the image's
         // credit as the photos are swiped), so the rows under them glide along; a glide around them all would have the
         // rows inside jump to their new places while only its edge glided (Shahin, 2026-12-02).
