@@ -30,7 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -242,7 +242,7 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
 
 /** A row's face that is no one's: [icon] in a soft circle, as big as a face. */
 @Composable
-private fun IconFace(icon: ImageVector) {
+private fun IconFace(icon: Painter) {
     Box(
         modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,

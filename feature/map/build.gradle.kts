@@ -8,7 +8,6 @@ kotlin {
             implementation(projects.core.data)
             implementation(projects.core.ui)
             implementation(projects.core.location)
-            implementation(libs.compose.material.icons.extended)
             // System back closes the trip card, which is drawn in the screen's own window (no Dialog).
             implementation(libs.navigationevent.compose)
         }

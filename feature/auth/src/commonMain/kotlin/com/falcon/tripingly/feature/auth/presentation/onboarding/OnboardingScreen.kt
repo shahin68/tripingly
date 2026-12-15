@@ -338,7 +338,7 @@ private fun BirthDatePicker(initial: LocalDate?, onPicked: (LocalDate?) -> Unit)
                 }
                 IconButton(onClick = { pickerState.displayMode = if (isTyping) DisplayMode.Picker else DisplayMode.Input }) {
                     Icon(
-                        imageVector = if (isTyping) TripinlyIcons.Calendar else TripinlyIcons.Edit,
+                        painter = if (isTyping) TripinlyIcons.Calendar else TripinlyIcons.Edit,
                         contentDescription = stringResource(if (isTyping) Res.string.onboarding_birth_date_calendar else Res.string.onboarding_birth_date_type),
                     )
                 }

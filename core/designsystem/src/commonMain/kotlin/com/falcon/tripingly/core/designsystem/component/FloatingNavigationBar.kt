@@ -46,7 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -64,7 +64,7 @@ import kotlinx.coroutines.launch
 /** One tab of a [FloatingNavigationBar]. */
 @Immutable
 /** One tab; [hasBadge] puts a red dot on its icon (something new waits there). */
-data class NavBarItem(val label: String, val icon: ImageVector, val hasBadge: Boolean = false)
+data class NavBarItem(val label: String, val icon: Painter, val hasBadge: Boolean = false)
 
 /**
  * The app's bottom bar: a floating rounded glass bar whose selected tab sits in a filled accent pill. The bar

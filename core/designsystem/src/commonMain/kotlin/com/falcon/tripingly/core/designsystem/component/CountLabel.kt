@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -26,7 +26,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  */
 @Composable
 fun CountLabel(
-    icon: ImageVector,
+    icon: Painter,
     count: Int,
     modifier: Modifier = Modifier,
     color: Color = LocalContentColor.current,

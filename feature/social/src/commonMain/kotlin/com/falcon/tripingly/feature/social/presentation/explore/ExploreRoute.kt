@@ -148,7 +148,7 @@ fun ExploreRoute(
 fun rememberSpotlightFab(onOpenSpotlight: () -> Unit, viewModel: ExploreViewModel = koinViewModel()): TabFabAction {
     val expanded by remember(viewModel) { derivedStateOf { viewModel.grid.firstVisibleItemIndex == 0 } }
     val label = stringResource(Res.string.social_spotlight)
-    return TabFabAction(key = "spotlight", label = label, icon = TripinlyIcons.Map, expanded = expanded, onClick = onOpenSpotlight)
+    return TabFabAction(key = "spotlight", label = label, icon = TripinlyIcons.Spotlight, expanded = expanded, onClick = onOpenSpotlight)
 }
 
 /** The Explore tab's part of the shell's top bar: the search, sent with the filters, on the tab's own view model. */

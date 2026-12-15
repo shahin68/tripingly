@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
@@ -87,7 +87,7 @@ fun PillChip(
                 if (onRemove != null) {
                     IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.size(ChipHeight)) {
                         Icon(
-                            imageVector = TripinlyIcons.Close,
+                            painter = TripinlyIcons.Close,
                             contentDescription = stringResource(Res.string.chip_remove, label),
                             modifier = Modifier.size(RemoveIconSize),
                         )
@@ -125,7 +125,7 @@ fun PillChip(
  */
 @Composable
 fun PillIconChip(
-    icon: ImageVector,
+    icon: Painter,
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,

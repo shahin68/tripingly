@@ -3,7 +3,7 @@ package com.falcon.tripingly.core.designsystem.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceKind
 import com.falcon.tripingly.core.model.place.PlaceKinds
@@ -23,7 +23,7 @@ fun PlaceCategory.label(): String = LocalPlaceKinds.current.of(this).label
 /** What the kind looks like: on its pin, in its card, and where it has no photo. */
 @Composable
 @ReadOnlyComposable
-fun PlaceCategory.icon(): ImageVector = appIcon(LocalPlaceKinds.current.of(this).icon)
+fun PlaceCategory.icon(): Painter = appIcon(LocalPlaceKinds.current.of(this).icon)
 
 /** A few kinds for previews, which have no server. */
 val PreviewPlaceKinds = PlaceKinds(

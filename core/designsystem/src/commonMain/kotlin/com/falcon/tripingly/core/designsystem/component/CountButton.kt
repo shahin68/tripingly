@@ -17,7 +17,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,7 +32,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  */
 @Composable
 fun CountButton(
-    icon: ImageVector,
+    icon: Painter,
     contentDescription: String,
     count: Int,
     onClick: () -> Unit,

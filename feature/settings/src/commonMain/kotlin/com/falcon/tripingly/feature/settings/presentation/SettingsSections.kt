@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -188,7 +188,7 @@ internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 
 /** A row that opens something: a [label] with an optional [detail] under it and [icon] before it. */
 @Composable
-internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, icon: ImageVector? = null) {
+internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, icon: Painter? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

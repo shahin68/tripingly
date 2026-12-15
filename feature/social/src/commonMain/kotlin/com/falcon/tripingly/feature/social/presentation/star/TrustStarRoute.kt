@@ -40,7 +40,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -251,7 +251,7 @@ private fun PerkRow(perk: StarPerk, modifier: Modifier = Modifier) {
     }
 }
 
-private fun StarPerkIcon.vector(): ImageVector = when (this) {
+private fun StarPerkIcon.vector(): Painter = when (this) {
     StarPerkIcon.Star -> TripinlyIcons.Star
     StarPerkIcon.Vote -> TripinlyIcons.Vote
     StarPerkIcon.Photo -> TripinlyIcons.AddAPhoto

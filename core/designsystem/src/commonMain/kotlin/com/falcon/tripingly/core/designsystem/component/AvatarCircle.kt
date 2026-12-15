@@ -226,7 +226,7 @@ fun AvatarChoice(
             )
             if (selected) {
                 Icon(
-                    imageVector = TripinlyIcons.Check,
+                    painter = TripinlyIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier

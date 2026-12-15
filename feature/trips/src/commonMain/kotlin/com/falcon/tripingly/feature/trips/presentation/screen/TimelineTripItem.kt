@@ -251,7 +251,7 @@ private fun TripCard(
                 }
                 // Mine hidden after reports: a crossed-out eye instead (Shahin, 2026-12-13).
                 Icon(
-                    imageVector = when {
+                    painter = when {
                         trip.hidden != null -> TripinlyIcons.Hidden
                         trip.visibility == TripVisibility.PRIVATE -> TripinlyIcons.Lock
                         else -> TripinlyIcons.Public

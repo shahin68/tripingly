@@ -75,7 +75,7 @@ fun EditableAvatar(
             }
         }
         Icon(
-            imageVector = TripinlyIcons.Edit,
+            painter = TripinlyIcons.Edit,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier

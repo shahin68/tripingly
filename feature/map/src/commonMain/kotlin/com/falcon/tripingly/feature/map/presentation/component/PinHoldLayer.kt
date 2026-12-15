@@ -169,7 +169,7 @@ internal fun PinHoldLayer(
             .border(2.dp, MapColors.PinStroke, CircleShape),
     ) {
         Icon(
-            imageVector = TripinlyIcons.ArrowUp,
+            painter = TripinlyIcons.ArrowUp,
             contentDescription = null,
             // White on the light theme's dark green; the one deep green on the dark theme's light green (Shahin, 2026-11-16).
             tint = MaterialTheme.extendedColors.onStopIcon,
@@ -276,7 +276,7 @@ private fun NameTagMark(end: PinEnd) {
                 color = MaterialTheme.extendedColors.onStop,
             )
             is PinEnd.Place -> Icon(
-                imageVector = end.place.category.icon(),
+                painter = end.place.category.icon(),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondary,
                 modifier = Modifier.size(NAME_TAG_MARK_ICON),

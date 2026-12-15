@@ -244,7 +244,7 @@ fun FloatingBanner(
                 }
             }
             IconButton(onClick = onDismiss) {
-                Icon(imageVector = TripinlyIcons.Close, contentDescription = stringResource(Res.string.common_dismiss))
+                Icon(painter = TripinlyIcons.Close, contentDescription = stringResource(Res.string.common_dismiss))
             }
         }
     }

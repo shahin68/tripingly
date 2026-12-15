@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -202,7 +202,7 @@ fun PinMark(category: PlaceCategory?, isStop: Boolean, modifier: Modifier = Modi
  * 2026-11-23); a pill's height and inset, so it sits where the pill would.
  */
 @Composable
-fun BannerCount(icon: ImageVector, count: Int) {
+fun BannerCount(icon: Painter, count: Int) {
     CountLabel(icon, count, Modifier.height(BannerPillHeight).padding(BannerPillPadding), size = CountLabelSize.Large)
 }
 
@@ -238,13 +238,13 @@ fun BannerHotButton(hot: Boolean, count: Int, onToggle: () -> Unit, shape: Shape
 
 /** A count to tap (a stop's comments) as a glass pill on a banner, in [shape] (its place in the joined group). */
 @Composable
-fun BannerCountButton(icon: ImageVector, contentDescription: String, count: Int, onClick: () -> Unit, isNew: Boolean = false, shape: Shape) {
+fun BannerCountButton(icon: Painter, contentDescription: String, count: Int, onClick: () -> Unit, isNew: Boolean = false, shape: Shape) {
     CountButton(icon, contentDescription, count, onClick, Modifier.bannerPill(bannerGlass(), shape), isNew = isNew, contentPadding = BannerPillPadding)
 }
 
 /** A round button on a photo banner (⌄ collapse), in the banner's text colour on its [bannerGlass]. */
 @Composable
-fun BannerButton(onClick: () -> Unit, icon: ImageVector, contentDescription: String, modifier: Modifier = Modifier) {
+fun BannerButton(onClick: () -> Unit, icon: Painter, contentDescription: String, modifier: Modifier = Modifier) {
     Surface(onClick = onClick, modifier = modifier.size(JoinedButtonDefaults.Height), shape = CircleShape, color = bannerGlass(), contentColor = LocalContentColor.current) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(JoinedButtonDefaults.IconSize)) }
     }

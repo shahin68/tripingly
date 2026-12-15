@@ -73,7 +73,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -354,7 +354,7 @@ private fun HiddenLine(reason: String?, appeal: AppealStatus?, onAppeal: () -> U
 
 /** A state line with a button at its end. */
 @Composable
-private fun StateLine(icon: ImageVector, text: String, color: Color, button: @Composable () -> Unit) {
+private fun StateLine(icon: Painter, text: String, color: Color, button: @Composable () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
         IconLine(icon, text, color, Modifier.weight(1f))
         button()
@@ -503,7 +503,7 @@ private fun AddedByFact(addedBy: AddedBy, text: String, onOpenProfile: (username
  */
 @Composable
 private fun Fact(
-    icon: ImageVector,
+    icon: Painter,
     text: String,
     onClick: (() -> Unit)? = null,
     color: Color = MaterialTheme.colorScheme.onSurface,

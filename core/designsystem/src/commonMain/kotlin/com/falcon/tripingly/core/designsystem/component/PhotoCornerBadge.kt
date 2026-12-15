@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -22,7 +22,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  * had; Two worlds, 2026-12-13). The same on any photo, in light and dark. The caller places it on the tile.
  */
 @Composable
-fun PhotoCornerBadge(icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier) {
+fun PhotoCornerBadge(icon: Painter, contentDescription: String?, modifier: Modifier = Modifier) {
     Icon(
         icon,
         contentDescription = contentDescription,
