@@ -152,7 +152,7 @@
     <string name="map_transit_hand_off_title">Public transport</string>
     <string name="map_transit_hand_off_leg">Stop %1$d → Stop %2$d</string>
     <string name="map_transit_hand_off_names">%1$s → %2$s</string>
-    <string name="map_transit_open_google_maps">Open in Google Maps</string>
+    <string name="map_transit_open_maps">Open in Maps</string>
     <string name="map_transit_no_connection">No connection at this time. Try another time.</string>
     <string name="map_transit_leave_at">Leave at %1$s</string>
     <string name="map_transit_arrive_by">Arrive by %1$s</string>

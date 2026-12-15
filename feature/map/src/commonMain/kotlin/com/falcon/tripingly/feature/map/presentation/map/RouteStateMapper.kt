@@ -17,6 +17,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_transit_times
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_towards
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_walk_detail
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_walk_total
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.durationText
 import com.falcon.tripingly.core.model.route.TransitVehicle
@@ -35,8 +36,6 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.abs
-import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -82,21 +81,10 @@ internal fun categoryChips(counts: List<CategoryCount>, selected: Set<PlaceCateg
         ).toImmutableList()
 }
 
-/** No public transport route between [ends] (A to B, or a day's stops in order): the hand-off to Google Maps. */
+/** No public transport route between [ends] (A to B, or a day's stops in order): the hand-off to a maps app. */
 internal fun RouteSummaryState.withTransitHandOff(ends: List<GeoPoint>): RouteSummaryState {
     if (transitNote == null || ends.size < 2) return this
-    return copy(transitHandOff = if (ends.size == 2) TransitHandOff.Open(transitHandOffUrl(ends[0], ends[1])) else TransitHandOff.Legs)
-}
-
-/** Google Maps' directions by public transport: the Google Maps app where it's installed, the browser where not. */
-internal fun transitHandOffUrl(from: GeoPoint, to: GeoPoint) =
-    "https://www.google.com/maps/dir/?api=1&origin=${degrees(from.lat)},${degrees(from.lng)}&destination=${degrees(to.lat)},${degrees(to.lng)}&travelmode=transit"
-
-/** "-0.000100" rather than Double's "-1.0E-4": six decimals, about 10 cm. */
-private fun degrees(value: Double): String {
-    val micro = (value * 1_000_000).roundToLong()
-    val whole = abs(micro)
-    return "${if (micro < 0) "-" else ""}${whole / 1_000_000}.${(whole % 1_000_000).toString().padStart(6, '0')}"
+    return copy(transitHandOff = if (ends.size == 2) TransitHandOff.Open(TransitDirections(ends[0], ends[1])) else TransitHandOff.Legs)
 }
 
 /**

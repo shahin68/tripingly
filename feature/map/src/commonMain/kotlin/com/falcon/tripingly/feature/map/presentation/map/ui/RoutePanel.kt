@@ -80,7 +80,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_route_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_route_km
 import com.falcon.tripingly.feature.map.generated.resources.map_route_meters
 import com.falcon.tripingly.feature.map.generated.resources.map_route_minutes
-import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_maps
 import com.falcon.tripingly.feature.map.presentation.map.LeaveAtState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.RouteSummaryState
@@ -380,13 +380,13 @@ private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) 
     IconButton(
         onClick = {
             when (handOff) {
-                is TransitHandOff.Open -> runCatching { uriHandler.openUri(handOff.url) }
+                is TransitHandOff.Open -> uriHandler.openTransit(handOff.directions)
                 TransitHandOff.Legs -> onAction(MapAction.Plan.OpenTransitHandOff)
             }
         },
         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.extendedColors.controlFill),
     ) {
-        Icon(TripinlyIcons.OpenInNew, contentDescription = stringResource(Res.string.map_transit_open_google_maps), modifier = Modifier.size(20.dp))
+        Icon(TripinlyIcons.OpenInNew, contentDescription = stringResource(Res.string.map_transit_open_maps), modifier = Modifier.size(20.dp))
     }
 }
 

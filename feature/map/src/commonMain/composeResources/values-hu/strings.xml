@@ -152,7 +152,7 @@
     <string name="map_transit_hand_off_title">Tömegközlekedés</string>
     <string name="map_transit_hand_off_leg">%1$d. megálló → %2$d. megálló</string>
     <string name="map_transit_hand_off_names">%1$s → %2$s</string>
-    <string name="map_transit_open_google_maps">Megnyitás a Google Térképben</string>
+    <string name="map_transit_open_maps">Megnyitás térképen</string>
     <string name="map_transit_no_connection">Ebben az időpontban nincs járat. Próbálj másik időpontot.</string>
     <string name="map_transit_leave_at">Indulás: %1$s</string>
     <string name="map_transit_arrive_by">Érkezés: %1$s</string>

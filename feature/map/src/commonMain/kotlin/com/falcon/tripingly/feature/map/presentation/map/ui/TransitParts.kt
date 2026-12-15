@@ -119,7 +119,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavaila
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_leg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_names
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
-import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_maps
 
 /**
  * The route's walks and rides in one rounded button, as the canvas's live demo draws them: walk minutes, line badges with
@@ -275,7 +275,7 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             itemsIndexed(sheet.legs, key = { _, leg -> leg.key }) { index, leg ->
-                TransitHandOffRow(leg, number = index + 1, onClick = { runCatching { uriHandler.openUri(leg.url) } }, Modifier.animateItem())
+                TransitHandOffRow(leg, number = index + 1, onClick = { uriHandler.openTransit(leg.directions) }, Modifier.animateItem())
             }
         }
     }
@@ -295,7 +295,7 @@ private fun TransitHandOffRow(leg: TransitHandOffLeg, number: Int, onClick: () -
             // A fainter grey with the glass's thin edge, as Explore's people cards (Shahin, 2026-12-15).
             .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(GlassDefaults.Edge, MaterialTheme.extendedColors.glassEdge, MaterialTheme.shapes.large)
-            .clickable(onClickLabel = stringResource(Res.string.map_transit_open_google_maps), role = Role.Button, onClick = onClick)
+            .clickable(onClickLabel = stringResource(Res.string.map_transit_open_maps), role = Role.Button, onClick = onClick)
             .padding(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),

@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.data.push.NewsKind
 import com.falcon.tripingly.core.data.push.StopNews
@@ -513,7 +514,7 @@ internal class MapStateMapper(
     private fun transitHandOff(): MapSheet? {
         if (route.transitNote == null || stops.size < 2) return null
         val legs = stops.zipWithNext { from, to ->
-            TransitHandOffLeg("${from.id}>${to.id}", TransitEnd(from.title, from.transitIcon()), TransitEnd(to.title, to.transitIcon()), transitHandOffUrl(GeoPoint(from.position.latitude, from.position.longitude), GeoPoint(to.position.latitude, to.position.longitude)))
+            TransitHandOffLeg("${from.id}>${to.id}", TransitEnd(from.title, from.transitIcon()), TransitEnd(to.title, to.transitIcon()), TransitDirections(GeoPoint(from.position.latitude, from.position.longitude), GeoPoint(to.position.latitude, to.position.longitude)))
         }
         return MapSheet.TransitHandOff(legs.toImmutableList())
     }

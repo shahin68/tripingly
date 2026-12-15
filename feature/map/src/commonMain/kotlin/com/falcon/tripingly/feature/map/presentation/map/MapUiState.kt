@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
@@ -331,13 +332,13 @@ enum class TransitNote {
  */
 @Immutable
 sealed interface TransitHandOff {
-    data class Open(val url: String) : TransitHandOff
+    data class Open(val directions: TransitDirections) : TransitHandOff
     data object Legs : TransitHandOff
 }
 
-/** A day's leg in the hand-off sheet: from one stop to the next, opened in Google Maps by [url]. */
+/** A day's leg in the hand-off sheet: from one stop to the next, opened in a maps app by [directions]. */
 @Immutable
-data class TransitHandOffLeg(val key: String, val from: TransitEnd, val to: TransitEnd, val url: String)
+data class TransitHandOffLeg(val key: String, val from: TransitEnd, val to: TransitEnd, val directions: TransitDirections)
 
 /** One walk or ride in the route card's row: a walk's minutes, a ride's line badge and minutes. */
 @Immutable

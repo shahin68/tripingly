@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.turbine.Event
@@ -3647,7 +3648,7 @@ class MapViewModelTest {
         assertEquals(TransitNote.NotHere, route.transitNote)
         // Two stops: Google Maps opens at once with the day's one leg.
         assertEquals(
-            TransitHandOff.Open("https://www.google.com/maps/dir/?api=1&origin=48.208500,16.373100&destination=48.210400,16.365500&travelmode=transit"),
+            TransitHandOff.Open(TransitDirections(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655))),
             route.transitHandOff,
         )
         assertNull(route.durationSeconds)
@@ -3678,8 +3679,8 @@ class MapViewModelTest {
         val sheet = assertIs<MapSheet.TransitHandOff>(viewModel.uiState.value.sheet)
         assertEquals(2, sheet.legs.size)
         assertEquals(
-            "https://www.google.com/maps/dir/?api=1&origin=48.210400,16.365500&destination=48.191500,16.380900&travelmode=transit",
-            sheet.legs[1].url,
+            TransitDirections(GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809)),
+            sheet.legs[1].directions,
         )
         assertEquals(listOf(1, 2), sheet.legs.map { it.from.icon?.stopNumber })
 
@@ -3897,7 +3898,7 @@ class MapViewModelTest {
         assertEquals(TransitNote.NotHere, route.transitNote)
         assertEquals(TravelMode.Transit, route.mode)
         assertEquals(
-            TransitHandOff.Open("https://www.google.com/maps/dir/?api=1&origin=48.200000,16.370000&destination=47.073700,15.437300&travelmode=transit"),
+            TransitHandOff.Open(TransitDirections(GeoPoint(48.2, 16.37), GeoPoint(47.0737, 15.4373))),
             route.transitHandOff,
         )
         assertTrue(routes.transitTimes.isEmpty())
