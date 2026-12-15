@@ -7,7 +7,6 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.config.AppConfig
-import com.falcon.tripingly.core.model.config.covers
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.photo.Photo
@@ -132,7 +131,7 @@ internal class MapStateMapper(
         search = model.search?.let { SearchState(it.query, it.results.map(::searchResultItem).distinctBy(SearchResultItem::key).toImmutableList(), it.isSearching || (model.placeFilter.name != null && model.placeFilter.isLoading)) },
         dayTabs = DayTabsState(days.map { day -> DayTab(day.id, day.position + 1, day.date?.let(DateUtils::formatAbbreviated), hasNew = day.markers.any { it.id in markedStopIds }, canDelete = canEdit && days.size > 1 && canDeleteDay(day.markers)) }.toImmutableList(), activeIndex),
         // While Around shows, its box is in the plan sheet; an A to B route's card comes back with ✕.
-        plan = route.between?.takeIf { model.around == null }?.let { PointRouteCardState(it.from, it.to, routeSummary().withTransitHandOff(it.from.location, it.to.location), it.fromLabel, it.toLabel) } ?: stopsCard(),
+        plan = route.between?.takeIf { model.around == null }?.let { PointRouteCardState(it.from, it.to, routeSummary().withTransitHandOff(listOf(it.from.location, it.to.location)), it.fromLabel, it.toLabel) } ?: stopsCard(),
         routeBar = route.routeBar(),
         // The card stays open under a sheet, so closing the sheet comes back to it.
         placeCard = placeCard(),
@@ -235,7 +234,7 @@ internal class MapStateMapper(
             isRouteOn = route.isDayRouteShown.takeIf { stops.size >= 2 },
             isRouteFailed = isRouteShown && route.isUnavailable && !route.isLoading,
             // Around's box takes the route card's place while it shows; the route itself stays on (Shahin, 2026-11-21).
-            route = routeSummary().takeIf { isRouteShown && around == null },
+            route = routeSummary().withTransitHandOff(stops.map { it.location }).takeIf { isRouteShown && around == null },
             legLabels = if (isRouteShown && isDayRoute) {
                 plan?.route?.legs.orEmpty().mapNotNull { leg -> leg.toMarkerId?.let { it to durationText(leg.durationSeconds) } }.toMap().toImmutableMap()
             } else {
@@ -320,14 +319,7 @@ internal class MapStateMapper(
         alongTheWay,
         selectedPlaceId = (model.selection as? Selection.Place)?.place?.id,
         addToDayNumber = dayNumber?.takeIf { canEdit },
-        isTransitCovered = isTransitCovered(),
     ).let { if (isVisitor) it.copy(alongChips = persistentListOf()) else it }
-
-    /** Public transport goes between the route's ends: both ends, or all the open day's stops, in one covered city. */
-    private fun isTransitCovered(): Boolean {
-        val ends = route.between?.let { listOf(it.from.location, it.to.location) } ?: days.getOrNull(activeIndex)?.markers.orEmpty().map { it.location }
-        return config.transitAreas.covers(ends)
-    }
 
     private fun pinRoutes(at: GeoPoint) = route.pinRoutes(at, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == at)
 
@@ -471,6 +463,7 @@ internal class MapStateMapper(
         is Sheet.SpotComments -> MapSheet.SpotComments(sheet.placeId, sheet.name, sheet.fromOpenDetails)
         Sheet.Members -> MapSheet.Members
         Sheet.TransitSteps -> transitSteps()
+        Sheet.TransitHandOff -> transitHandOff()
         // The days go back to the trips, the trips to the details they were opened from.
         is Sheet.AddToTrip -> MapSheet.AddToTrip(sheet.toState(stops), hasBack = sheet.trip != null || sheet.fromOpenDetails)
         is Sheet.SimilarSpots -> {
@@ -511,6 +504,15 @@ internal class MapStateMapper(
         )
         val (title, subtitle) = transitStepsHeader(transit)
         return MapSheet.TransitSteps(title, subtitle, rows.toImmutableList(), transit.isTypicalTimes, plan.attribution)
+    }
+
+    /** The open day's legs, stop to stop, each handed over to Google Maps; none while ours has a route. */
+    private fun transitHandOff(): MapSheet? {
+        if (route.transitNote == null || stops.size < 2) return null
+        val legs = stops.zipWithNext { from, to ->
+            TransitHandOffLeg("${from.id}>${to.id}", TransitEnd(from.title, from.transitIcon()), TransitEnd(to.title, to.transitIcon()), transitHandOffUrl(from.location, to.location))
+        }
+        return MapSheet.TransitHandOff(legs.toImmutableList())
     }
 
     /** A stop's circle in the steps: its cover photo, or its kind of place, with its number. */

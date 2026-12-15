@@ -353,6 +353,7 @@ class MapViewModel(
             is MapAction.Plan.ClosePointRoute -> routes.closePointRoute()
             is MapAction.Plan.OpenLeaveAt -> routes.openLeaveAt()
             is MapAction.Plan.OpenTransitSteps -> if (model.route.plan?.route?.legs.orEmpty().any { it.steps.isNotEmpty() }) openSheet(Sheet.TransitSteps)
+            is MapAction.Plan.OpenTransitHandOff -> if (model.route.transitNote != null) openSheet(Sheet.TransitHandOff)
         }
     }
 

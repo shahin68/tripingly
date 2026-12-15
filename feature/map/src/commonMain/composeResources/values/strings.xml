@@ -147,6 +147,9 @@
     <string name="map_mode_driving">Car</string>
     <string name="map_mode_transit">Public transport</string>
     <string name="map_transit_not_here">Public transport isn’t available here yet</string>
+    <string name="map_transit_unavailable">Public transport isn’t working right now</string>
+    <string name="map_transit_hand_off_title">Public transport in Google Maps</string>
+    <string name="map_transit_hand_off_to">to %1$s</string>
     <string name="map_transit_open_google_maps">Open in Google Maps</string>
     <string name="map_transit_no_connection">No connection at this time. Try another time.</string>
     <string name="map_transit_leave_at">Leave at %1$s</string>

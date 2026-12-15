@@ -147,6 +147,9 @@
     <string name="map_mode_driving">Auto</string>
     <string name="map_mode_transit">Öffentliche Verkehrsmittel</string>
     <string name="map_transit_not_here">Öffentliche Verkehrsmittel gibt es hier noch nicht</string>
+    <string name="map_transit_unavailable">Öffentliche Verkehrsmittel gehen gerade nicht</string>
+    <string name="map_transit_hand_off_title">Öffentliche Verkehrsmittel in Google Maps</string>
+    <string name="map_transit_hand_off_to">nach %1$s</string>
     <string name="map_transit_open_google_maps">In Google Maps öffnen</string>
     <string name="map_transit_no_connection">Zu dieser Zeit keine Verbindung. Versuch eine andere Zeit.</string>
     <string name="map_transit_leave_at">Abfahrt %1$s</string>

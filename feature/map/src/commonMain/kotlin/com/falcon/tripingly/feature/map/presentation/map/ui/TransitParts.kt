@@ -111,6 +111,12 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import com.falcon.tripingly.feature.map.presentation.component.NumberPill
+import androidx.compose.ui.platform.LocalUriHandler
+import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_to
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
 
 /**
  * The route's walks and rides in one rounded button, as the canvas's live demo draws them: walk minutes, line badges with
@@ -209,6 +215,7 @@ internal fun TransitNoteText(note: TransitNote, modifier: Modifier = Modifier) {
             when (note) {
                 TransitNote.NotHere -> Res.string.map_transit_not_here
                 TransitNote.NoConnection -> Res.string.map_transit_no_connection
+                TransitNote.Unavailable -> Res.string.map_transit_unavailable
             },
         ),
         style = MaterialTheme.typography.bodySmall,
@@ -244,6 +251,57 @@ internal fun TransitStepsSheet(sheet: MapSheet.TransitSteps, onClose: () -> Unit
                 }
             }
         }
+    }
+}
+
+/**
+ * A day's legs when our public transport has no route: each row is one leg, stop to stop, and opens Google Maps by public
+ * transport (Shahin, 2026-12-15). The sheet stays, so the next leg is one tap away.
+ */
+@Composable
+internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
+        SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.verticalFadingEdge(listState),
+            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            items(sheet.legs, key = { it.key }) { leg ->
+                TransitHandOffRow(leg, onClick = { runCatching { uriHandler.openUri(leg.url) } }, Modifier.animateItem())
+            }
+        }
+    }
+}
+
+/** One leg: the stop it leaves from (circle, number, name), "to" the next one, and Google Maps' open mark at the end. */
+@Composable
+private fun TransitHandOffRow(leg: TransitHandOffLeg, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.extendedColors.controlFill)
+            .clickable(onClickLabel = stringResource(Res.string.map_transit_open_google_maps), role = Role.Button, onClick = onClick)
+            .padding(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    ) {
+        leg.from.icon?.let { PlaceCircle(it) }
+        Column(Modifier.weight(1f)) {
+            Text(leg.from.title?.asString().orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(Res.string.map_transit_hand_off_to, leg.to.title?.asString().orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(TripinlyIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 

@@ -132,6 +132,8 @@ sealed interface MapAction {
         data object OpenLeaveAt : Plan
         /** By public transport, the walks and rides open step by step in a sheet. */
         data object OpenTransitSteps : Plan
+        /** No public transport route on a day of three or more stops: its legs open in a sheet, each to Google Maps. */
+        data object OpenTransitHandOff : Plan
     }
 
     /** The filter circle at the map's top end, which opens into chips of kinds of places. */

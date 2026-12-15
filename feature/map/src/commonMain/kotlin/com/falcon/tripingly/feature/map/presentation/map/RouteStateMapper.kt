@@ -41,10 +41,9 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The route card's summary of [plan] (a real one, or null while there is none); [isTransitCovered]: public transport goes
- * between the route's ends.
+ * The route card's summary of [plan] (a real one, or null while there is none).
  */
-internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayPlace>, selectedPlaceId: String?, addToDayNumber: Int?, isTransitCovered: Boolean) = RouteSummaryState(
+internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayPlace>, selectedPlaceId: String?, addToDayNumber: Int?) = RouteSummaryState(
     mode = travelMode,
     durationSeconds = plan?.route?.durationSeconds,
     distanceMeters = plan?.route?.distanceMeters,
@@ -53,7 +52,6 @@ internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayP
     alongTheWay = alongTheWay.toImmutableList(),
     selectedPlaceId = selectedPlaceId,
     addToDayNumber = addToDayNumber,
-    isTransitCovered = isTransitCovered,
     leaveAt = leaveAt(),
     transitNote = transitNote,
     transitTimes = plan?.route?.takeIf { planMode == TravelMode.Transit }?.let { route ->
@@ -83,9 +81,11 @@ internal fun categoryChips(counts: List<CategoryCount>, selected: Set<PlaceCateg
         ).toImmutableList()
 }
 
-/** Outside our public transport area: the button that hands A to B over to Google Maps (see [RouteSummaryState.transitHandOffUrl]). */
-internal fun RouteSummaryState.withTransitHandOff(from: GeoPoint, to: GeoPoint) =
-    if (transitNote == TransitNote.NotHere) copy(transitHandOffUrl = transitHandOffUrl(from, to)) else this
+/** No public transport route between [ends] (A to B, or a day's stops in order): the hand-off to Google Maps. */
+internal fun RouteSummaryState.withTransitHandOff(ends: List<GeoPoint>): RouteSummaryState {
+    if (transitNote == null || ends.size < 2) return this
+    return copy(transitHandOff = if (ends.size == 2) TransitHandOff.Open(transitHandOffUrl(ends[0], ends[1])) else TransitHandOff.Legs)
+}
 
 /** Google Maps' directions by public transport: the Google Maps app where it's installed, the browser where not. */
 internal fun transitHandOffUrl(from: GeoPoint, to: GeoPoint) =

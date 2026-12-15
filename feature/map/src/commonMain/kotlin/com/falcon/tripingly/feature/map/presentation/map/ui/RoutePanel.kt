@@ -47,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalUriHandler
@@ -84,6 +83,7 @@ import com.falcon.tripingly.feature.map.presentation.map.LeaveAtState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.TransitChip
 import com.falcon.tripingly.feature.map.presentation.map.RouteSummaryState
+import com.falcon.tripingly.feature.map.presentation.map.TransitHandOff
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewRoute
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -97,15 +97,14 @@ internal val RouteGrowEasing = CubicBezierEasing(0.2f, 0.6f, 0.1f, 1f)
 internal const val ROUTE_GROW_MILLIS = 280
 
 /**
- * How to travel: walk, bike, car or public transport as icons, uncolored; the names are their descriptions. Where public
- * transport doesn't go ([isTransitCovered] off) its tram is dimmed, and a tap only shows a note (Shahin, 2026-11-15).
+ * How to travel: walk, bike, car or public transport as icons, uncolored; the names are their descriptions. Public
+ * transport is never dimmed: where it doesn't go, picking it shows a note and the hand-off (Shahin, 2026-12-15).
  */
 @Composable
 internal fun TravelModeToggle(
     mode: TravelMode,
     onModeSelected: (TravelMode) -> Unit,
     modifier: Modifier = Modifier,
-    isTransitCovered: Boolean = true,
 ) {
     SegmentedToggle(modifier) {
         TravelMode.entries.forEach { entry ->
@@ -115,7 +114,6 @@ internal fun TravelModeToggle(
                 onClick = { onModeSelected(entry) },
                 icon = entry.icon(),
                 showLabel = false,
-                modifier = Modifier.alpha(if (entry == TravelMode.Transit && !isTransitCovered) DIMMED_ALPHA else 1f),
             )
         }
     }
@@ -173,14 +171,14 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
         ) {
             RouteIcon(route.isLoading)
             RouteTotals(route, Modifier.weight(1f))
-            TravelModeToggle(route.mode, onModeSelected = { onAction(MapAction.Plan.SelectTravelMode(it)) }, modifier = Modifier.width(ModesWidth), isTransitCovered = route.isTransitCovered)
+            TravelModeToggle(route.mode, onModeSelected = { onAction(MapAction.Plan.SelectTravelMode(it)) }, modifier = Modifier.width(ModesWidth))
         }
         // Public transport's rows come and go as its way of travelling is picked: they glide open and shut.
         // Outside our area, A to B hands over to Google Maps by public transport (Shahin, 2026-12-15).
         GlidingRow(route.transitNote, rowMotion(1, isAnimated)) { note ->
             Row(below, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                 TransitNoteText(note, Modifier.weight(1f))
-                route.transitHandOffUrl?.let { TransitHandOffButton(it) }
+                route.transitHandOff?.let { TransitHandOffButton(it, onAction) }
             }
         }
         // The steps and when to leave share one row: the steps take the room, the time sits compact at the end.
@@ -343,8 +341,6 @@ private val RowHeight = 48.dp
 /** Four 40 dp options in 4 dp of track and gaps: each picked option is a circle. */
 private val ModesWidth = 180.dp
 
-/** The tram where public transport doesn't go. */
-private const val DIMMED_ALPHA = 0.38f
 private val SpinnerSize = 20.dp
 
 // The canvas's timings: the card fades in fast and out late while its height eases; rows follow one after another.
@@ -367,11 +363,18 @@ private const val ICON_SWAP_MILLIS = 160
 /** How much of the content colour shades the route card over the sheet. */
 private const val CARD_SHADE = 0.05f
 
-/** "Open in Google Maps": the same trip by public transport there. */
+/** "Open in Google Maps": the same trip by public transport there, or a longer day's legs to pick from. */
 @Composable
-private fun TransitHandOffButton(url: String) {
+private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) -> Unit) {
     val uriHandler = LocalUriHandler.current
-    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+    TextButton(
+        onClick = {
+            when (handOff) {
+                is TransitHandOff.Open -> runCatching { uriHandler.openUri(handOff.url) }
+                TransitHandOff.Legs -> onAction(MapAction.Plan.OpenTransitHandOff)
+            }
+        },
+    ) {
         Text(stringResource(Res.string.map_transit_open_google_maps))
     }
 }
