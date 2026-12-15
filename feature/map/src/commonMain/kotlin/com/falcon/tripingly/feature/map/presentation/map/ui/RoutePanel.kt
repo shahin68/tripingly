@@ -197,12 +197,13 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
                 row.leaveAt?.let { LeaveAtButton(it, onAction) }
             }
         }
-        if (route.isEstimated) {
+        // Glides in and out like the other rows, never a snap (Shahin, 2026-12-15).
+        GlidingRow(Unit.takeIf { route.isEstimated }, rowMotion(1, isAnimated)) {
             Text(
                 text = stringResource(Res.string.map_route_estimated),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = below.then(rowMotion(1, isAnimated)),
+                modifier = below,
             )
         }
         // Another day's (or other ends') route brings other places: its lists start afresh instead of every old chip and

@@ -91,7 +91,7 @@ private val LibraryCredits = listOf(
     LibraryCredit("Firebase", APACHE, "https://github.com/firebase/firebase-android-sdk"),
     LibraryCredit("Google Sign-In for iOS", APACHE, "https://github.com/google/GoogleSignIn-iOS"),
     LibraryCredit("RevenueCat", "MIT License", "https://github.com/RevenueCat/purchases-kmp"),
-    LibraryCredit("Manrope font", "SIL Open Font License 1.1", "https://github.com/sharanda/manrope"),
+    LibraryCredit("Manrope font", "SIL Open Font License 1.1", "https://fonts.google.com/specimen/Manrope"),
 )
 
 @Preview
