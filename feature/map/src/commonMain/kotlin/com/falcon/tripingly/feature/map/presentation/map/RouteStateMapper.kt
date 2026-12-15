@@ -47,7 +47,8 @@ internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayP
     mode = travelMode,
     durationSeconds = plan?.route?.durationSeconds,
     distanceMeters = plan?.route?.distanceMeters,
-    isEstimated = isUnavailable || this.plan?.isEstimated == true,
+    // Public transport with legs missing says so in its own note.
+    isEstimated = isUnavailable || (this.plan?.isEstimated == true && transitNote == null),
     isLoading = isLoading,
     alongTheWay = alongTheWay.toImmutableList(),
     selectedPlaceId = selectedPlaceId,

@@ -106,8 +106,11 @@ internal class MapStateMapper(
     /** A viewer's + puts a stop or place on one of my trips, as Spotlight's does; an editor's puts a place on the open day. */
     private val copyAdd = PinAdd.ToMyTrip.takeIf { (role != null && !canEdit) || isSpotlight }
     private val route = model.route
-    /** Only a real route is drawn; without one the day keeps its own lines between the stops. */
-    private val plan = route.plan?.takeIf { !it.isEstimated }
+    /**
+     * Only a real route is drawn; without one the day keeps its own lines between the stops. A public transport day with
+     * some legs missing is real for the rest: those legs are walks (Shahin, 2026-12-15).
+     */
+    private val plan = route.plan?.takeIf { !it.isEstimated || route.planMode == TravelMode.Transit }
     private val isDayRoute = route.between == null && route.isDayRouteShown
     private val routePoints = plan?.route?.points.orEmpty().map { Coordinates(it.lat, it.lng) }
         .takeIf { isDayRoute || route.between != null }.orEmpty()

@@ -3691,7 +3691,7 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `a day by public transport with some legs missing shows the note and the hand-off, not "Routes aren't available"`() = runTest(testDispatcher) {
+    fun `a day by public transport with some legs missing keeps the legs found and shows the note and the hand-off`() = runTest(testDispatcher) {
         addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809))
         val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
         testScheduler.advanceUntilIdle()
@@ -3706,7 +3706,8 @@ class MapViewModelTest {
         assertEquals(TransitNote.SomeMissing, route.transitNote)
         assertEquals(TransitHandOff.Legs, route.transitHandOff)
         assertEquals(false, route.isEstimated)
-        state.assertStopPath()
+        // The legs found are drawn as the route, not the day's own lines between the stops.
+        assertNotEquals(stopPathShape(state.stopPositions), state.layers.line)
         assertNull(state.message)
     }
 

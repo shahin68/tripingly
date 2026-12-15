@@ -470,7 +470,7 @@ internal class MapRouting(
         context.update {
             when {
                 // No public transport here or at this time: a note in the card, never a banner (Shahin, 2026-11-15).
-                transitNote != null -> it.copy(route = it.route.copy(plan = null, isUnavailable = false, isLoading = false, transitAt = time, transitNote = transitNote))
+                // Some legs with no connection: every leg found is still drawn, the rest are walks (Shahin, 2026-12-15).
                 result is AppResult.Success -> it.copy(
                     route = it.route.copy(
                         plan = result.data,
@@ -479,8 +479,10 @@ internal class MapRouting(
                         isUnavailable = false,
                         isLoading = false,
                         transitAt = time,
+                        transitNote = transitNote,
                     ),
                 )
+                transitNote != null -> it.copy(route = it.route.copy(plan = null, isUnavailable = false, isLoading = false, transitAt = time, transitNote = transitNote))
                 // Not Pro after all (Pro ended): the route closes. Asked by a tap, the paywall opens; otherwise the
                 // server's message shows (Shahin, 2026-11-21).
                 result is AppResult.Error -> if (isNotPro) {
