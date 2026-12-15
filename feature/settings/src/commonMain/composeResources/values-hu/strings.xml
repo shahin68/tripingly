@@ -75,5 +75,6 @@
     <string name="settings_credits_data">Adatok és szolgáltatások</string>
     <string name="settings_credits_libraries">Nyílt forráskódú könyvtárak</string>
     <string name="settings_credit_timetables">Menetrendek: Wiener Linien (CC BY 4.0)</string>
+    <string name="settings_credit_natural_earth">Országok, régiók és városok: Natural Earth</string>
     <string name="settings_credit_google_maps">Térképek: Google</string>
 </resources>

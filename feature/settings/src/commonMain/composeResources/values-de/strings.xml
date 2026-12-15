@@ -75,5 +75,6 @@
     <string name="settings_credits_data">Daten und Dienste</string>
     <string name="settings_credits_libraries">Open-Source-Bibliotheken</string>
     <string name="settings_credit_timetables">Fahrpläne von Wiener Linien (CC BY 4.0)</string>
+    <string name="settings_credit_natural_earth">Länder, Regionen und Städte von Natural Earth</string>
     <string name="settings_credit_google_maps">Karten von Google</string>
 </resources>

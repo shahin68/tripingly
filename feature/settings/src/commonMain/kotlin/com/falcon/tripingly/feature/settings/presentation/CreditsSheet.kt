@@ -20,6 +20,7 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.settings.generated.resources.Res
 import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_commons
+import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_natural_earth
 import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_google_maps
 import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_photon
 import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_routes
@@ -74,6 +75,7 @@ private val DataCredits: List<Pair<StringResource, String>> = listOf(
     Res.string.settings_credit_photon to "https://photon.komoot.io",
     Res.string.settings_credit_commons to "https://commons.wikimedia.org",
     Res.string.settings_credit_timetables to "https://www.wienerlinien.at/open-data",
+    Res.string.settings_credit_natural_earth to "https://www.naturalearthdata.com",
     Res.string.settings_credit_google_maps to "https://www.google.com/help/terms_maps/",
 )
 
