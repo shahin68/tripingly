@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -74,6 +75,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_mode_driving
 import com.falcon.tripingly.feature.map.generated.resources.map_mode_transit
 import com.falcon.tripingly.feature.map.generated.resources.map_mode_walking
 import com.falcon.tripingly.feature.map.generated.resources.map_route_estimated
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
 import com.falcon.tripingly.feature.map.generated.resources.map_route_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_route_km
 import com.falcon.tripingly.feature.map.generated.resources.map_route_meters
@@ -174,7 +176,13 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
             TravelModeToggle(route.mode, onModeSelected = { onAction(MapAction.Plan.SelectTravelMode(it)) }, modifier = Modifier.width(ModesWidth), isTransitCovered = route.isTransitCovered)
         }
         // Public transport's rows come and go as its way of travelling is picked: they glide open and shut.
-        GlidingRow(route.transitNote, rowMotion(1, isAnimated)) { TransitNoteText(it, below) }
+        // Outside our area, A to B hands over to Google Maps by public transport (Shahin, 2026-12-15).
+        GlidingRow(route.transitNote, rowMotion(1, isAnimated)) { note ->
+            Row(below, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                TransitNoteText(note, Modifier.weight(1f))
+                route.transitHandOffUrl?.let { TransitHandOffButton(it) }
+            }
+        }
         // The steps and when to leave share one row: the steps take the room, the time sits compact at the end.
         GlidingRow(TransitRow(route.transitLegs, route.leaveAt).takeIf { it.legs.isNotEmpty() || it.leaveAt != null }, rowMotion(1, isAnimated)) { row ->
             Row(below, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
@@ -358,6 +366,15 @@ private const val ICON_SWAP_MILLIS = 160
 
 /** How much of the content colour shades the route card over the sheet. */
 private const val CARD_SHADE = 0.05f
+
+/** "Open in Google Maps": the same trip by public transport there. */
+@Composable
+private fun TransitHandOffButton(url: String) {
+    val uriHandler = LocalUriHandler.current
+    TextButton(onClick = { runCatching { uriHandler.openUri(url) } }) {
+        Text(stringResource(Res.string.map_transit_open_google_maps))
+    }
+}
 
 /** The routes' credits ("© openrouteservice.org | © OpenStreetMap contributors"), tappable like the map's. */
 @Composable

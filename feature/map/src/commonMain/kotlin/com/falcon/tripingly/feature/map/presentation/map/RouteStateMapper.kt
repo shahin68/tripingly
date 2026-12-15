@@ -35,6 +35,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.abs
+import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -79,6 +81,21 @@ internal fun categoryChips(counts: List<CategoryCount>, selected: Set<PlaceCateg
         counts.map { CategoryChip(it.category, it.count, isSelected = it.category in selected) } +
             selected.filter { it !in counted }.map { CategoryChip(it, 0, isSelected = true) }
         ).toImmutableList()
+}
+
+/** Outside our public transport area: the button that hands A to B over to Google Maps (see [RouteSummaryState.transitHandOffUrl]). */
+internal fun RouteSummaryState.withTransitHandOff(from: GeoPoint, to: GeoPoint) =
+    if (transitNote == TransitNote.NotHere) copy(transitHandOffUrl = transitHandOffUrl(from, to)) else this
+
+/** Google Maps' directions by public transport: the Google Maps app where it's installed, the browser where not. */
+internal fun transitHandOffUrl(from: GeoPoint, to: GeoPoint) =
+    "https://www.google.com/maps/dir/?api=1&origin=${degrees(from.lat)},${degrees(from.lng)}&destination=${degrees(to.lat)},${degrees(to.lng)}&travelmode=transit"
+
+/** "-0.000100" rather than Double's "-1.0E-4": six decimals, about 10 cm. */
+private fun degrees(value: Double): String {
+    val micro = (value * 1_000_000).roundToLong()
+    val whole = abs(micro)
+    return "${if (micro < 0) "-" else ""}${whole / 1_000_000}.${(whole % 1_000_000).toString().padStart(6, '0')}"
 }
 
 /**

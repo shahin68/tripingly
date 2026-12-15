@@ -297,6 +297,11 @@ data class RouteSummaryState(
     val leaveAt: LeaveAtState? = null,
     /** Why there is no public transport route: a note in the card, never a banner. */
     val transitNote: TransitNote? = null,
+    /**
+     * Outside our public transport area, from A to B: Google Maps' directions by public transport between the ends, opened
+     * by a button next to the note (Shahin, 2026-12-15). Null on a day's route: Google can't plan public transport through stops.
+     */
+    val transitHandOffUrl: String? = null,
     /** By public transport: "09:12 – 09:36 · 1 change" under the time, in place of the length. */
     val transitTimes: UiText? = null,
     /** By public transport: its walks and rides in a row; a tap opens them step by step. */

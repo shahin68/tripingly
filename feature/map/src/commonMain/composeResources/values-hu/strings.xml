@@ -147,6 +147,7 @@
     <string name="map_mode_driving">Autó</string>
     <string name="map_mode_transit">Tömegközlekedés</string>
     <string name="map_transit_not_here">Itt még nincs tömegközlekedés</string>
+    <string name="map_transit_open_google_maps">Megnyitás a Google Térképben</string>
     <string name="map_transit_no_connection">Ebben az időpontban nincs járat. Próbálj másik időpontot.</string>
     <string name="map_transit_leave_at">Indulás: %1$s</string>
     <string name="map_transit_arrive_by">Érkezés: %1$s</string>

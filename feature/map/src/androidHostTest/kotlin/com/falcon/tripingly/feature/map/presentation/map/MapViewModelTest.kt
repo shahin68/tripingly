@@ -3642,6 +3642,8 @@ class MapViewModelTest {
         val route = assertNotNull(viewModel.uiState.value.stopsCard?.route)
         assertEquals(TravelMode.Walking, route.mode)
         assertEquals(TransitNote.NotHere, route.transitNote)
+        // A day's route isn't handed over: Google can't plan public transport through stops.
+        assertNull(route.transitHandOffUrl)
         assertNull(route.leaveAt)
         assertNull(viewModel.uiState.value.message)
         assertTrue(routes.transitTimes.isEmpty())
@@ -3794,6 +3796,32 @@ class MapViewModelTest {
         val route = assertNotNull(viewModel.uiState.value.stopsCard?.route)
         assertNull(route.transitNote)
         assertTrue(route.transitLegs.isNotEmpty())
+    }
+
+    @Test
+    fun `public transport from A to B outside a covered city hands over to Google Maps`() = runTest(testDispatcher) {
+        // Vienna to Graz: no covered city holds both ends.
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        val uhrturm = MapPlace("g", "Uhrturm", PlaceCategory("attraction"), GeoPoint(47.0737, 15.4373), isTripinly = false, hotCount = 0, prominence = 80)
+        fakeLocationRepository.locationResult = Coordinates(48.2, 16.37).asSuccess()
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(uhrturm))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PinRoute.GoHere)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.pointRouteCard?.route?.transitHandOffUrl)
+
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+        val route = assertNotNull(viewModel.uiState.value.pointRouteCard?.route)
+        assertEquals(TransitNote.NotHere, route.transitNote)
+        assertEquals(
+            "https://www.google.com/maps/dir/?api=1&origin=48.200000,16.370000&destination=47.073700,15.437300&travelmode=transit",
+            route.transitHandOffUrl,
+        )
+        assertTrue(routes.transitTimes.isEmpty())
     }
 
     @Test
