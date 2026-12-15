@@ -234,7 +234,7 @@ internal class MapStateMapper(
             isRouteOn = route.isDayRouteShown.takeIf { stops.size >= 2 },
             isRouteFailed = isRouteShown && route.isUnavailable && !route.isLoading,
             // Around's box takes the route card's place while it shows; the route itself stays on (Shahin, 2026-11-21).
-            route = routeSummary().withTransitHandOff(stops.map { it.location }).takeIf { isRouteShown && around == null },
+            route = routeSummary().withTransitHandOff(stops.map { GeoPoint(it.position.latitude, it.position.longitude) }).takeIf { isRouteShown && around == null },
             legLabels = if (isRouteShown && isDayRoute) {
                 plan?.route?.legs.orEmpty().mapNotNull { leg -> leg.toMarkerId?.let { it to durationText(leg.durationSeconds) } }.toMap().toImmutableMap()
             } else {
@@ -510,7 +510,7 @@ internal class MapStateMapper(
     private fun transitHandOff(): MapSheet? {
         if (route.transitNote == null || stops.size < 2) return null
         val legs = stops.zipWithNext { from, to ->
-            TransitHandOffLeg("${from.id}>${to.id}", TransitEnd(from.title, from.transitIcon()), TransitEnd(to.title, to.transitIcon()), transitHandOffUrl(from.location, to.location))
+            TransitHandOffLeg("${from.id}>${to.id}", TransitEnd(from.title, from.transitIcon()), TransitEnd(to.title, to.transitIcon()), transitHandOffUrl(GeoPoint(from.position.latitude, from.position.longitude), GeoPoint(to.position.latitude, to.position.longitude)))
         }
         return MapSheet.TransitHandOff(legs.toImmutableList())
     }

@@ -8,14 +8,14 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,18 +39,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -61,6 +60,7 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.icon
+import com.falcon.tripingly.core.designsystem.component.marqueeWhenLong
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.MapPlace
@@ -74,15 +74,15 @@ import com.falcon.tripingly.feature.map.generated.resources.map_mode_driving
 import com.falcon.tripingly.feature.map.generated.resources.map_mode_transit
 import com.falcon.tripingly.feature.map.generated.resources.map_mode_walking
 import com.falcon.tripingly.feature.map.generated.resources.map_route_estimated
-import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
 import com.falcon.tripingly.feature.map.generated.resources.map_route_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_route_km
 import com.falcon.tripingly.feature.map.generated.resources.map_route_meters
 import com.falcon.tripingly.feature.map.generated.resources.map_route_minutes
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
 import com.falcon.tripingly.feature.map.presentation.map.LeaveAtState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
-import com.falcon.tripingly.feature.map.presentation.map.TransitChip
 import com.falcon.tripingly.feature.map.presentation.map.RouteSummaryState
+import com.falcon.tripingly.feature.map.presentation.map.TransitChip
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOff
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewRoute
 import kotlin.math.roundToInt
@@ -311,10 +311,10 @@ private fun RouteIcon(isLoading: Boolean) {
 private fun RouteTotals(route: RouteSummaryState, modifier: Modifier = Modifier) {
     Column(modifier) {
         route.durationSeconds?.let {
-            Text(durationLabel(it), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(durationLabel(it), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.marqueeWhenLong())
         }
         (route.transitTimes ?: route.distanceMeters?.let(::distanceText))?.let {
-            Text(it.asString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(it.asString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.marqueeWhenLong())
         }
     }
 }
