@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -44,6 +45,7 @@ import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.floatingBottom
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -91,7 +93,7 @@ internal fun SpotMapScreen(
     cameraCommands: Flow<CameraCommand>,
     onAction: (SpotMapAction) -> Unit,
     onMapAction: (MapAction) -> Unit,
-    planSheet: AnchoredDraggableState<PlanSheetValue> = rememberPlanSheetState(),
+    planSheet: AnchoredDraggableState<PlanSheetValue> = rememberPlanSheetState(PlanSheetValue.Half),
 ) {
     val map = state.map
     val spot = state.spot
@@ -142,6 +144,9 @@ internal fun SpotMapScreen(
         // The pulled-up sheet doesn't count: only the part that always shows, the route or Around and the buttons.
         val coveredBottom = (barHeight?.second ?: 0.dp) + (creditsHeight ?: 0.dp)
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom) { onMapAction(MapAction.MapView.LayoutChange) }
+        // The sheet's middle stop, where a spot opens: its top at about the middle of the screen (Shahin, 2026-12-15). In
+        // landscape the sheet is beside the map and the stop is its top, so it's always there, also after a rotation.
+        val sheetHalf = maxHeight / 2 - WindowInsets.floatingBottom.asPaddingValues().calculateBottomPadding()
         val fit by rememberUpdatedState { bounds: GeoBounds ->
             layout.fit(bounds, pulledUp = if (!layout.isWide) with(density) { planSheet.pulledUp().toDp() } else 0.dp)
         }
@@ -239,6 +244,7 @@ internal fun SpotMapScreen(
             isDayRouteOn = false,
             editorMenu = null,
             planSheet = planSheet,
+            spotSheetHalf = { if (layout.isWide) Int.MAX_VALUE else sheetHalf.roundToPx() },
             isWide = layout.isWide,
             onAction = onMapAction,
             onTabsHeight = { barHeight = (spot != null) to with(density) { it.toDp() } },

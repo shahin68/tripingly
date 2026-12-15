@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.falcon.tripingly.core.designsystem.component.GlassButtonColumn
@@ -124,6 +125,8 @@ internal fun BottomCards(
      * buttons and its rows. What it puts in `peekPart` (the plan and the buttons) shows while it's pulled down.
      */
     spotSheet: (@Composable (plan: @Composable () -> Unit, peekPart: Modifier) -> Unit)? = null,
+    /** The spot sheet's middle stop, in px of it shown there ([PlanSheet]'s `half`). */
+    spotSheetHalf: (Density.() -> Int)? = null,
     /** The fit button shows ([MapButtons]). */
     canFit: Boolean = true,
 ) {
@@ -213,7 +216,7 @@ internal fun BottomCards(
                         },
                     ) {
                         // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
-                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null, half = spotSheetHalf) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the
@@ -247,7 +250,8 @@ internal fun BottomCards(
                     }
                 } else {
                     Column {
-                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), content = planCard)
+                        // The spot map's middle stop stays, so a sheet resting there always has it.
+                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), half = spotSheetHalf, content = planCard)
                         // The day tabs stay at the bottom; the sheet opens above them.
                         Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
                             if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
