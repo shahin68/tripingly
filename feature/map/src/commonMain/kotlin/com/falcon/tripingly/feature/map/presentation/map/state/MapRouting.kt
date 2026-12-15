@@ -454,7 +454,11 @@ internal class MapRouting(
         val isNotPro = result is AppResult.Error && result.error.hasCode(RouteErrorCodes.PREMIUM_REQUIRED)
         val showsPaywall = isNotPro && request == tapped
         if (isNotPro) tapped = null
-        val transitNote = (result as? AppResult.Error)?.error?.let { error ->
+        // A public transport route where some legs found no connection comes back as an estimate (straight walks):
+        // the note and the hand-off instead, never "Routes aren't available" (Shahin, 2026-12-15).
+        val transitNote = if (request.mode == TravelMode.Transit && result is AppResult.Success && result.data.isEstimated) {
+            TransitNote.SomeMissing
+        } else (result as? AppResult.Error)?.error?.let { error ->
             when {
                 error.hasCode(RouteErrorCodes.TRANSIT_NO_COVERAGE) -> TransitNote.NotHere
                 error.hasCode(RouteErrorCodes.TRANSIT_NO_CONNECTION) -> TransitNote.NoConnection
@@ -465,6 +469,8 @@ internal class MapRouting(
         }
         context.update {
             when {
+                // No public transport here or at this time: a note in the card, never a banner (Shahin, 2026-11-15).
+                transitNote != null -> it.copy(route = it.route.copy(plan = null, isUnavailable = false, isLoading = false, transitAt = time, transitNote = transitNote))
                 result is AppResult.Success -> it.copy(
                     route = it.route.copy(
                         plan = result.data,
@@ -475,8 +481,6 @@ internal class MapRouting(
                         transitAt = time,
                     ),
                 )
-                // No public transport here or at this time: a note in the card, never a banner (Shahin, 2026-11-15).
-                transitNote != null -> it.copy(route = it.route.copy(plan = null, isUnavailable = false, isLoading = false, transitAt = time, transitNote = transitNote))
                 // Not Pro after all (Pro ended): the route closes. Asked by a tap, the paywall opens; otherwise the
                 // server's message shows (Shahin, 2026-11-21).
                 result is AppResult.Error -> if (isNotPro) {

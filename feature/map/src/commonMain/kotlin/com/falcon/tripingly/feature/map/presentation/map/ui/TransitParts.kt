@@ -113,6 +113,7 @@ import kotlin.time.Instant
 import com.falcon.tripingly.feature.map.presentation.component.NumberPill
 import androidx.compose.ui.platform.LocalUriHandler
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_to
@@ -216,6 +217,7 @@ internal fun TransitNoteText(note: TransitNote, modifier: Modifier = Modifier) {
                 TransitNote.NotHere -> Res.string.map_transit_not_here
                 TransitNote.NoConnection -> Res.string.map_transit_no_connection
                 TransitNote.Unavailable -> Res.string.map_transit_unavailable
+                TransitNote.SomeMissing -> Res.string.map_transit_some_missing
             },
         ),
         style = MaterialTheme.typography.bodySmall,

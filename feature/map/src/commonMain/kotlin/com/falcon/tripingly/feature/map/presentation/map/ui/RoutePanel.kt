@@ -34,9 +34,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -367,7 +367,8 @@ private const val CARD_SHADE = 0.05f
 @Composable
 private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) -> Unit) {
     val uriHandler = LocalUriHandler.current
-    TextButton(
+    // A map icon, not Google's logo: their logo needs Google's permission (Shahin asked for a logo, 2026-12-15).
+    IconButton(
         onClick = {
             when (handOff) {
                 is TransitHandOff.Open -> runCatching { uriHandler.openUri(handOff.url) }
@@ -375,7 +376,7 @@ private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) 
             }
         },
     ) {
-        Text(stringResource(Res.string.map_transit_open_google_maps))
+        Icon(TripinlyIcons.Map, contentDescription = stringResource(Res.string.map_transit_open_google_maps), tint = MaterialTheme.colorScheme.primary)
     }
 }
 

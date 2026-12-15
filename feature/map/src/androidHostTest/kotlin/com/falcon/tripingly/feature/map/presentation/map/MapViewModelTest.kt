@@ -280,6 +280,8 @@ class MapViewModelTest {
         val pointRoutePlaces = mutableListOf<Pair<String?, String?>>()
         /** Answers every route with this error when set. */
         var error: DataError.Network? = null
+        /** Day routes come back as the server's estimate (some legs without a route). */
+        var isEstimated = false
         /** The best order to propose; the fake's (nearest stop next) when null. */
         var bestOrder: List<String>? = null
         /** The places along every day route. */
@@ -296,7 +298,7 @@ class MapViewModelTest {
             dayRoutes += day.markers.map { it.id } to mode
             categoryRequests += categories
             if (mode == TravelMode.Transit) transitTimes += departAt?.let { TransitTime(it) }
-            return error?.asError() ?: fake.dayRoute(tripId, day, mode, departAt, categories).map { it.copy(alongTheWay = alongTheWay, alongTheWayCounts = alongTheWayCounts) }
+            return error?.asError() ?: fake.dayRoute(tripId, day, mode, departAt, categories).map { it.copy(alongTheWay = alongTheWay, alongTheWayCounts = alongTheWayCounts, isEstimated = isEstimated) }
         }
 
         override suspend fun route(
@@ -3686,6 +3688,26 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.sheet)
         assertNull(viewModel.uiState.value.stopsCard?.route?.transitHandOff)
+    }
+
+    @Test
+    fun `a day by public transport with some legs missing shows the note and the hand-off, not "Routes aren't available"`() = runTest(testDispatcher) {
+        addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809))
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.ToggleRoute)
+        testScheduler.advanceUntilIdle()
+        routes.isEstimated = true
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        val route = assertNotNull(state.stopsCard?.route)
+        assertEquals(TransitNote.SomeMissing, route.transitNote)
+        assertEquals(TransitHandOff.Legs, route.transitHandOff)
+        assertEquals(false, route.isEstimated)
+        state.assertStopPath()
+        assertNull(state.message)
     }
 
     @Test

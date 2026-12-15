@@ -320,6 +320,8 @@ enum class TransitNote {
     NoConnection,
     /** Our public transport service failed or used up its daily limit (503): the hand-off still helps (Shahin, 2026-12-15). */
     Unavailable,
+    /** Some of a day's legs have no connection at the time asked (the server's estimate); Google Maps per leg helps. */
+    SomeMissing,
 }
 
 /**
