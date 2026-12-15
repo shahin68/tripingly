@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,11 +101,19 @@ fun AvatarCircle(
                 .background(letterBackground),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = name.trim().firstOrNull()?.uppercase().orEmpty(),
-                color = MaterialTheme.extendedColors.onAvatar,
-                style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-            )
+            // No name yet (onboarding, before it's typed): a person instead of an empty circle, fading into the letter
+            // as the name comes, and under the photo once one is set (Shahin, 2026-12-15).
+            Crossfade(targetState = name.trim().firstOrNull()?.uppercase(), label = "avatar letter") { letter ->
+                if (letter == null) {
+                    Icon(TripinlyIcons.Person, contentDescription = null, tint = MaterialTheme.extendedColors.onAvatar, modifier = Modifier.size(size * EMPTY_ICON_SIZE))
+                } else {
+                    Text(
+                        text = letter,
+                        color = MaterialTheme.extendedColors.onAvatar,
+                        style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
             if (photo != null) {
                 val context = LocalPlatformContext.current
                 AsyncImage(
@@ -350,3 +359,6 @@ private fun AvatarStackDarkPreview() {
         }
     }
 }
+
+/** The person drawn in an avatar without a name, as part of its size. */
+private const val EMPTY_ICON_SIZE = 0.5f

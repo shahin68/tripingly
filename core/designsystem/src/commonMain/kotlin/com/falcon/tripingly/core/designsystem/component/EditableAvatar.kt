@@ -114,6 +114,7 @@ private fun EditableAvatarPreviewContent() {
     Row(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) {
         EditableAvatar(name = "Jonas", photo = null, isSaving = false, onChoose = {}, onRemove = {})
         EditableAvatar(name = "Jonas", photo = null, isSaving = true, onChoose = {}, onRemove = {}, modifier = Modifier.padding(start = MaterialTheme.spacing.medium))
+        EditableAvatar(name = "", photo = null, isSaving = false, onChoose = {}, onRemove = {}, modifier = Modifier.padding(start = MaterialTheme.spacing.medium))
     }
 }
 
