@@ -206,7 +206,7 @@ private object Parts {
     val camera = LinePart(body = listOf("M3.5 9.6A2.6 2.6 0 0 1 6.1 7h2.1l1.2-1.8a1.6 1.6 0 0 1 1.3-.7h2.6a1.6 1.6 0 0 1 1.3.7L15.8 7h2.1a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H6.1a2.6 2.6 0 0 1-2.6-2.6z"), inl = listOf("M8.5 13.3a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z"), dots = listOf(LineCircle(17.2f, 10.1f, 0.9f)))
     val cap = LinePart(body = listOf("M12 5l9.5 4.5L12 14 2.5 9.5z"), out = listOf("M6.5 11.6v4.3c1.4 1.5 3.3 2.3 5.5 2.3s4.1-.8 5.5-2.3v-4.3", "M21.5 9.5v5"))
     val car = LinePart(body = listOf("M4 13.2a2 2 0 0 1 1.3-1.9l1.4-4.1A2.5 2.5 0 0 1 9 5.5h6a2.5 2.5 0 0 1 2.3 1.7l1.4 4.1a2 2 0 0 1 1.3 1.9V17a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17z"), out = listOf("M7 18.6v1.9", "M17 18.6v1.9"), inl = listOf("M6.6 11.3h10.8"), dots = listOf(LineCircle(7.7f, 14.9f, 1.0f), LineCircle(16.3f, 14.9f, 1.0f)))
-    val castle = LinePart(body = listOf("M4.5 20.5V7.5h2.7v2.6h2.4V7.5h4.8v2.6h2.4V7.5h2.7v13z"), fills = listOf("M10 20.4V17.3a2 2 0 0 1 4 0V20.4Z"), cutFills = listOf("M10 19.4h4v2.6h-4Z"))
+    val castle = LinePart(body = listOf("M4 20.5V5.5h1.8v2h2v-2h1.8V10.5h4.8V5.5h1.8v2h2v-2h1.8V20.5Z"), fills = listOf("M9.6 20.4V17a2.4 2.4 0 0 1 4.8 0V20.4Z"), cutFills = listOf("M9.6 19.4h4.8v2.6h-4.8Z"))
     val check = LinePart(out = listOf("M5.7 12.4l4 4L18.2 7.6"), weight = 1.2857f)
     val chevD = LinePart(out = listOf("M6.6 9.8 12 15.2l5.4-5.4"), weight = 1.2857f)
     val chevR = LinePart(out = listOf("M9.8 6.6 15.2 12l-5.4 5.4"), weight = 1.2857f)

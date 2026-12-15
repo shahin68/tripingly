@@ -160,6 +160,7 @@ class PlaceRepositoryTest {
         searchAnswer = """{"items":[{"source":"photon","id":null,"name":"Wien","category":null,"location":{"lat":48.2,"lng":16.37},
             "isTripinly":false,"hotCount":0,"prominence":0,"type":"city","address":"Austria","osmType":"relation","osmId":"109166",
             "bounds":{"west":16.18,"south":48.12,"east":16.58,"north":48.32},"countryCode":"AT"}],"attribution":"© OpenStreetMap contributors"}"""
+            .lines().joinToString("") { it.trim() } // one streamed part is one line
 
         val wien = assertIs<AppResult.Success<List<PlaceSearchResult>>>(repository().searchDestinations("Wien").single()).data.single()
 
