@@ -126,7 +126,7 @@ class PlaceRepositoryTest {
     }
 
     @Test
-    fun `a streamed search gives our part first, then the full answer, from one request`() = runTest {
+    fun `a streamed search gives our part first and then the full answer from one request`() = runTest {
         val ours = """{"items":[{"source":"place","id":"p1","name":"DC Flats","category":"hotel","location":{"lat":48.23,"lng":16.41},
             "isTripinly":true,"hotCount":3,"prominence":10,"type":null,"address":null,"osmType":null,"osmId":null,"bounds":null,
             "countryCode":null}],"city":null,"attribution":"© OpenStreetMap contributors"}""".replace("\n", "")
