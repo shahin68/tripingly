@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.background
+import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -115,7 +116,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
-import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_hint
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_leg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_names
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
@@ -267,12 +267,6 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
     val uriHandler = LocalUriHandler.current
     Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
         SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
-        Text(
-            stringResource(Res.string.map_transit_hand_off_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large),
-        )
         val listState = rememberLazyListState()
         LazyColumn(
             state = listState,
@@ -298,7 +292,9 @@ private fun TransitHandOffRow(leg: TransitHandOffLeg, number: Int, onClick: () -
         modifier = modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.extendedColors.controlFill)
+            // A fainter grey with the glass's thin edge, as Explore's people cards (Shahin, 2026-12-15).
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(GlassDefaults.Edge, MaterialTheme.extendedColors.glassEdge, MaterialTheme.shapes.large)
             .clickable(onClickLabel = stringResource(Res.string.map_transit_open_google_maps), role = Role.Button, onClick = onClick)
             .padding(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
