@@ -249,23 +249,19 @@ private fun Perks(screen: ProScreen?, onOpenLink: (ProPerkLink) -> Unit, content
     }
 }
 
-/** A perk; one that only works in some places has a tappable line under it, "Where it works", that opens [PerkLinkSheet]. */
+/** A perk; one with more to say (public transport: where it works) has a small arrow at its end that opens [PerkLinkSheet]. */
 @Composable
 private fun Perk(perk: ProPerk, onOpenLink: (ProPerkLink) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         PerkIcon()
-        Column(Modifier.weight(1f)) {
-            Text(perk.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.skeletonText())
-            perk.link?.let { link ->
-                Text(
-                    link.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.Button) { onOpenLink(link) }
-                        .padding(vertical = MaterialTheme.spacing.extraSmall),
-                )
+        Text(perk.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).skeletonText())
+        perk.link?.let { link ->
+            // As tall as the perk's circle, so this row stays as high as the others.
+            Box(
+                Modifier.size(PerkCircle).clip(CircleShape).clickable(onClickLabel = link.label, role = Role.Button) { onOpenLink(link) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(TripinlyIcons.ChevronRight, contentDescription = link.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PerkIconSize + 2.dp))
             }
         }
     }
