@@ -45,7 +45,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun RealQuestion(question: RealQuestion, onVote: (real: Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         AnimatedContent(question.myVote, Modifier.padding(MaterialTheme.spacing.medium), label = "real question") { vote ->
             if (vote == null) {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {

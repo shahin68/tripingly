@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.turbine.Event
@@ -207,9 +208,9 @@ class MapViewModelTest {
         /** Whether each search asked Spotlight's places. */
         val searchSpotlightFlags = mutableListOf<Boolean>()
 
-        override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+        override fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): Flow<AppResult<PlaceSearch, DataError.Network>> {
             searchSpotlightFlags += isSpotlight
-            return searchResults?.let { AppResult.Success(PlaceSearch(it, searchCity)) } ?: fake.search(query, near)
+            return searchResults?.let { flowOf(AppResult.Success(PlaceSearch(it, searchCity))) } ?: fake.search(query, near)
         }
 
         override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> {
@@ -280,6 +281,8 @@ class MapViewModelTest {
         val pointRoutePlaces = mutableListOf<Pair<String?, String?>>()
         /** Answers every route with this error when set. */
         var error: DataError.Network? = null
+        /** Day routes come back as the server's estimate (some legs without a route). */
+        var isEstimated = false
         /** The best order to propose; the fake's (nearest stop next) when null. */
         var bestOrder: List<String>? = null
         /** The places along every day route. */
@@ -296,7 +299,7 @@ class MapViewModelTest {
             dayRoutes += day.markers.map { it.id } to mode
             categoryRequests += categories
             if (mode == TravelMode.Transit) transitTimes += departAt?.let { TransitTime(it) }
-            return error?.asError() ?: fake.dayRoute(tripId, day, mode, departAt, categories).map { it.copy(alongTheWay = alongTheWay, alongTheWayCounts = alongTheWayCounts) }
+            return error?.asError() ?: fake.dayRoute(tripId, day, mode, departAt, categories).map { it.copy(alongTheWay = alongTheWay, alongTheWayCounts = alongTheWayCounts, isEstimated = isEstimated) }
         }
 
         override suspend fun route(
@@ -3628,20 +3631,29 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `public transport outside a covered city only shows a note in the card, the way picked staying`() = runTest(testDispatcher) {
+    fun `public transport outside a covered city is picked anyway, with a note and the hand-off to Google Maps`() = runTest(testDispatcher) {
         addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655))
         // No covered city: the server has public transport switched off.
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()
         viewModel.onAction(MapAction.Plan.ToggleRoute)
         testScheduler.advanceUntilIdle()
-        assertEquals(false, viewModel.uiState.value.stopsCard?.route?.isTransitCovered)
+        assertNull(viewModel.uiState.value.stopsCard?.route?.transitHandOff)
 
         viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
         testScheduler.advanceUntilIdle()
-        val route = assertNotNull(viewModel.uiState.value.stopsCard?.route)
-        assertEquals(TravelMode.Walking, route.mode)
+        val state = viewModel.uiState.value
+        val route = assertNotNull(state.stopsCard?.route)
+        assertEquals(TravelMode.Transit, route.mode)
         assertEquals(TransitNote.NotHere, route.transitNote)
+        // Two stops: Google Maps opens at once with the day's one leg.
+        assertEquals(
+            TransitHandOff.Open(TransitDirections(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655))),
+            route.transitHandOff,
+        )
+        assertNull(route.durationSeconds)
+        // No walking route passed off as public transport: the day keeps its own lines.
+        state.assertStopPath()
         assertNull(route.leaveAt)
         assertNull(viewModel.uiState.value.message)
         assertTrue(routes.transitTimes.isEmpty())
@@ -3649,6 +3661,75 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Cycling))
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.stopsCard?.route?.transitNote)
+    }
+
+    @Test
+    fun `a longer day without public transport hands each leg over to Google Maps in a sheet`() = runTest(testDispatcher) {
+        addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.ToggleRoute)
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+        assertEquals(TransitHandOff.Legs, viewModel.uiState.value.stopsCard?.route?.transitHandOff)
+
+        viewModel.onAction(MapAction.Plan.OpenTransitHandOff)
+        testScheduler.advanceUntilIdle()
+        val sheet = assertIs<MapSheet.TransitHandOff>(viewModel.uiState.value.sheet)
+        assertEquals(2, sheet.legs.size)
+        assertEquals(
+            TransitDirections(GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809)),
+            sheet.legs[1].directions,
+        )
+        assertEquals(listOf(1, 2), sheet.legs.map { it.from.icon?.stopNumber })
+
+        // Another way of travelling: the hand-off goes with public transport.
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Walking))
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.sheet)
+        assertNull(viewModel.uiState.value.stopsCard?.route?.transitHandOff)
+    }
+
+    @Test
+    fun `a day by public transport with some legs missing keeps the legs found and shows the note and the hand-off`() = runTest(testDispatcher) {
+        addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809))
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.ToggleRoute)
+        testScheduler.advanceUntilIdle()
+        routes.isEstimated = true
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        val route = assertNotNull(state.stopsCard?.route)
+        assertEquals(TransitNote.SomeMissing, route.transitNote)
+        assertEquals(TransitHandOff.Legs, route.transitHandOff)
+        assertEquals(false, route.isEstimated)
+        // The legs found are drawn as the route, not the day's own lines between the stops.
+        assertNotEquals(stopPathShape(state.stopPositions), state.layers.line)
+        assertNull(state.message)
+    }
+
+    @Test
+    fun `public transport not working right now is a note with the hand-off, not a failed route`() = runTest(testDispatcher) {
+        addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655))
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.ToggleRoute)
+        testScheduler.advanceUntilIdle()
+        routes.error = DataError.Network.Api(503, RouteErrorCodes.ROUTING_UNAVAILABLE, "Routes aren't available")
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        val card = assertNotNull(state.stopsCard)
+        assertEquals(TransitNote.Unavailable, card.route?.transitNote)
+        assertIs<TransitHandOff.Open>(card.route?.transitHandOff)
+        assertFalse(card.isRouteFailed)
+        assertEquals(false, card.route?.isEstimated)
+        assertNull(state.message)
     }
 
     @Test
@@ -3797,6 +3878,33 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `public transport from A to B outside a covered city hands over to Google Maps`() = runTest(testDispatcher) {
+        // Vienna to Graz: no covered city holds both ends.
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        val uhrturm = MapPlace("g", "Uhrturm", PlaceCategory("attraction"), GeoPoint(47.0737, 15.4373), isTripinly = false, hotCount = 0, prominence = 80)
+        fakeLocationRepository.locationResult = Coordinates(48.2, 16.37).asSuccess()
+        viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(uhrturm))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.PinRoute.GoHere)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.pointRouteCard?.route?.transitHandOff)
+
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+        val route = assertNotNull(viewModel.uiState.value.pointRouteCard?.route)
+        assertEquals(TransitNote.NotHere, route.transitNote)
+        assertEquals(TravelMode.Transit, route.mode)
+        assertEquals(
+            TransitHandOff.Open(TransitDirections(GeoPoint(48.2, 16.37), GeoPoint(47.0737, 15.4373))),
+            route.transitHandOff,
+        )
+        assertTrue(routes.transitTimes.isEmpty())
+    }
+
+    @Test
     fun `public transport from A to B can arrive by the time picked`() = runTest(testDispatcher) {
         val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
         testScheduler.advanceUntilIdle()
@@ -3913,6 +4021,8 @@ class MapViewModelTest {
         val state = viewModel.uiState.value
         val card = assertNotNull(state.stopsCard)
         assertEquals(TransitNote.NoConnection, card.route?.transitNote)
+        // The last fallback: Google Maps (Shahin, 2026-12-15).
+        assertIs<TransitHandOff.Open>(card.route?.transitHandOff)
         // Another time may have one: the time stays to pick.
         assertNotNull(card.route?.leaveAt)
         assertFalse(card.isRouteFailed)

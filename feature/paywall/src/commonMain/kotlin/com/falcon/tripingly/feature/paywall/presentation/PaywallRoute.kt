@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -72,6 +76,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.falcon.tripingly.core.designsystem.component.AppBottomSheet
 import com.falcon.tripingly.core.designsystem.component.BackAction
 import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
@@ -81,6 +86,7 @@ import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.RowFade
 import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
+import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
@@ -88,11 +94,15 @@ import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
+import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.LegalDocumentType
 import com.falcon.tripingly.core.model.account.ProOffer
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPerk
+import com.falcon.tripingly.core.model.account.ProPerkLink
 import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.paywall.generated.resources.Res
@@ -156,10 +166,14 @@ internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () 
             PaywallContent(state, screen, onAction, padding)
         }
     }
+    AppBottomSheet(value = state.perkLink, onDismiss = { onAction(Action.OnClosePerkLink) }, followsKeyboard = false) { link, close ->
+        PerkLinkSheet(link, onClose = close)
+    }
 }
 
 @Composable
 private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) -> Unit, padding: PaddingValues) {
+    val onOpenLink = { link: ProPerkLink -> onAction(Action.OnOpenPerkLink(link)) }
     // What the floating top bar blurs: the whole screen.
     BoxWithConstraints(Modifier.fillMaxSize().glassSource()) {
         val layoutDirection = LocalLayoutDirection.current
@@ -176,6 +190,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
             Row(Modifier.fillMaxSize()) {
                 Perks(
                     screen = screen,
+                    onOpenLink = onOpenLink,
                     contentPadding = PaddingValues(start = perksStart, end = MaterialTheme.spacing.large, top = top + MaterialTheme.spacing.small, bottom = bottom + MaterialTheme.spacing.medium),
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
@@ -193,6 +208,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
             Column(Modifier.fillMaxSize()) {
                 Perks(
                     screen = screen,
+                    onOpenLink = onOpenLink,
                     contentPadding = PaddingValues(start = perksStart, end = perksEnd, top = top + MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.medium),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
@@ -210,7 +226,7 @@ private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) 
 
 /** What Pro adds, from the server, each with the same soft round icon. Shimmering rows until the words arrive. */
 @Composable
-private fun Perks(screen: ProScreen?, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
+private fun Perks(screen: ProScreen?, onOpenLink: (ProPerkLink) -> Unit, contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     Box(modifier.verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         // The shimmering rows fade into the perks when the words arrive (Shahin, 2026-12-14: "it suddenly disappears").
         Crossfade(
@@ -223,21 +239,69 @@ private fun Perks(screen: ProScreen?, contentPadding: PaddingValues, modifier: M
                 if (loading || screen == null) {
                     Skeleton { Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
                         // Only shimmering bars show: the words are a stand-in for their length.
-                        repeat(SKELETON_PERKS) { Perk("Walking, cycling and driving routes") }
+                        repeat(SKELETON_PERKS) { Perk(ProPerk("Walking, cycling and driving routes"), onOpenLink = {}) }
                     } }
                 } else {
-                    screen.perks.forEach { Perk(it) }
+                    screen.perks.forEach { Perk(it, onOpenLink) }
                 }
             }
         }
     }
 }
 
+/** A perk; one with more to say (public transport: where it works) has a small arrow at its end that opens [PerkLinkSheet]. */
 @Composable
-private fun Perk(text: String) {
+private fun Perk(perk: ProPerk, onOpenLink: (ProPerkLink) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
         PerkIcon()
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).skeletonText())
+        Text(perk.text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).skeletonText())
+        perk.link?.let { link ->
+            // As tall as the perk's circle, so this row stays as high as the others.
+            Box(
+                Modifier.size(PerkCircle).clip(CircleShape).clickable(onClickLabel = link.label, role = Role.Button) { onOpenLink(link) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(TripinlyIcons.ChevronRight, contentDescription = link.label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PerkIconSize + 2.dp))
+            }
+        }
+    }
+}
+
+/** Where a perk works (Shahin, 2026-12-15): one card per area with its name and what runs there, then the closing line. */
+@Composable
+private fun PerkLinkSheet(link: ProPerkLink, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
+        SheetHeader(title = link.title, onClose = onClose)
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.verticalFadingEdge(listState),
+            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            items(link.areas, key = { it.name }) { area ->
+                Column(
+                    Modifier
+                        .animateItem()
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.extendedColors.controlFill)
+                        .padding(MaterialTheme.spacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+                ) {
+                    Text(area.name, style = MaterialTheme.typography.titleSmall)
+                    Text(area.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            item(key = "footer") {
+                Text(
+                    link.footer,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.animateItem().padding(top = MaterialTheme.spacing.small),
+                )
+            }
+        }
     }
 }
 
@@ -553,7 +617,7 @@ private fun OfferRowPreview() {
 private fun PerkPreview() {
     TripinglyTheme(darkTheme = true) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) {
-            previewScreen.perks.forEach { Perk(it) }
+            previewScreen.perks.forEach { Perk(it, onOpenLink = {}) }
             Spacer(Modifier.height(MaterialTheme.spacing.medium))
         }
     }

@@ -8,14 +8,14 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,23 +34,23 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -61,7 +61,9 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.icon
+import com.falcon.tripingly.core.designsystem.component.marqueeWhenLong
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.route.AlongTheWayPlace
@@ -78,10 +80,12 @@ import com.falcon.tripingly.feature.map.generated.resources.map_route_hours
 import com.falcon.tripingly.feature.map.generated.resources.map_route_km
 import com.falcon.tripingly.feature.map.generated.resources.map_route_meters
 import com.falcon.tripingly.feature.map.generated.resources.map_route_minutes
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_maps
 import com.falcon.tripingly.feature.map.presentation.map.LeaveAtState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
-import com.falcon.tripingly.feature.map.presentation.map.TransitChip
 import com.falcon.tripingly.feature.map.presentation.map.RouteSummaryState
+import com.falcon.tripingly.feature.map.presentation.map.TransitChip
+import com.falcon.tripingly.feature.map.presentation.map.TransitHandOff
 import com.falcon.tripingly.feature.map.presentation.map.preview.previewRoute
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -95,15 +99,14 @@ internal val RouteGrowEasing = CubicBezierEasing(0.2f, 0.6f, 0.1f, 1f)
 internal const val ROUTE_GROW_MILLIS = 280
 
 /**
- * How to travel: walk, bike, car or public transport as icons, uncolored; the names are their descriptions. Where public
- * transport doesn't go ([isTransitCovered] off) its tram is dimmed, and a tap only shows a note (Shahin, 2026-11-15).
+ * How to travel: walk, bike, car or public transport as icons, uncolored; the names are their descriptions. Public
+ * transport is never dimmed: where it doesn't go, picking it shows a note and the hand-off (Shahin, 2026-12-15).
  */
 @Composable
 internal fun TravelModeToggle(
     mode: TravelMode,
     onModeSelected: (TravelMode) -> Unit,
     modifier: Modifier = Modifier,
-    isTransitCovered: Boolean = true,
 ) {
     SegmentedToggle(modifier) {
         TravelMode.entries.forEach { entry ->
@@ -113,7 +116,6 @@ internal fun TravelModeToggle(
                 onClick = { onModeSelected(entry) },
                 icon = entry.icon(),
                 showLabel = false,
-                modifier = Modifier.alpha(if (entry == TravelMode.Transit && !isTransitCovered) DIMMED_ALPHA else 1f),
             )
         }
     }
@@ -171,23 +173,37 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
         ) {
             RouteIcon(route.isLoading)
             RouteTotals(route, Modifier.weight(1f))
-            TravelModeToggle(route.mode, onModeSelected = { onAction(MapAction.Plan.SelectTravelMode(it)) }, modifier = Modifier.width(ModesWidth), isTransitCovered = route.isTransitCovered)
+            TravelModeToggle(route.mode, onModeSelected = { onAction(MapAction.Plan.SelectTravelMode(it)) }, modifier = Modifier.width(ModesWidth))
         }
         // Public transport's rows come and go as its way of travelling is picked: they glide open and shut.
-        GlidingRow(route.transitNote, rowMotion(1, isAnimated)) { TransitNoteText(it, below) }
+        // Outside our area, A to B hands over to Google Maps by public transport (Shahin, 2026-12-15).
+        // The note and its button glide out together: the button is kept with the note, not read afresh (it went at once
+        // and the row snapped shorter; Shahin, 2026-12-15).
+        GlidingRow(route.transitNote?.let { it to route.transitHandOff }, rowMotion(1, isAnimated)) { (note, handOff) ->
+            Row(below, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                TransitNoteText(note, Modifier.weight(1f))
+                handOff?.let { TransitHandOffButton(it, onAction) }
+            }
+        }
         // The steps and when to leave share one row: the steps take the room, the time sits compact at the end.
-        GlidingRow(TransitRow(route.transitLegs, route.leaveAt).takeIf { it.legs.isNotEmpty() || it.leaveAt != null }, rowMotion(1, isAnimated)) { row ->
+        // The row goes as a whole the moment another way of travelling is picked: the time left first while the old
+        // route's steps stayed, and the steps stretched over its place (Shahin, 2026-12-15).
+        GlidingRow(
+            TransitRow(route.transitLegs, route.leaveAt).takeIf { route.mode == TravelMode.Transit && (it.legs.isNotEmpty() || it.leaveAt != null) },
+            rowMotion(1, isAnimated),
+        ) { row ->
             Row(below, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 if (row.legs.isNotEmpty()) TransitLegsButton(row.legs, onAction, Modifier.weight(1f))
                 row.leaveAt?.let { LeaveAtButton(it, onAction) }
             }
         }
-        if (route.isEstimated) {
+        // Glides in and out like the other rows, never a snap (Shahin, 2026-12-15).
+        GlidingRow(Unit.takeIf { route.isEstimated }, rowMotion(1, isAnimated)) {
             Text(
                 text = stringResource(Res.string.map_route_estimated),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = below.then(rowMotion(1, isAnimated)),
+                modifier = below,
             )
         }
         // Another day's (or other ends') route brings other places: its lists start afresh instead of every old chip and
@@ -305,10 +321,10 @@ private fun RouteIcon(isLoading: Boolean) {
 private fun RouteTotals(route: RouteSummaryState, modifier: Modifier = Modifier) {
     Column(modifier) {
         route.durationSeconds?.let {
-            Text(durationLabel(it), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(durationLabel(it), style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.marqueeWhenLong())
         }
         (route.transitTimes ?: route.distanceMeters?.let(::distanceText))?.let {
-            Text(it.asString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(it.asString(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.marqueeWhenLong())
         }
     }
 }
@@ -335,8 +351,6 @@ private val RowHeight = 48.dp
 /** Four 40 dp options in 4 dp of track and gaps: each picked option is a circle. */
 private val ModesWidth = 180.dp
 
-/** The tram where public transport doesn't go. */
-private const val DIMMED_ALPHA = 0.38f
 private val SpinnerSize = 20.dp
 
 // The canvas's timings: the card fades in fast and out late while its height eases; rows follow one after another.
@@ -358,6 +372,24 @@ private const val ICON_SWAP_MILLIS = 160
 
 /** How much of the content colour shades the route card over the sheet. */
 private const val CARD_SHADE = 0.05f
+
+/** "Open in Google Maps": the same trip by public transport there, or a longer day's legs to pick from. */
+@Composable
+private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    // The open-outside mark in a round grey button, like the sheet's rows (not Google's logo: it needs their permission).
+    IconButton(
+        onClick = {
+            when (handOff) {
+                is TransitHandOff.Open -> uriHandler.openTransit(handOff.directions)
+                TransitHandOff.Legs -> onAction(MapAction.Plan.OpenTransitHandOff)
+            }
+        },
+        colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.extendedColors.controlFill),
+    ) {
+        Icon(TripinlyIcons.OpenInNew, contentDescription = stringResource(Res.string.map_transit_open_maps), modifier = Modifier.size(20.dp))
+    }
+}
 
 /** The routes' credits ("© openrouteservice.org | © OpenStreetMap contributors"), tappable like the map's. */
 @Composable

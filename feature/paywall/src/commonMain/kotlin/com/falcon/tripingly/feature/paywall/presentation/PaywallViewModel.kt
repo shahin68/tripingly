@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.data.billing.PurchaseOutcome
 import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.ProOffer
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPerkLink
 import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.paywall.generated.resources.Res
@@ -79,6 +80,8 @@ class PaywallViewModel(
             Action.OnRestore -> restore()
             Action.OnRetryOffers -> loadOffers()
             Action.OnDismissMessage -> _uiState.update { it.copy(message = null) }
+            is Action.OnOpenPerkLink -> _uiState.update { it.copy(perkLink = action.link) }
+            Action.OnClosePerkLink -> _uiState.update { it.copy(perkLink = null) }
         }
     }
 
@@ -178,6 +181,8 @@ class PaywallViewModel(
         val managementUrl: String? = null,
         val legalDocuments: ImmutableList<LegalDocument> = persistentListOf(),
         val message: UiText? = null,
+        /** The sheet a perk's link opened (public transport: where it works); null while closed. */
+        val perkLink: ProPerkLink? = null,
     ) {
         val isBusy: Boolean get() = isBuying || isRestoring
     }
@@ -190,5 +195,7 @@ class PaywallViewModel(
         data object OnRestore : Action
         data object OnRetryOffers : Action
         data object OnDismissMessage : Action
+        data class OnOpenPerkLink(val link: ProPerkLink) : Action
+        data object OnClosePerkLink : Action
     }
 }

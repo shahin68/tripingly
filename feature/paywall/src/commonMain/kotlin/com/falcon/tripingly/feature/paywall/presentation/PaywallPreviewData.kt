@@ -4,6 +4,9 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.LegalDocumentType
 import com.falcon.tripingly.core.model.account.ProOffer
+import com.falcon.tripingly.core.model.account.ProPerk
+import com.falcon.tripingly.core.model.account.ProPerkArea
+import com.falcon.tripingly.core.model.account.ProPerkLink
 import com.falcon.tripingly.core.model.account.ProPeriod
 import com.falcon.tripingly.core.model.account.ProPlanTexts
 import com.falcon.tripingly.core.model.account.ProScreen
@@ -23,12 +26,20 @@ internal val previewOffers = persistentListOf(
 internal val previewScreen = ProScreen(
     title = "Tripinly Pro",
     perks = listOf(
-        "Walking, cycling and driving routes",
-        "Trams, trains and buses in Vienna",
-        "Travel time for each part of your day",
-        "Places worth a stop along the way",
-        "Longer trips with more people",
-        "More photos for every stop and place",
+        ProPerk("Walking, cycling and driving routes"),
+        ProPerk(
+            "Trams, trains and bus routes",
+            ProPerkLink(
+                label = "Where it works",
+                title = "Public transport in Tripinly",
+                areas = listOf(ProPerkArea("Vienna", "U-Bahn, trams and buses of Wiener Linien. Not S-Bahn or regional trains yet.")),
+                footer = "Everywhere else, Open in Google Maps shows public transport.",
+            ),
+        ),
+        ProPerk("Travel time for each part of your day"),
+        ProPerk("Places worth a stop along the way"),
+        ProPerk("Longer trips with more people"),
+        ProPerk("More photos for every stop and place"),
     ),
     plans = mapOf(
         ProPeriod.Yearly to ProPlanTexts("Yearly", "{perMonth} a month", "{price} today, then every year. Cancel any time in your store settings, at least a day before it renews."),

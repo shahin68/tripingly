@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.lastOrNull
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.location.model.Coordinates
@@ -68,8 +70,12 @@ internal class MapSearch(
             delay(SEARCH_DEBOUNCE)
             update { it.copy(isSearching = true) }
             val center = camera.target
-            val found = (placeRepository.search(query, GeoPoint(center.latitude, center.longitude), isSpotlight) as? AppResult.Success)?.data
-            update { it.copy(results = found?.results ?: it.results, city = found?.city ?: it.city, isSearching = false) }
+            // Our places come at once, Photon's with the full answer; a failed part keeps what is shown.
+            placeRepository.search(query, GeoPoint(center.latitude, center.longitude), isSpotlight).collect { part ->
+                val found = (part as? AppResult.Success)?.data ?: return@collect
+                update { it.copy(results = found.results, city = found.city ?: it.city) }
+            }
+            update { it.copy(isSearching = false) }
         }
     }
 
@@ -104,7 +110,8 @@ internal class MapSearch(
         pins.setName(name)
         namedTargets = emptyList()
         fitJob = context.scope.launch {
-            val found = listed ?: (placeRepository.search(name, center, isSpotlight) as? AppResult.Success)?.data
+            val found = listed
+                ?: placeRepository.search(name, center, isSpotlight).mapNotNull { (it as? AppResult.Success)?.data }.lastOrNull()
             context.model.first { !isNamed(name) || !it.placeFilter.isLoading }
             if (!isNamed(name)) return@launch
             val city = found?.city

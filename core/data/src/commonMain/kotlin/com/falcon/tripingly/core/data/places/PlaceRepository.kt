@@ -19,11 +19,14 @@ interface PlaceRepository {
      * From the first letter; a blank query returns nothing without asking the server. Results [near] a
      * point (the map's center) rank first, and places come from its city only; the point isn't stored. Our places as a
      * trip map shows them (OpenStreetMap places and hot spots), or every listed spot on Spotlight ([isSpotlight]).
+     * One request answered in parts (Shahin, 2026-12-15): what the server's database has at once, then the full
+     * answer once Photon is in; the last one is the answer, and the flow ends with it. A failure after the first part
+     * comes as an error the caller can skip, keeping what it has. Collecting again asks again; cancelling closes it.
      */
-    suspend fun search(query: String, near: GeoPoint? = null, isSpotlight: Boolean = false): AppResult<PlaceSearch, DataError.Network>
+    fun search(query: String, near: GeoPoint? = null, isSpotlight: Boolean = false): Flow<AppResult<PlaceSearch, DataError.Network>>
 
-    /** Where a trip can head: countries, regions, cities and districts, cities first; no addresses or places. */
-    suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network>
+    /** Where a trip can head: countries, regions, cities and districts, cities first; no addresses or places. In parts like [search]. */
+    fun searchDestinations(query: String): Flow<AppResult<List<PlaceSearchResult>, DataError.Network>>
 
     /**
      * The places of map [squares]. Squares asked for at about the same time, by any caller, go to the server

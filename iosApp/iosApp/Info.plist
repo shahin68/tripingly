@@ -32,5 +32,9 @@
 	<string>Tripinly uses your location to show where you are on the map.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Tripinly uses your location to show where you are on the map.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+	</array>
 </dict>
 </plist>

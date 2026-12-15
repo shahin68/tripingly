@@ -12,6 +12,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.model.place.PlaceSearch
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.PlaceSquare
 import com.falcon.tripingly.core.model.place.PlacesAround
@@ -32,6 +33,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.single
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +75,7 @@ class PlaceRepositoryTest {
             engine = MockEngine { request ->
                 // Requests of one batch arrive together.
                 val count = requestsLock.withLock { requests += request; requests.size }
-                val body = if (request.url.encodedPath.endsWith("places/search")) {
+                val body = if (request.url.encodedPath.endsWith("places/search/stream")) {
                     searchAnswer
                 } else if (request.url.encodedPath.endsWith("places/around")) {
                     AROUND_ANSWER
@@ -105,8 +108,8 @@ class PlaceRepositoryTest {
     fun `a destination search asks for areas only and the map search for everything`() = runTest {
         val repository = repository()
 
-        repository.searchDestinations(" Vienn ")
-        repository.search("Vienn")
+        repository.searchDestinations(" Vienn ").toList()
+        repository.search("Vienn").toList()
 
         val (destination, map) = requests.map { it.url.parameters }
         assertEquals("Vienn", destination["q"])
@@ -117,9 +120,39 @@ class PlaceRepositoryTest {
 
     @Test
     fun `Spotlight's search asks for every listed spot`() = runTest {
-        repository().search("bench", isSpotlight = true)
+        repository().search("bench", isSpotlight = true).toList()
 
         assertEquals("spotlight", requests.single().url.parameters["map"])
+    }
+
+    @Test
+    fun `a streamed search gives our part first and then the full answer from one request`() = runTest {
+        val ours = """{"items":[{"source":"place","id":"p1","name":"DC Flats","category":"hotel","location":{"lat":48.23,"lng":16.41},
+            "isTripinly":true,"hotCount":3,"prominence":10,"type":null,"address":null,"osmType":null,"osmId":null,"bounds":null,
+            "countryCode":null}],"city":null,"attribution":"© OpenStreetMap contributors"}""".replace("\n", "")
+        val full = """{"items":[{"source":"place","id":"p1","name":"DC Flats","category":"hotel","location":{"lat":48.23,"lng":16.41},
+            "isTripinly":true,"hotCount":3,"prominence":10,"type":null,"address":null,"osmType":null,"osmId":null,"bounds":null,
+            "countryCode":null},{"source":"photon","id":null,"name":"DC Tower 1","category":null,"location":{"lat":48.23,"lng":16.41},
+            "isTripinly":false,"hotCount":0,"prominence":0,"type":"house","address":"Wien","osmType":"way","osmId":"5","bounds":null,
+            "countryCode":"AT"}],"city":null,"attribution":"© OpenStreetMap contributors"}""".replace("\n", "")
+        searchAnswer = "$ours\n$full\n"
+
+        val parts = repository().search("dc f").toList()
+
+        assertEquals(
+            listOf(listOf("DC Flats"), listOf("DC Flats", "DC Tower 1")),
+            parts.map { assertIs<AppResult.Success<PlaceSearch>>(it).data.results.map(PlaceSearchResult::name) },
+        )
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `a refused streamed search ends with its error`() = runTest {
+        status = HttpStatusCode.ServiceUnavailable
+
+        val parts = repository().search("dc").toList()
+
+        assertIs<AppResult.Error<*>>(parts.single())
     }
 
     @Test
@@ -127,8 +160,9 @@ class PlaceRepositoryTest {
         searchAnswer = """{"items":[{"source":"photon","id":null,"name":"Wien","category":null,"location":{"lat":48.2,"lng":16.37},
             "isTripinly":false,"hotCount":0,"prominence":0,"type":"city","address":"Austria","osmType":"relation","osmId":"109166",
             "bounds":{"west":16.18,"south":48.12,"east":16.58,"north":48.32},"countryCode":"AT"}],"attribution":"© OpenStreetMap contributors"}"""
+            .lines().joinToString("") { it.trim() } // one streamed part is one line
 
-        val wien = assertIs<AppResult.Success<List<PlaceSearchResult>>>(repository().searchDestinations("Wien")).data.single()
+        val wien = assertIs<AppResult.Success<List<PlaceSearchResult>>>(repository().searchDestinations("Wien").single()).data.single()
 
         assertEquals(SearchResultType.City, wien.type)
         assertEquals("AT", wien.countryCode)

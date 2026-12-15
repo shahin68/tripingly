@@ -377,6 +377,8 @@ internal sealed interface Sheet {
     /** The + on a trip I only view: one of my [trips], then the picked [trip]'s [days] (null while they load). */
     /** The public transport route's walks and rides, opened from the route card; its back arrow goes back to the plan. */
     data object TransitSteps : Sheet
+    /** A day's legs handed over to Google Maps, opened from the route card's note. */
+    data object TransitHandOff : Sheet
     /**
      * The new spot's check found spots nearby ([matches]): use one, or say mine is new. For a rename in Edit spot
      * ([rename]), or Put on Spotlight ([publishing], my spot's id), there is nothing to use instead: keep mine, or go back,

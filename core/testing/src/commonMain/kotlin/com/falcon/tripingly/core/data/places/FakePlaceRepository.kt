@@ -1,5 +1,7 @@
 package com.falcon.tripingly.core.data.places
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
@@ -39,14 +41,14 @@ class FakePlaceRepository : PlaceRepository {
         MapPlace("fake-cafe-central", "Café Central", PlaceCategory("cafe"), GeoPoint(48.2104, 16.3655), isTripinly = false, hotCount = 0, prominence = 40),
     )
 
-    override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+    override fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): Flow<AppResult<PlaceSearch, DataError.Network>> {
         val trimmed = query.trim()
-        if (trimmed.isEmpty()) return AppResult.Success(PlaceSearch(emptyList()))
-        return AppResult.Success(PlaceSearch(places.filter { it.name.startsWith(trimmed, ignoreCase = true) }))
+        if (trimmed.isEmpty()) return flowOf(AppResult.Success(PlaceSearch(emptyList())))
+        return flowOf(AppResult.Success(PlaceSearch(places.filter { it.name.startsWith(trimmed, ignoreCase = true) })))
     }
 
-    override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> =
-        search(query, near = null).map { it.results }
+    override fun searchDestinations(query: String): Flow<AppResult<List<PlaceSearchResult>, DataError.Network>> =
+        search(query, near = null).map { part -> part.map { it.results } }
 
     override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> =
         AppResult.Success(loadedPlacesIn(squares))

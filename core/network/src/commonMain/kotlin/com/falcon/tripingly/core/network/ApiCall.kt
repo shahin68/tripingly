@@ -8,12 +8,18 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.HttpStatement
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
 import io.ktor.serialization.ContentConvertException
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.util.reflect.typeInfo
+import io.ktor.utils.io.readLine
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -66,6 +72,36 @@ internal suspend fun <T> executeApiCall(
     }
 }
 
+/**
+ * Reads a streamed answer (newline-delimited JSON, e.g. [com.falcon.tripingly.core.network.places.PlacesApi.searchStream])
+ * as it arrives: each line as [T], in order, and the flow ends with the response. Errors map like [apiCall] and end
+ * it; nothing throws except cancellation, which also closes the request. Main-safe.
+ */
+inline fun <reified T> apiStream(
+    crossinline request: suspend () -> HttpStatement,
+): Flow<AppResult<T, DataError.Network>> = channelFlow {
+    try {
+        request().execute { response ->
+            if (!response.status.isSuccess()) {
+                send(AppResult.Error(response.toNetworkError()))
+                return@execute
+            }
+            val body = response.bodyAsChannel()
+            while (true) {
+                val line = body.readLine() ?: break
+                if (line.isNotBlank()) send(AppResult.Success(NetworkJson.decodeFromString<T>(line)))
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: SerializationException) {
+        send(AppResult.Error(DataError.Network.Serialization))
+    } catch (e: Exception) {
+        send(AppResult.Error(e.toNetworkError()))
+    }
+}.flowOn(Dispatchers.Default)
+
+@PublishedApi
 internal fun Exception.toNetworkError(): DataError.Network = when (this) {
     is HttpRequestTimeoutException, is ConnectTimeoutException, is SocketTimeoutException ->
         DataError.Network.RequestTimeout
@@ -74,6 +110,7 @@ internal fun Exception.toNetworkError(): DataError.Network = when (this) {
     else -> DataError.Network.Unknown(this::class.simpleName)
 }
 
+@PublishedApi
 internal suspend fun HttpResponse.toNetworkError(): DataError.Network {
     if (status == HttpStatusCode.Unauthorized) return DataError.Network.Unauthorized
     val envelope = errorEnvelope()

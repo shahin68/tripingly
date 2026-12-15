@@ -147,6 +147,12 @@
     <string name="map_mode_driving">Auto</string>
     <string name="map_mode_transit">Öffentliche Verkehrsmittel</string>
     <string name="map_transit_not_here">Öffentliche Verkehrsmittel gibt es hier noch nicht</string>
+    <string name="map_transit_unavailable">Öffentliche Verkehrsmittel gehen gerade nicht</string>
+    <string name="map_transit_some_missing">Zwischen manchen Stopps gibt es gerade keine Verbindung</string>
+    <string name="map_transit_hand_off_title">Öffentliche Verkehrsmittel</string>
+    <string name="map_transit_hand_off_leg">Stopp %1$d → Stopp %2$d</string>
+    <string name="map_transit_hand_off_names">%1$s → %2$s</string>
+    <string name="map_transit_open_maps">In Karten öffnen</string>
     <string name="map_transit_no_connection">Zu dieser Zeit keine Verbindung. Versuch eine andere Zeit.</string>
     <string name="map_transit_leave_at">Abfahrt %1$s</string>
     <string name="map_transit_arrive_by">Ankunft bis %1$s</string>

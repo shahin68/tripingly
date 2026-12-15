@@ -1,15 +1,13 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
-import com.falcon.tripingly.core.designsystem.component.Gliding
-import com.falcon.tripingly.core.designsystem.component.GlidingIf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -65,6 +63,8 @@ import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassIconButton
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.GlidingIf
 import com.falcon.tripingly.core.designsystem.component.HotButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
@@ -78,13 +78,12 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.PlaceCategory
+import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_back
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
-import com.falcon.tripingly.feature.map.presentation.map.ui.spotText
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_type
@@ -95,20 +94,19 @@ import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
+import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionText
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LeaveSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LocalFactInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
-import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.LeaveSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.LocalFactInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.PutOnSpotlightFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.RealQuestion
-import com.falcon.tripingly.feature.map.presentation.map.ui.spotLine
+import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotLineText
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.TileGap
@@ -117,6 +115,8 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.label
 import com.falcon.tripingly.feature.map.presentation.map.ui.placeButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.rowMotion
+import com.falcon.tripingly.feature.map.presentation.map.ui.spotLine
+import com.falcon.tripingly.feature.map.presentation.map.ui.spotText
 import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import org.jetbrains.compose.resources.stringResource
 

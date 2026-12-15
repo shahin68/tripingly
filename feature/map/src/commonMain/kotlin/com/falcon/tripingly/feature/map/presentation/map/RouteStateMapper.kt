@@ -17,6 +17,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_transit_times
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_towards
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_walk_detail
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_walk_total
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.durationText
 import com.falcon.tripingly.core.model.route.TransitVehicle
@@ -39,19 +40,18 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 
 /**
- * The route card's summary of [plan] (a real one, or null while there is none); [isTransitCovered]: public transport goes
- * between the route's ends.
+ * The route card's summary of [plan] (a real one, or null while there is none).
  */
-internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayPlace>, selectedPlaceId: String?, addToDayNumber: Int?, isTransitCovered: Boolean) = RouteSummaryState(
+internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayPlace>, selectedPlaceId: String?, addToDayNumber: Int?) = RouteSummaryState(
     mode = travelMode,
     durationSeconds = plan?.route?.durationSeconds,
     distanceMeters = plan?.route?.distanceMeters,
-    isEstimated = isUnavailable || this.plan?.isEstimated == true,
+    // Public transport with legs missing says so in its own note, also while another mode loads (Shahin, 2026-12-15).
+    isEstimated = isUnavailable || (this.plan?.isEstimated == true && planMode != TravelMode.Transit),
     isLoading = isLoading,
     alongTheWay = alongTheWay.toImmutableList(),
     selectedPlaceId = selectedPlaceId,
     addToDayNumber = addToDayNumber,
-    isTransitCovered = isTransitCovered,
     leaveAt = leaveAt(),
     transitNote = transitNote,
     transitTimes = plan?.route?.takeIf { planMode == TravelMode.Transit }?.let { route ->
@@ -79,6 +79,12 @@ internal fun categoryChips(counts: List<CategoryCount>, selected: Set<PlaceCateg
         counts.map { CategoryChip(it.category, it.count, isSelected = it.category in selected) } +
             selected.filter { it !in counted }.map { CategoryChip(it, 0, isSelected = true) }
         ).toImmutableList()
+}
+
+/** No public transport route between [ends] (A to B, or a day's stops in order): the hand-off to a maps app. */
+internal fun RouteSummaryState.withTransitHandOff(ends: List<GeoPoint>): RouteSummaryState {
+    if (transitNote == null || ends.size < 2) return this
+    return copy(transitHandOff = if (ends.size == 2) TransitHandOff.Open(TransitDirections(ends[0], ends[1])) else TransitHandOff.Legs)
 }
 
 /**

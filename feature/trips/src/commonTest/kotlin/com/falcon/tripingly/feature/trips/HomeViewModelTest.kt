@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.trips
 
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
@@ -66,7 +67,7 @@ class HomeViewModelTest {
     private val places = object : PlaceRepository by FakePlaceRepository() {
         val queries = mutableListOf<String>()
         private val fake = FakePlaceRepository()
-        override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> {
+        override fun searchDestinations(query: String): Flow<AppResult<List<PlaceSearchResult>, DataError.Network>> {
             queries += query
             return fake.searchDestinations(query)
         }

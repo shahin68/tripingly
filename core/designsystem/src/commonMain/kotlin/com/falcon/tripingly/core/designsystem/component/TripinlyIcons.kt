@@ -173,7 +173,7 @@ internal object KindIcons {
 /** Every part of the kit, drawn once. */
 private object Parts {
     val album = LinePart(body = listOf("M4.22 5.21h11.64a2.42 2.42 0 0 1 2.42 2.42v8.73a2.42 2.42 0 0 1-2.42 2.42h-11.64a2.42 2.42 0 0 1-2.42-2.42v-8.73a2.42 2.42 0 0 1 2.42-2.42z"), out = listOf("M21.6 7.4v9.2"), inl = listOf("M2.67 15.39l3.59 -3.49 3.59 3.4 2.52 -2.42 5.04 3.3"), holes = listOf(LineCircle(13.53f, 9.48f, 1.46f)))
-    val around = LinePart(body = listOf("M10.2 12a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z"), out = listOf("M12 7.2a4.8 4.8 0 1 1-4.8 4.8", "M20.8 12.0h0", "M19.93 15.82h0", "M17.49 18.88h0", "M13.96 20.58h0", "M10.04 20.58h0", "M6.51 18.88h0", "M4.07 15.82h0", "M3.2 12.0h0", "M4.07 8.18h0", "M6.51 5.12h0", "M10.04 3.42h0", "M13.96 3.42h0", "M17.49 5.12h0", "M19.93 8.18h0"))
+    val around = LinePart(body = listOf("M10.4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0z"), out = listOf("M18.78 7.75A8 8 0 0 1 8.75 19.31", "M6.06 17.36A8 8 0 0 1 4.69 15.26", "M4 12.01A8 8 0 0 1 4.39 9.53", "M6.05 6.65A8 8 0 0 1 8 5.07", "M14.05 9.95L16.38 7.62", "M15.86 6.34a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z"))
     val arrowNav = LinePart(body = listOf("M19.41 5.12Q19.8 4.2 18.88 4.59L5.32 10.31Q4.4 10.7 5.35 11.01L10.62 12.74Q11.1 12.9 11.26 13.38L12.99 18.65Q13.3 19.6 13.69 18.68Z"))
     val at = LinePart(out = listOf("M15.4 12a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0zm0 0v1.2a2.4 2.4 0 0 0 4.8 0V12a8.2 8.2 0 1 0 -6.08 7.92"))
     val bCheck = LinePart(out = listOf("M14.8 18.2l2.2 2.2 4.4-4.6"))
@@ -206,7 +206,7 @@ private object Parts {
     val camera = LinePart(body = listOf("M3.5 9.6A2.6 2.6 0 0 1 6.1 7h2.1l1.2-1.8a1.6 1.6 0 0 1 1.3-.7h2.6a1.6 1.6 0 0 1 1.3.7L15.8 7h2.1a2.6 2.6 0 0 1 2.6 2.6v7.8a2.6 2.6 0 0 1-2.6 2.6H6.1a2.6 2.6 0 0 1-2.6-2.6z"), inl = listOf("M8.5 13.3a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0z"), dots = listOf(LineCircle(17.2f, 10.1f, 0.9f)))
     val cap = LinePart(body = listOf("M12 5l9.5 4.5L12 14 2.5 9.5z"), out = listOf("M6.5 11.6v4.3c1.4 1.5 3.3 2.3 5.5 2.3s4.1-.8 5.5-2.3v-4.3", "M21.5 9.5v5"))
     val car = LinePart(body = listOf("M4 13.2a2 2 0 0 1 1.3-1.9l1.4-4.1A2.5 2.5 0 0 1 9 5.5h6a2.5 2.5 0 0 1 2.3 1.7l1.4 4.1a2 2 0 0 1 1.3 1.9V17a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17z"), out = listOf("M7 18.6v1.9", "M17 18.6v1.9"), inl = listOf("M6.6 11.3h10.8"), dots = listOf(LineCircle(7.7f, 14.9f, 1.0f), LineCircle(16.3f, 14.9f, 1.0f)))
-    val castle = LinePart(body = listOf("M4.5 20.5V7.5h2.7v2.6h2.4V7.5h4.8v2.6h2.4V7.5h2.7v13z"), fills = listOf("M10 20.4V17.3a2 2 0 0 1 4 0V20.4Z"), cutFills = listOf("M10 19.4h4v2.6h-4Z"))
+    val castle = LinePart(body = listOf("M4 20.5V5.5h1.8v2h2v-2h1.8V10.5h4.8V5.5h1.8v2h2v-2h1.8V20.5Z"), fills = listOf("M9.6 20.4V17a2.4 2.4 0 0 1 4.8 0V20.4Z"), cutFills = listOf("M9.6 19.4h4.8v2.6h-4.8Z"))
     val check = LinePart(out = listOf("M5.7 12.4l4 4L18.2 7.6"), weight = 1.2857f)
     val chevD = LinePart(out = listOf("M6.6 9.8 12 15.2l5.4-5.4"), weight = 1.2857f)
     val chevR = LinePart(out = listOf("M9.8 6.6 15.2 12l-5.4 5.4"), weight = 1.2857f)

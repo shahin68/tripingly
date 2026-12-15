@@ -53,8 +53,6 @@
     <string name="settings_pro_free">Nicht aktiv. Routen entlang der Straßen, Fahrzeiten und mehr.</string>
 
     <!-- Redesign -->
-    <string name="settings_credit_manrope">Schrift Manrope (SIL Open Font License)</string>
-    <string name="settings_credit_haze">Haze von Chris Banes (Apache License 2.0)</string>
     <string name="settings_credits">Quellen und Lizenzen</string>
 
     <!-- Blocked people -->
@@ -73,4 +71,10 @@
     <string name="settings_delete_stays_title">Das bleibt für andere</string>
     <string name="settings_delete_stays_stops">Stopps, die du zu ihren Reisen hinzugefügt hast, ohne deinen Namen</string>
     <string name="settings_delete_stays_theirs">Ihre Stopps an deinen Spots</string>
+    <string name="settings_credits_open">Alle Quellen ansehen</string>
+    <string name="settings_credits_data">Daten und Dienste</string>
+    <string name="settings_credits_libraries">Open-Source-Bibliotheken</string>
+    <string name="settings_credit_timetables">Fahrpläne von Wiener Linien (CC BY 4.0)</string>
+    <string name="settings_credit_natural_earth">Länder, Regionen und Städte von Natural Earth</string>
+    <string name="settings_credit_google_maps">Karten von Google</string>
 </resources>

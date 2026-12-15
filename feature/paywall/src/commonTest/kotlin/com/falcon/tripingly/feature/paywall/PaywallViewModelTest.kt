@@ -10,6 +10,8 @@ import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.billing.PurchaseOutcome
 import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.ProOffer
+import com.falcon.tripingly.core.model.account.ProPerkArea
+import com.falcon.tripingly.core.model.account.ProPerkLink
 import com.falcon.tripingly.core.model.account.ProPeriod
 import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileUpdate
@@ -93,6 +95,20 @@ class PaywallViewModelTest {
         // Arriving again (a rotation) loads nothing more.
         viewModel.onAction(Action.OnArrived)
         assertFalse(viewModel.uiState.value.isLoadingOffers)
+    }
+
+    @Test
+    fun aPerksLink_opensItsSheet_andClosesIt() = runTest {
+        val link = ProPerkLink("Where it works", "Public transport in Tripinly", listOf(ProPerkArea("Vienna city", "U-Bahn, trams and buses.")), "Everywhere else, Open in Google Maps.")
+        val viewModel = viewModel(fakePro())
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.perkLink)
+
+        viewModel.onAction(Action.OnOpenPerkLink(link))
+        assertEquals(link, viewModel.uiState.value.perkLink)
+
+        viewModel.onAction(Action.OnClosePerkLink)
+        assertNull(viewModel.uiState.value.perkLink)
     }
 
     @Test

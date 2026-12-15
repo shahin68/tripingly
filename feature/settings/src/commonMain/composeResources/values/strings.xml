@@ -53,8 +53,6 @@
     <string name="settings_pro_free">Not active. Routes along streets, travel times and more.</string>
 
     <!-- Redesign -->
-    <string name="settings_credit_manrope">Manrope font (SIL Open Font License)</string>
-    <string name="settings_credit_haze">Haze by Chris Banes (Apache License 2.0)</string>
     <string name="settings_credits">Credits and licences</string>
 
     <!-- Blocked people -->
@@ -73,4 +71,10 @@
     <string name="settings_delete_stays_title">These stay for others</string>
     <string name="settings_delete_stays_stops">Stops you added to their trips, without your name</string>
     <string name="settings_delete_stays_theirs">Their stops at your spots</string>
+    <string name="settings_credits_open">See all credits</string>
+    <string name="settings_credits_data">Data and services</string>
+    <string name="settings_credits_libraries">Open-source libraries</string>
+    <string name="settings_credit_timetables">Timetables by Wiener Linien (CC BY 4.0)</string>
+    <string name="settings_credit_natural_earth">Countries, regions and cities from Natural Earth</string>
+    <string name="settings_credit_google_maps">Maps by Google</string>
 </resources>

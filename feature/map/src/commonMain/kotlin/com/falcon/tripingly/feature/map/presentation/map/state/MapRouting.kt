@@ -92,10 +92,10 @@ internal class MapRouting(
         context.whileShown {
             context.model.map { it.route.isActive }.distinctUntilChanged().collect { isActive -> if (!isActive) update { it.copy(kept = emptyList(), editing = null, alongCategories = emptySet()) } }
         }
-        // The steps sheet goes with the public transport route it shows.
+        // The steps sheet (and the hand-off's) goes with the public transport route it shows.
         context.whileShown {
             context.model.map { it.route.isActive && it.route.travelMode == TravelMode.Transit }.distinctUntilChanged().collect { isTransit ->
-                if (!isTransit) context.update { it.copy(sheet = it.sheet.takeUnless { sheet -> sheet == Sheet.TransitSteps }) }
+                if (!isTransit) context.update { it.copy(sheet = it.sheet.takeUnless { sheet -> sheet == Sheet.TransitSteps || sheet == Sheet.TransitHandOff }) }
             }
         }
     }
@@ -122,18 +122,13 @@ internal class MapRouting(
     }
 
     /**
-     * Another way to travel. Public transport only routes inside one covered city (Vienna for now): elsewhere its dimmed
-     * option only shows a note in the card, and the way picked stays (Shahin, 2026-11-15).
+     * Another way to travel. Public transport is always picked: outside a covered city (Vienna for now) [load] asks nothing
+     * and the card shows the note with the hand-off to Google Maps (Shahin, 2026-12-15).
      */
     fun selectTravelMode(mode: TravelMode) {
-        if (mode == TravelMode.Transit && !isTransitCovered(context.model.value)) return update { it.copy(transitNote = TransitNote.NotHere) }
         update { it.copy(travelMode = mode, transitNote = null) }
         tapped()
     }
-
-    /** Public transport goes between the ends of the route that shows, or would show. */
-    private fun isTransitCovered(model: MapModel): Boolean =
-        requestOf(context.trip.value, model.copy(route = model.route.copy(travelMode = TravelMode.Transit)), transitAreas.value)?.transit?.isCovered == true
 
     /**
      * A chip over the places along the way: the clear button ([category] null) shows every kind again; a kind tapped is the only one picked.
@@ -459,15 +454,23 @@ internal class MapRouting(
         val isNotPro = result is AppResult.Error && result.error.hasCode(RouteErrorCodes.PREMIUM_REQUIRED)
         val showsPaywall = isNotPro && request == tapped
         if (isNotPro) tapped = null
-        val transitNote = (result as? AppResult.Error)?.error?.let { error ->
+        // A public transport route where some legs found no connection comes back as an estimate (straight walks):
+        // the note and the hand-off instead, never "Routes aren't available" (Shahin, 2026-12-15).
+        val transitNote = if (request.mode == TravelMode.Transit && result is AppResult.Success && result.data.isEstimated) {
+            TransitNote.SomeMissing
+        } else (result as? AppResult.Error)?.error?.let { error ->
             when {
                 error.hasCode(RouteErrorCodes.TRANSIT_NO_COVERAGE) -> TransitNote.NotHere
                 error.hasCode(RouteErrorCodes.TRANSIT_NO_CONNECTION) -> TransitNote.NoConnection
+                // Our public transport service down or over its daily limit: the hand-off still helps (Shahin, 2026-12-15).
+                request.mode == TravelMode.Transit && error.hasCode(RouteErrorCodes.ROUTING_UNAVAILABLE) -> TransitNote.Unavailable
                 else -> null
             }
         }
         context.update {
             when {
+                // No public transport here or at this time: a note in the card, never a banner (Shahin, 2026-11-15).
+                // Some legs with no connection: every leg found is still drawn, the rest are walks (Shahin, 2026-12-15).
                 result is AppResult.Success -> it.copy(
                     route = it.route.copy(
                         plan = result.data,
@@ -476,9 +479,9 @@ internal class MapRouting(
                         isUnavailable = false,
                         isLoading = false,
                         transitAt = time,
+                        transitNote = transitNote,
                     ),
                 )
-                // No public transport here or at this time: a note in the card, never a banner (Shahin, 2026-11-15).
                 transitNote != null -> it.copy(route = it.route.copy(plan = null, isUnavailable = false, isLoading = false, transitAt = time, transitNote = transitNote))
                 // Not Pro after all (Pro ended): the route closes. Asked by a tap, the paywall opens; otherwise the
                 // server's message shows (Shahin, 2026-11-21).

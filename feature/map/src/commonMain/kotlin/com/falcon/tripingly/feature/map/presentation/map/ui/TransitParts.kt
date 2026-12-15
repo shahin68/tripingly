@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.background
+import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,6 +112,14 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import com.falcon.tripingly.feature.map.presentation.component.NumberPill
+import androidx.compose.ui.platform.LocalUriHandler
+import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_leg
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_names
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_maps
 
 /**
  * The route's walks and rides in one rounded button, as the canvas's live demo draws them: walk minutes, line badges with
@@ -209,6 +218,8 @@ internal fun TransitNoteText(note: TransitNote, modifier: Modifier = Modifier) {
             when (note) {
                 TransitNote.NotHere -> Res.string.map_transit_not_here
                 TransitNote.NoConnection -> Res.string.map_transit_no_connection
+                TransitNote.Unavailable -> Res.string.map_transit_unavailable
+                TransitNote.SomeMissing -> Res.string.map_transit_some_missing
             },
         ),
         style = MaterialTheme.typography.bodySmall,
@@ -244,6 +255,72 @@ internal fun TransitStepsSheet(sheet: MapSheet.TransitSteps, onClose: () -> Unit
                 }
             }
         }
+    }
+}
+
+/**
+ * A day's legs when our public transport has no route: each row is one leg, stop to stop, and opens Google Maps by public
+ * transport (Shahin, 2026-12-15). The sheet stays, so the next leg is one tap away.
+ */
+@Composable
+internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
+        SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
+        val listState = rememberLazyListState()
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.verticalFadingEdge(listState),
+            contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        ) {
+            itemsIndexed(sheet.legs, key = { _, leg -> leg.key }) { index, leg ->
+                TransitHandOffRow(leg, number = index + 1, onClick = { uriHandler.openTransit(leg.directions) }, Modifier.animateItem())
+            }
+        }
+    }
+}
+
+/**
+ * One part of the day, named by both ends so a tap clearly means this hop (Shahin, 2026-12-15: "I click stop 4 and it's
+ * the transit between 3 and 4?"): both stops' circles with an arrow between, "Stop 1 → Stop 2" over their names, and the
+ * open-outside mark at the end.
+ */
+@Composable
+private fun TransitHandOffRow(leg: TransitHandOffLeg, number: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            // A fainter grey with the glass's thin edge, as Explore's people cards (Shahin, 2026-12-15).
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(GlassDefaults.Edge, MaterialTheme.extendedColors.glassEdge, MaterialTheme.shapes.large)
+            .clickable(onClickLabel = stringResource(Res.string.map_transit_open_maps), role = Role.Button, onClick = onClick)
+            .padding(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+            leg.from.icon?.let { PlaceCircle(it) }
+            Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            leg.to.icon?.let { PlaceCircle(it) }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(Res.string.map_transit_hand_off_leg, leg.from.icon?.stopNumber ?: number, leg.to.icon?.stopNumber ?: (number + 1)),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(Res.string.map_transit_hand_off_names, leg.from.title?.asString().orEmpty(), leg.to.title?.asString().orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(TripinlyIcons.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 

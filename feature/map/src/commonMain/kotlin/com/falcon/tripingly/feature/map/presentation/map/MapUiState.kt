@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitDirections
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
@@ -291,12 +292,12 @@ data class RouteSummaryState(
     val selectedPlaceId: String?,
     /** The open day they are added to; null when this user can't add stops. */
     val addToDayNumber: Int?,
-    /** Public transport goes between the route's ends: its option isn't dimmed. */
-    val isTransitCovered: Boolean = true,
     /** By public transport: the "Leave at" button; null by any other way. */
     val leaveAt: LeaveAtState? = null,
     /** Why there is no public transport route: a note in the card, never a banner. */
     val transitNote: TransitNote? = null,
+    /** No public transport route ([transitNote]): the button next to the note that hands it over to Google Maps. */
+    val transitHandOff: TransitHandOff? = null,
     /** By public transport: "09:12 – 09:36 · 1 change" under the time, in place of the length. */
     val transitTimes: UiText? = null,
     /** By public transport: its walks and rides in a row; a tap opens them step by step. */
@@ -318,7 +319,26 @@ enum class TransitNote {
     NotHere,
     /** No connection at the time asked; another time may have one. */
     NoConnection,
+    /** Our public transport service failed or used up its daily limit (503): the hand-off still helps (Shahin, 2026-12-15). */
+    Unavailable,
+    /** Some of a day's legs have no connection at the time asked (the server's estimate); Google Maps per leg helps. */
+    SomeMissing,
 }
+
+/**
+ * When our public transport has no route (not here, no connection, not working), Google Maps takes over as the last
+ * fallback (Shahin, 2026-12-15): A to B, or a day of two stops, opens it at once ([Open]); a longer day opens a sheet of
+ * its legs ([Legs]), since Google can't plan public transport through several stops.
+ */
+@Immutable
+sealed interface TransitHandOff {
+    data class Open(val directions: TransitDirections) : TransitHandOff
+    data object Legs : TransitHandOff
+}
+
+/** A day's leg in the hand-off sheet: from one stop to the next, opened in a maps app by [directions]. */
+@Immutable
+data class TransitHandOffLeg(val key: String, val from: TransitEnd, val to: TransitEnd, val directions: TransitDirections)
 
 /** One walk or ride in the route card's row: a walk's minutes, a ride's line badge and minutes. */
 @Immutable
@@ -550,6 +570,8 @@ sealed interface MapSheet {
     data object Members : MapSheet
     /** An image of the place card, full screen in the place's photo viewer. */
     data class PlaceImage(val placeId: String, val photoId: String) : MapSheet
+    /** A day's legs, each opening Google Maps by public transport, when ours has no route ([TransitHandOff.Legs]). */
+    data class TransitHandOff(val legs: ImmutableList<TransitHandOffLeg>) : MapSheet
     /** The selected stop's details, half high. Its photos and comments open in their own sheets in its place. */
     data class StopDetails(val card: StopCardState) : MapSheet
     /** The selected place's details, half high. Its photos open in their own sheet in its place. */

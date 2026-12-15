@@ -33,6 +33,7 @@ import org.koin.compose.koinInject
 import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
+import com.falcon.tripingly.feature.map.presentation.map.ui.TransitHandOffSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotSheet
@@ -195,6 +196,7 @@ internal fun MapSheets(
             is MapSheet.SpotComments -> StopCommentsRoute(target = CommentTarget.Spot(shown.placeId), subtitle = shown.name, mentionable = Mentionable(emptyList(), withFriends = true), onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
+            is MapSheet.TransitHandOff -> TransitHandOffSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
             is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.tripId, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit

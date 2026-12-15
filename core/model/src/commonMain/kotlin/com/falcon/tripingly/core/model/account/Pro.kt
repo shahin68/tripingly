@@ -21,7 +21,7 @@ enum class ProPeriod { Yearly, Monthly, Lifetime }
 data class ProScreen(
     val title: String,
     /** What Pro adds, in order; drawn with one icon for all. */
-    val perks: List<String>,
+    val perks: List<ProPerk>,
     val plans: Map<ProPeriod, ProPlanTexts>,
     val button: String,
     val restore: String,
@@ -32,6 +32,14 @@ data class ProScreen(
     val activeBody: String,
     val manage: String,
 )
+
+/** One thing Pro adds; [link] is a tappable line under it that opens a sheet (public transport: where it works). */
+data class ProPerk(val text: String, val link: ProPerkLink? = null)
+
+/** The sheet behind a perk's link: one row per area, then a closing line (Shahin, 2026-12-15). */
+data class ProPerkLink(val label: String, val title: String, val areas: List<ProPerkArea>, val footer: String)
+
+data class ProPerkArea(val name: String, val text: String)
 
 /** One plan's words; `{price}` and `{perMonth}` stand for the store's prices. */
 data class ProPlanTexts(val name: String, val note: String, val billing: String) {

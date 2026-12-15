@@ -6,9 +6,12 @@ import com.falcon.tripingly.core.network.model.AroundResponseDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.SearchResponseDto
 import com.falcon.tripingly.core.network.model.TilesResponseDto
+import com.falcon.tripingly.core.network.apiStream
 import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
+import de.jensklingenberg.ktorfit.http.Streaming
+import io.ktor.client.statement.HttpStatement
 
 /** Places from OpenStreetMap: our own places and Photon addresses and cities. */
 interface PlacesApi {
@@ -26,6 +29,20 @@ interface PlacesApi {
         @Query("scope") scope: String? = null,
         @Query("map") map: String? = null,
     ): AppResult<SearchResponseDto, DataError.Network>
+
+    /**
+     * The same search as [search], answered in parts on one request (newline-delimited JSON): what the server's
+     * database has at once, then the full answer once Photon is in (Shahin, 2026-12-15). Read it with [apiStream].
+     */
+    @Streaming
+    @GET("places/search/stream")
+    suspend fun searchStream(
+        @Query("q") query: String,
+        @Query("lat") lat: Double? = null,
+        @Query("lng") lng: Double? = null,
+        @Query("scope") scope: String? = null,
+        @Query("map") map: String? = null,
+    ): HttpStatement
 
     /**
      * Places to draw for up to 16 map squares at once, each answered on its own. [tiles] is a comma-separated

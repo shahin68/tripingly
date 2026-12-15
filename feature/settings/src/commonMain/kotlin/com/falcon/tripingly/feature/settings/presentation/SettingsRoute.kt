@@ -91,6 +91,9 @@ fun SettingsRoute(
     AppBottomSheet(value = blocked.takeIf { it.isOpen }, onDismiss = { blockedViewModel.onAction(BlockedPeopleViewModel.Action.Close) }) { shown, close ->
         BlockedPeopleSheet(shown, blockedViewModel::onAction, onClose = close)
     }
+    AppBottomSheet(value = Unit.takeIf { state.isCreditsOpen }, onDismiss = { viewModel.onAction(Action.CloseCredits) }) { _, close ->
+        CreditsSheet(onClose = close)
+    }
 
     state.account?.let { AccountConfirmation(it, appleAvailable = state.appleAvailable, onAction = viewModel::onAction) }
 }
@@ -161,7 +164,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                 DataExportSection(state.export, onAction)
 
                 SettingsSection(stringResource(Res.string.settings_about))
-                About(state.legalDocuments, state.appVersion)
+                About(state.legalDocuments, state.appVersion, onOpenCredits = { onAction(Action.OpenCredits) })
 
                 Column(
                     modifier = Modifier.padding(top = MaterialTheme.spacing.large),

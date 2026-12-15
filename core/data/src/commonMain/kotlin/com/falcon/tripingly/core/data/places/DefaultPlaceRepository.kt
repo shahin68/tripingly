@@ -22,6 +22,8 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.model.PlaceClusterDto
 import com.falcon.tripingly.core.network.model.SearchResultDto
 import com.falcon.tripingly.core.network.ApiConfig
+import com.falcon.tripingly.core.network.apiStream
+import com.falcon.tripingly.core.network.model.SearchResponseDto
 import com.falcon.tripingly.core.network.places.PlacesApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -56,45 +60,47 @@ internal class DefaultPlaceRepository(
     private val _changedSquares = MutableSharedFlow<PlaceSquare>(extraBufferCapacity = MAX_SQUARES)
     override val changedSquares: Flow<PlaceSquare> = _changedSquares.asSharedFlow()
 
-    override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> =
+    override fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): Flow<AppResult<PlaceSearch, DataError.Network>> =
         search(query, near, scope = null, map = SPOTLIGHT.takeIf { isSpotlight })
 
-    override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> =
-        search(query, near = null, scope = DESTINATION_SCOPE, map = null).map { it.results }
+    override fun searchDestinations(query: String): Flow<AppResult<List<PlaceSearchResult>, DataError.Network>> =
+        search(query, near = null, scope = DESTINATION_SCOPE, map = null).map { part -> part.map { it.results } }
 
-    private suspend fun search(query: String, near: GeoPoint?, scope: String?, map: String?): AppResult<PlaceSearch, DataError.Network> {
+    private fun search(query: String, near: GeoPoint?, scope: String?, map: String?): Flow<AppResult<PlaceSearch, DataError.Network>> {
         val trimmed = query.trim().take(MAX_QUERY_LENGTH)
-        if (trimmed.isEmpty()) return AppResult.Success(PlaceSearch(emptyList()))
-        return api.search(trimmed, near?.lat, near?.lng, scope, map).map { response ->
-            PlaceSearch(
-                city = response.city?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
-                results = response.items.map { item ->
-                    val location = GeoPoint(item.location.lat, item.location.lng)
-                    PlaceSearchResult(
-                        name = item.name,
-                        address = item.address,
-                        location = location,
-                        type = item.toType(),
-                        place = item.id?.let { id ->
-                            MapPlace(
-                                id = id,
-                                name = item.name,
-                                category = item.category?.let(::PlaceCategory) ?: PlaceCategory.Other,
-                                location = location,
-                                isTripinly = item.isTripinly,
-                                hotCount = item.hotCount.toInt(),
-                                prominence = item.prominence.toInt(),
-                                brand = item.brand?.toBrand(apiConfig),
-                            )
-                        },
-                        osm = item.osmId?.let { osmId -> item.osmType?.let { OsmRef(it.toOsmType(), osmId) } },
-                        bounds = item.bounds?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
-                        countryCode = item.countryCode,
-                    )
-                },
-            )
-        }
+        if (trimmed.isEmpty()) return flowOf(AppResult.Success(PlaceSearch(emptyList())))
+        return apiStream<SearchResponseDto> { api.searchStream(trimmed, near?.lat, near?.lng, scope, map) }
+            .map { part -> part.map { it.toPlaceSearch() } }
     }
+
+    private fun SearchResponseDto.toPlaceSearch(): PlaceSearch =
+        PlaceSearch(
+            city = city?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
+            results = items.map { item ->
+                val location = GeoPoint(item.location.lat, item.location.lng)
+                PlaceSearchResult(
+                    name = item.name,
+                    address = item.address,
+                    location = location,
+                    type = item.toType(),
+                    place = item.id?.let { id ->
+                        MapPlace(
+                            id = id,
+                            name = item.name,
+                            category = item.category?.let(::PlaceCategory) ?: PlaceCategory.Other,
+                            location = location,
+                            isTripinly = item.isTripinly,
+                            hotCount = item.hotCount.toInt(),
+                            prominence = item.prominence.toInt(),
+                            brand = item.brand?.toBrand(apiConfig),
+                        )
+                    },
+                    osm = item.osmId?.let { osmId -> item.osmType?.let { OsmRef(it.toOsmType(), osmId) } },
+                    bounds = item.bounds?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
+                    countryCode = item.countryCode,
+                )
+            },
+        )
 
     override suspend fun placesIn(squares: Collection<PlaceSquare>): AppResult<Map<PlaceSquare, PlacesInView>, DataError.Network> {
         val refreshAfter = appConfig.config.value.placesRefresh
