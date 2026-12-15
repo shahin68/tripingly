@@ -186,7 +186,12 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
             }
         }
         // The steps and when to leave share one row: the steps take the room, the time sits compact at the end.
-        GlidingRow(TransitRow(route.transitLegs, route.leaveAt).takeIf { it.legs.isNotEmpty() || it.leaveAt != null }, rowMotion(1, isAnimated)) { row ->
+        // The row goes as a whole the moment another way of travelling is picked: the time left first while the old
+        // route's steps stayed, and the steps stretched over its place (Shahin, 2026-12-15).
+        GlidingRow(
+            TransitRow(route.transitLegs, route.leaveAt).takeIf { route.mode == TravelMode.Transit && (it.legs.isNotEmpty() || it.leaveAt != null) },
+            rowMotion(1, isAnimated),
+        ) { row ->
             Row(below, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small), verticalAlignment = Alignment.CenterVertically) {
                 if (row.legs.isNotEmpty()) TransitLegsButton(row.legs, onAction, Modifier.weight(1f))
                 row.leaveAt?.let { LeaveAtButton(it, onAction) }
