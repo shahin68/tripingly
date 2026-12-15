@@ -3713,6 +3713,24 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a day by public transport with one stop outside a covered city still asks for the covered legs`() = runTest(testDispatcher) {
+        // The last stop is near Mödling, south of Vienna: the first two legs still ride, the last one walks.
+        addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655), GeoPoint(48.1915, 16.3809), GeoPoint(48.0741, 16.29))
+        val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.ToggleRoute)
+        testScheduler.advanceUntilIdle()
+        routes.isEstimated = true
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+
+        val route = assertNotNull(viewModel.uiState.value.stopsCard?.route)
+        assertTrue(routes.transitTimes.isNotEmpty())
+        assertEquals(TransitNote.SomeMissing, route.transitNote)
+        assertEquals(TransitHandOff.Legs, route.transitHandOff)
+    }
+
+    @Test
     fun `public transport not working right now is a note with the hand-off, not a failed route`() = runTest(testDispatcher) {
         addStops(GeoPoint(48.2085, 16.3731), GeoPoint(48.2104, 16.3655))
         val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))

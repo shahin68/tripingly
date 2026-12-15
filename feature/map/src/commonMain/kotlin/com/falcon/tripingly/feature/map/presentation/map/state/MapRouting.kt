@@ -401,15 +401,17 @@ internal class MapRouting(
         val openDay = days.getOrNull(activeDayIndex(days.size, model.activeDayIndex))
         // By public transport: the time picked and the open day's date, which the route leaves on when it's ahead.
         // Covered is part of the request: the cities arriving after the map opened ask again.
-        fun time(stops: List<GeoPoint>) = TransitRequest(openDay?.date, route.transitPick, areas.covers(stops)).takeIf { route.travelMode == TravelMode.Transit }
+        // A to B needs both ends covered; a day asks the server once any one leg is, which keeps every covered leg and walks
+        // the rest (Shahin, 2026-12-15: "I should still have transit for the 3 first stops").
+        fun time(isCovered: Boolean) = TransitRequest(openDay?.date, route.transitPick, isCovered).takeIf { route.travelMode == TravelMode.Transit }
         route.between?.let {
             val ends = listOf(it.from.location, it.to.location)
-            return RouteRequest.Between(it.from.location, it.to.location, route.travelMode, route.attempt, it.from.endPlaceId(details), it.to.endPlaceId(details), time(ends), route.alongCategories)
+            return RouteRequest.Between(it.from.location, it.to.location, route.travelMode, route.attempt, it.from.endPlaceId(details), it.to.endPlaceId(details), time(areas.covers(ends)), route.alongCategories)
         }
         if (!route.isDayRouteShown) return null
         val day = openDay ?: return null
         if (day.markers.size < 2) return null
-        return RouteRequest.Day(day.id, day.markers.map { it.id to it.location }, route.travelMode, route.attempt, time(day.markers.map { it.location }), route.alongCategories)
+        return RouteRequest.Day(day.id, day.markers.map { it.id to it.location }, route.travelMode, route.attempt, time(day.markers.zipWithNext().any { (a, b) -> areas.covers(listOf(a.location, b.location)) }), route.alongCategories)
     }
 
     private suspend fun load(request: RouteRequest?) {
