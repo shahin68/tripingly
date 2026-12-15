@@ -208,9 +208,9 @@ class MapViewModelTest {
         /** Whether each search asked Spotlight's places. */
         val searchSpotlightFlags = mutableListOf<Boolean>()
 
-        override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+        override fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): Flow<AppResult<PlaceSearch, DataError.Network>> {
             searchSpotlightFlags += isSpotlight
-            return searchResults?.let { AppResult.Success(PlaceSearch(it, searchCity)) } ?: fake.search(query, near)
+            return searchResults?.let { flowOf(AppResult.Success(PlaceSearch(it, searchCity))) } ?: fake.search(query, near)
         }
 
         override suspend fun around(point: GeoPoint, radiusMeters: Int, categories: Set<PlaceCategory>, excludePlaceId: String?): AppResult<PlacesAround, DataError.Network> {

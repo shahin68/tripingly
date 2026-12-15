@@ -65,12 +65,22 @@ class WhereViewModel(
         _uiState.update { it.copy(isTyped = true, isSearching = true) }
         searching = viewModelScope.launch {
             delay(SEARCH_DEBOUNCE)
-            val result = placeRepository.searchDestinations(query)
-            // Only what Explore can filter by (a country, or a box), and one row per name and address (the rows' keys).
-            val places = (result as? AppResult.Success)?.data.orEmpty()
-                .filter { it.countryCode != null || it.bounds != null }
-                .distinctBy { it.name to it.address }
-            _uiState.update { it.copy(results = places.toImmutableList(), isSearching = false, hasFailed = result is AppResult.Error) }
+            // Our own places come at once, Photon's with the full answer; a failure fails only when nothing came.
+            var hasAnswer = false
+            placeRepository.searchDestinations(query).collect { part ->
+                when (part) {
+                    is AppResult.Success -> {
+                        hasAnswer = true
+                        // Only what Explore can filter by (a country, or a box), and one row per name and address (the rows' keys).
+                        val places = part.data
+                            .filter { it.countryCode != null || it.bounds != null }
+                            .distinctBy { it.name to it.address }
+                        _uiState.update { it.copy(results = places.toImmutableList(), hasFailed = false) }
+                    }
+                    is AppResult.Error -> if (!hasAnswer) _uiState.update { it.copy(results = persistentListOf(), hasFailed = true) }
+                }
+            }
+            _uiState.update { it.copy(isSearching = false) }
         }
     }
 

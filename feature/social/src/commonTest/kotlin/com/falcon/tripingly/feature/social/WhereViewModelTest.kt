@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.social
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
@@ -41,8 +43,8 @@ class WhereViewModelTest {
     private var found: List<PlaceSearchResult>? = listOf(wien, wienAgain, wienStreet, austria)
 
     private val places = object : PlaceRepository by FakePlaceRepository() {
-        override suspend fun searchDestinations(query: String): AppResult<List<PlaceSearchResult>, DataError.Network> =
-            found?.let { AppResult.Success(it) } ?: AppResult.Error(DataError.Network.NoInternet)
+        override fun searchDestinations(query: String): Flow<AppResult<List<PlaceSearchResult>, DataError.Network>> =
+            flowOf(found?.let { AppResult.Success(it) } ?: AppResult.Error(DataError.Network.NoInternet))
     }
     private val recents = FakeRecentPlaceRepository()
 

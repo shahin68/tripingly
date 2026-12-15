@@ -100,8 +100,14 @@ internal class HomeCreateTrip(
         destinationSearch = scope.launch {
             delay(SEARCH_DEBOUNCE)
             update { it.copy(isSearchingDestination = true) }
-            val results = (placeRepository.searchDestinations(query) as? AppResult.Success)?.data.orEmpty()
-            update { it.copy(destinationResults = results.toImmutableList(), isSearchingDestination = false) }
+            // Our own places come at once, Photon's with the full answer; a failed part keeps what is shown.
+            var hasAnswer = false
+            placeRepository.searchDestinations(query).collect { part ->
+                val results = (part as? AppResult.Success)?.data
+                if (results != null || !hasAnswer) update { it.copy(destinationResults = results.orEmpty().toImmutableList()) }
+                hasAnswer = hasAnswer || results != null
+            }
+            update { it.copy(isSearchingDestination = false) }
         }
     }
 

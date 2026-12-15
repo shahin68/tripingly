@@ -83,7 +83,7 @@ class SpotlightViewModelTest {
         /** Whether each search asked Spotlight's places. */
         val searchSpotlightFlags = mutableListOf<Boolean>()
 
-        override suspend fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): AppResult<PlaceSearch, DataError.Network> {
+        override fun search(query: String, near: GeoPoint?, isSpotlight: Boolean): Flow<AppResult<PlaceSearch, DataError.Network>> {
             searchSpotlightFlags += isSpotlight
             return fake.search(query, near)
         }
