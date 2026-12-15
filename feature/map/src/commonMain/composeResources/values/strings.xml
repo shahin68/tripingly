@@ -221,6 +221,7 @@
 
     <!-- Redesign -->
     <string name="map_comments">Comments</string>
+    <string name="map_comments_private_to_trip">Private to trip</string>
     <!-- The trip card that opens from the trip map's title, laid out like a residence permit. -->
     <string name="map_trip_card_by">by %1$s</string>
     <string name="map_trip_card_by_you">by you</string>

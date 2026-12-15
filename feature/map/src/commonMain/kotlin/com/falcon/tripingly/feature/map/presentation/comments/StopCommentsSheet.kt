@@ -1,7 +1,5 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
-import com.falcon.tripingly.core.designsystem.component.Gliding
-import com.falcon.tripingly.core.designsystem.component.RowGlide
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -17,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,7 +31,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -69,6 +70,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -83,6 +86,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.designsystem.component.AppDialog
@@ -92,12 +96,14 @@ import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.CountLabelSize
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.Gliding
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedSendButton
 import com.falcon.tripingly.core.designsystem.component.LikeButton
 import com.falcon.tripingly.core.designsystem.component.LikeButtonHeight
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
@@ -114,8 +120,8 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
-import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
@@ -141,6 +147,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comment_send
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_view_replies
 import com.falcon.tripingly.feature.map.generated.resources.map_comments
 import com.falcon.tripingly.feature.map.generated.resources.map_comments_empty
+import com.falcon.tripingly.feature.map.generated.resources.map_comments_private_to_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
@@ -188,6 +195,7 @@ fun StopCommentsRoute(
             state = state,
             draft = viewModel.draft,
             subtitle = subtitle,
+            isPrivateToTrip = target is CommentTarget.Stop,
             onOpenProfile = onOpenProfile,
             onAction = viewModel::onAction,
             onClose = onDismiss,
@@ -229,6 +237,8 @@ fun StopCommentsScreen(
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A stop's comments stay in its trip, unlike a spot's public ones: "Ankeruhr · (lock) Private to trip". */
+    isPrivateToTrip: Boolean = false,
 ) {
     val listState = rememberLazyListState()
     // More comments load as the end of the list comes into view.
@@ -327,7 +337,25 @@ fun StopCommentsScreen(
             .windowInsetsPadding(WindowInsets.bottomSystemBar)
             .imePadding(),
     ) {
-        SheetHeader(title = stringResource(Res.string.map_comments), subtitle = subtitle, onClose = onClose)
+        if (isPrivateToTrip) {
+            val privateToTrip = stringResource(Res.string.map_comments_private_to_trip)
+            SheetHeader(
+                title = stringResource(Res.string.map_comments),
+                subtitle = remember(subtitle, privateToTrip) {
+                    buildAnnotatedString {
+                        append(subtitle)
+                        append(" · ")
+                        appendInlineContent(LOCK_ICON)
+                        append("\u2009")
+                        append(privateToTrip)
+                    }
+                },
+                subtitleInlineContent = lockIconContent(),
+                onClose = onClose,
+            )
+        } else {
+            SheetHeader(title = stringResource(Res.string.map_comments), subtitle = subtitle, onClose = onClose)
+        }
         ShowMessage(
             message = state.message?.asString(),
             onShown = { onAction(Action.OnDismissMessage) },
@@ -816,6 +844,7 @@ private fun StopCommentsScreenPreview(@PreviewParameter(StopCommentsPreviewState
             state = state,
             draft = rememberTextFieldState(),
             subtitle = "Gellért Hill",
+            isPrivateToTrip = true,
             onOpenProfile = {},
             onAction = {},
             onClose = {},
@@ -832,6 +861,7 @@ private fun StopCommentsScreenLandscapePreview() {
             state = StopCommentsPreviewStates().values.first(),
             draft = rememberTextFieldState("Great view from the top!"),
             subtitle = "Gellért Hill",
+            isPrivateToTrip = true,
             onOpenProfile = {},
             onAction = {},
             onClose = {},
@@ -853,3 +883,17 @@ private fun CommentRowPreview() {
     }
 }
 
+private const val LOCK_ICON = "lockIcon"
+
+/** Draws the subtitle's lock: small, in the subtitle's own colour (light and dark). */
+@Composable
+private fun lockIconContent(): Map<String, InlineTextContent> {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    return remember(tint) {
+        mapOf(
+            LOCK_ICON to InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(TripinlyIcons.Lock, contentDescription = null, tint = tint, modifier = Modifier.fillMaxSize())
+            },
+        )
+    }
+}
