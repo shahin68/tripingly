@@ -53,8 +53,6 @@
     <string name="settings_pro_free">Nem aktív. Utcákon vezető útvonalak, menetidők és még több.</string>
 
     <!-- Redesign -->
-    <string name="settings_credit_manrope">Manrope betűtípus (SIL Open Font License)</string>
-    <string name="settings_credit_haze">Haze, Chris Banes (Apache License 2.0)</string>
     <string name="settings_credits">Források és licencek</string>
 
     <!-- Blocked people -->
@@ -73,4 +71,9 @@
     <string name="settings_delete_stays_title">Ezek megmaradnak másoknak</string>
     <string name="settings_delete_stays_stops">A megállók, amiket az ő utazásaikhoz adtál, a neved nélkül</string>
     <string name="settings_delete_stays_theirs">Az ő megállóik a helyeidnél</string>
+    <string name="settings_credits_open">Az összes forrás</string>
+    <string name="settings_credits_data">Adatok és szolgáltatások</string>
+    <string name="settings_credits_libraries">Nyílt forráskódú könyvtárak</string>
+    <string name="settings_credit_timetables">Menetrendek: Wiener Linien (CC BY 4.0)</string>
+    <string name="settings_credit_google_maps">Térképek: Google</string>
 </resources>

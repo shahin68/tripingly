@@ -98,6 +98,8 @@ class SettingsViewModel(
             is Action.VisibilityChanged -> setVisibility(action.visibility)
             Action.RequestExport -> requestExport()
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
+            Action.OpenCredits -> _uiState.update { it.copy(isCreditsOpen = true) }
+            Action.CloseCredits -> _uiState.update { it.copy(isCreditsOpen = false) }
             is Action.Notifications -> onNotificationsAction(action)
             is Action.Account -> onAccountAction(action)
         }
@@ -260,6 +262,8 @@ class SettingsViewModel(
         val account: AccountDialogState? = null,
         /** Sign in with Apple is offered on iOS only. */
         val appleAvailable: Boolean = false,
+        /** The credits and licences sheet. */
+        val isCreditsOpen: Boolean = false,
         val message: UiText? = null,
     )
 
@@ -290,6 +294,8 @@ class SettingsViewModel(
         data class VisibilityChanged(val visibility: TripVisibility) : Action
         data object RequestExport : Action
         data object DismissMessage : Action
+        data object OpenCredits : Action
+        data object CloseCredits : Action
 
         sealed interface Notifications : Action {
             data class Changed(val type: NotificationType, val enabled: Boolean) : Notifications

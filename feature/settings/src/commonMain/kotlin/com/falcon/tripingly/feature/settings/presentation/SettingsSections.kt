@@ -33,7 +33,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
-import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SectionLabel
@@ -46,12 +45,8 @@ import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.LegalDocumentType
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.feature.settings.generated.resources.Res
-import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_commons
-import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_haze
-import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_manrope
-import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_photon
-import com.falcon.tripingly.feature.settings.generated.resources.settings_credit_routes
 import com.falcon.tripingly.feature.settings.generated.resources.settings_credits
+import com.falcon.tripingly.feature.settings.generated.resources.settings_credits_open
 import com.falcon.tripingly.feature.settings.generated.resources.settings_export_download
 import com.falcon.tripingly.feature.settings.generated.resources.settings_export_failed
 import com.falcon.tripingly.feature.settings.generated.resources.settings_export_intro
@@ -152,28 +147,22 @@ internal fun DataExportSection(state: ExportState, onAction: (Action) -> Unit) {
     }
 }
 
-/** The legal documents, where our data comes from, the open-source parts we ship, and the app's version. */
+/** The legal documents, a row that opens the credits and licences sheet, and the app's version. */
 @Composable
-internal fun About(legalDocuments: ImmutableList<LegalDocument>, appVersion: String) {
+internal fun About(legalDocuments: ImmutableList<LegalDocument>, appVersion: String, onOpenCredits: () -> Unit) {
     val uriHandler = LocalUriHandler.current
-    val open = { url: String -> { runCatching { uriHandler.openUri(url) }; Unit } }
     SettingsCard {
         legalDocuments.filter { it.type != LegalDocumentType.MARKETING }.forEach { document ->
             LinkRow(
                 label = stringResource(if (document.type == LegalDocumentType.TERMS) Res.string.settings_terms else Res.string.settings_privacy_policy),
-                onClick = open(document.url),
+                onClick = { runCatching { uriHandler.openUri(document.url) } },
             )
         }
     }
     SettingsSection(stringResource(Res.string.settings_credits))
+    // Every credit in its own sheet, like other apps' licence lists (Shahin, 2026-12-15).
     SettingsCard {
-        // Where our places, routes, search and place photos come from, and what the app is built with.
-        OsmAttribution(Modifier.padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small))
-        LinkRow(stringResource(Res.string.settings_credit_routes), onClick = open(ROUTES_URL))
-        LinkRow(stringResource(Res.string.settings_credit_photon), onClick = open(PHOTON_URL))
-        LinkRow(stringResource(Res.string.settings_credit_commons), onClick = open(COMMONS_URL))
-        LinkRow(stringResource(Res.string.settings_credit_manrope), onClick = open(MANROPE_URL))
-        LinkRow(stringResource(Res.string.settings_credit_haze), onClick = open(HAZE_URL))
+        LinkRow(stringResource(Res.string.settings_credits_open), onClick = onOpenCredits, icon = TripinlyIcons.Info)
     }
     Hint(stringResource(Res.string.settings_version, appVersion))
 }
@@ -264,11 +253,6 @@ private fun NotificationType.label(): StringResource = when (this) {
 }
 
 private val RowHeight = 56.dp
-private const val ROUTES_URL = "https://openrouteservice.org"
-private const val PHOTON_URL = "https://photon.komoot.io"
-private const val COMMONS_URL = "https://commons.wikimedia.org"
-private const val MANROPE_URL = "https://github.com/sharanda/manrope"
-private const val HAZE_URL = "https://github.com/chrisbanes/haze"
 
 @Preview
 @Composable
@@ -288,7 +272,7 @@ private fun AboutPreview() {
     TripinglyTheme {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) {
             SettingsSection("About")
-            About(legalDocuments = previewLegalDocuments, appVersion = "1.0 (42)")
+            About(legalDocuments = previewLegalDocuments, appVersion = "1.0 (42)", onOpenCredits = {})
         }
     }
 }
@@ -298,7 +282,7 @@ private fun AboutPreview() {
 private fun AboutDarkPreview() {
     TripinglyTheme(darkTheme = true) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) {
-            About(legalDocuments = previewLegalDocuments, appVersion = "1.0 (42)")
+            About(legalDocuments = previewLegalDocuments, appVersion = "1.0 (42)", onOpenCredits = {})
         }
     }
 }

@@ -110,6 +110,19 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun theCreditsRow_opensTheCreditsSheet_andClosesIt() = runTest {
+        val viewModel = viewModel(signedIn())
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isCreditsOpen)
+
+        viewModel.onAction(Action.OpenCredits)
+        assertTrue(viewModel.uiState.value.isCreditsOpen)
+
+        viewModel.onAction(Action.CloseCredits)
+        assertFalse(viewModel.uiState.value.isCreditsOpen)
+    }
+
+    @Test
     fun opening_showsTheAccountAndItsSettings() = runTest {
         val viewModel = viewModel(signedIn())
         advanceUntilIdle()
