@@ -49,6 +49,7 @@ internal class LineIcon(
         val unit = size.minDimension / GRID
         if (unit <= 0f) return
         val line = LineWidth.toPx() / unit
+        val mirrored = isMirrored && layoutDirection == LayoutDirection.Rtl
         // Drawn in black on a layer of its own, so cuts only take away this icon; the tint and alpha colour it at the end.
         val layerPaint = Paint().also {
             it.alpha = alpha
@@ -57,7 +58,7 @@ internal class LineIcon(
         withTransform({
             translate((size.width - GRID * unit) / 2, (size.height - GRID * unit) / 2)
             scale(unit, unit, pivot = Offset.Zero)
-            if (isMirrored && layoutDirection == LayoutDirection.Rtl) scale(-1f, 1f, pivot = Offset(GRID / 2, GRID / 2))
+            if (mirrored) scale(-1f, 1f, pivot = Offset(GRID / 2, GRID / 2))
         }) {
             drawContext.canvas.saveLayer(Bounds, layerPaint)
             layers.forEachIndexed { index, layer -> drawLayer(layer, isFirst = index == 0, line = line) }
