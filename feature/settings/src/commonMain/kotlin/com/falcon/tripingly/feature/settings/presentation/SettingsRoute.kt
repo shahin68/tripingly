@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -116,7 +117,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                     LinkRow(
                         label = stringResource(Res.string.settings_pro),
                         detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
-                        icon = TripinlyLogo,
+                        icon = rememberVectorPainter(TripinlyLogo),
                         onClick = onOpenPro,
                     )
                 }

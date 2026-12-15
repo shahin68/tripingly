@@ -49,7 +49,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -82,7 +82,7 @@ data class DropdownAction(
     val label: String,
     val subtitle: String? = null,
     val isDestructive: Boolean = false,
-    val icon: ImageVector? = null,
+    val icon: Painter? = null,
     val badge: String? = null,
     val selected: Boolean = false,
     val onClick: () -> Unit,

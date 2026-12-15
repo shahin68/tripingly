@@ -221,6 +221,7 @@
 
     <!-- Redesign -->
     <string name="map_comments">Hozzászólások</string>
+    <string name="map_comments_private_to_trip">Privát az utazásban</string>
     <string name="map_trip_card_by">%1$s utazása</string>
     <string name="map_trip_card_by_you">A te utazásod</string>
     <string name="map_trip_card_dates">Dátum</string>

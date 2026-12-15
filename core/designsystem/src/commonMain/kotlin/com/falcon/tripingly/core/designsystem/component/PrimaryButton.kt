@@ -39,7 +39,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -70,7 +70,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     size: ButtonSize = ButtonSize.Large,
-    icon: ImageVector? = null,
+    icon: Painter? = null,
 ) {
     // No 48 dp touch margin around it: a Small (40 dp) button would sit 4 dp in from where it's placed, which breaks
     // the insets of the pill or row it ends (Shahin, 2026-11-19). Taps still reach it over 48 dp; Large and Medium are
@@ -101,7 +101,7 @@ fun SecondaryButton(
     enabled: Boolean = true,
     isLoading: Boolean = false,
     size: ButtonSize = ButtonSize.Large,
-    icon: ImageVector? = null,
+    icon: Painter? = null,
     containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     border: BorderStroke? = null,
@@ -142,7 +142,7 @@ fun ToggleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: ButtonSize = ButtonSize.Small,
-    icon: ImageVector? = null,
+    icon: Painter? = null,
     isFailed: Boolean = false,
     tint: Color? = null,
     isLoading: Boolean = false,
@@ -219,7 +219,7 @@ fun ToggleButton(
 }
 
 @Composable
-private fun ButtonContent(text: String, isLoading: Boolean, size: ButtonSize, icon: ImageVector?) {
+private fun ButtonContent(text: String, isLoading: Boolean, size: ButtonSize, icon: Painter?) {
     if (isLoading) {
         CircularProgressIndicator(
             modifier = Modifier.size(SpinnerSize),

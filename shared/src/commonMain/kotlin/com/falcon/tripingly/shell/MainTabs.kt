@@ -20,7 +20,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.data.push.NotificationCenterRepository
 import com.falcon.tripingly.core.designsystem.component.AnimatedTopBar
@@ -50,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /** The three tabs, in the bottom bar's order, with the title each shows in the top bar. */
-internal enum class MainTab(val label: StringResource, val icon: ImageVector, val title: StringResource = label, val hasSearch: Boolean = false) {
+internal enum class MainTab(val label: StringResource, val icon: Painter, val title: StringResource = label, val hasSearch: Boolean = false) {
     Trips(Res.string.tab_trips, TripinlyIcons.Trip, Res.string.tab_trips_title, hasSearch = true),
     Explore(Res.string.tab_explore, TripinlyIcons.Explore, hasSearch = true),
     Profile(Res.string.tab_profile, TripinlyIcons.Person),

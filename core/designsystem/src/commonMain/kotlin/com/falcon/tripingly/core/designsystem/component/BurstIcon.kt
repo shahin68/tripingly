@@ -14,7 +14,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -36,7 +36,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
  */
 @Composable
 internal fun BurstIcon(
-    icon: ImageVector,
+    icon: Painter,
     contentDescription: String?,
     tint: Color,
     burst: Int,
@@ -58,7 +58,7 @@ internal fun BurstIcon(
         }
     }
     Icon(
-        imageVector = icon,
+        painter = icon,
         contentDescription = contentDescription,
         tint = tint,
         modifier = modifier

@@ -38,7 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -59,7 +59,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 @Composable
 fun InviteButton(
     text: String,
-    icon: ImageVector,
+    icon: Painter,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,

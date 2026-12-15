@@ -50,7 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -291,7 +291,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
             row.detail?.let { detail ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                     Icon(
-                        imageVector = row.ride?.vehicle?.icon ?: TripinlyIcons.Walk,
+                        painter = row.ride?.vehicle?.icon ?: TripinlyIcons.Walk,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(DetailIconSize),
@@ -332,7 +332,7 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
         } else {
             Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = when {
+                    painter = when {
                         icon.isMyLocation -> TripinlyIcons.MyLocation
                         else -> icon.category?.icon() ?: appIcon(null)
                     },
@@ -388,7 +388,7 @@ private fun DrawScope.drawTimelinePath(path: TransitPath, color: Color, x: Float
 }
 
 /** The way public transport travels, as its icon. */
-private val TransitVehicle.icon: ImageVector
+private val TransitVehicle.icon: Painter
     get() = when (this) {
         TransitVehicle.Tram -> TripinlyIcons.Tram
         TransitVehicle.Subway -> TripinlyIcons.Subway

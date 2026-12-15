@@ -51,7 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -100,7 +100,7 @@ fun joinedShape(index: Int, count: Int): Shape {
  */
 @Composable
 fun JoinedButton(
-    icon: ImageVector,
+    icon: Painter,
     contentDescription: String,
     shape: Shape,
     onClick: (() -> Unit)?,

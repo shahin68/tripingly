@@ -34,7 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -220,7 +220,7 @@ private fun TimeChip(filters: FiltersState, onAction: (Action) -> Unit, shape: S
 @Composable
 private fun FilterChipButton(
     label: String,
-    icon: ImageVector,
+    icon: Painter,
     isLoading: Boolean,
     isSet: Boolean,
     onClick: () -> Unit,
@@ -292,7 +292,7 @@ private val ExploreKind.hint: StringResource
         ExploreKind.Spots -> Res.string.social_kind_spots_hint
     }
 
-private val ExploreKind.icon: ImageVector
+private val ExploreKind.icon: Painter
     get() = when (this) {
         ExploreKind.All -> TripinlyIcons.Grid
         ExploreKind.Trips -> TripinlyIcons.Trip

@@ -34,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,7 +51,7 @@ import com.falcon.tripingly.core.designsystem.theme.spacing
 data class TabFabAction(
     val key: String,
     val label: String,
-    val icon: ImageVector,
+    val icon: Painter,
     /** Its text shows: the tab's list is at its top. */
     val expanded: Boolean,
     val onClick: () -> Unit,

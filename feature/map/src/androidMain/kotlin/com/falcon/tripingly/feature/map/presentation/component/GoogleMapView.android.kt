@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -314,8 +313,8 @@ actual fun GoogleMapView(
             // Every pin look is drawn once, here where the map can take icons, and shared by every pin that looks the same.
             // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
             val kinds = LocalPlaceKinds.current
-            val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
-            val flame = rememberVectorPainter(TripinlyIcons.FlameOn)
+            val iconPainters = AppIconIds.associateWith { appIcon(it) }
+            val flame = TripinlyIcons.FlameOn
             val placeColor = MaterialTheme.extendedColors.place
             val onPlaceColor = MaterialTheme.colorScheme.onSecondary
             val hotSpotColor = MaterialTheme.extendedColors.place

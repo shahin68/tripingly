@@ -16,6 +16,7 @@ import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
 import com.falcon.tripingly.feature.map.presentation.map.MapSheets
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
+import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.rememberPlanSheetState
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -58,7 +59,8 @@ fun SpotMapRoute(
         }
     }
 
-    val planSheet = rememberPlanSheetState()
+    // A spot opens with its sheet halfway (Shahin, 2026-12-15).
+    val planSheet = rememberPlanSheetState(PlanSheetValue.Half)
     val haptics = rememberHaptics()
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {

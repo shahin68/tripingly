@@ -291,7 +291,7 @@ internal fun FriendFace(friend: UserSummary, onAdd: () -> Unit, modifier: Modifi
         badgeSize = FaceBadge,
     ) {
         Icon(
-            imageVector = TripinlyIcons.Add,
+            painter = TripinlyIcons.Add,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier

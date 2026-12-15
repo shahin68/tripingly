@@ -2,7 +2,7 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 
@@ -12,9 +12,9 @@ import com.falcon.tripingly.core.model.place.SearchResultType
  */
 @Composable
 @ReadOnlyComposable
-fun PlaceSearchResult.icon(): ImageVector = place?.category?.icon() ?: type.icon
+fun PlaceSearchResult.icon(): Painter = place?.category?.icon() ?: type.icon
 
-private val SearchResultType.icon: ImageVector
+private val SearchResultType.icon: Painter
     get() = when (this) {
         SearchResultType.House -> TripinlyIcons.House
         SearchResultType.Street -> TripinlyIcons.Street

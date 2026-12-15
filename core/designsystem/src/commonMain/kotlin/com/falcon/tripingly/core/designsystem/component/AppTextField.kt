@@ -46,7 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -104,7 +104,7 @@ fun AppTextField(
     clearable: Boolean = true,
     onClose: (() -> Unit)? = null,
     onImeAction: (() -> Unit)? = null,
-    leadingIcon: ImageVector? = if (style == AppTextFieldStyle.Search) TripinlyIcons.Search else null,
+    leadingIcon: Painter? = if (style == AppTextFieldStyle.Search) TripinlyIcons.Search else null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     isError: Boolean = false,
@@ -234,7 +234,7 @@ fun FieldButton(
     placeholder: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
+    leadingIcon: Painter? = null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     style: AppTextFieldStyle = AppTextFieldStyle.Field,

@@ -64,6 +64,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.falcon.tripingly.core.designsystem.component.GlassButtonColumn
@@ -124,6 +125,8 @@ internal fun BottomCards(
      * buttons and its rows. What it puts in `peekPart` (the plan and the buttons) shows while it's pulled down.
      */
     spotSheet: (@Composable (plan: @Composable () -> Unit, peekPart: Modifier) -> Unit)? = null,
+    /** The spot sheet's middle stop, in px of it shown there ([PlanSheet]'s `half`). */
+    spotSheetHalf: (Density.() -> Int)? = null,
     /** The fit button shows ([MapButtons]). */
     canFit: Boolean = true,
 ) {
@@ -202,25 +205,35 @@ internal fun BottomCards(
                     val density = LocalDensity.current
                     val handlePx = with(density) { PlanSheetHandle.roundToPx() }
                     val peek = { handlePx + peekPart[0] - if (isWide) planPart[0] else 0 }
-                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it). A new peek
-                    // always resizes the sheet too, pulled down or up, so this reports it.
+                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it). Reported when
+                    // the sheet resizes and when the peek does: resting at the middle stop the sheet keeps its height while
+                    // Around or the route comes or goes, and the map kept the old peek (Shahin, 2026-12-15: the spot went
+                    // too high with its card squeezed after Around closed).
+                    val sheetHeight = remember { IntArray(1) }
+                    val reportPeek = {
+                        if (peekPart[0] > 0 && sheetHeight[0] > 0) {
+                            covered[0] = minOf(sheetHeight[0], peek())
+                            reportCovered()
+                        }
+                    }
                     Box(
                         Modifier.onSizeChanged { size ->
-                            if (peekPart[0] > 0) {
-                                covered[0] = minOf(size.height, peek())
-                                reportCovered()
-                            }
+                            sheetHeight[0] = size.height
+                            reportPeek()
                         },
                     ) {
                         // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
-                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null) {
+                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null, half = spotSheetHalf) {
                             spotSheet(
                                 {
                                     // Go here's route and Around glide into each other: one fades into the other while the
                                     // height glides between theirs (Shahin, 2026-12-07).
                                     Box(Modifier.layout { measurable, constraints ->
                                         val placeable = measurable.measure(constraints)
-                                        planPart[0] = placeable.height
+                                        if (planPart[0] != placeable.height) {
+                                            planPart[0] = placeable.height
+                                            reportPeek()
+                                        }
                                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                                     }) {
                                         Gliding(plan) { shown ->
@@ -239,7 +252,10 @@ internal fun BottomCards(
                                 },
                                 Modifier.layout { measurable, constraints ->
                                     val placeable = measurable.measure(constraints)
-                                    peekPart[0] = placeable.height
+                                    if (peekPart[0] != placeable.height) {
+                                        peekPart[0] = placeable.height
+                                        reportPeek()
+                                    }
                                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                                 },
                             )
@@ -247,7 +263,8 @@ internal fun BottomCards(
                     }
                 } else {
                     Column {
-                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), content = planCard)
+                        // The spot map's middle stop stays, so a sheet resting there always has it.
+                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), half = spotSheetHalf, content = planCard)
                         // The day tabs stay at the bottom; the sheet opens above them.
                         Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
                             if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)

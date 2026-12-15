@@ -124,7 +124,7 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     } else {
                         Crossfade(filter.isOpen, animationSpec = tween(GROW_MILLIS), label = "filter icon") { isOpen ->
                             Icon(
-                                imageVector = if (isOpen) TripinlyIcons.ChevronRight else TripinlyIcons.Filter,
+                                painter = if (isOpen) TripinlyIcons.ChevronRight else TripinlyIcons.Filter,
                                 contentDescription = label,
                                 tint = tint,
                                 modifier = Modifier.size(IconSize),

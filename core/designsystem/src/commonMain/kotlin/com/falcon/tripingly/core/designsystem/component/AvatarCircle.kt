@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -100,11 +102,23 @@ fun AvatarCircle(
                 .background(letterBackground),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = name.trim().firstOrNull()?.uppercase().orEmpty(),
-                color = MaterialTheme.extendedColors.onAvatar,
-                style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-            )
+            // No name yet (onboarding, before it's typed): a person instead of an empty circle, fading into the letter
+            // as the name comes, and under the photo once one is set (Shahin, 2026-12-15).
+            // Both fill the circle and centre themselves: a Crossfade wrapping its content would put the smaller letter in
+            // the person's top start corner while they fade, then snap it to the middle.
+            Crossfade(targetState = name.trim().firstOrNull()?.uppercase(), modifier = Modifier.matchParentSize(), label = "avatar letter") { letter ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (letter == null) {
+                        Icon(TripinlyIcons.Person, contentDescription = null, tint = MaterialTheme.extendedColors.onAvatar, modifier = Modifier.size(size * EMPTY_ICON_SIZE))
+                    } else {
+                        Text(
+                            text = letter,
+                            color = MaterialTheme.extendedColors.onAvatar,
+                            style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
             if (photo != null) {
                 val context = LocalPlatformContext.current
                 AsyncImage(
@@ -226,7 +240,7 @@ fun AvatarChoice(
             )
             if (selected) {
                 Icon(
-                    imageVector = TripinlyIcons.Check,
+                    painter = TripinlyIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
@@ -350,3 +364,6 @@ private fun AvatarStackDarkPreview() {
         }
     }
 }
+
+/** The person drawn in an avatar without a name, as part of its size. */
+private const val EMPTY_ICON_SIZE = 0.5f

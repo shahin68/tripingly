@@ -50,7 +50,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
@@ -147,7 +147,7 @@ internal fun RouteBar(
 }
 
 /** A round button beside an end. */
-private data class RouteIcon(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+private data class RouteIcon(val icon: Painter, val label: String, val onClick: () -> Unit)
 
 /** An end's pill and its button; without one ([button] null) its place stays empty, so both pills are as wide. */
 @Composable
@@ -176,7 +176,7 @@ private fun RouteRow(modifier: Modifier, button: RouteIcon?, end: @Composable ()
  */
 @Composable
 private fun RouteEnd(
-    icon: ImageVector,
+    icon: Painter,
     label: String,
     bar: RouteBarState,
     name: (RouteBarState) -> UiText?,

@@ -66,12 +66,13 @@ internal val PlanSheetHandle = 24.dp
 /** How much of the plan sheet shows while it's pulled down: its handle and its title row. */
 internal val PlanSheetPeek = PlanSheetHandle + 48.dp
 
-internal enum class PlanSheetValue { Collapsed, Expanded }
+/** Where the sheet rests: pulled down, halfway (the spot map only, see [PlanSheet]'s `half`) or all the way up. */
+internal enum class PlanSheetValue { Collapsed, Half, Expanded }
 
-/** Where the plan sheet is pulled to, all the way up at first; kept over rotation and process death. */
+/** Where the plan sheet is pulled to, [initial] at first (all the way up); kept over rotation and process death. */
 @Composable
-internal fun rememberPlanSheetState(): AnchoredDraggableState<PlanSheetValue> =
-    rememberSaveable(saver = AnchoredDraggableState.Saver()) { AnchoredDraggableState(PlanSheetValue.Expanded) }
+internal fun rememberPlanSheetState(initial: PlanSheetValue = PlanSheetValue.Expanded): AnchoredDraggableState<PlanSheetValue> =
+    rememberSaveable(saver = AnchoredDraggableState.Saver()) { AnchoredDraggableState(initial) }
 
 /**
  * Returns once the sheet rests (the spot map's fits wait for it, Shahin 2026-12-07): not dragged or gliding to an end,
@@ -135,6 +136,12 @@ internal fun <T : Any> PlanSheet(
      * title row). It fades in as the sheet is pulled down.
      */
     fadesCut: Boolean = false,
+    /**
+     * A third stop between the peek and all the way up, in px of the sheet shown there; the sheet comes in at it. Only the
+     * spot map has one (Shahin, 2026-12-15: a spot opens with its sheet halfway, pulled up or down from there). Kept
+     * between the two ends, so a sheet shorter than it has its middle stop at its top.
+     */
+    half: (Density.() -> Int)? = null,
     content: @Composable (T) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -156,11 +163,11 @@ internal fun <T : Any> PlanSheet(
         if (shown == null) return@AnimatedContent
         // A sheet that comes in (not one shown again after a rotation) comes in all the way up.
         val isComingIn = transition.currentState == EnterExitState.PreEnter
-        LaunchedEffect(Unit) { if (isComingIn) state.snapTo(PlanSheetValue.Expanded) }
+        LaunchedEffect(Unit) { if (isComingIn) state.snapTo(if (half != null) PlanSheetValue.Half else PlanSheetValue.Expanded) }
         // Pulled down (a drag or a tap on the handle) it goes back to its top, so the peek shows its title row or buttons.
         val scroll = rememberScrollState()
         LaunchedEffect(state) {
-            snapshotFlow { state.targetValue }.collect { if (it == PlanSheetValue.Collapsed) scroll.animateScrollTo(0) }
+            snapshotFlow { state.targetValue }.collect { if (it != PlanSheetValue.Expanded) scroll.animateScrollTo(0) }
         }
         Column(
             modifier = Modifier
@@ -169,7 +176,7 @@ internal fun <T : Any> PlanSheet(
                 .nestedScroll(remember(state) { state.pullFirst() })
                 .anchoredDraggable(state, Orientation.Vertical)
                 .then(if (fadesCut) Modifier.bottomFadingEdge(amount = { state.pulledDownFraction() }) else Modifier)
-                .pulledDown(state, peek),
+                .pulledDown(state, peek, half),
         ) {
             Box(
                 modifier = Modifier
@@ -198,13 +205,16 @@ internal fun <T : Any> PlanSheet(
  * The sheet takes only the height it shows: its full height less how far it's pulled down, so whatever sits above it
  * rides on its top. Read while laying out, so dragging moves it without recomposing anything.
  */
-private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Density.() -> Int) = layout { measurable, constraints ->
+private fun Modifier.pulledDown(state: AnchoredDraggableState<PlanSheetValue>, peek: Density.() -> Int, half: (Density.() -> Int)?) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
-    val peekPx = this.peek()
+    val collapsed = (placeable.height - this.peek()).coerceAtLeast(0).toFloat()
+    // Always there when asked for, so a sheet resting halfway always has a place to rest, whatever its height.
+    val halfway = half?.let { (placeable.height - it()).toFloat().coerceIn(0f, collapsed) }
     state.updateAnchors(
         DraggableAnchors {
             PlanSheetValue.Expanded at 0f
-            PlanSheetValue.Collapsed at (placeable.height - peekPx).coerceAtLeast(0).toFloat()
+            if (halfway != null) PlanSheetValue.Half at halfway
+            PlanSheetValue.Collapsed at collapsed
         },
     )
     val shown = placeable.height - state.requireOffset().roundToInt()
@@ -223,22 +233,33 @@ private fun AnchoredDraggableState<PlanSheetValue>.pullFirst() = object : Nested
         if (source == NestedScrollSource.UserInput) Offset(0f, dispatchRawDelta(available.y)) else Offset.Zero
 
     override suspend fun onPreFling(available: Velocity): Velocity =
-        // Flinging up while the sheet isn't all the way up opens it instead of scrolling the plan.
+        // Flinging up while the sheet isn't all the way up pulls it to its next stop instead of scrolling the plan.
         if (available.y < 0 && offset > anchors.minPosition()) {
-            animateTo(PlanSheetValue.Expanded)
+            animateTo(nextStop(up = true))
             available
         } else {
             Velocity.Zero
         }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        // Whatever the plan didn't scroll ends the pull, at the end the sheet heads for or, without speed, the nearer one.
+        // Whatever the plan didn't scroll ends the pull, at the next stop the sheet heads for or, without speed, the nearest.
         when {
-            available.y > 0 -> animateTo(PlanSheetValue.Collapsed)
-            available.y < 0 -> animateTo(PlanSheetValue.Expanded)
-            else -> animateTo(if (offset > anchors.maxPosition() / 2) PlanSheetValue.Collapsed else PlanSheetValue.Expanded)
+            available.y > 0 -> animateTo(nextStop(up = false))
+            available.y < 0 -> animateTo(nextStop(up = true))
+            else -> animateTo(anchors.closestAnchor(offset) ?: settledValue)
         }
         return available
+    }
+}
+
+/** The stop above (or below) where the sheet is now; the top (or the peek) when there's none. */
+private fun AnchoredDraggableState<PlanSheetValue>.nextStop(up: Boolean): PlanSheetValue {
+    // Higher on the screen is a smaller offset. A stop less than a pixel away is where the sheet already is.
+    val stops = PlanSheetValue.entries.filter { anchors.hasPositionFor(it) }
+    return if (up) {
+        stops.filter { anchors.positionOf(it) < offset - 1f }.maxByOrNull { anchors.positionOf(it) } ?: PlanSheetValue.Expanded
+    } else {
+        stops.filter { anchors.positionOf(it) > offset + 1f }.minByOrNull { anchors.positionOf(it) } ?: PlanSheetValue.Collapsed
     }
 }
 

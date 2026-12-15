@@ -21,7 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -155,7 +155,7 @@ internal fun SpotLineText(line: SpotLine, modifier: Modifier = Modifier, color: 
 
 /** A small icon and its words on one line. */
 @Composable
-internal fun IconLine(icon: ImageVector, text: String, color: Color, modifier: Modifier = Modifier) {
+internal fun IconLine(icon: Painter, text: String, color: Color, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(LineIconSize))
         Text(text, style = MaterialTheme.typography.labelMedium, color = color)

@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -306,8 +305,8 @@ internal fun GoogleSdkMapView(
     // Every pin look is drawn once and shared by every pin that looks the same.
     // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
     val kinds = LocalPlaceKinds.current
-    val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
-    val flame = rememberVectorPainter(TripinlyIcons.FlameOn)
+    val iconPainters = AppIconIds.associateWith { appIcon(it) }
+    val flame = TripinlyIcons.FlameOn
     val placeColor = MaterialTheme.extendedColors.place
     val onPlaceColor = MaterialTheme.colorScheme.onSecondary
     val hotSpotColor = MaterialTheme.extendedColors.place

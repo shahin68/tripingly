@@ -18,7 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.takeOrElse
@@ -112,7 +112,7 @@ private fun CategoryChipItem(chip: CategoryChip, onToggle: (PlaceCategory?) -> U
 
 /** A chip of the row: its icon, then its label; a tap ticks. */
 @Composable
-internal fun IconPillChip(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit, chipHeight: Dp, modifier: Modifier = Modifier) {
+internal fun IconPillChip(label: String, icon: Painter, selected: Boolean, onClick: () -> Unit, chipHeight: Dp, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
     PillChip(
         label = label,

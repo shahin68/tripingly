@@ -49,7 +49,6 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.coil.network.ktor3)
             implementation(libs.coil.svg)
-            implementation(libs.compose.material.icons.extended)
         }
     }
 }

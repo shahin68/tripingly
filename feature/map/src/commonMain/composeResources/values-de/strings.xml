@@ -221,6 +221,7 @@
 
     <!-- Redesign -->
     <string name="map_comments">Kommentare</string>
+    <string name="map_comments_private_to_trip">Privat in der Reise</string>
     <string name="map_trip_card_by">von %1$s</string>
     <string name="map_trip_card_by_you">von dir</string>
     <string name="map_trip_card_dates">Datum</string>
