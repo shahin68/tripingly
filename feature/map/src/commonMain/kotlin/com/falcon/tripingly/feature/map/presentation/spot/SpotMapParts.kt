@@ -74,7 +74,6 @@ import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
-import com.falcon.tripingly.core.designsystem.component.marqueeWhenLong
 import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -247,7 +246,7 @@ internal fun SpotTitleContent(spot: SpotState?, modifier: Modifier = Modifier, o
 @Composable
 private fun TitleLines(name: String, subtitle: String, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.skeletonText().marqueeWhenLong())
+        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
     }
 }
