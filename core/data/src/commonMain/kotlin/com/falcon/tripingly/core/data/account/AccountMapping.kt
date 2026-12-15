@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.data.account
 
+import com.falcon.tripingly.core.data.trips.profilePhotoOf
 import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.DataExport
 import com.falcon.tripingly.core.model.account.DataExportStatus
@@ -9,13 +10,15 @@ import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.OnboardingState
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPerk
+import com.falcon.tripingly.core.model.account.ProPerkArea
+import com.falcon.tripingly.core.model.account.ProPerkLink
 import com.falcon.tripingly.core.model.account.ProPlanTexts
 import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileField
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.account.UsernameAvailability
-import com.falcon.tripingly.core.data.trips.profilePhotoOf
 import com.falcon.tripingly.core.network.model.DataExportDto
 import com.falcon.tripingly.core.network.model.LegalDocumentDto
 import com.falcon.tripingly.core.network.model.MeDto
@@ -117,7 +120,14 @@ internal fun DataExportDto.toDataExport() = DataExport(
 
 internal fun ProScreenDto.toProScreen() = ProScreen(
     title = title,
-    perks = perks,
+    perks = perks.map { perk ->
+        ProPerk(
+            text = perk.text,
+            link = perk.link?.let { link ->
+                ProPerkLink(link.label, link.title, link.areas.map { ProPerkArea(it.name, it.text) }, link.footer)
+            },
+        )
+    },
     plans = mapOf(
         ProPeriod.Yearly to plans.yearly.toProPlanTexts(),
         ProPeriod.Monthly to plans.monthly.toProPlanTexts(),

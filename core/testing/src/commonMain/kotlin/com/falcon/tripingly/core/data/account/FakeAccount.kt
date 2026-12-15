@@ -13,6 +13,7 @@ import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.OnboardingState
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPerk
 import com.falcon.tripingly.core.model.account.ProPlanTexts
 import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileField
@@ -235,7 +236,7 @@ private fun Account.toSessionState(): SessionState =
 /** The paywall's words as the server writes them in English. */
 val FakeProScreen = ProScreen(
     title = "Tripinly Pro",
-    perks = listOf("Walking, cycling and driving routes", "Travel time for each part of your day"),
+    perks = listOf(ProPerk("Walking, cycling and driving routes"), ProPerk("Travel time for each part of your day")),
     plans = mapOf(
         ProPeriod.Yearly to ProPlanTexts("Yearly", "{perMonth} a month", "{price} today, then every year."),
         ProPeriod.Monthly to ProPlanTexts("Monthly", "Every month", "{price} today, then every month."),
