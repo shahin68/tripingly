@@ -24,11 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -93,7 +88,11 @@ fun PrimaryButton(
     }
 }
 
-/** A quieter action next to or below a [PrimaryButton] ("Not now", "Edit profile"): a neutral filled pill. */
+/**
+ * A quieter action next to or below a [PrimaryButton] ("Not now", "Edit profile"): a neutral filled pill. [containerColor]
+ * and [contentColor] give it a soft tone instead, where the neutral grey is the card's own, and [border] an edge (Is this
+ * spot real?'s soft green with the glass's thin edge, Shahin 2026-12-13).
+ */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -103,6 +102,9 @@ fun SecondaryButton(
     isLoading: Boolean = false,
     size: ButtonSize = ButtonSize.Large,
     icon: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    border: BorderStroke? = null,
 ) {
     // No touch margin around it, like [PrimaryButton].
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
@@ -111,10 +113,8 @@ fun SecondaryButton(
             enabled = enabled && !isLoading,
             shape = CircleShape,
             contentPadding = size.padding,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = containerColor, contentColor = contentColor),
+            border = border,
             modifier = modifier.heightIn(min = size.height).skeleton(CircleShape),
         ) {
             ButtonContent(text, isLoading, size, icon)
@@ -259,12 +259,12 @@ private fun ButtonsPreviewContent() {
         SecondaryButton("Not now", {}, Modifier.fillMaxWidth())
         PrimaryButton("Try again", {}, size = ButtonSize.Medium)
         SecondaryButton("Edit profile", {}, size = ButtonSize.Medium)
-        PrimaryButton("Add photos", {}, size = ButtonSize.Small, icon = Icons.Outlined.AddPhotoAlternate)
-        SecondaryButton("Best order", {}, size = ButtonSize.Small, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Route", checked = false, onClick = {}, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Route", checked = true, onClick = {}, icon = Icons.Outlined.AutoAwesome)
-        ToggleButton("Retry", checked = true, onClick = {}, icon = Icons.Outlined.Refresh, isFailed = true)
-        ToggleButton(null, checked = false, onClick = {}, icon = Icons.Default.Close, tint = Color(0xFF8A5AAB))
+        PrimaryButton("Add photos", {}, size = ButtonSize.Small, icon = TripinlyIcons.AddPhoto)
+        SecondaryButton("Best order", {}, size = ButtonSize.Small, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Route", checked = false, onClick = {}, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Route", checked = true, onClick = {}, icon = TripinlyIcons.Sparkle)
+        ToggleButton("Retry", checked = true, onClick = {}, icon = TripinlyIcons.Refresh, isFailed = true)
+        ToggleButton(null, checked = false, onClick = {}, icon = TripinlyIcons.Close, tint = Color(0xFF8A5AAB))
         ToggleButton("Follow", checked = false, onClick = {}, quietWhenChecked = true)
         ToggleButton("Following", checked = true, onClick = {}, quietWhenChecked = true, isLoading = true)
     }

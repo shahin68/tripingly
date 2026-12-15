@@ -7,6 +7,7 @@
 
     <!-- Social tab -->
     <string name="social_explore_empty">Nothing here yet</string>
+    <string name="social_spotlight">Spotlight</string>
     <string name="social_explore_empty_hint">Try other filters, or come back a little later.</string>
     <string name="social_save_trip">Save</string>
     <string name="social_saved_trip">Saved</string>
@@ -70,6 +71,7 @@
     <string name="social_error_profile_photo_remove">Couldn’t remove your profile photo.</string>
     <string name="social_trip_private">Private</string>
     <string name="social_trip_public">Public</string>
+    <string name="social_trip_hidden">Hidden after reports</string>
     <string name="social_trip_member">You’re in it</string>
     <string name="social_trip_own">Your trip</string>
     <string name="social_notifications">Notifications</string>
@@ -84,29 +86,21 @@
     <string name="social_people_tip_close">Close tip</string>
     <string name="social_friend_tag">Friend</string>
     <string name="social_spots">Spots</string>
-    <string name="social_spot_new">New on the map</string>
+    <string name="social_spot_new">New on Spotlight</string>
     <string name="social_spot_hot">Hot spot</string>
-    <string name="social_spot_public">Public</string>
     <string name="social_spot_private">Private</string>
-    <string name="social_spots_section_hot">Hot spots</string>
-    <string name="social_spots_section_new">New on the map</string>
-    <string name="social_spots_section_public">Public</string>
-    <string name="social_spots_section_hidden">Hidden</string>
-    <string name="social_spots_section_private">Private</string>
     <string name="social_spot_hidden">Hidden after reports</string>
     <string name="social_spot_see_why">See why</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>
     <string name="social_spot_in_trips">%1$s · in %2$s and more</string>
     <string name="social_spot_made">Made %1$s</string>
     <string name="social_error_load_spots">Couldn’t load the spots.</string>
-    <string name="social_spots_note">Spots you make public stay on the map. They’re promoted for their first %1$d days. After that, spots with more flames show first.</string>
-    <string name="social_spots_note_close">Close the note</string>
-    <string name="social_spots_empty_mine">No spots yet. Spots you create show up here, private or public.</string>
-    <string name="social_spots_empty">No spots on the map yet.</string>
+    <string name="social_spots_empty_mine">No spots yet. Spots you put on Spotlight show up here.</string>
+    <string name="social_spots_empty">No spots on Spotlight yet.</string>
     <string name="social_appeal_title">Appeal</string>
     <string name="social_appeal_hidden_for">Hidden for: %1$s</string>
     <string name="social_appeal_label">Why should it come back? (optional)</string>
-    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot or photo can be appealed once.</string>
+    <string name="social_appeal_note">We’ll look at it and let you know. Each hidden spot, photo, trip or stop can be appealed once.</string>
     <string name="social_appeal_sent">Appeal sent. We’ll let you know.</string>
     <string name="social_appeal_already">It was already appealed. We’ll let you know.</string>
     <string name="social_error_appeal">Couldn’t send your appeal.</string>
@@ -131,6 +125,27 @@
     <string name="social_location_open_settings">Open settings</string>
     <string name="social_location_turn_on">Turn on location</string>
     <string name="social_location_pick_place">Pick a place</string>
-    <string name="social_spot_promoted_days">Promoted on the map · %1$d more days</string>
-    <string name="social_spot_promoted_last_day">Promoted on the map · last day</string>
+    <string name="social_spot_promoted_days">New on Spotlight · %1$d more days</string>
+    <string name="social_spot_promoted_last_day">New on Spotlight · last day</string>
+
+    <!-- Profile Photos (Two worlds, 2026-12-13) -->
+    <string name="social_photos">Photos</string>
+    <string name="social_photos_empty">No photos yet</string>
+    <string name="social_photos_empty_mine">Photos you add will show here.</string>
+    <string name="social_photo_shown_nowhere">Not shown anywhere</string>
+    <string name="social_photo_hidden">Hidden after reports</string>
+    <string name="social_appeal_photo_name">Your photo</string>
+    <string name="social_photo_open_stop">Open stop</string>
+    <string name="social_photo_open_place">Open place</string>
+    <string name="social_photo_delete">Delete photo</string>
+    <string name="social_photo_delete_title">Delete this photo?</string>
+    <string name="social_photo_delete_message">It will be deleted everywhere it shows.</string>
+    <string name="social_confirm_delete">Delete</string>
+    <string name="social_error_load_photos">Couldn’t load the photos.</string>
+    <string name="social_error_like_photo">Couldn’t save your like on the photo.</string>
+    <string name="social_error_delete_photo">Couldn’t delete the photo.</string>
+    <string name="social_spot_approved">Approved</string>
+    <string name="social_spot_out">Out of Spotlight</string>
+    <string name="social_error_load_star">Couldn’t load your star.</string>
+    <string name="social_star_close">Close</string>
 </resources>

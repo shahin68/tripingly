@@ -12,6 +12,9 @@ import com.falcon.tripingly.core.model.account.MINIMUM_AGE
 import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.OnboardingState
+import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPlanTexts
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileField
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.account.SessionState
@@ -128,6 +131,8 @@ class FakeAccountBackend(
         return AppResult.Success(publish(current.copy(photo = null)))
     }
 
+    override suspend fun proScreen(): AppResult<ProScreen, DataError.Network> = AppResult.Success(FakeProScreen)
+
     override suspend fun legalDocuments(locale: String): AppResult<List<LegalDocument>, DataError.Network> =
         AppResult.Success(
             listOf(
@@ -226,3 +231,21 @@ class FakeAccountBackend(
 
 private fun Account.toSessionState(): SessionState =
     if (onboarding.completed) SessionState.SignedIn(this) else SessionState.Onboarding(this)
+
+/** The paywall's words as the server writes them in English. */
+val FakeProScreen = ProScreen(
+    title = "Tripinly Pro",
+    perks = listOf("Walking, cycling and driving routes", "Travel time for each part of your day"),
+    plans = mapOf(
+        ProPeriod.Yearly to ProPlanTexts("Yearly", "{perMonth} a month", "{price} today, then every year."),
+        ProPeriod.Monthly to ProPlanTexts("Monthly", "Every month", "{price} today, then every month."),
+        ProPeriod.Lifetime to ProPlanTexts("Lifetime", "Once, never renews", "{price} once. It never renews."),
+    ),
+    button = "Continue",
+    restore = "Restore purchases",
+    terms = "Terms",
+    privacy = "Privacy",
+    activeTitle = "You have Tripinly Pro",
+    activeBody = "Everything above is on for your account.",
+    manage = "Manage subscription",
+)

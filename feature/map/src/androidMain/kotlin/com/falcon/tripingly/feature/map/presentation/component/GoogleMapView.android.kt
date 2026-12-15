@@ -1,8 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import android.graphics.Point
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -39,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -97,7 +96,7 @@ actual fun GoogleMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
     val (markers, placePins, pinDotBelowZoom, placeClusters, selectedPlace, line, isMyLocationEnabled) = layers
@@ -282,7 +281,7 @@ actual fun GoogleMapView(
                             lastTouch = change.position
                             if (holder.hold != null) holder.move(change.position, shownPins(), density)
                         }
-                        holder.end()?.let { (from, to) -> currentOnPinDrop(from, to) }
+                        holder.end()?.let { (from, to) -> currentOnPinDrop?.invoke(from, to) }
                     }
                 },
             cameraPositionState = cameraPositionState,
@@ -298,7 +297,7 @@ actual fun GoogleMapView(
             },
             onMapLongClick = { latLng ->
                 val touch = lastTouch
-                val pin = touch?.let { shownPins().shownAt(it) }
+                val pin = touch?.takeIf { currentOnPinDrop != null }?.let { shownPins().shownAt(it) }
                 when {
                     isDoubleTap -> Unit
                     // On a pin: it's held to pull a route from it, no pin dropped.
@@ -316,7 +315,7 @@ actual fun GoogleMapView(
             // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
             val kinds = LocalPlaceKinds.current
             val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
-            val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
+            val flame = rememberVectorPainter(TripinlyIcons.FlameOn)
             val placeColor = MaterialTheme.extendedColors.place
             val onPlaceColor = MaterialTheme.colorScheme.onSecondary
             val hotSpotColor = MaterialTheme.extendedColors.place
@@ -674,8 +673,9 @@ private fun PlacePinMarkers(
     alpha: Float,
     onClick: (PlacePin) -> Boolean,
 ) {
-    // Places along the way show at once with their route (Shahin, 2026-11-10).
-    val fadeIn = remember { Animatable(if (pin.isAlongTheWay) 1f else 0f) }
+    // Places along the way show at once with their route (Shahin, 2026-11-10), the trip's stops on other days on a day
+    // switch (Shahin, 2026-12-14).
+    val fadeIn = remember { Animatable(if (pin.isAlongTheWay || pin.isTripStop) 1f else 0f) }
     LaunchedEffect(Unit) { fadeIn.animateTo(1f, tween(PIN_FADE_MILLIS)) }
     val position = LatLng(pin.place.location.lat, pin.place.location.lng)
     // Under the clusters and the stops. Taken from the place, not from its place in the list, so a pin's z-order stays the

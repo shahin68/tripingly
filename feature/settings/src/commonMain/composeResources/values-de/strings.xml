@@ -49,8 +49,8 @@
     <string name="settings_error_reauth">Wir konnten nicht bestätigen, dass du es bist. Bitte versuche es noch einmal.</string>
     <string name="settings_error_delete">Dein Konto konnte nicht gelöscht werden.</string>
     <string name="settings_pro">Tripinly Pro</string>
-    <string name="settings_pro_active">Für dein Konto aktiv</string>
-    <string name="settings_pro_get">Routen entlang der Straßen, Fahrzeiten und mehr</string>
+    <string name="settings_pro_active">Aktiv</string>
+    <string name="settings_pro_free">Nicht aktiv. Routen entlang der Straßen, Fahrzeiten und mehr.</string>
 
     <!-- Redesign -->
     <string name="settings_credit_manrope">Schrift Manrope (SIL Open Font License)</string>

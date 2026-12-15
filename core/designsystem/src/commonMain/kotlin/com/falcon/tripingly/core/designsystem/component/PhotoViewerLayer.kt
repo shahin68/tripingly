@@ -101,12 +101,22 @@ class PhotoViewerLayer {
     fun show(key: Any, sheet: Any? = null, content: @Composable () -> Unit) {
         if (entry?.key == key) return
         entry = Entry(key, sheet, content)
+        closesInPlace = false
         generation++
     }
 
-    /** An open viewer closes (with its own animation). */
-    fun requestClose() {
-        if (entry != null) closeRequests++
+    /** Set by a close that fades the viewer where it is; a new viewer starts without it. */
+    internal var closesInPlace by mutableStateOf(false)
+        private set
+
+    /**
+     * An open viewer closes with its own animation, back into its photo. [inPlace]: it fades out where it is instead,
+     * for a viewer button that opens another screen, which covers the photo it would shrink into (Shahin, 2026-12-13).
+     */
+    fun requestClose(inPlace: Boolean = false) {
+        if (entry == null) return
+        if (inPlace) closesInPlace = true
+        closeRequests++
     }
 
     internal fun remove(entry: Entry?) {
@@ -172,7 +182,7 @@ internal fun SheetPhotoViewerHost(layer: PhotoViewerLayer, sheet: Any) {
 }
 
 /** A layer placed at its window's top left corner. */
-private object WindowTopLeft : PopupPositionProvider {
+internal object WindowTopLeft : PopupPositionProvider {
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize) =
         IntOffset.Zero
 }

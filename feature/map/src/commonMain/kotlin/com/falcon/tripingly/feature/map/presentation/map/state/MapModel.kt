@@ -98,19 +98,12 @@ internal data class MapModel(
     val placeFilter: PlaceFilterModel = PlaceFilterModel(),
     /** The places around a pin, while its ring shows ([MapAround]). */
     val around: AroundModel? = null,
-    /**
-     * My spots whose Take off / Put back is on its way ([MapSpots]): the row spins and can't be tapped until the server
-     * answers (Shahin, 2026-12-01).
-     */
-    val publicMapSendingIds: Set<String> = emptySet(),
 )
 
 /**
- * My spot in Edit spot ([MapSpots]): its fields as typed and switched, and as the server has them ([savedName]…), so
- * Save sends only what changed. [editable]: what its state lets me change (once hot only its description).
- * [canSwitchOn]: Public can be switched on (the server's canPublish); [shareWaitDays]: the week after my first spot
- * still runs, so it can't; [sharedBefore]: it was on the map before, so Public on again is a plain toggle. Everything
- * typed stays while the sheets it opens are shown.
+ * My spot in Edit spot ([MapSpots]): its fields as typed, and as the server has them ([savedName]…), so Save sends only
+ * what changed. [editable]: what its state lets me change. [isOnSpotlight]: a new name or kind asks first, as people
+ * check again that it is real. Everything typed stays while the sheets it opens are shown.
  */
 internal data class SpotForm(
     val placeId: String,
@@ -118,17 +111,11 @@ internal data class SpotForm(
     val savedName: String,
     val savedCategory: PlaceCategory,
     val savedDescription: String,
-    val savedPublic: Boolean,
     val name: TextFieldState,
     val category: PlaceCategory,
     val description: TextFieldState,
-    val isPublic: Boolean,
     val editable: Set<SpotField>,
-    val canSwitchOn: Boolean,
-    val shareWaitDays: Int? = null,
-    val sharedBefore: Boolean = false,
-    /** The place's photos (thumbnails): What goes public shows they go too. */
-    val photoThumbUrls: List<String> = emptyList(),
+    val isOnSpotlight: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     /** Only the fields that changed; a name emptied keeps the saved one. */
@@ -139,19 +126,19 @@ internal data class SpotForm(
             name = name.takeIf { it.isNotEmpty() && it != savedName },
             category = category.takeIf { it != savedCategory },
             description = description.takeIf { it != savedDescription },
-            isPublic = isPublic.takeIf { it != savedPublic },
         )
     }
 }
 
-internal val SpotEdit.isEmpty get() = name == null && category == null && description == null && isPublic == null
+internal val SpotEdit.isEmpty get() = name == null && category == null && description == null
 
 /**
  * The map's filter: its pill is [isOpen]; only places of [categories] show (none picked: every kind). The trip's stops
  * always show (Shahin, 2026-11-17). While the keyboard's search key searched the map for [name], only places named so
  * show instead, as full pins also during a route, until the search's ✕ or back puts the map back (Shahin, 2026-11-17).
  * [showsMySpots]: "My spots" is picked instead of a kind, so only my own spots show, private ones too, from every trip
- * (Shahin, 2026-12-05); like a kind, it lasts while the map is open.
+ * (Shahin, 2026-12-05); like a kind, it lasts while the map is open. [showsNewSpots]: Spotlight's "New" is picked the
+ * same way, so only the new spots in view show (Shahin, 2026-12-13).
  */
 internal data class PlaceFilterModel(
     val isOpen: Boolean = false,
@@ -159,6 +146,7 @@ internal data class PlaceFilterModel(
     val isLoading: Boolean = false,
     val name: String? = null,
     val showsMySpots: Boolean = false,
+    val showsNewSpots: Boolean = false,
 )
 
 /**
@@ -217,10 +205,10 @@ internal sealed interface Selection {
 
     /**
      * A spot being made where the map was long-pressed: its [name] (the card's text field), its kind of place (Spot
-     * until another is picked), an optional [photo], uploaded once the stop is saved, and an optional [description].
-     * [isPublic]: it goes on the map for everyone. [shareWaitDays]: the week after my first spot still runs (from the
-     * saved account), so Public stays off with a note. [isChecking]: ✓ waits for the similar-spot check. Everything
-     * typed stays while the check's sheets are open.
+     * until another is picked), an optional [photo], uploaded once it is saved, and an optional [description]. On a trip
+     * map it is a trip spot on the open day; on Spotlight it goes on Spotlight (Two worlds, 2026-12-13). [isChecking]:
+     * ✓ waits for the similar-spot check (and on Spotlight for the server). Everything typed stays while the check's
+     * sheets are open.
      */
     data class NewSpot(
         val location: Coordinates,
@@ -228,8 +216,6 @@ internal sealed interface Selection {
         val category: PlaceCategory = PlaceCategory.Other,
         val photo: PickedImage? = null,
         val description: TextFieldState = TextFieldState(),
-        val isPublic: Boolean = false,
-        val shareWaitDays: Int? = null,
         val isChecking: Boolean = false,
         override val isCardShown: Boolean,
     ) : Selection
@@ -365,6 +351,8 @@ internal data class PinsModel(
     val clusters: List<PlaceCluster> = emptyList(),
     /** The view the pins are for, once the camera has rested. */
     val area: PinArea? = null,
+    /** The open day the pins were built for: its stops' places are left out of them, and the map shows its stops until the pins follow another day. */
+    val dayId: String? = null,
 )
 
 internal data class PinArea(val bounds: GeoBounds, val squares: List<PlaceSquare>)
@@ -378,8 +366,11 @@ internal sealed interface Sheet {
 
     data class StopPhotos(val markerId: String, override val fromDetails: Boolean = false) : Sheet
     /** It stays open when the place's card closes. */
-    data class PlacePhotos(val place: MapPlace, override val fromDetails: Boolean = false) : Sheet
+    /** [canAdd]: its public album takes my photos (`PlaceDetails.canAddPhotos`; true while its details load). */
+    data class PlacePhotos(val place: MapPlace, override val fromDetails: Boolean = false, val canAdd: Boolean = true) : Sheet
     data class StopComments(val markerId: String, override val fromDetails: Boolean = false) : Sheet
+    /** A spot's comments on Spotlight ([name] under the title); not live. */
+    data class SpotComments(val placeId: String, val name: String, override val fromDetails: Boolean = false) : Sheet
     data object Members : Sheet
     /** The selected stop's or place's details. */
     data object Details : Sheet
@@ -388,20 +379,17 @@ internal sealed interface Sheet {
     data object TransitSteps : Sheet
     /**
      * The new spot's check found spots nearby ([matches]): use one, or say mine is new. For a rename in Edit spot
-     * ([rename]), there is nothing to use instead: keep my name, or go back to the sheet.
+     * ([rename]), or Put on Spotlight ([publishing], my spot's id), there is nothing to use instead: keep mine, or go back,
+     * to the details where Put on Spotlight was tapped ([publishFromDetails]) or to the map (the spot map's bar).
      */
-    data class SimilarSpots(val matches: List<SimilarSpot>, val rename: EditSpot? = null) : Sheet
-    /**
-     * A new spot going on the map from a private trip: what goes public with it, signed by [username]. From Edit spot
-     * ([edit]), Not now goes back to it.
-     */
-    data class WhatGoesPublic(val username: String?, val edit: EditSpot? = null) : Sheet
-    /**
-     * Edit spot, for my own spot; nothing is sent before Save. [putBack]: "Put back on the public map" saving it with
-     * only Public on, which never shows the sheet itself: what it leads to (similar spots, What goes public) goes back
-     * to the details.
-     */
-    data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false, val putBack: Boolean = false) : Sheet
+    data class SimilarSpots(
+        val matches: List<SimilarSpot>,
+        val rename: EditSpot? = null,
+        val publishing: String? = null,
+        val publishFromDetails: Boolean = false,
+    ) : Sheet
+    /** Edit spot, for my own spot; nothing is sent before Save. */
+    data class EditSpot(val form: SpotForm, override val fromDetails: Boolean = false) : Sheet
     /** A spot's public trips ("In N trips", [count] as its details showed it). */
     data class SpotTrips(val placeId: String, val count: Int, val tripId: String? = null, override val fromDetails: Boolean = false) : Sheet
     data class AddToTrip(
@@ -429,15 +417,15 @@ internal sealed interface Dialog {
     /** The owner deletes a stop someone else added, with everything on it, once they agree. */
     data class DeleteOthersStop(val markerId: String) : Dialog
     /**
-     * My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05). Its facts are fixed
-     * when it opens, so a trip reload can't change its words while it shows (Shahin, 2026-12-08).
+     * My own stop at a spot I made: the dialog says what stays of the spot (Shahin, 2026-12-05), or that a trip spot
+     * goes with its last stop ([spotGoes], Shahin 2026-12-13). Its facts are fixed when it opens, so a trip reload can't
+     * change its words while it shows (Shahin, 2026-12-08).
      */
     data class DeleteMyStop(
         val markerId: String,
         val spotName: String,
         val isPublic: Boolean,
-        val isPrivate: Boolean,
-        val deletedPhotos: Int,
+        val spotGoes: Boolean,
     ) : Dialog
     /** A delete waits for the user to agree that other people's content goes too. */
     sealed interface OthersContent : Dialog {
@@ -452,9 +440,12 @@ internal sealed interface Dialog {
     data class BestOrder(val order: com.falcon.tripingly.core.model.route.BestOrder) : Dialog
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
-    /** Public off for my spot ([name]), from Edit spot's Save (the sheet stays under it) or Take off the public map: it goes off the map once I agree. */
-    /** [myTripCount]: how many trips of mine keep it, so the text says where it stays. */
-    data class TakeSpotOff(val placeId: String, val name: String, val myTripCount: Int) : Dialog
+    /** Put my trip spot [name] on Spotlight once I agree; the dialog spins until the server answers. [fromDetails]: tapped in the open details. */
+    data class PutOnSpotlight(val placeId: String, val name: String, val isSending: Boolean = false, val fromDetails: Boolean = false) : Dialog
+    /** Leave my spot [name] that others added to: it stays for them without my name. */
+    data class LeaveSpot(val placeId: String, val name: String, val isLeaving: Boolean = false) : Dialog
+    /** Edit spot's Save with a new name or kind on Spotlight asks first (the sheet stays under it). */
+    data object SaveSpotChanges : Dialog
     /**
      * Delete spot (the spot map, or a trip map's place or stop details): [name] goes for good once I agree, with my stops
      * in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04). [isInThisTrip]: one of them is the open trip, which

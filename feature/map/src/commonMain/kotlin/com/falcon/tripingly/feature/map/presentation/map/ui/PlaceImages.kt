@@ -1,8 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.designsystem.component.BannerHotButton
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,10 +35,15 @@ import org.jetbrains.compose.resources.stringResource
 import com.falcon.tripingly.core.designsystem.component.PhotoBanner
 import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.BannerCount
+import com.falcon.tripingly.core.designsystem.component.BannerCountButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
+import com.falcon.tripingly.core.designsystem.component.JoinedButtons
+import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 
 /**
  * The top of the place card: its images swiped through in a photo banner ([pagerState]), with its name, its [subtitle],
- * which image shows ("1 / 2") and who took it ("Photo by @handle"), and on their right its flames, only counted. A tapped
+ * which image shows ("1 / 2") and who took it ("Photo by @handle"), and on their right its flame and its [comments], as on
+ * a stop (Shahin, 2026-12-13). A tapped
  * image opens full screen ([onOpen]). [images] is null while the place loads; a place without images is a tinted panel,
  * whose tap opens its photos ([onOpenPhotos]).
  */
@@ -56,6 +59,8 @@ internal fun PlaceBanner(
     onOpen: (index: Int) -> Unit,
     onOpenPhotos: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Its comments next to the flame, as on a stop; null where it has none (only custom spots on Spotlight). */
+    comments: PlaceComments? = null,
 ) {
     val position = imagePosition(images.orEmpty().size, pagerState.currentPage)
     val photoBy = images?.getOrNull(pagerState.currentPage)?.uploader?.photoByText()
@@ -72,11 +77,23 @@ internal fun PlaceBanner(
         onClick = onOpenPhotos.takeIf { images?.isEmpty() == true },
         mark = { PinMark(category, isStop = false) },
         trailing = {
-            // A pill only for a flame I can give; my own spot's count is plain, as only what can be tapped gets one.
-            flame?.let { shown ->
-                val onToggle = shown.onToggle
-                if (onToggle == null) BannerCount(Icons.Outlined.LocalFireDepartment, shown.count) else BannerHotButton(shown.hot, shown.count, onToggle, CircleShape)
+            // One joined group of glass pills, as on a stop: the flame I can give, then the comments. My own spot's
+            // flames are plain, as only what can be tapped gets a pill.
+            if (flame != null && flame.onToggle == null) BannerCount(TripinlyIcons.Flame, flame.count)
+            val commentsLabel = stringResource(Res.string.map_stop_comment)
+            val onToggle = flame?.onToggle
+            val hot: JoinedButtonSlot? = if (flame != null && onToggle != null) {
+                { shape -> BannerHotButton(flame.hot, flame.count, onToggle, shape = shape) }
+            } else {
+                null
             }
+            val comment: JoinedButtonSlot? = if (comments != null) {
+                { shape -> BannerCountButton(TripinlyIcons.Comment, commentsLabel, comments.count, onClick = comments.onOpen, shape = shape) }
+            } else {
+                null
+            }
+            val pills = listOfNotNull(hot, comment)
+            if (pills.isNotEmpty()) JoinedButtons(pills)
         },
     )
 }
@@ -86,6 +103,9 @@ internal fun PlaceBanner(
  * or takes mine back; null on my own spot, which shows its count only.
  */
 internal data class PlaceFlame(val count: Int, val hot: Boolean, val onToggle: (() -> Unit)?)
+
+/** A custom spot's comments on its photo: their [count], 0 too, and [onOpen] opens them (Shahin, 2026-12-13). */
+internal data class PlaceComments(val count: Int, val onOpen: () -> Unit)
 
 /** [PlaceDetails]' flame, where anyone can give one; null while they load. */
 internal fun PlaceDetails?.flame(onToggle: () -> Unit): PlaceFlame? =

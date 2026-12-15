@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.isMe
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by_you
 import androidx.compose.animation.core.MutableTransitionState
@@ -21,14 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -50,16 +43,20 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AvatarCircle
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
+import com.falcon.tripingly.core.designsystem.component.AvatarTrustStar
+import com.falcon.tripingly.core.designsystem.component.avatarCut
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_close
 import com.falcon.tripingly.feature.map.generated.resources.map_owner_profile
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_by
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_dates
+import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_hidden
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_likes
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_members
 import com.falcon.tripingly.feature.map.generated.resources.map_trip_card_new_requests
@@ -141,7 +138,8 @@ private fun OwnerRow(header: HeaderState, onOwnerClick: () -> Unit, onClose: () 
             AvatarCircle(
                 user = owner,
                 size = AvatarSize.Medium,
-                modifier = Modifier.clip(CircleShape).clickable(onClick = onOwnerClick).semantics { contentDescription = profile },
+                modifier = Modifier.semantics { contentDescription = profile },
+                onClick = onOwnerClick,
             )
         }
     }
@@ -167,7 +165,7 @@ internal fun CardTitleRow(title: String, byline: String?, onClose: () -> Unit, m
                 .clickable(role = Role.Button, onClick = onClose),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close), modifier = Modifier.size(16.dp))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_close), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -182,18 +180,22 @@ private fun DetailTiles(card: TripCardState, modifier: Modifier = Modifier) {
         // Not a button (the title pill's heart is): filled red when I like the trip (Shahin, 2026-11-30).
         DetailTile(stringResource(Res.string.map_trip_card_likes)) {
             if (card.likedByMe) {
-                TileValue(compactCount(card.likeCount), Icons.Filled.Favorite, iconTint = MaterialTheme.colorScheme.error)
+                TileValue(compactCount(card.likeCount), TripinlyIcons.HeartOn, iconTint = MaterialTheme.colorScheme.error)
             } else {
-                TileValue(compactCount(card.likeCount), Icons.Outlined.FavoriteBorder)
+                TileValue(compactCount(card.likeCount), TripinlyIcons.Heart)
             }
         }
-        DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), Icons.Outlined.BookmarkBorder) }
+        DetailTile(stringResource(Res.string.map_trip_card_saves)) { TileValue(compactCount(card.saveCount), TripinlyIcons.Bookmark) }
         DetailTile(stringResource(Res.string.map_trip_card_visibility)) {
-            TileValue(
-                text = stringResource(if (card.isPublic) Res.string.map_trip_card_public else Res.string.map_trip_card_private),
-                icon = if (card.isPublic) Icons.Outlined.Public else Icons.Outlined.Lock,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            // Hidden after reports says so, not Public: nobody else sees it (Shahin, 2026-12-13).
+            when {
+                card.isHidden -> TileValue(stringResource(Res.string.map_trip_card_hidden), TripinlyIcons.Hidden, color = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error)
+                else -> TileValue(
+                    text = stringResource(if (card.isPublic) Res.string.map_trip_card_public else Res.string.map_trip_card_private),
+                    icon = if (card.isPublic) TripinlyIcons.Public else TripinlyIcons.Lock,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }
@@ -243,13 +245,21 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val ring = MaterialTheme.colorScheme.surfaceContainerHigh
+            // Each face with its own star; the next face sits over both, so a star stays with its face, behind the
+            // next one (Shahin, 2026-12-13).
             Row(horizontalArrangement = Arrangement.spacedBy(-FaceOverlap)) {
                 card.faces.forEach { face ->
-                    AvatarCircle(
-                        user = face,
-                        size = FaceSize,
-                        modifier = Modifier.border(2.dp, MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape),
-                    )
+                    Box(Modifier.size(FaceSize)) {
+                        // The ring is a circle behind the face, so nothing is drawn on top of the photo.
+                        Box(
+                            Modifier.matchParentSize().avatarCut(FaceSize, star = face.trusted).background(ring, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AvatarCircle(face.displayName, face.photo, size = FaceSize - FaceRing * 2, letterBackground = MaterialTheme.extendedColors.avatarOnContainer)
+                        }
+                        if (face.trusted) AvatarTrustStar(FaceSize)
+                    }
                 }
             }
             Text(
@@ -261,7 +271,7 @@ private fun MembersStrip(card: TripCardState, onClick: () -> Unit, modifier: Mod
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.map_trip_card_members), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
             }
         }
         if (card.hasNewJoinRequests) {
@@ -283,8 +293,10 @@ private val TileShape = RoundedCornerShape(16.dp)
 private val StripRadius = 22.dp
 private val StripShape = RoundedCornerShape(StripRadius)
 private val StripHeight = 56.dp
-private val FaceSize = 44.dp
+private val FaceSize = 40.dp
 private val FaceOverlap = 12.dp
+/** The ring around each face, in the strip's colour. */
+private val FaceRing = 2.dp
 
 
 @Composable

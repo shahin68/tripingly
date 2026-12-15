@@ -27,7 +27,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -44,8 +43,8 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.falcon.tripingly.core.designsystem.component.ErrorScreen
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
+import com.falcon.tripingly.core.designsystem.component.PhotoBannerDefaults
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -55,10 +54,13 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
+import com.falcon.tripingly.feature.map.presentation.component.MapSkeleton
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.pinTop
 import com.falcon.tripingly.feature.map.presentation.map.DayTabsState
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
+import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripRoute
+import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.feature.map.presentation.map.rememberCameraMoves
 import com.falcon.tripingly.feature.map.presentation.map.rememberMapPanelLayout
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
@@ -102,6 +104,9 @@ internal fun SpotMapScreen(
     // The bar's height with whether the spot was there to show it, so the map doesn't open on the height without it.
     var barHeight by remember { mutableStateOf<Pair<Boolean, Dp>?>(null) }
     var creditsHeight by remember { mutableStateOf<Dp?>(null) }
+    // The credits and map buttons riding on the sheet, and the spot's card with its photo at full height.
+    var mapButtonsHeight by remember { mutableStateOf(0.dp) }
+    var spotCardHeight by remember { mutableStateOf<Dp?>(null) }
     var bearing by remember { mutableFloatStateOf(0f) }
     // Where the open card is, so a touch on it doesn't close it.
     var cardBounds by remember { mutableStateOf(Rect.Zero) }
@@ -166,11 +171,25 @@ internal fun SpotMapScreen(
                 onAction(SpotMapAction.SheetRested(with(density) { planSheet.pulledUp().toDp() }))
             }
         }
+        // In portrait the sheet goes no higher than leaves the spot's card its whole height under the header, with the
+        // spot's pin where the camera puts it above the sheet; past that it scrolls (Shahin, 2026-12-14: "ensure the
+        // card opens nicely", and a route or Around then keeps the map's room). It always shows at least its peek.
+        val pinClearance = pinTop(SelectedPinSize) + MaterialTheme.spacing.small
+        val sheetTop = if (layout.isWide) {
+            layout.coveredTop
+        } else {
+            // The pin sits half the pulled-up height lower than the middle of the free map, PortraitPinDrop below it:
+            // the room above it is half of what's between the header (and the open credits) and the sheet, plus that drop.
+            val card = spotCardHeight ?: SpotCardEstimate
+            val forCard = layout.coveredTop + (creditsHeight ?: 0.dp) + (card + pinClearance + MaterialTheme.spacing.small) * 2 - layout.pinLowering
+            val atPeek = maxHeight - (barHeight?.second ?: 0.dp)
+            (minOf(forCard, atPeek) - mapButtonsHeight).coerceAtLeast(layout.coveredTop)
+        }
         // Not before the spot is known: the map opens on it. And not while the screen still slides in: building the
         // native map then skips frames.
         val isMapShown = map.camera.isReady && headerHeight != null && barHeight?.first == (spot != null) && creditsHeight != null &&
             LocalScreenArrived.current
-        if (!isMapShown) SkeletonBox(Modifier.fillMaxSize(), shape = RectangleShape)
+        if (!isMapShown) MapSkeleton()
         if (isMapShown) {
             // Only where the map starts: worked out once, when it first shows.
             val (target, zoom) = remember { map.camera.let { it.openingBounds?.let(fit) ?: (it.target to it.zoom) } }
@@ -193,7 +212,8 @@ internal fun SpotMapScreen(
                 onClusterClick = {},
                 onMapLongClick = {},
                 onMarkerClick = {},
-                onPinDrop = { _, _ -> },
+                // One spot only: no routes between pins here (Shahin, 2026-12-13).
+                onPinDrop = null,
                 onAroundRadius = { meters, isFinal -> onMapAction(MapAction.Around.SetRadius(meters, isFinal)) },
             )
         }
@@ -241,10 +261,27 @@ internal fun SpotMapScreen(
             onAction = onMapAction,
             onTabsHeight = { barHeight = (spot != null) to with(density) { it.toDp() } },
             onCreditsHeight = { creditsHeight = with(density) { it.toDp() } },
-            // Only the header limits the sheet.
-            modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = layout.coveredTop),
+            onButtonsHeight = { mapButtonsHeight = with(density) { it.toDp() } },
+            modifier = Modifier.align(Alignment.BottomStart).then(layout.panel).padding(top = sheetTop),
             spotSheet = if (spot != null) {
-                { planCard, peekPart -> SpotBar(spot, onAction, plan = planCard, peekPart = peekPart) }
+                { planCard, peekPart ->
+                    SpotBar(
+                        spot = spot,
+                        onAction = onAction,
+                        // The same strip as a details sheet's: a tapped photo opens full screen, "+N" opens them all.
+                        photos = {
+                            PhotoStripRoute(
+                                PhotoOwner.Place(spot.id),
+                                canAdd = spot.canAddPhotos,
+                                onShowAll = { onAction(SpotMapAction.OpenPhotos) },
+                                onReport = { onMapAction(MapAction.Sheet.ReportPhoto(it)) },
+                                onAppeal = { onMapAction(MapAction.Sheet.Appeal(it)) },
+                            )
+                        },
+                        plan = planCard,
+                        peekPart = peekPart,
+                    )
+                }
             } else {
                 null
             },
@@ -275,7 +312,7 @@ internal fun SpotMapScreen(
             PinCard(
                 card = map.placeCard,
                 key = { it.place.id to it.place.location },
-                pinClearance = pinTop(SelectedPinSize) + MaterialTheme.spacing.small,
+                pinClearance = pinClearance,
                 // A pin the camera put higher has its card with it, also while it closes.
                 pinBelowMiddle = layout.pinLowering / 2 - map.camera.pinRaise,
                 // Where it really is: it's lifted above the pin, out of its own layout.
@@ -288,6 +325,7 @@ internal fun SpotMapScreen(
                     onToggleHot = { onMapAction(MapAction.PlaceCard.ToggleHot) },
                     // The spot's flame is in the header.
                     showsHot = card.place.id != spot?.id,
+                    onFullHeight = if (card.place.id == spot?.id) { { spotCardHeight = with(density) { it.toDp() } } } else null,
                 )
             }
         }
@@ -314,6 +352,9 @@ internal fun SpotMapScreen(
         }
     }
 }
+
+/** The spot's card before it was first laid out: its photo and two rows under it. */
+private val SpotCardEstimate = PhotoBannerDefaults.Height + 72.dp
 
 private val PreviewSpot = SpotMapUiState(
     spot = SpotState(

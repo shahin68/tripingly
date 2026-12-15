@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 class FakeRealtimeClient : RealtimeClient {
     private val watches = TripWatches()
     private val commentWatches = TripWatches()
+    private val placeWatches = TripWatches()
     private val _events = MutableSharedFlow<RealtimeEvent>()
     private val _connections = MutableSharedFlow<Unit>()
 
@@ -16,6 +17,9 @@ class FakeRealtimeClient : RealtimeClient {
 
     /** Stops whose comments are open. */
     val watchedComments: Set<String> get() = commentWatches.current
+
+    /** Places open on screen. */
+    val watchedPlaces: Set<String> get() = placeWatches.current
 
     var isRunning = false
         private set
@@ -35,6 +39,10 @@ class FakeRealtimeClient : RealtimeClient {
     override fun watchComments(markerId: String) = commentWatches.watch(markerId)
 
     override fun unwatchComments(markerId: String) = commentWatches.unwatch(markerId)
+
+    override fun watchPlace(placeId: String) = placeWatches.watch(placeId)
+
+    override fun unwatchPlace(placeId: String) = placeWatches.unwatch(placeId)
 
     suspend fun send(event: RealtimeEvent) = _events.emit(event)
 

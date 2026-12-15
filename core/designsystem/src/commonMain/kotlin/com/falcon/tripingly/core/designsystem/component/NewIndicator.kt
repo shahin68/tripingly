@@ -57,6 +57,15 @@ fun Modifier.onTopEndCorner(
     return offset(x = shift, y = -shift)
 }
 
+/**
+ * Moves a badge [badgeSize] across, aligned to its parent's bottom end, so its centre sits on that corner's curve of
+ * [cornerRadius], as [onTopEndCorner] does at the top (the pen on my own avatar, Shahin 2026-12-13).
+ */
+fun Modifier.onBottomEndCorner(cornerRadius: Dp, badgeSize: Dp): Modifier {
+    val shift = badgeSize / 2 - cornerRadius * (1 - CORNER_CURVE_POINT)
+    return offset(x = shift, y = shift)
+}
+
 /** How far round a corner's curve its middle point lies from the corner's edges: cos 45°. */
 private const val CORNER_CURVE_POINT = 0.7071f
 

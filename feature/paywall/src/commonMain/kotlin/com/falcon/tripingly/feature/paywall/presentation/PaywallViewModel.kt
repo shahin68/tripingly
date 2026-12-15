@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.data.billing.PurchaseOutcome
 import com.falcon.tripingly.core.model.account.LegalDocument
 import com.falcon.tripingly.core.model.account.ProOffer
 import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.paywall.generated.resources.Res
 import com.falcon.tripingly.feature.paywall.generated.resources.paywall_confirming
@@ -44,7 +45,7 @@ class PaywallViewModel(
 
     // Pro is read at once; the plans show as loading until the screen has slid in (see Action.OnArrived).
     private val _uiState = MutableStateFlow(
-        State(isAvailable = proRepository.isAvailable, hasPro = proRepository.isPro.value, isLoadingOffers = proRepository.isAvailable),
+        State(isAvailable = proRepository.isAvailable, hasPro = proRepository.isPro.value, isLoadingOffers = true),
     )
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
@@ -60,17 +61,13 @@ class PaywallViewModel(
     private var hasArrived = false
 
     /**
-     * The screen has slid in: only now the plans and the links load (remote data, fresh on every open), so nothing lays
+     * The screen has slid in: only now the words, the plans and the links load (remote data, fresh on every open), so nothing lays
      * out again mid-slide (Shahin, 2026-11-21). Once per screen, also across a rotation.
      */
     private fun onArrived() {
         if (hasArrived) return
         hasArrived = true
-        if (proRepository.isAvailable) {
-            loadOffers()
-        } else {
-            viewModelScope.launch { _uiState.update { it.copy(legalDocuments = legalDocuments().toImmutableList()) } }
-        }
+        loadOffers()
         if (_uiState.value.hasPro) loadManagementUrl()
     }
 
@@ -85,18 +82,28 @@ class PaywallViewModel(
         }
     }
 
-    /** The offers and the Terms and Privacy links shown with them, retried together: nothing is sold without the links. */
+    /**
+     * The server's words, the store's offers and the Terms and Privacy links shown with them, retried together:
+     * nothing is sold without the words and the links. A build without purchases loads only the words and links.
+     */
     private fun loadOffers() {
         _uiState.update { it.copy(isLoadingOffers = true, hasOffersFailed = false) }
         viewModelScope.launch {
             val documents = async { _uiState.value.legalDocuments.ifEmpty { legalDocuments() } }
-            val loaded = (proRepository.offers() as? AppResult.Success)?.data?.sortedBy { it.period.ordinal }
+            val texts = async { _uiState.value.screen ?: (accountRepository.proScreen() as? AppResult.Success)?.data }
+            val loaded = if (proRepository.isAvailable) {
+                (proRepository.offers() as? AppResult.Success)?.data?.sortedBy { it.period.ordinal }
+            } else {
+                emptyList()
+            }
             val legal = documents.await()
-            val offers = loaded?.takeIf { legal.isNotEmpty() }
+            val screen = texts.await()
+            val offers = loaded?.takeIf { legal.isNotEmpty() && screen != null }
             _uiState.update { state ->
                 state.copy(
+                    screen = screen,
                     offers = offers.orEmpty().toImmutableList(),
-                    // The yearly plan is the one most people pick.
+                    // Yearly comes first and is picked (Shahin, 2026-12-14).
                     selectedOfferId = state.selectedOfferId ?: (offers?.firstOrNull { it.period == ProPeriod.Yearly } ?: offers?.firstOrNull())?.id,
                     legalDocuments = legal.toImmutableList(),
                     isLoadingOffers = false,
@@ -159,6 +166,8 @@ class PaywallViewModel(
         /** False where this build has no purchases. */
         val isAvailable: Boolean,
         val hasPro: Boolean = false,
+        /** The server's words: title, perks, plan names and billing lines. Null until loaded. */
+        val screen: ProScreen? = null,
         val offers: ImmutableList<ProOffer> = persistentListOf(),
         val selectedOfferId: String? = null,
         val isLoadingOffers: Boolean = false,

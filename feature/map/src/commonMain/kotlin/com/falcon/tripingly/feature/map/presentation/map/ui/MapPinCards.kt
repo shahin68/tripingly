@@ -43,6 +43,8 @@ internal fun MapPinCards(
     onStopCardBounds: (Rect) -> Unit,
     onNewSpotCardBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    /** Route from or to a place: not on Spotlight, which routes only with Go here, as the spot map. */
+    canRoute: Boolean = true,
 ) {
     Box(modifier) {
         PinCard(
@@ -67,9 +69,10 @@ internal fun MapPinCards(
                 onOpenDetails = { onAction(MapAction.PlaceCard.OpenDetails) },
                 routes = card.routes,
                 onGoHere = { onAction(MapAction.PinRoute.GoHere) },
-                onRoute = { onAction(MapAction.PinRoute.Route) },
+                onRoute = if (canRoute) ({ onAction(MapAction.PinRoute.Route) }) else null,
                 onAround = { onAction(MapAction.Around.Open) },
                 onOpenTrips = { card.details?.let { onAction(MapAction.PlaceCard.OpenTrips(it.id, it.tripCount)) } },
+                onOpenComments = { card.details?.let { onAction(MapAction.Spot.OpenComments(it.id, it.name)) } },
             )
         }
         PinCard(
@@ -106,7 +109,6 @@ internal fun MapPinCards(
                 card = card,
                 onPickCategory = { onAction(MapAction.NewSpot.PickCategory(it)) },
                 onPhoto = { onAction(MapAction.NewSpot.SetPhoto(it)) },
-                onPublic = { onAction(MapAction.NewSpot.SetPublic(it)) },
                 onCreate = { onAction(MapAction.NewSpot.Create) },
             )
         }

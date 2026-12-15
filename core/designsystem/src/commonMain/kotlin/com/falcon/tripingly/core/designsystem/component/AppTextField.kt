@@ -6,6 +6,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,10 +26,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -103,7 +104,7 @@ fun AppTextField(
     clearable: Boolean = true,
     onClose: (() -> Unit)? = null,
     onImeAction: (() -> Unit)? = null,
-    leadingIcon: ImageVector? = if (style == AppTextFieldStyle.Search) Icons.Default.Search else null,
+    leadingIcon: ImageVector? = if (style == AppTextFieldStyle.Search) TripinlyIcons.Search else null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     isError: Boolean = false,
@@ -132,9 +133,11 @@ fun AppTextField(
     val vertical = (style.minHeight - LineHeight) / 2
     // One OutlinedTextField for every style: only the dialog's shows its outline at rest; every boxed one while typing.
     val outlined = style == AppTextFieldStyle.Dialog
+    // A field grown to more lines keeps its ✕ by its last line, beside the send button there (Shahin, 2026-12-13).
+    var fieldHeight by remember { mutableIntStateOf(0) }
     OutlinedTextField(
         state = state,
-        modifier = modifier.heightIn(min = style.minHeight),
+        modifier = modifier.heightIn(min = style.minHeight).onSizeChanged { fieldHeight = it.height },
         enabled = enabled,
         textStyle = textStyle,
         placeholder = { Text(placeholder, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -152,7 +155,10 @@ fun AppTextField(
         },
         trailingIcon = if (trailing != null || showClear) {
             {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.offset { IntOffset(0, ((fieldHeight - style.minHeight.roundToPx()) / 2).coerceAtLeast(0)) },
+                ) {
                     trailing?.invoke()
                     if (showClear) {
                         IconButton(onClick = {
@@ -161,7 +167,7 @@ fun AppTextField(
                             onClose?.invoke()
                         }) {
                             val label = if (onClose != null) Res.string.common_close else Res.string.common_clear
-                            Icon(Icons.Default.Close, contentDescription = stringResource(label), modifier = Modifier.size(IconSize))
+                            Icon(TripinlyIcons.Close, contentDescription = stringResource(label), modifier = Modifier.size(IconSize))
                         }
                     }
                 }
@@ -228,7 +234,7 @@ fun FieldButton(
     placeholder: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    leadingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: ImageVector? = null,
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     style: AppTextFieldStyle = AppTextFieldStyle.Field,
@@ -247,7 +253,8 @@ fun FieldButton(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall),
         ) {
-            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) { leadingIcon?.invoke() }
+            // The same size as a text field's icon, so a form's icons match (Shahin, 2026-12-14: the calendar looked bigger).
+            leadingIcon?.let { Icon(it, contentDescription = null, modifier = Modifier.size(IconSize), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(
                 text = text ?: placeholder,
                 style = MaterialTheme.typography.bodyLarge,
@@ -285,8 +292,8 @@ private fun AppTextFieldPreviewContent() {
             Modifier.fillMaxWidth(),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 4),
         )
-        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) }, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
-        FieldButton(null, "Add dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) })
+        FieldButton("19 – 23 Oct 2026", "Add dates", {}, leadingIcon = TripinlyIcons.Calendar, trailing = { Text("5 days", style = MaterialTheme.typography.labelMedium) })
+        FieldButton(null, "Add dates", {}, leadingIcon = TripinlyIcons.Calendar)
         // In a dialog, on the dialog's own colour.
         Column(
             Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge).padding(MaterialTheme.spacing.medium),
@@ -294,7 +301,7 @@ private fun AppTextFieldPreviewContent() {
         ) {
             AppTextField(rememberTextFieldState("Meidling"), "Trip name", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog)
             AppTextField(rememberTextFieldState(), "Details (optional)", Modifier.fillMaxWidth(), style = AppTextFieldStyle.Dialog, isError = true)
-            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = { Icon(Icons.Default.DateRange, null) }, style = AppTextFieldStyle.Dialog)
+            FieldButton("19 – 23 Oct 2026", "Dates", {}, leadingIcon = TripinlyIcons.Calendar, style = AppTextFieldStyle.Dialog)
         }
     }
 }

@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,7 +70,7 @@ fun HotButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BurstIcon(
-            icon = if (hot) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment,
+            icon = if (hot) TripinlyIcons.FlameOn else TripinlyIcons.Flame,
             contentDescription = stringResource(Res.string.mark_hot),
             tint = tint,
             burst = burst,

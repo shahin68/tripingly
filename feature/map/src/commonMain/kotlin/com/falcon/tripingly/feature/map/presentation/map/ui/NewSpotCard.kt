@@ -11,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,20 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_description
-import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_public_line
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_private_line
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,13 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.AppTextField
-import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PreviewPlaceKinds
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -65,6 +55,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_add_photo
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_create
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_name
+import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_new_spot_remove_photo
 import com.falcon.tripingly.feature.map.presentation.component.SelectedPinSize
 import com.falcon.tripingly.feature.map.presentation.component.pinTop
@@ -75,17 +66,17 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The card over a long-pressed point (Shahin, 2026-11-23, layout D): the photo, the spot's name and a round Create in
  * one row, then an optional description, one sideways row of every kind of place (Spot first, picked until another
- * is), a divider and the Public switch (2026-11-29: off by default; greyed with its note in the week after my first spot).
- * Create first checks for spots nearby (a small spinner meanwhile), then makes the place and adds it as a stop on the
- * open day; it stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
- * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: Public is nearest.
+ * is). On a trip map Create first checks for spots nearby (a small spinner meanwhile), then makes a trip spot and adds it
+ * as a stop on the open day; on Spotlight it puts the spot on Spotlight and says so under the kinds (Two worlds,
+ * 2026-12-13: no Public switch). It
+ * stays dimmed until the spot has a name. People can't tie a spot to a brand: brand stores come only from
+ * OpenStreetMap. Rows are counted from the pin for [PinCardScope.bloomRow]: the kinds are nearest.
  */
 @Composable
 internal fun PinCardScope.NewSpotCard(
     card: NewSpotCardState,
     onPickCategory: (PlaceCategory) -> Unit,
     onPhoto: (PickedImage?) -> Unit,
-    onPublic: (Boolean) -> Unit,
     onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,12 +91,14 @@ internal fun PinCardScope.NewSpotCard(
             onCreate()
         }
     }
+    // The Spotlight line is the row nearest the pin, the others count on from it.
+    val lift = if (card.isOnSpotlight) 1 else 0
     Column(
-        modifier.widthIn(max = MapCardMaxWidth).padding(top = MaterialTheme.spacing.small),
+        modifier.widthIn(max = MapCardMaxWidth).padding(vertical = MaterialTheme.spacing.small),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         Row(
-            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 3),
+            Modifier.padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2 + lift),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -127,14 +120,14 @@ internal fun PinCardScope.NewSpotCard(
                 if (card.isChecking) {
                     CircularProgressIndicator(Modifier.size(ChipIconSize), strokeWidth = 2.dp, color = LocalContentColor.current)
                 } else {
-                    Icon(Icons.Default.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
+                    Icon(TripinlyIcons.Check, contentDescription = stringResource(Res.string.map_new_spot_create))
                 }
             }
         }
         AppTextField(
             state = card.description,
             placeholder = stringResource(Res.string.map_new_spot_description),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 2),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1 + lift),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
             inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
@@ -146,40 +139,15 @@ internal fun PinCardScope.NewSpotCard(
                 haptics.tick()
                 onPickCategory(category)
             },
-            modifier = Modifier.bloomRow(fromPin = 1),
+            modifier = Modifier.bloomRow(fromPin = lift),
         )
-        val shareWaitNote = card.shareWaitNote?.asString()
-        // The divider and Public as one block: the row's ripple runs up to the divider (Shahin, 2026-11-30).
-        Column(Modifier.bloomRow(fromPin = 0)) {
-            HorizontalDivider(Modifier.padding(horizontal = MaterialTheme.spacing.small), color = MaterialTheme.colorScheme.outlineVariant)
-            PublicRow(
-                isPublic = card.isPublic,
-                // The off text is a fact, not the promise of the on text (Shahin, 2026-12-08).
-                line = stringResource(if (card.isPublic) Res.string.map_new_spot_public_line else Res.string.map_spot_private_line),
-                enabled = shareWaitNote == null,
-                onPublic = { on ->
-                    haptics.toggle(on)
-                    onPublic(on)
-                },
-                // The gap under the divider is inside the row; as the card's last row it runs to the bottom edge, so
-                // its ripple fills the card's bottom corners.
-                contentPadding = PaddingValues(
-                    start = MaterialTheme.spacing.medium,
-                    end = MaterialTheme.spacing.medium,
-                    top = MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall,
-                    bottom = MaterialTheme.spacing.extraSmall + if (shareWaitNote == null) MaterialTheme.spacing.small else 0.dp,
-                ),
-                // The card clips the row's ripple to its own bottom corners.
-                shape = RectangleShape,
-            )
-        }
-        if (shareWaitNote != null) {
-            NoteCard(
-                icon = Icons.Outlined.HourglassEmpty,
-                text = shareWaitNote,
-                modifier = Modifier
-                    .padding(start = MaterialTheme.spacing.small, end = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small)
-                    .bloomRow(fromPin = 0),
+        // On Spotlight it goes on Spotlight for everyone (board 4 of the two worlds canvas); a trip spot stays in the trip.
+        if (card.isOnSpotlight) {
+            IconLine(
+                TripinlyIcons.Public,
+                stringResource(Res.string.map_new_spot_on_spotlight),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.padding(horizontal = MaterialTheme.spacing.medium).bloomRow(fromPin = 0),
             )
         }
     }
@@ -199,7 +167,7 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
         if (shown == null) {
             Surface(onClick = onAdd, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.size(RoundButtonSize)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = stringResource(Res.string.map_new_spot_add_photo))
+                    Icon(TripinlyIcons.AddPhoto, contentDescription = stringResource(Res.string.map_new_spot_add_photo))
                 }
             }
         } else {
@@ -214,7 +182,7 @@ private fun SpotPhotoButton(photo: PickedImage?, onAdd: () -> Unit, onRemove: ()
                 PickedPhotoPreview(shown, RoundButtonSize, Modifier.fillMaxSize())
                 Box(Modifier.size(RemoveBadgeSize).clip(CircleShape).background(PhotoScrim), contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Default.Close,
+                        TripinlyIcons.Close,
                         contentDescription = stringResource(Res.string.map_new_spot_remove_photo),
                         tint = Color.White,
                         modifier = Modifier.size(ChipIconSize),
@@ -260,9 +228,9 @@ private fun NewSpotCardPreviewContent() {
         PlaceCategory("fast_food"),
         photo = null,
         description = rememberTextFieldState("Best fries near the station"),
-        isPublic = true,
+        isOnSpotlight = true,
     )
     PinCard(card = card, key = { it.location }, pinClearance = pinTop(SelectedPinSize)) { shown ->
-        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onPublic = {}, onCreate = {})
+        NewSpotCard(shown, onPickCategory = {}, onPhoto = {}, onCreate = {})
     }
 }

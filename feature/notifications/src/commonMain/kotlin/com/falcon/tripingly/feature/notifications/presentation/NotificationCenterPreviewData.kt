@@ -2,6 +2,7 @@ package com.falcon.tripingly.feature.notifications.presentation
 
 import com.falcon.tripingly.core.model.notification.NotificationEntry
 import com.falcon.tripingly.core.model.notification.SpotNotice
+import com.falcon.tripingly.core.model.notification.TrustStarNotice
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.notifications.generated.resources.Res
@@ -18,6 +19,16 @@ private val now = Clock.System.now()
 
 internal val previewCenter = State(
     entries = persistentListOf(
+        NotificationEntry(
+            id = "n0",
+            actor = UserSummary("me", "me", "Me", trusted = true),
+            title = "You earned the trusted star ⭐",
+            body = "Congrats! 🎉 People trust your spots and photos. Everyone sees the star next to your name.",
+            deepLink = "tripinly://users/me",
+            isRead = false,
+            at = now - 1.minutes,
+            trustStar = TrustStarNotice.EARNED,
+        ),
         NotificationEntry(
             id = "n1",
             actor = UserSummary("u1", "anna", "Anna Berg"),

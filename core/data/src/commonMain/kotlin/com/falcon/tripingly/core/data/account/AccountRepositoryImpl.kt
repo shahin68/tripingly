@@ -10,6 +10,7 @@ import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.DataExport
 import com.falcon.tripingly.core.model.account.IdentityProof
 import com.falcon.tripingly.core.model.account.LegalDocument
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.ProfileUpdate
@@ -92,6 +93,8 @@ internal class AccountRepositoryImpl(
             is AppResult.Error -> result
             is AppResult.Success -> session.refreshAccount()
         }
+
+    override suspend fun proScreen(): AppResult<ProScreen, DataError.Network> = api.proScreen().map { it.toProScreen() }
 
     override suspend fun legalDocuments(locale: String): AppResult<List<LegalDocument>, DataError.Network> =
         // Compose and platform locales can carry extensions (en-US-u-mu-celsius) the API rejects.

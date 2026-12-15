@@ -40,7 +40,7 @@ import kotlin.time.Instant
 
 /**
  * A trip's date range picker (New trip, Reschedule), from today on. Once a start is picked, the days past the longest
- * trip ([LocalTripMaxDays], `tripMaxDays` from app-config) grey out until the end is picked (Shahin, 2026-12-01). OK
+ * trip ([LocalTripMaxDays], `tripMaxDays` from `GET /me`, higher with Pro) grey out until the end is picked (Shahin, 2026-12-01). OK
  * hands back the picked range (the end is null when only one day was tapped); Cancel keeps the dates as they were.
  */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,9 +1,8 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
 import androidx.compose.foundation.background
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.compactCount
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.PaddingValues
@@ -123,7 +122,7 @@ private fun SimilarSpotCard(row: SimilarSpotRow, onUse: (() -> Unit)?, modifier:
                 }
                 // Its flames, also none, at the top end as on the board.
                 Row(Modifier.align(Alignment.Top), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
-                    Icon(Icons.Outlined.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(FlameSize))
+                    Icon(TripinlyIcons.Flame, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(FlameSize))
                     Text(compactCount(place.hotCount), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }

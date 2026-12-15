@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,8 +41,8 @@ private fun NoteCardPreviewContent() {
         Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        NoteCard(Icons.Outlined.HourglassEmpty, "You’ve shared your first spot. To keep our community safe, you can share more after a week.")
-        NoteCard(Icons.Outlined.Lock, "Your trip, its other stops, dates and members stay private.")
+        NoteCard(TripinlyIcons.Schedule, "You’ve shared your first spot. To keep our community safe, you can share more after a week.")
+        NoteCard(TripinlyIcons.Lock, "Your trip, its other stops, dates and members stay private.")
     }
 }
 

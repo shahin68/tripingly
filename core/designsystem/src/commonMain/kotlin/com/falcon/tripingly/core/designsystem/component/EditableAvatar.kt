@@ -1,17 +1,14 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,9 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,7 +33,8 @@ import com.falcon.tripingly.core.model.trip.ProfilePhoto
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * My own avatar with a small pen at its bottom right (like Telegram). Tapping it opens the photo picker
+ * My own avatar with a small pen at its bottom right (like Telegram), and my trust star at its top right when I'm
+ * [trusted]; a tap on the star alone calls [onStarClick]. Tapping the avatar opens the photo picker
  * ([onChoose]); with a [photo] it first offers Choose and Remove ([onRemove]). [isSaving] dims it under a
  * progress ring while a new photo goes up.
  */
@@ -51,31 +47,44 @@ fun EditableAvatar(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = AvatarSize.Medium,
+    trusted: Boolean = false,
+    onStarClick: (() -> Unit)? = null,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val edit = stringResource(Res.string.profile_photo_edit)
     Box(modifier) {
+        // Not clipped from outside, so a trusted person's star isn't cut off; the avatar clips its own ripple.
         AvatarCircle(
             name = name,
             photo = photo,
             size = size,
-            modifier = Modifier.clip(CircleShape).clickable(enabled = !isSaving, onClickLabel = edit, role = Role.Button) {
-                if (photo == null) onChoose() else menuOpen = true
-            },
+            trusted = trusted,
+            onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
+            onClickLabel = edit,
+            badgeSize = PenSize,
+            onStarClick = onStarClick,
         )
-        if (isSaving) {
-            Box(Modifier.size(size).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape), contentAlignment = Alignment.Center) {
+        // Over the avatar, taking no room of its own: it fades in and out instead of popping, and the new photo fades in
+        // under it as it goes (Shahin, 2026-12-14: "check the photo upload and removal").
+        AnimatedVisibility(visible = isSaving, enter = fadeIn(RowFade), exit = fadeOut(RowFade)) {
+            Box(
+                Modifier.size(size).avatarCut(size, star = trusted, badgeSize = PenSize).background(Color.Black.copy(alpha = SAVING_SCRIM), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
                 CircularProgressIndicator(Modifier.size(size / 2), color = Color.White, strokeWidth = 2.dp)
             }
         }
         Icon(
-            imageVector = Icons.Outlined.Edit,
+            imageVector = TripinlyIcons.Edit,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                // Its centre on the avatar's edge, as the star and the red dots sit (Shahin, 2026-12-13).
+                .onBottomEndCorner(cornerRadius = size / 2, badgeSize = PenSize)
                 .size(PenSize)
-                .border(PenRing, MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape)
+                // The gap around the pen is cut out of the avatar (badgeSize), not drawn.
+                .padding(AvatarSize.BadgeGap)
                 .background(MaterialTheme.colorScheme.primary, CircleShape)
                 .padding(PenPadding),
         )
@@ -83,11 +92,11 @@ fun EditableAvatar(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
             actions = listOf(
-                DropdownAction(stringResource(Res.string.profile_photo_choose), icon = Icons.Outlined.PhotoLibrary) {
+                DropdownAction(stringResource(Res.string.profile_photo_choose), icon = TripinlyIcons.Photos) {
                     menuOpen = false
                     onChoose()
                 },
-                DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = Icons.Outlined.Delete) {
+                DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = TripinlyIcons.Delete) {
                     menuOpen = false
                     onRemove()
                 },
@@ -98,8 +107,7 @@ fun EditableAvatar(
 
 private const val SAVING_SCRIM = 0.35f
 private val PenSize = 22.dp
-private val PenRing = 2.dp
-private val PenPadding = 4.dp
+private val PenPadding = 2.dp
 
 @Composable
 private fun EditableAvatarPreviewContent() {

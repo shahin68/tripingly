@@ -37,11 +37,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -75,6 +70,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
@@ -177,11 +175,12 @@ fun PhotoViewer(
 
     // Set once its own close has run to the end.
     val finished = remember { BooleanArray(1) }
-    val close: () -> Unit = {
+    // toItsPhoto: it shrinks back into the photo it showed; else it fades out where it is (no photo to go back to).
+    val closeTo: (toItsPhoto: Boolean) -> Unit = { toItsPhoto ->
         if (!closing) {
             closing = true
             scope.launch {
-                spot = shownId[0]?.let { layer.origin(it) }
+                spot = if (toItsPhoto) shownId[0]?.let { layer.origin(it) } else null
                 val spec = tween<Float>(CLOSE_MILLIS, easing = EmphasizedEasing)
                 shownZoom[0]?.takeUnless { it.isWhole }?.launch(this) { zoomOut(spec) }
                 progress.animateTo(0f, spec)
@@ -191,6 +190,7 @@ fun PhotoViewer(
             }
         }
     }
+    val close: () -> Unit = { closeTo(true) }
     // Gone before its close ran to the end (the sheet it was drawn above left with its screen): the layer is free for
     // the next one. The caller isn't told: the whole app may be building itself anew (a rotation), and its photo opens
     // again then.
@@ -212,7 +212,7 @@ fun PhotoViewer(
         if (gone) close()
     }
     val closeRequests = remember { layer.closeRequests }
-    LaunchedEffect(layer.closeRequests) { if (layer.closeRequests != closeRequests) close() }
+    LaunchedEffect(layer.closeRequests) { if (layer.closeRequests != closeRequests) closeTo(!layer.closesInPlace) }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
     // The phone's bars stay; their icons are light over the black while it's open.
     LightSystemBarIcons(light = !closing)
@@ -311,7 +311,15 @@ fun PhotoViewer(
                             val photo = photos[page]
                             val own = remember { ZoomState() }
                             ViewerPage(
-                                image = PageImage(photo.id, photo.displayUrl, PhotoSize.Display, photo.aspect(), placeholderKey(layer, photo.id)),
+                                image = PageImage(
+                                    photo.id,
+                                    photo.displayUrl,
+                                    PhotoSize.Display,
+                                    photo.aspect(),
+                                    placeholderKey(layer, photo.id),
+                                    // The square thumb stands in where the server cut it (the middle when it didn't say).
+                                    thumbCrop = (photo.thumbCrop ?: 0.5f).takeIf { (layer.origin(photo.id)?.size ?: PhotoSize.Thumb) == PhotoSize.Thumb },
+                                ),
                                 zoom = if (page == pagerState.currentPage) zoom else own,
                                 onTap = onTap,
                             )
@@ -356,8 +364,18 @@ fun PhotoViewer(
     }
 }
 
-/** One page's picture: [url] at [size], [aspect] (width / height) when known, and the smaller copy already in memory to show first. */
-private data class PageImage(val id: String, val url: String?, val size: PhotoSize, val aspect: Float?, val placeholderKey: String?)
+/**
+ * One page's picture: [url] at [size], [aspect] (width / height) when known, and the smaller copy already in memory to
+ * show first; [thumbCrop] when that copy is the square thumb, cut from there along the photo's long side (0 start, 1 end).
+ */
+private data class PageImage(
+    val id: String,
+    val url: String?,
+    val size: PhotoSize,
+    val aspect: Float?,
+    val placeholderKey: String?,
+    val thumbCrop: Float? = null,
+)
 
 /**
  * One photo, as large as fits, zoomed by [zoom]. It never fades in and never shimmers: the copy already on screen (the
@@ -392,11 +410,11 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
             zoom.contentSize = fit
         }
         val density = LocalDensity.current
-        Image(
-            painter = painter,
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
+        // Until the full photo is there, the tile's square thumb sits in the square it was cut from, not in the middle,
+        // so the photo grows out of the tile and the full one lands on it with no jump (Shahin, 2026-12-13).
+        val standIn = image.thumbCrop?.takeIf { state is AsyncImagePainter.State.Loading && image.aspect != null }
+        Box(
+            Modifier
                 .size(with(density) { fit.width.toDp() }, with(density) { fit.height.toDp() })
                 .graphicsLayer {
                     scaleX = zoom.scale
@@ -404,7 +422,24 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
                     translationX = zoom.offset.x
                     translationY = zoom.offset.y
                 },
-        )
+        ) {
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = if (standIn != null) ContentScale.Crop else ContentScale.Fit,
+                modifier = if (standIn != null) Modifier.thumbSquare(fit, standIn) else Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** The square a thumb was cut from a [fit]-sized photo: its short side, slid along the long side by [crop]. */
+private fun Modifier.thumbSquare(fit: Size, crop: Float) = layout { measurable, constraints ->
+    val side = minOf(fit.width, fit.height).roundToInt()
+    val slide = (crop.coerceIn(0f, 1f) * (maxOf(fit.width, fit.height) - side)).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(side, side))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        if (fit.width > fit.height) placeable.place(slide, 0) else placeable.place(0, slide)
     }
 }
 
@@ -439,7 +474,7 @@ private fun ViewerTopBar(position: Int?, count: Int, onClose: () -> Unit, modifi
             .padding(MaterialTheme.spacing.medium),
     ) {
         GlassIconButton(onClick = onClose, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.photo_viewer_close))
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.photo_viewer_close))
         }
         if (position != null && count > 1) {
             val spoken = stringResource(Res.string.photo_viewer_photo, position, count)
@@ -543,7 +578,7 @@ private fun LikeJoinedButton(photo: Photo, shape: Shape, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BurstIcon(
-                icon = if (photo.likedByMe) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                icon = if (photo.likedByMe) TripinlyIcons.HeartOn else TripinlyIcons.Heart,
                 contentDescription = stringResource(Res.string.like),
                 tint = if (photo.likedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 burst = burst,
@@ -680,7 +715,7 @@ private fun PhotoViewerPreviewContent(openPhotoId: String) {
         isFinding = false,
         onToggleLike = {},
         onClosed = {},
-        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(Icons.Outlined.Flag, "Report", shape, onClick = {}) }) },
+        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, "Report", shape, onClick = {}) }) },
     )
 }
 

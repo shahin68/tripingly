@@ -12,6 +12,7 @@ import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -43,8 +44,11 @@ class StopCommentsViewModelTest {
     private val liveLikes = MutableSharedFlow<LikeCount>()
     private var likeRefused = false
 
-    private val social = object : SocialRepository by FakeSocialRepository() {
-        override fun commentChanges(markerId: String): Flow<CommentChange> = live
+    private val spotLive = MutableSharedFlow<CommentChange>()
+    private val server = FakeSocialRepository()
+
+    private val social = object : SocialRepository by server {
+        override fun commentChanges(target: CommentTarget): Flow<CommentChange> = if (target is CommentTarget.Stop) live else spotLive
         override val likeCounts: Flow<LikeCount> = liveLikes
         override suspend fun setLiked(target: LikeTarget, targetId: String, liked: Boolean): AppResult<LikeState, DataError.Network> =
             if (likeRefused) AppResult.Error(DataError.Network.NoInternet) else AppResult.Success(LikeState(liked, if (liked) 1 else 0))
@@ -55,8 +59,8 @@ class StopCommentsViewModelTest {
     private val account = FakeAccountBackend(today = { LocalDate(2026, 11, 7) })
 
     /** A view model whose sheet is on screen, as the sheet starts it. */
-    private fun viewModel(withFriends: Boolean = false) =
-        StopCommentsViewModel(MARKER_ID, Mentionable(people, withFriends), social, FakeUserRepository(), account).also { it.onAction(Action.OnShown) }
+    private fun viewModel(withFriends: Boolean = false, target: CommentTarget = CommentTarget.Stop(MARKER_ID)) =
+        StopCommentsViewModel(target, Mentionable(people, withFriends), social, FakeUserRepository(), account).also { it.onAction(Action.OnShown) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -93,6 +97,39 @@ class StopCommentsViewModelTest {
         assertEquals(state.comments.single().id, viewModel.uiState.value.sentComment?.id)
         viewModel.onAction(Action.OnSentShown(state.comments.single().id))
         assertNull(viewModel.uiState.value.sentComment)
+    }
+
+    @Test
+    fun `a spot's comment goes to the spot and a stop's live comments don't come`() = runTest(testDispatcher) {
+        val viewModel = viewModel(target = CommentTarget.Spot("p1"))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.draft.setTextAndPlaceCursorAtEnd("Is it open in winter?")
+        viewModel.onAction(Action.OnSend)
+        live.emit(CommentChange.Added(comment("c9")))
+        testScheduler.advanceUntilIdle()
+
+        val sent = viewModel.uiState.value.comments.single()
+        assertEquals("p1", sent.placeId)
+        assertNull(sent.markerId)
+    }
+
+    @Test
+    fun `a spot's comments load again when someone else changes them while the sheet shows`() = runTest(testDispatcher) {
+        val spot = CommentTarget.Spot("p1")
+        val first = (server.addComment(spot, "First") as AppResult.Success).data
+        val viewModel = viewModel(target = spot)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("First"), viewModel.uiState.value.comments.map { it.body })
+
+        server.addComment(spot, "Second")
+        server.deleteComment(first)
+        spotLive.emit(CommentChange.Reload)
+        testScheduler.advanceUntilIdle()
+
+        val shown = viewModel.uiState.value.comments
+        assertEquals(listOf("Second", ""), shown.map { it.body })
+        assertEquals(CommentDeletion.Deleted, shown.last().deletion)
     }
 
     @Test

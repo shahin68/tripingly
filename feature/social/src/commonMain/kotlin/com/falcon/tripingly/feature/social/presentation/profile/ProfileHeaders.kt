@@ -37,7 +37,7 @@ import com.falcon.tripingly.feature.social.presentation.component.FollowButton
 
 /**
  * My profile at the top of the Profile tab: my avatar with the pen that changes my [photo], name and handle with
- * [action] at the end, then my Followers, Following and Friends as three tiles, each opening its list ([onOpenList]).
+ * [action] at the end (my star opens the star screen, [onOpenStar]), then my Followers, Following and Friends as three tiles, each opening its list ([onOpenList]).
  */
 @Composable
 internal fun MyProfileHeader(
@@ -47,6 +47,7 @@ internal fun MyProfileHeader(
     onRemovePhoto: () -> Unit,
     onOpenList: (PeopleList) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStar: () -> Unit = {},
     action: @Composable () -> Unit = {},
 ) {
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
@@ -58,6 +59,8 @@ internal fun MyProfileHeader(
                     isSaving = photo.isSaving,
                     onChoose = onChoosePhoto,
                     onRemove = onRemovePhoto,
+                    trusted = profile.user.trusted,
+                    onStarClick = onOpenStar,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(profile.user.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())

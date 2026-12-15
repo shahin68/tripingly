@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.location.permission.LocationPermission
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -73,6 +74,8 @@ sealed interface MapAction {
         data object ShareTrip : Header
         /** An editor leaves the trip, once they agree. */
         data object LeaveTrip : Header
+        /** Appeal in the ⋮ menu of my trip hidden after reports: the appeal screen for it. */
+        data object AppealTrip : Header
     }
 
     sealed interface Search : MapAction {
@@ -139,6 +142,8 @@ sealed interface MapAction {
         data class ToggleCategory(val category: PlaceCategory?) : PlaceFilter
         /** "My spots": picked instead of a kind, only my own spots show, private ones too; tapped again, every place. */
         data object ToggleMySpots : PlaceFilter
+        /** Spotlight's "New": picked instead of a kind, only new spots show; tapped again, every place. */
+        data object ToggleNewSpots : PlaceFilter
     }
 
     /** Around a pin (Tripinly Pro): its button on a card or details, the ring on the map and the box in the plan sheet. */
@@ -211,44 +216,41 @@ sealed interface MapAction {
         data class PickCategory(val category: PlaceCategory) : NewSpot
         /** A photo picked for the spot, or null when it was taken off again. */
         data class SetPhoto(val photo: PickedImage?) : NewSpot
-        /** Create: the place and its stop on the open day. */
+        /** Create: a trip spot on the open day, or on Spotlight a spot on Spotlight. */
         data object Create : NewSpot
-        data class SetPublic(val isPublic: Boolean) : NewSpot
-        /** The check's sheet: a stop on this spot instead. */
+        /** The check's sheet: this spot instead (a stop on it, or on Spotlight its card). */
         data class UseSimilar(val match: SimilarSpot) : NewSpot
         /** The check's sheet: mine is new, go on. */
         data object MineIsNew : NewSpot
-        /** What goes public: Put on the map ([putOnMap]) or Not now (added private). */
-        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : NewSpot
     }
 
-    /** My own spot, in its details: Edit spot with its sheets. */
+    /** A spot in its details: my own spot's Edit spot with its sheets, Put on Spotlight, Leave and Delete; the real question; comments. */
     sealed interface Spot : MapAction {
         data class Edit(val placeId: String) : Spot
-        /** My hidden spot's Appeal: the appeal screen for it. */
-        data class Appeal(val placeId: String, val name: String, val reason: String?) : Spot
         data class PickCategory(val category: PlaceCategory) : Spot
-        data class SetPublic(val isPublic: Boolean) : Spot
+        /** Edit spot's Save: a new name or kind on Spotlight asks first ([ConfirmSave]). */
         data object Save : Spot
-        /** A rename's similar spots: keep my name anyway. */
+        data object ConfirmSave : Spot
+        data object DismissSave : Spot
+        /** A rename's or Put on Spotlight's similar spots: keep mine anyway. */
         data object KeepName : Spot
-        /** What goes public from Edit spot: Put on the map ([putOnMap]) or Not now (back to the sheet). */
-        data class AnswerWhatGoesPublic(val putOnMap: Boolean) : Spot
-        /**
-         * "Take off the public map" under Edit spot, only while my spot is on the map (Shahin, 2026-11-30: it replaced
-         * Delete spot): asks first ([ConfirmTakeOff]), as Public off in Edit spot does.
-         */
-        data class TakeOff(val placeId: String, val name: String) : Spot
-        /** Take it off: Public off is saved. */
-        data object ConfirmTakeOff : Spot
-        data object DismissTakeOff : Spot
-        /** "Delete spot" in my spot's details while it isn't a stop of this trip (Shahin, 2026-12-04): asks first. */
+        /** "Put on Spotlight" on my trip spot: asks first ([ConfirmPutOnSpotlight]). */
+        data class PutOnSpotlight(val placeId: String, val name: String) : Spot
+        data object ConfirmPutOnSpotlight : Spot
+        data object DismissPutOnSpotlight : Spot
+        /** "Leave this spot" on my spot that others added to: asks first ([ConfirmLeave]). */
+        data class Leave(val placeId: String, val name: String) : Spot
+        data object ConfirmLeave : Spot
+        data object DismissLeave : Spot
+        /** "Delete spot" in my spot's details while nobody else added to it: asks first. */
         data class Delete(val placeId: String, val name: String) : Spot
         /** Delete spot's dialog: it goes for good, from everywhere. */
         data object ConfirmDelete : Spot
         data object DismissDelete : Spot
-        /** "Put back on the public map" in place of Take off, on my spot taken off it (Shahin, 2026-12-01). */
-        data class PutBack(val placeId: String) : Spot
+        /** "Is this spot real?": Yes ([real]) or No, once. */
+        data class Vote(val placeId: String, val real: Boolean) : Spot
+        /** The spot's comments on Spotlight. */
+        data class OpenComments(val placeId: String, val name: String) : Spot
     }
 
     /** The sheet or full-screen viewer open over the map. */
@@ -265,6 +267,8 @@ sealed interface MapAction {
         data class ReportPhoto(val photo: Photo) : Sheet
         /** "Added by" in a pin's details: that person's profile. */
         data class OpenProfile(val username: String) : Sheet
+        /** Appeal on my spot, photo or stop hidden after reports: the appeal screen for it. */
+        data class Appeal(val item: AppealItem) : Sheet
     }
 
     sealed interface Dialog : MapAction {

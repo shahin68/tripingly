@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.model.account.Account
 import com.falcon.tripingly.core.model.account.DataExport
 import com.falcon.tripingly.core.model.account.IdentityProof
 import com.falcon.tripingly.core.model.account.LegalDocument
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.ProfileUpdate
@@ -36,6 +37,9 @@ interface AccountRepository {
 
     /** Back to the letter avatar; updates the session. */
     suspend fun removeProfilePhoto(): AppResult<Account, DataError.Network>
+
+    /** The paywall's words in my language (`GET /me/pro/screen`): perks, plan names, billing lines. */
+    suspend fun proScreen(): AppResult<ProScreen, DataError.Network>
 
     /** The current documents in [locale] (the server falls back to English). */
     suspend fun legalDocuments(locale: String): AppResult<List<LegalDocument>, DataError.Network>

@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.comments
 
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.RowGlide
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -36,11 +38,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -104,6 +101,7 @@ import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.isMe
@@ -116,6 +114,7 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.social.Comment
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -145,10 +144,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comments_empty
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
-import com.falcon.tripingly.feature.map.presentation.component.MapMarker
-import com.falcon.tripingly.feature.map.presentation.map.preview.previewStop
-import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
-import com.falcon.tripingly.feature.map.presentation.map.ui.RowGlide
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -164,16 +159,21 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The comments on [marker] in a sheet over the map; tapping an author or a mention opens their profile. */
+/**
+ * The comments on a trip's stop or a Spotlight spot ([target]) in a sheet over the map; tapping an author or a mention
+ * opens their profile.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StopCommentsRoute(
-    marker: MapMarker,
+    target: CommentTarget,
+    /** The stop's or spot's name, under the sheet's title. */
+    subtitle: String,
     /** Who can be @mentioned: the trip's people but me, and my friends on a public trip. */
     mentionable: Mentionable,
     onOpenProfile: (String) -> Unit,
     onDismiss: () -> Unit,
-    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:${marker.id}") { parametersOf(marker.id, mentionable) },
+    viewModel: StopCommentsViewModel = koinViewModel(key = "comments:$target") { parametersOf(target, mentionable) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     // The view model outlives the sheet: members who joined, or the trip turned public, since it was made count too.
@@ -187,7 +187,7 @@ fun StopCommentsRoute(
         StopCommentsScreen(
             state = state,
             draft = viewModel.draft,
-            marker = marker,
+            subtitle = subtitle,
             onOpenProfile = onOpenProfile,
             onAction = viewModel::onAction,
             onClose = onDismiss,
@@ -224,7 +224,7 @@ fun StopCommentsScreen(
     state: State,
     /** The view model's comment field. */
     draft: TextFieldState,
-    marker: MapMarker,
+    subtitle: String,
     onOpenProfile: (String) -> Unit,
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
@@ -327,7 +327,7 @@ fun StopCommentsScreen(
             .windowInsetsPadding(WindowInsets.bottomSystemBar)
             .imePadding(),
     ) {
-        SheetHeader(title = stringResource(Res.string.map_comments), subtitle = marker.title.asString(), onClose = onClose)
+        SheetHeader(title = stringResource(Res.string.map_comments), subtitle = subtitle, onClose = onClose)
         ShowMessage(
             message = state.message?.asString(),
             onShown = { onAction(Action.OnDismissMessage) },
@@ -450,7 +450,7 @@ private fun ReplyingTo(comment: Comment, onCancel: () -> Unit) {
         )
         CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
             IconButton(onClick = onCancel, modifier = Modifier.width(JoinedButtonDefaults.SendSize)) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
+                Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_comment_cancel_reply), modifier = Modifier.size(SmallIconSize))
             }
         }
     }
@@ -537,7 +537,7 @@ private fun CommentRow(
         AvatarCircle(
             user = author,
             size = AvatarSize.Small,
-            modifier = Modifier.clip(CircleShape).clickable { onOpenProfile(author.username) },
+            onClick = { onOpenProfile(author.username) },
         )
         Column(modifier = Modifier.weight(1f)) {
             Row(
@@ -591,7 +591,7 @@ private fun CommentRow(
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(AvatarSize.Small)) {
                     Icon(
-                        Icons.Default.MoreVert,
+                        TripinlyIcons.MoreVert,
                         contentDescription = stringResource(Res.string.map_comment_menu),
                         modifier = Modifier.size(SmallIconSize).skeleton(CircleShape),
                     )
@@ -603,9 +603,9 @@ private fun CommentRow(
                 // Mine, or on my trip: deleted rather than reported.
                 actions = listOf(
                     if (comment.canDelete) {
-                        DropdownAction(stringResource(Res.string.map_comment_delete), isDestructive = true, icon = Icons.Outlined.Delete) { onAction(Action.OnDelete(comment)) }
+                        DropdownAction(stringResource(Res.string.map_comment_delete), isDestructive = true, icon = TripinlyIcons.Delete) { onAction(Action.OnDelete(comment)) }
                     } else {
-                        DropdownAction(stringResource(Res.string.map_comment_report), icon = Icons.Outlined.Flag) { onAction(Action.OnReport(comment)) }
+                        DropdownAction(stringResource(Res.string.map_comment_report), icon = TripinlyIcons.Flag) { onAction(Action.OnReport(comment)) }
                     },
                 ),
             )
@@ -815,7 +815,7 @@ private fun StopCommentsScreenPreview(@PreviewParameter(StopCommentsPreviewState
         StopCommentsScreen(
             state = state,
             draft = rememberTextFieldState(),
-            marker = previewStop,
+            subtitle = "Gellért Hill",
             onOpenProfile = {},
             onAction = {},
             onClose = {},
@@ -831,7 +831,7 @@ private fun StopCommentsScreenLandscapePreview() {
         StopCommentsScreen(
             state = StopCommentsPreviewStates().values.first(),
             draft = rememberTextFieldState("Great view from the top!"),
-            marker = previewStop,
+            subtitle = "Gellért Hill",
             onOpenProfile = {},
             onAction = {},
             onClose = {},

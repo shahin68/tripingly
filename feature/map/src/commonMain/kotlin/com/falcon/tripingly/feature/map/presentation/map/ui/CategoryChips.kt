@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterAltOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.takeOrElse
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.PillChip
 import com.falcon.tripingly.core.designsystem.component.PillIconChip
@@ -47,8 +46,9 @@ import org.jetbrains.compose.resources.stringResource
  * there are ("Café 4"). A tap picks only that kind; tapping it again shows every kind. A round clear button stays at the
  * end while the kinds scroll, clearing the pick; it is never picked itself and dims while nothing is picked (Shahin,
  * 2026-11-21: one kind at a time, no All chip). Used by the route card, the map filter and Around. [chipHeight] makes the
- * chips smaller where the row sits in a slim pill; [isLoading] rings the clear button while places load. [first] is a
- * chip of its own before the kinds (the map filter's "My spots"), which the clear button leaves as it is.
+ * chips smaller where the row sits in a slim pill; [isLoading] rings the clear button while places load. [first] holds
+ * chips of their own before the kinds (the map filter's "New" and "My spots"); [canClear] lights the clear button, by
+ * default while a kind is picked, and for the map filter while any of its chips is (every filter alike, Shahin 2026-12-13).
  */
 @Composable
 internal fun CategoryChipRow(
@@ -58,6 +58,7 @@ internal fun CategoryChipRow(
     edgePadding: Dp = MaterialTheme.spacing.small,
     chipHeight: Dp = Dp.Unspecified,
     isLoading: Boolean = false,
+    canClear: Boolean = chips.any { it.isSelected },
     first: (@Composable () -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
@@ -78,13 +79,13 @@ internal fun CategoryChipRow(
         val buttonSize = chipHeight.takeOrElse { ClearButtonSize }
         Box(Modifier.padding(end = edgePadding), contentAlignment = Alignment.Center) {
             PillIconChip(
-                icon = Icons.Outlined.FilterAltOff,
+                icon = TripinlyIcons.FilterOff,
                 contentDescription = stringResource(Res.string.map_category_clear),
                 onClick = {
                     haptics.tick()
                     onToggle(null)
                 },
-                enabled = chips.any { it.isSelected },
+                enabled = canClear,
                 size = buttonSize,
             )
             // While places load, a ring on the button's edge (Shahin 2026-11-22): it takes no room, so nothing beside it

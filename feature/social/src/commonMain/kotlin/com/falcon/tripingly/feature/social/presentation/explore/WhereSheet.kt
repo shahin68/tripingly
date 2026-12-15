@@ -10,9 +10,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,6 +18,7 @@ import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.AppTextFieldStyle
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.SuggestionItem
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -74,7 +72,7 @@ internal fun WhereSheet(
                     SuggestionItem(
                         title = stringResource(Res.string.social_near_me),
                         subtitle = stringResource(Res.string.social_where_near_me_hint),
-                        icon = Icons.Outlined.NearMe,
+                        icon = TripinlyIcons.NearMe,
                         onClick = { onPick(Where.NearMe) },
                         modifier = Modifier.animateItem(),
                     )
@@ -83,7 +81,7 @@ internal fun WhereSheet(
                     SuggestionItem(
                         title = stringResource(Res.string.social_where_worldwide),
                         subtitle = stringResource(Res.string.social_where_worldwide_hint),
-                        icon = Icons.Outlined.Public,
+                        icon = TripinlyIcons.Public,
                         onClick = { onPick(Where.Worldwide) },
                         modifier = Modifier.animateItem(),
                     )

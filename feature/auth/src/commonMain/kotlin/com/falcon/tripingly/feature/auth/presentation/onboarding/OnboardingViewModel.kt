@@ -229,7 +229,13 @@ internal class OnboardingViewModel(
         _uiState.update { it.copy(isSavingPhoto = true) }
         viewModelScope.launch {
             val result = call()
-            _uiState.update { it.copy(isSavingPhoto = false, error = (result as? AppResult.Error)?.error?.toUiMessage(failed)) }
+            // The new photo (or none) in the same step as the spinner going, so the avatar never shows the old one in between.
+            _uiState.update {
+                when (result) {
+                    is AppResult.Success -> it.copy(isSavingPhoto = false, photo = result.data.photo, error = null)
+                    is AppResult.Error -> it.copy(isSavingPhoto = false, error = result.error.toUiMessage(failed))
+                }
+            }
         }
     }
 

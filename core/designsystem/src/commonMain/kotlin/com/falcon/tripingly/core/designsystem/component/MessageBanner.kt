@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -246,7 +244,7 @@ fun FloatingBanner(
                 }
             }
             IconButton(onClick = onDismiss) {
-                Icon(imageVector = Icons.Filled.Close, contentDescription = stringResource(Res.string.common_dismiss))
+                Icon(imageVector = TripinlyIcons.Close, contentDescription = stringResource(Res.string.common_dismiss))
             }
         }
     }

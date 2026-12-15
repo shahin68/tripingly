@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.place.NewSpot
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.ProfileSpot
@@ -33,9 +34,29 @@ class FakeSpotRepository : SpotRepository {
     var deleteGate: CompletableDeferred<Unit>? = null
     val changesFlow = MutableSharedFlow<String>(extraBufferCapacity = 8)
     override val changes: Flow<String> get() = changesFlow
+    val appealedFlow = MutableSharedFlow<AppealTarget>(extraBufferCapacity = 8)
+    override val appealed: Flow<AppealTarget> get() = appealedFlow
 
     override suspend fun similar(name: String, at: GeoPoint, excludePlaceId: String?) = similar.also { calls += "similar:$name" }
+    /** What [create] answers; [details] when unset. */
+    var created: AppResult<PlaceDetails, DataError.Network>? = null
+    val lastNewSpots = mutableListOf<NewSpot>()
+    override suspend fun create(spot: NewSpot, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> {
+        calls += "create:${spot.name}:$confirmed"
+        lastNewSpots += spot
+        return created ?: details
+    }
     override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
+    /** What [vote] answers; [details] when unset. */
+    var voted: AppResult<PlaceDetails, DataError.Network>? = null
+    /** Holds a vote's answer until completed. */
+    var voteGate: CompletableDeferred<Unit>? = null
+    override suspend fun vote(placeId: String, real: Boolean): AppResult<PlaceDetails, DataError.Network> {
+        calls += "vote:$placeId:$real"
+        voteGate?.await()
+        return voted ?: details
+    }
+    override suspend fun leave(placeId: String) = unit.also { calls += "leave:$placeId" }
     override suspend fun edit(placeId: String, edit: SpotEdit): AppResult<PlaceDetails, DataError.Network> {
         calls += "edit:$placeId"
         lastEdits += edit
@@ -57,7 +78,10 @@ class FakeSpotRepository : SpotRepository {
         cachedMyPins = emptyList()
     }
     override suspend fun spotsOf(username: String, cursor: String?) = spots.also { calls += "spotsOf:$username" }
-    override suspend fun appeal(target: AppealTarget, message: String?) = unit.also { calls += "appeal:${target.id}:$message" }
+    override suspend fun appeal(target: AppealTarget, message: String?) = unit.also {
+        calls += "appeal:${target::class.simpleName}:${target.id}:$message"
+        if (it is AppResult.Success) appealedFlow.tryEmit(target)
+    }
     override suspend fun appealSuspension(appealToken: String, message: String?) = unit.also { calls += "appealSuspension:$message" }
     override suspend fun deleteSuspendedAccount(appealToken: String) = unit.also { calls += "deleteSuspended" }
 }

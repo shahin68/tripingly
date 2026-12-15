@@ -16,15 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +45,7 @@ import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.designsystem.component.AppDropdownMenu
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.dropdownMenuMaxHeight
 import com.falcon.tripingly.core.designsystem.component.FieldButton
 import com.falcon.tripingly.core.designsystem.component.MessageBannerHost
@@ -146,7 +140,7 @@ internal fun CreateTripSheetContent(
                 placeholder = stringResource(Res.string.create_trip_name_placeholder),
                 enabled = !isSaving,
                 // Like Where? and the dates, the name has its icon (Shahin, 2026-12-05).
-                leadingIcon = Icons.Outlined.Luggage,
+                leadingIcon = TripinlyIcons.Trip,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -156,7 +150,7 @@ internal fun CreateTripSheetContent(
                 text = DateUtils.formatRange(form.startDate, end),
                 placeholder = stringResource(Res.string.create_trip_dates_add),
                 onClick = { showDatePicker = true },
-                leadingIcon = { Icon(Icons.Outlined.CalendarMonth, contentDescription = null) },
+                leadingIcon = TripinlyIcons.Calendar,
                 trailing = {
                     if (form.startDate != null && end != null) {
                         val days = form.startDate.daysUntil(end) + 1
@@ -171,14 +165,14 @@ internal fun CreateTripSheetContent(
                         label = stringResource(Res.string.create_trip_visibility_public),
                         selected = form.visibility == TripVisibility.PUBLIC,
                         onClick = { onAction(Action.CreateTrip.VisibilityChanged(TripVisibility.PUBLIC)) },
-                        icon = Icons.Outlined.Public,
+                        icon = TripinlyIcons.Public,
                         enabled = !isSaving,
                     )
                     SegmentedToggleOption(
                         label = stringResource(Res.string.create_trip_visibility_private),
                         selected = form.visibility == TripVisibility.PRIVATE,
                         onClick = { onAction(Action.CreateTrip.VisibilityChanged(TripVisibility.PRIVATE)) },
-                        icon = Icons.Outlined.Lock,
+                        icon = TripinlyIcons.Lock,
                         enabled = !isSaving,
                     )
                 }
@@ -233,7 +227,7 @@ private fun DestinationField(form: CreateTripForm, isSaving: Boolean, onAction: 
                 isDismissed = false
                 onAction(Action.CreateTrip.DestinationQueryChanged(it))
             },
-            leadingIcon = Icons.Default.Search,
+            leadingIcon = TripinlyIcons.Search,
             trailing = if (form.isSearchingDestination) {
                 { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
             } else {

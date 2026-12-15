@@ -94,6 +94,7 @@ class ProfileViewModel(
                 Action.Person.ConfirmBlock -> block()
                 Action.Person.DismissBlock -> _uiState.update { it.copy(isConfirmingBlock = false) }
                 Action.Person.Report -> _uiState.update { state -> state.copy(report = state.profile?.user?.let { ReportState(ReportTarget.User, it.id, it.displayName) }) }
+                is Action.Person.ReportPhoto -> _uiState.update { it.copy(report = ReportState(ReportTarget.Photo, action.photoId)) }
             }
             is Action.Trips -> when (action) {
                 is Action.Trips.Click -> sendEvent(Event.OpenTrip(action.trip.trip.id))
@@ -280,6 +281,8 @@ class ProfileViewModel(
             data object ConfirmBlock : Person
             data object DismissBlock : Person
             data object Report : Person
+            /** One of their photos, from the viewer of their Photos. */
+            data class ReportPhoto(val photoId: String) : Person
         }
 
         sealed interface Trips : Action {

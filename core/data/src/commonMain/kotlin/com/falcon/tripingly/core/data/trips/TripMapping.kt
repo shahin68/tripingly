@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.data.trips
 
+import com.falcon.tripingly.core.data.places.toHidden
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.Destination
@@ -51,6 +52,7 @@ internal fun TripSummaryDto.toTrip() = Trip(
     savedByMe = savedByMe,
     createdAt = createdAt.toInstant(),
     updatedAt = updatedAt.toInstant(),
+    hidden = hidden?.toHidden(),
 )
 
 private fun TripSummaryDto.Visibility.toVisibility() = when (this) {
@@ -85,6 +87,7 @@ internal fun TripDto.toDetails(): TripDetails {
             savedByMe = savedByMe,
             createdAt = createdAt.toInstant(),
             updatedAt = updatedAt.toInstant(),
+            hidden = hidden?.toHidden(),
         ),
         days = days,
         members = members.map { it.toMember() },
@@ -131,8 +134,10 @@ internal fun MarkerDto.toMarker() = TripMarker(
     createdBy = createdBy?.toUser(),
     spotOnMap = spotOnMap == true,
     spotHidden = spotHidden == true,
+    spotPrivate = spotPrivate == true,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount?.toInt() ?: 0,
+    hidden = hidden?.toHidden(),
 )
 
 internal fun DestinationDto.toDestination() = Destination(name = name, location = location.toGeoPoint())
@@ -156,7 +161,13 @@ internal fun JoinRequestDto.toJoinRequest() = JoinRequest(
 )
 
 internal fun UserSummaryDto.toUser() =
-    UserSummary(id = id, username = username, displayName = displayName, photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl))
+    UserSummary(
+        id = id,
+        username = username,
+        displayName = displayName,
+        photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl),
+        trusted = trusted == true,
+    )
 
 /** Both or nothing: a photo id without its URL can't be shown. */
 internal fun profilePhotoOf(id: String?, thumbUrl: String?): ProfilePhoto? =

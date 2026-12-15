@@ -19,9 +19,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +41,7 @@ import com.falcon.tripingly.core.designsystem.component.PersonRow
 import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.Tag
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -192,7 +190,7 @@ private fun SeeAllPeople(total: Int, inset: Dp, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -248,7 +246,7 @@ internal fun PeopleTipCard(onSearch: () -> Unit, onDismiss: () -> Unit, modifier
                 )
             }
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(MaterialTheme.spacing.extraSmall)) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.social_people_tip_close))
+                Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.social_people_tip_close))
             }
         }
     }

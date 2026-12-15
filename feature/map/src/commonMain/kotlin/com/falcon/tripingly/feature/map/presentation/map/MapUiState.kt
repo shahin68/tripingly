@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.location.model.Coordinates
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.GeoBounds
 import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.place.MapPlace
@@ -65,6 +66,8 @@ data class MapUiState(
     val arePlacesHidden: Boolean = false,
     /** The places button shows: not on a visitor's map, which only ever shows the trip's stops (Shahin, 2026-11-22). */
     val canHidePlaces: Boolean = true,
+    /** The fit button shows: always on a trip and a spot map, on Spotlight only while Around, a route or a search by name does (Shahin, 2026-12-13). */
+    val canFit: Boolean = true,
     /** Shown over the map with a route, instead of the OpenStreetMap credit. */
     val routeAttribution: String? = null,
     /** The server lists OpenStreetMap places (OSM_PINS_ENABLED): their credit shows. Off, credits show only with a route. */
@@ -119,6 +122,8 @@ data class HeaderState(
      * and in the ⋮ menu while the day has no stops (and so no sheet).
      */
     val editorMenu: EditorMenu? = null,
+    /** My trip hidden after reports: ⋮ offers Appeal, or a checked Appealed once sent, nothing once upheld. */
+    val hidden: HiddenInfo? = null,
 )
 
 /**
@@ -135,6 +140,8 @@ data class TripCardState(
     val likedByMe: Boolean = false,
     val saveCount: Int = 0,
     val isPublic: Boolean = true,
+    /** My trip hidden after reports: the who-sees-it tile says Hidden with a crossed-out eye instead. */
+    val isHidden: Boolean = false,
     val faces: ImmutableList<UserSummary> = persistentListOf(),
     val memberCount: Int = 0,
     /** Beside the faces: "and N more" past them, or "Only Anna" for a trip of one. */
@@ -239,7 +246,8 @@ data class PointRouteCardState(
  * The map's filter: a circle that opens ([isOpen]) into chips of kinds of places. [isActive]: some kinds are picked, so
  * the circle is lit while closed and only those places show, in their own colours, with the trip's stops. [isLoading]:
  * the places of the kinds picked are on their way. [showsMySpots]: the "My spots" chip is picked instead of a kind, so
- * only my own spots show (the circle is lit for it too).
+ * only my own spots show (the circle is lit for it too). [showsNewSpots]: Spotlight's "New" chip ([hasNewChip]) is
+ * picked the same way, so only new spots show.
  */
 @Immutable
 data class PlaceFilterState(
@@ -248,6 +256,9 @@ data class PlaceFilterState(
     val chips: ImmutableList<CategoryChip>,
     val isLoading: Boolean = false,
     val showsMySpots: Boolean = false,
+    val showsNewSpots: Boolean = false,
+    /** Spotlight's filter: "New" comes first, before "My spots". */
+    val hasNewChip: Boolean = false,
 )
 
 /**
@@ -403,11 +414,10 @@ data class NewSpotCardState(
     /** Optional, at most [descriptionMaxChars] (app-config). */
     val description: TextFieldState = TextFieldState(),
     val descriptionMaxChars: Int = 200,
-    val isPublic: Boolean = false,
-    /** The week after my first spot still runs: Public stays off with this note. */
-    val shareWaitNote: UiText? = null,
     /** ✓ waits for the similar-spot check. */
     val isChecking: Boolean = false,
+    /** Made on Spotlight, so it goes on Spotlight: the card says everyone can see it; on a trip map it says nothing. */
+    val isOnSpotlight: Boolean = false,
 )
 
 /**
@@ -428,8 +438,6 @@ data class PlaceCardState(
     val addedBy: AddedBy? = null,
     /** What its photo swipes through: the same photos as its Photos sheet; null while they load. */
     val images: List<PlaceImage>? = null,
-    /** My spot's Take off / Put back is on its way: its row spins. */
-    val isSendingPublicMap: Boolean = false,
     /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
     val inOtherTrips: Boolean = false,
 )
@@ -455,10 +463,12 @@ data class StopCardState(
     val images: List<PlaceImage>,
     /** The stop's place, once loaded. */
     val place: PlaceDetails?,
-    /** An owner or editor: photos can be added and managed. */
+    /** An owner or editor: photos can be added. */
     val canEdit: Boolean,
     /** Someone else's public trip: the stop can be reported (in its details). */
     val canReport: Boolean,
+    /** The trip's owner, who can take others' photos off the stop (Two worlds, 2026-12-13). */
+    val isTripOwner: Boolean = false,
     val routes: PinRoutesState = PinRoutesState(),
     /** Route from or to here and Around show: not on a visitor's map (Shahin, 2026-11-22); Go here always does (2026-12-07). */
     val canRoute: Boolean = true,
@@ -469,8 +479,6 @@ data class StopCardState(
     /** Who made its custom spot, when that's someone else than [addedBy]. */
     val spotBy: AddedBy? = null,
     val news: StopCardNews = StopCardNews(),
-    /** My spot's Take off / Put back is on its way: its row spins. */
-    val isSendingPublicMap: Boolean = false,
     /** On a trip map: the trip on screen is left out, so its row says "In N other trips". */
     val inOtherTrips: Boolean = false,
 ) {
@@ -524,11 +532,20 @@ sealed interface MapSheet {
 
     /** [canEdit]: photos can be added and managed. */
     /** [isTripPublic]: anyone can see the trip, so its photos too, as soon as they're added. */
-    data class StopPhotos(val stop: MapMarker, val canEdit: Boolean, override val hasBack: Boolean = false, val isTripPublic: Boolean = false) : MapSheet
-    /** A place's photos, which anyone can add to. */
-    data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false) : MapSheet
+    data class StopPhotos(
+        val stop: MapMarker,
+        val canEdit: Boolean,
+        override val hasBack: Boolean = false,
+        val isTripPublic: Boolean = false,
+        /** Takes others' photos off the stop (Two worlds, 2026-12-13). */
+        val isTripOwner: Boolean = false,
+    ) : MapSheet
+    /** A place's public album; [canAdd] when its kind lets me add to it (Two worlds, 2026-12-13). */
+    data class PlacePhotos(val place: MapPlace, override val hasBack: Boolean = false, val canAdd: Boolean = true) : MapSheet
     /** [people]: the trip's owner and members, who can be @mentioned. */
     data class StopComments(val stop: MapMarker, val mentionable: Mentionable, override val hasBack: Boolean = false) : MapSheet
+    /** A spot's own comments (Two worlds, 2026-12-13): anyone who sees it on Spotlight reads and writes them. */
+    data class SpotComments(val placeId: String, val name: String, override val hasBack: Boolean = false) : MapSheet
     /** The owner's members sheet, with the requests to join. */
     data object Members : MapSheet
     /** An image of the place card, full screen in the place's photo viewer. */
@@ -539,28 +556,11 @@ sealed interface MapSheet {
     data class PlaceDetails(val card: PlaceCardState) : MapSheet
     data class AddToTrip(val picker: AddToTripState, override val hasBack: Boolean = false) : MapSheet
     /**
-     * Spots near a new one: mine first, then those on the map with a similar name. For a rename in Edit spot
-     * ([isRename]) none can be used instead: Keep mine, or back to Edit spot.
+     * Spots near a new one: mine first, then those on Spotlight with a similar name. For a rename in Edit spot or Put
+     * on Spotlight ([isRename]) none can be used instead: Keep mine, or back.
      */
     data class SimilarSpots(val matches: ImmutableList<SimilarSpotRow>, val isRename: Boolean = false) : MapSheet {
         override val hasBack get() = isRename
-    }
-    /** A spot going on the map: what goes public with it. From Edit spot ([isEdit]) it goes back to it. */
-    data class WhatGoesPublic(
-        val name: String,
-        val category: PlaceCategory,
-        /** A new spot's picked photo, or the thumbnails of a spot's photos from Edit spot. */
-        val pickedPhoto: PickedImage? = null,
-        val photoThumbUrls: ImmutableList<String> = persistentListOf(),
-        val description: String?,
-        val username: String?,
-        val isEdit: Boolean = false,
-        /** The trip on screen isn't public (or there is none): the note that it stays private shows. */
-        val isPrivateTrip: Boolean = true,
-        /** Put on the map spins: the server is saving it (from Edit spot). */
-        val isSaving: Boolean = false,
-    ) : MapSheet {
-        override val hasBack get() = isEdit
     }
     /** Edit spot: [form]'s fields, with the kinds people can pick ([categories]). */
     data class EditSpot(val form: EditSpotState, override val hasBack: Boolean = false) : MapSheet
@@ -587,14 +587,14 @@ sealed interface MapDialog {
     /** Clear the open day: [dayNumber] and its [stopCount] stops; [hasMySpots]: spots I made stay in my Spots. */
     data class ClearDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
     data class DeleteDay(val dayNumber: Int, val stopCount: Int, val hasMySpots: Boolean = false) : MapDialog
-    /** The owner deletes a stop someone else added: [stopName] and everything on it goes for everyone. */
+    /** The owner deletes a stop someone else added: [stopName] and its comments and likes go for everyone. */
     data class DeleteOthersStop(val stopName: UiText) : MapDialog
     /**
-     * My own stop at a spot I made ([spotName]): a public spot stays on the map; a
-     * private one stays in my Spots ([isPrivate]: as Private) and its [deletedPhotos] go with the stop.
+     * My own stop at a spot I made ([spotName]): a public spot stays on the map, another stays in my Spots; a trip spot
+     * goes with its last stop, with my photos of it ([spotGoes]).
      */
-    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val isPrivate: Boolean, val deletedPhotos: Int) : MapDialog
-    /** Deleting would delete other people's photos, comments or likes too; the server's [message] says so. */
+    data class DeleteMyStop(val spotName: String, val isPublic: Boolean, val spotGoes: Boolean) : MapDialog
+    /** Other people's photos, comments or likes are on it; the server's [message] says what goes and what stays. */
     data class DeleteOthersContent(val message: UiText) : MapDialog
     /** Reports the trip, a stop or a photo; [isSending] while the server answers; [details] is the text field. */
     data class Report(val isSending: Boolean, val details: TextFieldState, val target: ReportTarget, val name: String? = null) : MapDialog
@@ -604,8 +604,12 @@ sealed interface MapDialog {
     data class BestOrder(val preview: BestOrderPreview) : MapDialog
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
-    /** Public off (Edit spot's Save, or Take off the public map): take [name] off the map? It stays in my [myTripCount] trips. */
-    data class TakeSpotOff(val name: String, val myTripCount: Int) : MapDialog
+    /** Put my trip spot [name] on Spotlight? [isBusy] while the server answers. */
+    data class PutOnSpotlight(val name: String, val isBusy: Boolean = false) : MapDialog
+    /** Leave [name]: others added to it, so it stays for them without my name, photos and comments. */
+    data class LeaveSpot(val name: String, val isBusy: Boolean = false) : MapDialog
+    /** Edit spot's Save on a spot on Spotlight with a new name or kind: check they still fit the place. */
+    data object SaveSpotChanges : MapDialog
     /**
      * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
      * first, or "this trip" when [isInThisTrip])?
@@ -615,7 +619,7 @@ sealed interface MapDialog {
 
 /**
  * Edit spot's fields. [name] and [description] are the fields; ✕ while typing puts back what one had before. A field its state doesn't let me change is shown greyed ([canEditName]…, once hot only
- * the description: [settledNote] says so). Public switches when [canSwitchPublic], with [publicNote] when it can't.
+ * the description: [settledNote] says so).
  */
 @Immutable
 data class EditSpotState(
@@ -627,9 +631,6 @@ data class EditSpotState(
     val canEditName: Boolean,
     val canEditCategory: Boolean,
     val canEditDescription: Boolean,
-    val isPublic: Boolean,
-    val canSwitchPublic: Boolean,
-    val publicNote: UiText? = null,
     val isSaving: Boolean = false,
 ) {
     val isSettled get() = !canEditName && !canEditCategory && canEditDescription

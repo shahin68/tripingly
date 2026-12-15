@@ -6,17 +6,23 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.CommentChange
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.LikeState
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlin.time.Clock
 
 /** For tests: comments and likes in memory, nothing to explore. */
@@ -37,17 +43,18 @@ class FakeSocialRepository(
     override suspend fun explore(filter: ExploreFilter, cursor: String?): AppResult<Page<ExploreItem>, DataError.Network> =
         AppResult.Success(Page(exploreItems, nextCursor = null))
 
-    override suspend fun comments(markerId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
-        AppResult.Success(Page(comments.filter { it.markerId == markerId && it.parentId == null }.reversed(), nextCursor = null))
+    override suspend fun comments(target: CommentTarget, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
+        AppResult.Success(Page(comments.filter { it.isOn(target) && it.parentId == null }.reversed(), nextCursor = null))
 
     override suspend fun replies(commentId: String, cursor: String?): AppResult<Page<Comment>, DataError.Network> =
         AppResult.Success(Page(comments.filter { it.parentId == commentId }, nextCursor = null))
 
-    override suspend fun addComment(markerId: String, body: String, parentId: String?): AppResult<Comment, DataError.Network> {
+    override suspend fun addComment(target: CommentTarget, body: String, parentId: String?): AppResult<Comment, DataError.Network> {
         val mainId = parentId?.let { id -> comments.firstOrNull { it.id == id }?.let { it.parentId ?: it.id } }
         val comment = Comment(
             id = "fake-comment-${nextId++}",
-            markerId = markerId,
+            markerId = (target as? CommentTarget.Stop)?.markerId,
+            placeId = (target as? CommentTarget.Spot)?.placeId,
             body = body.trim(),
             author = me,
             likeCount = 0,
@@ -96,7 +103,29 @@ class FakeSocialRepository(
         details: String?,
     ): AppResult<Unit, DataError.Network> = AppResult.Success(Unit)
 
-    override fun commentChanges(markerId: String): Flow<CommentChange> = emptyFlow()
+    override fun commentChanges(target: CommentTarget): Flow<CommentChange> = emptyFlow()
+
+    private val placeLive = MutableSharedFlow<Pair<String, PlaceLiveChange>>()
+
+    /** How many collect each place's live changes now: counted, as the real client's watches are. */
+    private val placeWatchers = mutableMapOf<String, Int>()
+
+    /** Places whose live changes someone collects now. */
+    val watchedPlaces: Set<String> get() = placeWatchers.keys
+
+    /** Someone else changed [placeId] while it is open. */
+    suspend fun changePlace(placeId: String, change: PlaceLiveChange) = placeLive.emit(placeId to change)
+
+    override fun placeChanges(placeId: String): Flow<PlaceLiveChange> = placeLive
+        .filter { it.first == placeId }
+        .map { it.second }
+        .onStart { placeWatchers[placeId] = (placeWatchers[placeId] ?: 0) + 1 }
+        .onCompletion { placeWatchers[placeId]?.let { if (it > 1) placeWatchers[placeId] = it - 1 else placeWatchers -= placeId } }
+
+    private fun Comment.isOn(target: CommentTarget) = when (target) {
+        is CommentTarget.Stop -> markerId == target.markerId
+        is CommentTarget.Spot -> placeId == target.placeId
+    }
 
     override val likeCounts: Flow<LikeCount> = emptyFlow()
 

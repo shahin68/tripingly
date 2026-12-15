@@ -64,14 +64,19 @@ import org.jetbrains.compose.resources.stringResource
  * shape. Everything else (cards, spacing) stays as it is, so the skeleton is true to the design and nothing jumps
  * when the real content arrives. Nothing in it can be tapped, and screen readers hear "Loading". [base] is the blocks'
  * grey: the Highest step, so blocks straight on the window still show in light mode (Shahin, 2026-12-05); a caller
- * passes a darker one where they sit on something as light as it (glass).
+ * passes a darker one where they sit on something as light as it (glass). [shine] is the light sweeping across.
  */
 @Composable
-fun Skeleton(modifier: Modifier = Modifier, base: Color = MaterialTheme.colorScheme.surfaceContainerHighest, content: @Composable () -> Unit) {
+fun Skeleton(
+    modifier: Modifier = Modifier,
+    base: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    shine: Color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = SHINE_ALPHA),
+    content: @Composable () -> Unit,
+) {
     val loading = stringResource(Res.string.loading)
     val paint = SkeletonPaint(
         base = base,
-        shine = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = SHINE_ALPHA),
+        shine = shine,
         // Previews stay still so screenshots are stable.
         sweep = if (LocalInspectionMode.current) null else shimmerProgress(),
     )
@@ -102,16 +107,17 @@ fun Modifier.skeletonText(): Modifier = this then SkeletonElement(CircleShape, i
 
 /**
  * A grey placeholder block with a light sweeping across it, for a placeholder with no real composable behind it
- * (the map before it opens).
+ * (the map before it opens). [base] and [shine] as in [Skeleton].
  */
 @Composable
 fun SkeletonBox(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.small,
     base: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    shine: Color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = SHINE_ALPHA),
 ) {
     // The size goes on the skeleton itself, so a row's weight or a parent's minimum size reaches it; the block fills it.
-    Skeleton(modifier, base = base) { Box(Modifier.fillMaxSize().skeleton(shape)) }
+    Skeleton(modifier, base = base, shine = shine) { Box(Modifier.fillMaxSize().skeleton(shape)) }
 }
 
 /** How a [Skeleton]'s blocks are painted: their colour, the light's colour and where the light is (null: still). */

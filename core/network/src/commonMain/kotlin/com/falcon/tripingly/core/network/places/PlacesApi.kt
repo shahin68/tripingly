@@ -15,7 +15,8 @@ interface PlacesApi {
     /**
      * Our places first, then Photon results. `q` is 1–100 characters (one letter: Photon only); 60 requests
      * a minute per user. With [lat] and [lng], results near that point rank first. [scope] `destination`
-     * returns only countries, regions, cities and districts (Photon), cities first.
+     * returns only countries, regions, cities and districts (Photon), cities first. [map] `spotlight` finds every
+     * listed spot; null (a trip map) only OpenStreetMap places and hot spots.
      */
     @GET("places/search")
     suspend fun search(
@@ -23,6 +24,7 @@ interface PlacesApi {
         @Query("lat") lat: Double? = null,
         @Query("lng") lng: Double? = null,
         @Query("scope") scope: String? = null,
+        @Query("map") map: String? = null,
     ): AppResult<SearchResponseDto, DataError.Network>
 
     /**
@@ -31,7 +33,8 @@ interface PlacesApi {
      * zoom 14 only Tripinly places (clustered when there are many) and notable OpenStreetMap places; from 14
      * OpenStreetMap places too. [categories] (comma-separated, null: all) keeps only places of those kinds. [name]
      * (2–100 characters) keeps only places whose name matches as in search, at any zoom and without clusters, and
-     * ignores [categories].
+     * ignores [categories]. [map] `spotlight` lists every listed spot; null (a trip map) only OpenStreetMap places and
+     * hot spots.
      */
     @GET("places/tiles")
     suspend fun tiles(
@@ -40,6 +43,7 @@ interface PlacesApi {
         @Query("limit") limit: Int,
         @Query("categories") categories: String? = null,
         @Query("q") name: String? = null,
+        @Query("map") map: String? = null,
     ): AppResult<TilesResponseDto, DataError.Network>
 
     /** One place, with its OpenStreetMap details; [tripId], the trip on screen, is left out of its trips row. */

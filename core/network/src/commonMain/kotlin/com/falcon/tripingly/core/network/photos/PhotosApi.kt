@@ -2,9 +2,9 @@ package com.falcon.tripingly.core.network.photos
 
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.network.model.CoverDto
-import com.falcon.tripingly.core.network.model.MarkerDto
 import com.falcon.tripingly.core.network.model.PhotoDto
+import com.falcon.tripingly.core.network.model.ProfilePhotoPageDto
+import com.falcon.tripingly.core.network.model.StopPhotosDto
 import com.falcon.tripingly.core.network.model.UploadUrlRequestDto
 import com.falcon.tripingly.core.network.model.UploadUrlResponseDto
 import de.jensklingenberg.ktorfit.http.Body
@@ -12,8 +12,8 @@ import de.jensklingenberg.ktorfit.http.DELETE
 import de.jensklingenberg.ktorfit.http.GET
 import de.jensklingenberg.ktorfit.http.Headers
 import de.jensklingenberg.ktorfit.http.POST
-import de.jensklingenberg.ktorfit.http.PUT
 import de.jensklingenberg.ktorfit.http.Path
+import de.jensklingenberg.ktorfit.http.Query
 
 /** Photos on markers, places and my profile. The file itself goes straight to storage, see [StorageClient]. */
 interface PhotosApi {
@@ -47,20 +47,33 @@ interface PhotosApi {
     suspend fun complete(@Path("id") id: String): AppResult<PhotoDto, DataError.Network>
 
     /**
-     * The stop's photo grid: members' uploads still processing or failed first, then its photos, the place's popular
-     * photos and its Commons images ranked by likes.
+     * The stop's trip album (members' uploads still processing or failed first, then the trip owner's photos, then
+     * everyone else's, each most liked first) and its place's public album (people's photos, then Commons).
      */
     @GET("markers/{id}/photos")
-    suspend fun photos(@Path("id") markerId: String): AppResult<List<PhotoDto>, DataError.Network>
+    suspend fun photos(@Path("id") markerId: String): AppResult<StopPhotosDto, DataError.Network>
 
-    /** The place's photos, most liked first; my own processing and failed ones too. */
+    /** The place's public album, most liked first; my own processing and failed ones too. */
     @GET("places/{id}/photos")
     suspend fun placePhotos(@Path("id") placeId: String): AppResult<List<PhotoDto>, DataError.Network>
 
-    @PUT("markers/{id}/cover")
-    @Headers("Content-Type: application/json")
-    suspend fun setCover(@Path("id") markerId: String, @Body body: CoverDto): AppResult<MarkerDto, DataError.Network>
-
+    /** Only the uploader deletes a photo. */
     @DELETE("photos/{id}")
     suspend fun delete(@Path("id") id: String): AppResult<Unit, DataError.Network>
+
+    /** The trip owner takes someone else's photo off the stop; it isn't deleted, it stays with its uploader. */
+    @DELETE("markers/{id}/photos/{photoId}")
+    suspend fun removeFromTrip(@Path("id") markerId: String, @Path("photoId") photoId: String): AppResult<Unit, DataError.Network>
+
+    /** Every photo of mine, newest first, each with where it shows. */
+    @GET("me/photos")
+    suspend fun myPhotos(@Query("cursor") cursor: String?, @Query("limit") limit: Int): AppResult<ProfilePhotoPageDto, DataError.Network>
+
+    /** Someone's photos in public albums, newest first. */
+    @GET("users/{username}/photos")
+    suspend fun photosOf(
+        @Path("username") username: String,
+        @Query("cursor") cursor: String?,
+        @Query("limit") limit: Int,
+    ): AppResult<ProfilePhotoPageDto, DataError.Network>
 }

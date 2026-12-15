@@ -99,6 +99,21 @@ data class PlaceDetails(
     val description: String? = null,
     /** My own custom spot: where it stands, and what I can do with it; null for everyone else's. */
     val mySpot: MySpot? = null,
+    /** A spot people said is real. */
+    val approved: Boolean = false,
+    /** A custom spot on Spotlight that is hot now: its card says "Hot spot". */
+    val hot: Boolean = false,
+    /** A community spot: its maker left it. No "Spot by", nobody edits or deletes it. */
+    val community: Boolean = false,
+    /** Comments on this spot on Spotlight; 0 for places without spot comments. */
+    val commentCount: Int = 0,
+    /**
+     * I may add public photos here: anyone on an OpenStreetMap place and on a spot that was ever hot or is a community
+     * spot, only its maker on a new or approved spot.
+     */
+    val canAddPhotos: Boolean = true,
+    /** "Is this spot real?" for me; null when I can't answer it (my own spot, a new account, approved, not on Spotlight). */
+    val realQuestion: RealQuestion? = null,
 )
 
 enum class PlaceImageSource { Trip, Commons }
@@ -147,7 +162,15 @@ data class ImageCredit(
  * places named so, at any zoom (the map searched by name, which ignores [categories]). A filtered square is kept apart
  * from the unfiltered one.
  */
-data class PlaceSquare(val zoom: Int, val x: Int, val y: Int, val categories: Set<PlaceCategory> = emptySet(), val name: String? = null) {
+data class PlaceSquare(
+    val zoom: Int,
+    val x: Int,
+    val y: Int,
+    val categories: Set<PlaceCategory> = emptySet(),
+    val name: String? = null,
+    /** Spotlight's square: every listed spot, new and approved ones too; a trip map's has only OSM places and hot spots (Two worlds, 2026-12-13). */
+    val isSpotlight: Boolean = false,
+) {
     val level: Int get() = levelAt(zoom)
 
     /** How the server names it: `level/x/y`. */
@@ -164,7 +187,7 @@ data class PlaceSquare(val zoom: Int, val x: Int, val y: Int, val categories: Se
          * The squares under [bounds] at map zoom [zoom], plus [ring] more squares on each side. A box across
          * the antimeridian (west east of east) takes squares on both sides of it.
          */
-        fun covering(bounds: GeoBounds, zoom: Int, ring: Int = 0, categories: Set<PlaceCategory> = emptySet(), name: String? = null): List<PlaceSquare> {
+        fun covering(bounds: GeoBounds, zoom: Int, ring: Int = 0, categories: Set<PlaceCategory> = emptySet(), name: String? = null, isSpotlight: Boolean = false): List<PlaceSquare> {
             // The server's zoom range.
             val zoom = zoom.coerceIn(0, 22)
             val level = levelAt(zoom)
@@ -175,7 +198,7 @@ data class PlaceSquare(val zoom: Int, val x: Int, val y: Int, val categories: Se
             val firstX = floor(bounds.west / side).toInt() - ring
             val lastX = ceil(bounds.east / side).toInt() - 1 + ring
             val xs = if (bounds.west <= bounds.east) (firstX..lastX).toList() else (firstX until half) + (-half..lastX)
-            return xs.filter { it in -half until half }.distinct().flatMap { x -> ys.map { y -> PlaceSquare(zoom, x, y, categories.takeIf { name == null }.orEmpty(), name) } }
+            return xs.filter { it in -half until half }.distinct().flatMap { x -> ys.map { y -> PlaceSquare(zoom, x, y, categories.takeIf { name == null }.orEmpty(), name, isSpotlight) } }
         }
 
         private fun levelAt(zoom: Int) = (zoom - 2).coerceAtLeast(1)

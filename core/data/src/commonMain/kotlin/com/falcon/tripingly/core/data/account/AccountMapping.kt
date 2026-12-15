@@ -8,6 +8,9 @@ import com.falcon.tripingly.core.model.account.LegalDocumentType
 import com.falcon.tripingly.core.model.account.NotificationSettings
 import com.falcon.tripingly.core.model.account.NotificationType
 import com.falcon.tripingly.core.model.account.OnboardingState
+import com.falcon.tripingly.core.model.account.ProPeriod
+import com.falcon.tripingly.core.model.account.ProPlanTexts
+import com.falcon.tripingly.core.model.account.ProScreen
 import com.falcon.tripingly.core.model.account.ProfileField
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.account.TripVisibility
@@ -18,6 +21,8 @@ import com.falcon.tripingly.core.network.model.LegalDocumentDto
 import com.falcon.tripingly.core.network.model.MeDto
 import com.falcon.tripingly.core.network.model.NotificationSettingsDto
 import com.falcon.tripingly.core.network.model.OnboardingStateDto
+import com.falcon.tripingly.core.network.model.ProPlanTextsDto
+import com.falcon.tripingly.core.network.model.ProScreenDto
 import com.falcon.tripingly.core.network.model.RecordConsentDto
 import com.falcon.tripingly.core.network.model.UsernameAvailabilityDto
 import kotlinx.datetime.LocalDate
@@ -39,6 +44,8 @@ internal fun MeDto.toAccount() = Account(
     proExpiresAt = proExpiresAt,
     spotShareWaitDays = spotShareWaitDays?.toInt(),
     welcomeBack = welcomeBack == true,
+    trusted = trusted == true,
+    tripMaxDays = tripMaxDays?.toInt(),
 )
 
 private fun OnboardingStateDto.toOnboardingState() = OnboardingState(
@@ -107,3 +114,22 @@ internal fun DataExportDto.toDataExport() = DataExport(
     downloadUrl = downloadUrl,
     expiresAt = expiresAt,
 )
+
+internal fun ProScreenDto.toProScreen() = ProScreen(
+    title = title,
+    perks = perks,
+    plans = mapOf(
+        ProPeriod.Yearly to plans.yearly.toProPlanTexts(),
+        ProPeriod.Monthly to plans.monthly.toProPlanTexts(),
+        ProPeriod.Lifetime to plans.lifetime.toProPlanTexts(),
+    ),
+    button = button,
+    restore = restore,
+    terms = terms,
+    privacy = privacy,
+    activeTitle = activeTitle,
+    activeBody = activeBody,
+    manage = manage,
+)
+
+private fun ProPlanTextsDto.toProPlanTexts() = ProPlanTexts(name = name, note = note, billing = billing)

@@ -126,6 +126,7 @@ internal class SessionRepositoryImpl(
         }.map { it.toAccount() }
 
     override fun updatePro(entitlements: Set<String>, proExpiresAt: Instant?) {
+        val before = state.value.account()
         state.update { current ->
             when (current) {
                 is SessionState.SignedIn -> current.copy(account = current.account.copy(entitlements = entitlements, proExpiresAt = proExpiresAt))
@@ -133,6 +134,18 @@ internal class SessionRepositoryImpl(
                 else -> current
             }
         }
+        // Pro just started: it sets more than these two (the longest trip I may own, tripMaxDays), so the whole account
+        // is read again. Pro ending asks nothing (the app falls back to the free numbers it has), and pro.changed on
+        // every reconnect repeats what the account already has.
+        if (before != null && before.entitlements.isEmpty() && entitlements.isNotEmpty()) {
+            scope.launch { refreshAccount() }
+        }
+    }
+
+    private fun SessionState.account(): Account? = when (this) {
+        is SessionState.SignedIn -> account
+        is SessionState.Onboarding -> account
+        else -> null
     }
 
     override suspend fun syncPro(): AppResult<Unit, DataError.Network> =

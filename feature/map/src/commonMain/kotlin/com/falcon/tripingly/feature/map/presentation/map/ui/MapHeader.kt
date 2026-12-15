@@ -3,6 +3,7 @@ package com.falcon.tripingly.feature.map.presentation.map.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.animation.animateContentSize
@@ -28,17 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PersonRemove
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,6 +78,7 @@ import com.falcon.tripingly.core.designsystem.component.SuggestionItem
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.trip.JoinRequestStatus
 import com.falcon.tripingly.core.ui.rememberOpeningFocus
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -96,9 +87,9 @@ import com.falcon.tripingly.feature.map.generated.resources.map_cancel_join
 import com.falcon.tripingly.feature.map.generated.resources.map_join_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_report_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_share_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_trip
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Share
 import com.falcon.tripingly.feature.map.generated.resources.map_save_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_close_search
 import com.falcon.tripingly.feature.map.generated.resources.map_search
@@ -177,7 +168,7 @@ internal fun MapHeader(
                         .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
                         .onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+                    Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.map_back))
                 }
                 TripTitle(
                     header = header,
@@ -207,7 +198,7 @@ internal fun MapHeader(
                             exit = shrinkHorizontally(shrinkTowards = Alignment.End) + fadeOut(),
                         ) {
                             IconButton(onClick = { onAction(MapAction.Search.Open) }) {
-                                Icon(Icons.Outlined.Search, contentDescription = stringResource(Res.string.map_search))
+                                Icon(TripinlyIcons.Search, contentDescription = stringResource(Res.string.map_search))
                             }
                         }
                     }
@@ -283,37 +274,45 @@ private fun tripMenuActions(header: HeaderState, onAction: (MapAction) -> Unit):
     val members = header.members?.let {
         DropdownAction(
             label = stringResource(Res.string.map_trip_members, it.count),
-            icon = Icons.Outlined.Group,
+            icon = TripinlyIcons.Group,
             badge = it.requestCount.takeIf { count -> count > 0 }?.toString(),
         ) { onAction(MapAction.Header.OpenMembers) }
     }
-    val share = DropdownAction(stringResource(Res.string.map_share_trip), icon = Icons.Outlined.Share) { onAction(MapAction.Header.ShareTrip) }
+    val share = DropdownAction(stringResource(Res.string.map_share_trip), icon = TripinlyIcons.Share) { onAction(MapAction.Header.ShareTrip) }
         .takeIf { header.canShare }
     // An editor's way out; the owner deletes the trip from My Trips.
-    val leave = DropdownAction(stringResource(Res.string.map_leave_trip), isDestructive = true, icon = Icons.AutoMirrored.Outlined.Logout) {
+    val leave = DropdownAction(stringResource(Res.string.map_leave_trip), isDestructive = true, icon = TripinlyIcons.Leave) {
         onAction(MapAction.Header.LeaveTrip)
     }.takeIf { header.canLeave }
     val viewer = header.viewerMenu?.let { menu ->
         listOfNotNull(
             DropdownAction(
                 label = stringResource(if (menu.isSavedByMe) Res.string.map_unsave_trip else Res.string.map_save_trip),
-                icon = if (menu.isSavedByMe) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
+                icon = if (menu.isSavedByMe) TripinlyIcons.BookmarkOn else TripinlyIcons.Bookmark,
             ) {
                 haptics.toggle(!menu.isSavedByMe)
                 onAction(MapAction.Header.ToggleSave)
             },
             // Once the owner declined, there's nothing more to ask.
             when (menu.myJoinRequest) {
-                null -> DropdownAction(stringResource(Res.string.map_join_trip), icon = Icons.Outlined.PersonAdd) { onAction(MapAction.Header.RequestToJoin) }
-                JoinRequestStatus.PENDING -> DropdownAction(stringResource(Res.string.map_cancel_join), icon = Icons.Outlined.PersonRemove) {
+                null -> DropdownAction(stringResource(Res.string.map_join_trip), icon = TripinlyIcons.PersonAdd) { onAction(MapAction.Header.RequestToJoin) }
+                JoinRequestStatus.PENDING -> DropdownAction(stringResource(Res.string.map_cancel_join), icon = TripinlyIcons.PersonRemove) {
                     onAction(MapAction.Header.CancelJoinRequest)
                 }
                 JoinRequestStatus.DECLINED -> null
             },
-            DropdownAction(stringResource(Res.string.map_report_trip), isDestructive = true, icon = Icons.Outlined.Flag) { onAction(MapAction.Header.ReportTrip) },
+            DropdownAction(stringResource(Res.string.map_report_trip), isDestructive = true, icon = TripinlyIcons.Flag) { onAction(MapAction.Header.ReportTrip) },
         )
     }.orEmpty()
-    return listOfNotNull(members, share) + viewer + listOfNotNull(leave)
+    // My trip hidden after reports: Appeal, a checked Appealed once sent, nothing once upheld (Shahin, 2026-12-13).
+    val appeal = header.hidden?.let { hidden ->
+        when (hidden.appeal) {
+            null -> DropdownAction(stringResource(Res.string.map_spot_appeal), icon = TripinlyIcons.Block) { onAction(MapAction.Header.AppealTrip) }
+            AppealStatus.OPEN -> DropdownAction(stringResource(Res.string.map_spot_appealed), icon = TripinlyIcons.Block, selected = true) {}
+            else -> null
+        }
+    }
+    return listOfNotNull(members, share, appeal) + viewer + listOfNotNull(leave)
 }
 
 @Composable
@@ -321,7 +320,7 @@ private fun TripMenuButton(actions: List<DropdownAction>) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     Box {
         IconButton(onClick = { isExpanded = true }) {
-            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.map_trip_menu))
+            Icon(TripinlyIcons.MoreVert, contentDescription = stringResource(Res.string.map_trip_menu))
         }
         AppDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }, actions = actions)
     }
@@ -329,15 +328,15 @@ private fun TripMenuButton(actions: List<DropdownAction>) {
 
 /** Closes the search: its results, the places named so and the keyboard go, the map is as before. */
 @Composable
-private fun CloseSearchButton(onAction: (MapAction) -> Unit) {
+internal fun CloseSearchButton(onAction: (MapAction) -> Unit) {
     IconButton(onClick = { onAction(MapAction.Search.Close) }) {
-        Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close_search))
+        Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_close_search))
     }
 }
 
-/** Replaces the back button and the trip's name while searching; the ✕ at the header's end (or the system back) closes the search. */
+/** Replaces the back button and the trip's name while searching (Spotlight's too); the ✕ at the header's end (or the system back) closes the search. */
 @Composable
-private fun SearchField(search: SearchState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun SearchField(search: SearchState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
     val focusRequester = rememberOpeningFocus()
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         AppTextField(

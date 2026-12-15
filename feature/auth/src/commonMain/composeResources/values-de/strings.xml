@@ -7,12 +7,13 @@
     <string name="error_timeout">Tripinly antwortet nicht rechtzeitig. Versuche es erneut.</string>
     <string name="error_server">Tripinly hat gerade Probleme. Versuche es gleich noch einmal.</string>
     <string name="error_unknown">Etwas ist schiefgelaufen. Versuche es erneut.</string>
-    <string name="signin_tagline">Plane Reisen gemeinsam und entdecke Orte, die andere Reisende lieben.</string>
+    <string name="signin_title">Reisen gemeinsam\nplanen.</string>
+    <string name="signin_tagline">Entdecke Orte, die andere Reisende lieben.</string>
     <string name="signin_google">Weiter mit Google</string>
     <string name="signin_apple">Mit Apple anmelden</string>
-    <string name="signin_developer_title">Entwickler-Anmeldung (nur Testversionen)</string>
+    <string name="signin_developer_title">Nur Testversionen</string>
     <string name="signin_developer_subject">Name des Testkontos</string>
-    <string name="signin_developer_button">Als Testnutzer anmelden</string>
+    <string name="signin_developer_button">Anmelden</string>
     <string name="signin_reason_session_expired">Du wurdest abgemeldet. Melde dich erneut an, um fortzufahren.</string>
     <string name="signin_reason_account_suspended">Dieses Konto wurde gesperrt.</string>
     <string name="signin_reason_under_age">Tripinly ist ab 16 Jahren verfügbar. Deine Angaben wurden nicht gespeichert.</string>

@@ -57,4 +57,6 @@
     <string name="profile_photo_edit">Profilbild ändern</string>
     <string name="profile_photo_choose">Foto auswählen</string>
     <string name="profile_photo_remove">Foto entfernen</string>
+    <!-- Trust star on an avatar -->
+    <string name="trusted_star">Vertrauenswürdiges Mitglied</string>
 </resources>

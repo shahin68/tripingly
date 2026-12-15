@@ -24,10 +24,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -98,9 +94,9 @@ private fun BurstIconPreviewContent() {
         modifier = Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
-        BurstIcon(Icons.Outlined.FavoriteBorder, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, burst = 0)
-        BurstIcon(Icons.Filled.Favorite, contentDescription = null, tint = MaterialTheme.extendedColors.attention, burst = 0)
-        BurstIcon(Icons.Filled.LocalFireDepartment, contentDescription = null, tint = MaterialTheme.extendedColors.attention, burst = 0)
+        BurstIcon(TripinlyIcons.Heart, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, burst = 0)
+        BurstIcon(TripinlyIcons.HeartOn, contentDescription = null, tint = MaterialTheme.extendedColors.attention, burst = 0)
+        BurstIcon(TripinlyIcons.FlameOn, contentDescription = null, tint = MaterialTheme.extendedColors.attention, burst = 0)
     }
 }
 

@@ -48,7 +48,13 @@ internal class RevenueCatPurchases(private val currentActivity: () -> Activity?)
                 PackageType.LIFETIME -> ProPeriod.Lifetime
                 else -> return@mapNotNull null
             }
-            ProOffer(id = pack.identifier, period = period, price = pack.product.price.formatted)
+            ProOffer(
+                id = pack.identifier,
+                period = period,
+                price = pack.product.price.formatted,
+                // The store's own per-month price for the yearly plan, shown next to its name.
+                pricePerMonth = if (period == ProPeriod.Yearly) pack.product.pricePerMonth()?.formatted else null,
+            )
         }
     }
 

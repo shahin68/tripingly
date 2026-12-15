@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.FakeAccountBackend
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
+import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.data.trips.FakeTripBackend
 import com.falcon.tripingly.core.data.users.FakeUserRepository
 import com.falcon.tripingly.core.data.users.FollowChange
@@ -15,6 +16,7 @@ import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.trip.NewTrip
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.Profile
+import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.social.presentation.people.PeopleViewModel
@@ -61,6 +63,15 @@ class ProfileViewModelTest {
             if (followRefused) AppResult.Error(DataError.Network.NoInternet) else AppResult.Success(Unit)
     }
 
+    private val reported = mutableListOf<Pair<ReportTarget, String>>()
+
+    private val social = object : SocialRepository by FakeSocialRepository() {
+        override suspend fun report(target: ReportTarget, targetId: String, reason: String, details: String?): AppResult<Unit, DataError.Network> {
+            reported += target to targetId
+            return AppResult.Success(Unit)
+        }
+    }
+
     @BeforeTest
     fun setUp() = Dispatchers.setMain(StandardTestDispatcher())
 
@@ -70,7 +81,7 @@ class ProfileViewModelTest {
     private fun viewModel(username: String) = ProfileViewModel(
         username = username,
         userRepository = users,
-        socialRepository = FakeSocialRepository(),
+        socialRepository = social,
         tripRepository = FakeTripBackend(),
         sessionRepository = FakeAccountBackend(today = { LocalDate(2026, 10, 11) }),
     )
@@ -211,6 +222,20 @@ class ProfileViewModelTest {
 
         assertEquals(null, viewModel.uiState.value.report)
         assertTrue(viewModel.uiState.value.message is UiText.Note)
+    }
+
+    @Test
+    fun reportingOneOfTheirPhotos_reportsThatPhoto() = runTest {
+        val viewModel = viewModel("anna")
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.Person.ReportPhoto("photo-7"))
+        assertEquals(ReportTarget.Photo, viewModel.uiState.value.report?.target)
+        viewModel.onAction(Action.Report.Send("spam"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(ReportTarget.Photo to "photo-7"), reported)
+        assertEquals(null, viewModel.uiState.value.report)
     }
 
     @Test

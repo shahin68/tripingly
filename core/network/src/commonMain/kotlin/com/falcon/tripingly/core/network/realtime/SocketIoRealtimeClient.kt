@@ -53,6 +53,7 @@ internal class SocketIoRealtimeClient(
     private val url = socketUrl(config.baseUrl)
     private val watches = TripWatches()
     private val commentWatches = TripWatches()
+    private val placeWatches = TripWatches()
     private val _events = MutableSharedFlow<RealtimeEvent>(extraBufferCapacity = EVENT_BUFFER)
     private val _connections = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private var connection: Job? = null
@@ -77,6 +78,10 @@ internal class SocketIoRealtimeClient(
     override fun watchComments(markerId: String) = commentWatches.watch(markerId)
 
     override fun unwatchComments(markerId: String) = commentWatches.unwatch(markerId)
+
+    override fun watchPlace(placeId: String) = placeWatches.watch(placeId)
+
+    override fun unwatchPlace(placeId: String) = placeWatches.unwatch(placeId)
 
     private enum class Outcome { Dropped, TokenExpired, Refused }
 
@@ -151,6 +156,7 @@ internal class SocketIoRealtimeClient(
     /** Subscribes to the watched trips and tells which stops' comments are open, and follows both while connected. */
     private suspend fun DefaultClientWebSocketSession.keepSubscribed() = coroutineScope {
         launch { follow(watches, "trip.subscribe", "trip.unsubscribe", ::tripPayload) }
+        launch { follow(placeWatches, "place.subscribe", "place.unsubscribe") { placeId -> buildJsonObject { put("placeId", placeId) } } }
         follow(commentWatches, "comments.watch", "comments.unwatch") { markerId -> buildJsonObject { put("markerId", markerId) } }
     }
 

@@ -24,10 +24,21 @@ internal fun MapModel.aroundState(addToDayNumber: Int?): AroundState? {
     )
 }
 
-/** The filter circle with the server's filter kinds ([kinds]), hidden while a route, Around or search shows (their own places are what counts then). */
-internal fun MapModel.placeFilterState(kinds: PlaceKinds): PlaceFilterState? {
+/**
+ * The filter circle with the server's filter kinds ([kinds]), hidden while a route, Around or search shows (their own
+ * places are what counts then); Spotlight's has "New" too ([hasNewChip]).
+ */
+internal fun MapModel.placeFilterState(kinds: PlaceKinds, hasNewChip: Boolean = false): PlaceFilterState? {
     if (route.isActive || around != null || search != null) return null
     val picked = placeFilter.categories
     val chips = kinds.forFilters.map { CategoryChip(it.category, null, isSelected = it.category in picked) }
-    return PlaceFilterState(placeFilter.isOpen, isActive = picked.isNotEmpty() || placeFilter.showsMySpots, chips.toImmutableList(), isLoading = placeFilter.isLoading, showsMySpots = placeFilter.showsMySpots)
+    return PlaceFilterState(
+        placeFilter.isOpen,
+        isActive = picked.isNotEmpty() || placeFilter.showsMySpots || placeFilter.showsNewSpots,
+        chips.toImmutableList(),
+        isLoading = placeFilter.isLoading,
+        showsMySpots = placeFilter.showsMySpots,
+        showsNewSpots = placeFilter.showsNewSpots,
+        hasNewChip = hasNewChip,
+    )
 }

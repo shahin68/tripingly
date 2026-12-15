@@ -1,8 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.component
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.Icons
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -39,6 +37,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.falcon.tripingly.core.designsystem.component.AppIconIds
 import com.falcon.tripingly.core.designsystem.component.LocalPlaceKinds
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -96,7 +95,7 @@ internal fun GoogleSdkMapView(
     onClusterClick: (PlaceCluster) -> Unit,
     onMapLongClick: (Coordinates) -> Unit,
     onMarkerClick: (MapMarker) -> Unit,
-    onPinDrop: (from: PinEnd, to: PinEnd) -> Unit,
+    onPinDrop: ((from: PinEnd, to: PinEnd) -> Unit)?,
     aroundRing: () -> AroundRing?,
     onAroundRadius: (meters: Int, isFinal: Boolean) -> Unit,
 ) {
@@ -212,7 +211,7 @@ internal fun GoogleSdkMapView(
                     currentOnMapTouch()
                     val touch = Offset(x.toFloat() * density.density, y.toFloat() * density.density)
                     // On a pin: it's held to pull a route from it, no pin dropped.
-                    val pin = shownPins().shownAt(touch)
+                    val pin = currentOnPinDrop?.let { shownPins().shownAt(touch) }
                     if (pin != null) {
                         holder.start(pin, touch)
                         return true
@@ -238,7 +237,7 @@ internal fun GoogleSdkMapView(
                 }
 
                 override fun onPinHoldEnd() {
-                    holder.end()?.let { (from, to) -> currentOnPinDrop(from, to) }
+                    holder.end()?.let { (from, to) -> currentOnPinDrop?.invoke(from, to) }
                     reportRest()
                 }
 
@@ -250,7 +249,7 @@ internal fun GoogleSdkMapView(
                     when {
                         // The open place's own pin, drawn bigger on top: a tap on it opens its card again, as on any pin.
                         // A second tap within the double-tap time comes this way, not as the quick tap (Shahin, 2026-11-11).
-                        key == SELECTED_PLACE_KEY -> selected?.let(currentOnPlacePinClick)
+                        key.startsWith(SELECTED_PLACE_KEY) -> selected?.let(currentOnPlacePinClick)
                         key.startsWith(PLACE_KEY) ->
                             currentPlacePins.find { PLACE_KEY + it.place.id == key }?.let { currentOnPlacePinClick(it.place) }
                         key.startsWith(CLUSTER_KEY) ->
@@ -308,7 +307,7 @@ internal fun GoogleSdkMapView(
     // One painter per icon in the app's table; a kind's icon ID comes with the server's kinds, Spot when unknown.
     val kinds = LocalPlaceKinds.current
     val iconPainters = AppIconIds.associateWith { rememberVectorPainter(appIcon(it)) }
-    val flame = rememberVectorPainter(Icons.Filled.LocalFireDepartment)
+    val flame = rememberVectorPainter(TripinlyIcons.FlameOn)
     val placeColor = MaterialTheme.extendedColors.place
     val onPlaceColor = MaterialTheme.colorScheme.onSecondary
     val hotSpotColor = MaterialTheme.extendedColors.place
@@ -460,7 +459,7 @@ internal fun GoogleSdkMapView(
                 },
                 showsInfoWindow = false,
                 // Places along the way show at once with their route (Shahin, 2026-11-10).
-                fadesIn = !pin.isAlongTheWay,
+                fadesIn = !pin.isAlongTheWay && !pin.isTripStop,
                 // While the map is searched by name or Around shows, only the results and Around's places stay clear; a dot
                 // is see-through while a route shows. The tapped place's own pin is hidden under its bigger copy, so it never
                 // peeks out below it (Shahin, 2026-12-09); the same marker shows again once the card closes.
@@ -503,7 +502,9 @@ internal fun GoogleSdkMapView(
                 ),
             )
             GoogleMapMarker(
-                key = SELECTED_PLACE_KEY,
+                // A key per place, so another tapped pin gets its own marker: one marker moved to the new place slid
+                // across the map there (Google's own position animation; Shahin, 2026-12-13).
+                key = SELECTED_PLACE_KEY + it.id,
                 latitude = it.location.lat,
                 longitude = it.location.lng,
                 title = it.name,
@@ -603,7 +604,7 @@ internal fun GoogleSdkMapView(
 private fun PlaceCluster.key() = "$CLUSTER_KEY${location.lat},${location.lng}"
 
 // Marker keys that aren't stop ids: stop ids are UUIDs.
-private const val SELECTED_PLACE_KEY = "selected-place"
+private const val SELECTED_PLACE_KEY = "selected-place:"
 private const val ROUTE_END_KEY = "route-end:"
 private const val LINE_MARK_KEY = "line-mark:"
 

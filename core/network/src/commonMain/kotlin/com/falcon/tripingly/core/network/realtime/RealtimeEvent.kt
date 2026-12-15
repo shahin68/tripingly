@@ -113,6 +113,12 @@ sealed interface RealtimeEvent {
      */
     data class ProChanged(val entitlements: Set<String>, val proExpiresAt: Instant?) : RealtimeEvent
 
+    /**
+     * `place.changed`, to whoever has [placeId] open: what changed on it, [change] `flames`, `comments`, `photos` or `spot`
+     * (its state or an edit). [actorId] is who changed it.
+     */
+    data class PlaceChanged(val placeId: String, val actorId: String?, val change: String) : RealtimeEvent
+
     /** `spot.changed`: one of my spots moved on the map, on any device of mine. */
     data class SpotChanged(val placeId: String) : RealtimeEvent
 
@@ -156,6 +162,9 @@ private data class Envelope(
 
 @Serializable
 private data class MarkerData(val marker: MarkerDto)
+
+@Serializable
+private data class PlaceChangeData(val placeId: String, val change: String = "spot")
 
 @Serializable
 private data class MarkerIdData(val markerId: String)
@@ -259,6 +268,9 @@ internal fun parseRealtimeEvent(name: String, payload: JsonElement): RealtimeEve
             RealtimeEvent.PlaceHotChanged(it, actorId, hot.placeId, hot.hotCount)
         }
         "place.state_changed" -> inTrip { RealtimeEvent.PlaceStateChanged(it, actorId, NetworkJson.decodeFromJsonElement<PlaceIdData>(data).placeId) }
+        "place.changed" -> NetworkJson.decodeFromJsonElement<PlaceChangeData>(data).let {
+            RealtimeEvent.PlaceChanged(it.placeId, actorId, it.change)
+        }
         "spot.changed" -> RealtimeEvent.SpotChanged(NetworkJson.decodeFromJsonElement<PlaceIdData>(data).placeId)
         "trip.updated", "day.created", "day.deleted", "member.added", "member.removed" ->
             inTrip { RealtimeEvent.TripChanged(it, actorId) }

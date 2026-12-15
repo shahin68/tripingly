@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.location.permission.rememberLocationPermissionController
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapEvent
@@ -24,16 +25,18 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun SpotMapRoute(
     placeId: String,
+    /** Its comments open with it (a push about them). */
+    showComments: Boolean = false,
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
     /** My hidden spot's appeal screen. */
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    onOpenAppeal: (AppealItem) -> Unit,
     /** A trip from the spot's "In N trips". */
     onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps Go here or Around. */
     onOpenPaywall: () -> Unit,
     // Keyed by spot: the view model store is shared across screens, and the class alone would hand every spot the first one's.
-    viewModel: SpotMapViewModel = koinViewModel(key = "spot:$placeId") { parametersOf(placeId) },
+    viewModel: SpotMapViewModel = koinViewModel(key = "spot:$placeId") { parametersOf(placeId, showComments) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val onMapAction = viewModel::onMapAction
@@ -64,7 +67,7 @@ fun SpotMapRoute(
             MapEvent.TurnOnLocation -> locationPermission.turnOnLocation()
             MapEvent.NavigateBack -> onNavigateBack()
             is MapEvent.OpenProfile -> onOpenProfile(event.username)
-            is MapEvent.OpenAppeal -> onOpenAppeal(event.placeId, event.name, event.reason)
+            is MapEvent.OpenAppeal -> onOpenAppeal(event.item)
             // A locked feature is felt as a no before the paywall.
             MapEvent.OpenPaywall -> {
                 haptics.error()

@@ -43,6 +43,8 @@ internal class MapPins(
     private val appConfigRepository: AppConfigRepository,
     /** Where the pins are worked out, off the main thread. */
     private val computation: CoroutineDispatcher,
+    /** Spotlight's pins: every listed spot, new and approved ones too; a trip map's are OSM places and hot spots. */
+    private val isSpotlight: Boolean = false,
 ) {
     private var pinsJob: Job? = null
     private var prefetchJob: Job? = null
@@ -90,7 +92,9 @@ internal class MapPins(
         }
         context.whileShown {
             combine(context.trip, context.model.map { it.activeDayIndex }.distinctUntilChanged()) { trip, _ -> trip }
-                .map { trip -> context.activeDay().let { day -> stopPlaceIds(day) to tripStopPlaces(trip?.days.orEmpty(), day) } }
+                // The day itself counts too: the map shows the stops of the day the pins were built for (PinsModel.dayId),
+                // so another day always rebuilds them, also one with the same stops' places.
+                .map { trip -> context.activeDay().let { day -> Triple(day?.id, stopPlaceIds(day), tripStopPlaces(trip?.days.orEmpty(), day)) } }
                 .distinctUntilChanged().drop(1).collect { show() }
         }
         // A stop that leaves the trip shows its place again; a spot made public after its square loaded isn't in it,
@@ -137,7 +141,7 @@ internal class MapPins(
      * picked, the filter's circle turning meanwhile.
      */
     fun setFilter(categories: Set<PlaceCategory>) =
-        refilter({ it.copy(categories = categories, showsMySpots = false) }) { place -> categories.isEmpty() || place.category in categories }
+        refilter({ it.copy(categories = categories, showsMySpots = false, showsNewSpots = false) }) { place -> categories.isEmpty() || place.category in categories }
 
     /**
      * "My spots" picked or not, one filter at a time like a kind: picked, only my spots stay, the kept ones in view show
@@ -149,7 +153,18 @@ internal class MapPins(
         val before = mySpots.mapTo(HashSet()) { it.id }
         mySpots = if (on) lastRest?.let { (view, _) -> spotRepository.cachedMyPinsIn(view.withPinMargin()) }.orEmpty() else emptyList()
         val mine = mySpots.mapTo(HashSet()) { it.id }
-        refilter({ it.copy(categories = emptySet(), showsMySpots = on) }) { place -> if (on) place.id in mine else place.id !in before }
+        refilter({ it.copy(categories = emptySet(), showsMySpots = on, showsNewSpots = false) }) { place -> if (on) place.id in mine else place.id !in before }
+    }
+
+    /**
+     * Spotlight's "New" picked or not, one filter at a time like "My spots": picked, only the new spots in view stay
+     * (Shahin, 2026-12-13); off, every place loads again.
+     */
+    fun setShowsNewSpots(on: Boolean) {
+        myAnswers.clear()
+        val before = mySpots.mapTo(HashSet()) { it.id }
+        mySpots = emptyList()
+        refilter({ it.copy(categories = emptySet(), showsMySpots = false, showsNewSpots = on) }) { place -> if (on) place.isNew else place.id !in before }
     }
 
     /** The filter changes: the pins shown keep what it [keeps] at once, the camera's last rest loads for the rest. */
@@ -157,7 +172,7 @@ internal class MapPins(
         val rest = lastRest
         context.update { model ->
             val filter = change(model.placeFilter)
-            val isAll = filter.name == null && filter.categories.isEmpty() && !filter.showsMySpots
+            val isAll = filter.name == null && filter.categories.isEmpty() && !filter.showsMySpots && !filter.showsNewSpots
             model.copy(
                 placeFilter = filter.copy(isLoading = rest != null && !(model.arePlacesHidden && filter.name == null)),
                 // A cluster counts every place: it waits for the filter's own squares. The area goes until they come, so a
@@ -180,6 +195,7 @@ internal class MapPins(
     private val categories get() = context.model.value.placeFilter.categories
     private val name get() = context.model.value.placeFilter.name
     private val showsMySpots get() = context.model.value.placeFilter.showsMySpots
+    private val showsNewSpots get() = context.model.value.placeFilter.showsNewSpots
 
     /** Places are hidden, or it's a visitor's map, which shows only the trip's stops (Shahin, 2026-11-22). */
     private val arePlacesOff get() = context.model.value.arePlacesHidden || context.isVisitor()
@@ -266,14 +282,15 @@ internal class MapPins(
         val level = floor(zoom).toInt()
         // "My spots": no place squares, but a name search finds every place named so, as with any other filter (Shahin,
         // 2026-12-08: KFC showed no results with My spots on).
-        val all = if (arePlacesOff || showsMySpots) emptyList() else PlaceSquare.covering(bounds, level, ring = ring, categories = categories)
-        return all + name?.let { PlaceSquare.covering(bounds, level, ring = ring, categories = categories, name = it) }.orEmpty()
+        val all = if (arePlacesOff || showsMySpots) emptyList() else PlaceSquare.covering(bounds, level, ring = ring, categories = categories, isSpotlight = isSpotlight)
+        return all + name?.let { PlaceSquare.covering(bounds, level, ring = ring, categories = categories, name = it, isSpotlight = isSpotlight) }.orEmpty()
     }
 
     /** The pins of the squares the camera rests on, from what the repository keeps; the named squares' are results. */
     private suspend fun show(addOnly: Boolean = false) {
-        val area = context.model.value.pins.area ?: return
         val day = context.activeDay()
+        // No pins to build yet: the map shows the open day's stops (MapStateMapper reads no day without an area).
+        val area = context.model.value.pins.area ?: return
         // Other days' stops come along as places: a custom spot only on this private trip is in no square. With their
         // own kind, they follow the map's filter like any place (Shahin, 2026-11-17).
         val picked = area.squares.firstOrNull()?.categories.orEmpty()
@@ -283,7 +300,9 @@ internal class MapPins(
         // "My spots": my spots are the places, other days' stops only when they are mine.
         val otherStops = tripStopPlaces(context.days(), day).filter { if (myIds != null) it.id in myIds else picked.isEmpty() || it.category in picked }
         val loaded = placeRepository.loadedPlacesIn(area.squares)
-        val all = loaded.filterKeys { it.name == null }.values +
+        // Spotlight's "New": only the new spots of the squares, and no clusters, which count every place.
+        val news = showsNewSpots
+        val all = loaded.filterKeys { it.name == null }.values.map { if (news) PlacesInView(it.places.filter(MapPlace::isNew), emptyList()) else it } +
             PlacesInView((mine.orEmpty() + otherStops).distinctBy { it.id }.takeUnless { arePlacesOff }.orEmpty(), emptyList())
         val results = loaded.filterKeys { it.name != null }.values +
             PlacesInView((mine.orEmpty() + otherStops).distinctBy { it.id }.filter { named != null && it.name.contains(named, ignoreCase = true) }, emptyList())
@@ -300,17 +319,18 @@ internal class MapPins(
             val others = placePins(all, area.bounds, hidden + foundIds, config, shown = shown.pins.filter { !it.isSearchResult }, keepUnlisted = keepUnlisted)
                 .let { if (found.isEmpty()) it else it.take((config.mapMaxPins - found.size).coerceAtLeast(0)) }
             val pins = found + others
-            // "My spots" counts no other places, so no clusters.
-            val clusters = if (mine != null) emptyList() else placeClusters(all, area.bounds)
+            // "My spots" and "New" count no other places, so no clusters.
+            val clusters = if (mine != null || news) emptyList() else placeClusters(all, area.bounds)
             if (!addOnly) return@withContext pins to clusters
             val pinIds = pins.mapTo(HashSet()) { it.place.id }
             val clusterSpots = clusters.mapTo(HashSet()) { it.location }
             (pins + shown.pins.filter { it.place.id !in pinIds && it.place.id !in hidden }) to
                 (clusters + shown.clusters.filter { it.location !in clusterSpots })
         }
-        // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old.
-        if (context.model.value.pins.area != area) return
-        update { it.copy(pins = pins, clusters = clusters) }
+        // The camera rested elsewhere meanwhile, or a filter changed: that pass shows its own pins, these are old. The
+        // same once another day opened: its own pass follows, and the map never goes back to this day's stops.
+        if (context.model.value.pins.area != area || context.activeDay()?.id != day?.id) return
+        update { it.copy(pins = pins, clusters = clusters, dayId = day?.id) }
     }
 
     private fun update(change: (PinsModel) -> PinsModel) = context.update { it.copy(pins = change(it.pins)) }

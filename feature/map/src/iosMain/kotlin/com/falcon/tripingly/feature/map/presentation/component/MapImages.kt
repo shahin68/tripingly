@@ -14,6 +14,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import org.jetbrains.skia.BlendMode
+import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Font
@@ -165,22 +166,54 @@ private fun fill(color: Int) = Paint().apply {
 }
 
 /**
- * [orderNumber] in [color], its ink centered on ([x], [y]): the union of the digits' own glyph bounds, each where it
- * sits in the line, not the font's line box (whose descender room set them low) or the text's measured box (which keeps
- * the advance, so a "1" with its wide side bearing set "14" off to one side, Shahin 2026-11-17), as Android's trimmed
- * line centers them.
+ * [orderNumber] in [color], its ink centered on ([x], [y]). Up and down: the union of the digits' own glyph bounds, not
+ * the font's line box (whose descender room set them low), as Android's trimmed line centers them. Across: where the
+ * ink weighs in the middle ([inkCenterX]), not the text's measured box (which keeps the advance, so a "1" with its wide
+ * side bearing set "14" off to one side, Shahin 2026-11-17) nor the glyph bounds (which count the "1"'s little flag as
+ * much as its stem, so a lone "1" still looked right of centre, Shahin 2026-12-13).
  */
 private fun Canvas.drawNumber(orderNumber: Int, x: Float, y: Float, font: Font, color: Int) {
     val label = orderNumber.toString()
     val glyphs = font.getStringGlyphs(label)
     val positions = font.getPositions(glyphs, Point(0f, 0f))
     val bounds = font.getBounds(glyphs)
-    val left = bounds.indices.minOf { positions[it].x + bounds[it].left }
-    val right = bounds.indices.maxOf { positions[it].x + bounds[it].right }
-    val top = bounds.minOf { it.top }
-    val bottom = bounds.maxOf { it.bottom }
-    drawString(label, x - (left + right) / 2, y - (top + bottom) / 2, font, fill(color))
+    val ink = Rect.makeLTRB(
+        bounds.indices.minOf { positions[it].x + bounds[it].left },
+        bounds.minOf { it.top },
+        bounds.indices.maxOf { positions[it].x + bounds[it].right },
+        bounds.maxOf { it.bottom },
+    )
+    drawString(label, x - inkCenterX(label, font, ink), y - (ink.top + ink.bottom) / 2, font, fill(color))
 }
+
+/**
+ * Across [label] drawn at the origin, where its ink weighs in the middle: the mean of its pixels' x weighted by how much
+ * ink each holds, from a small drawing of it within its [ink] bounds. The middle of [ink] when nothing was drawn.
+ */
+private fun inkCenterX(label: String, font: Font, ink: Rect): Float {
+    val width = ceil(ink.width).toInt() + 2 * INK_MARGIN
+    val height = ceil(ink.height).toInt() + 2 * INK_MARGIN
+    if (width <= 2 * INK_MARGIN || height <= 2 * INK_MARGIN) return (ink.left + ink.right) / 2
+    val bitmap = Bitmap().apply { allocN32Pixels(width, height) }
+    val canvas = Canvas(bitmap)
+    canvas.clear(0)
+    canvas.drawString(label, INK_MARGIN - ink.left, INK_MARGIN - ink.top, font, fill(0xFF000000.toInt()))
+    canvas.close()
+    var sum = 0.0
+    var weight = 0.0
+    for (px in 0 until width) {
+        for (py in 0 until height) {
+            val alpha = (bitmap.getColor(px, py) ushr 24).toDouble()
+            sum += alpha * (px + 0.5)
+            weight += alpha
+        }
+    }
+    bitmap.close()
+    return if (weight == 0.0) (ink.left + ink.right) / 2 else (sum / weight).toFloat() - INK_MARGIN + ink.left
+}
+
+/** Empty pixels round the drawing [inkCenterX] weighs, so no anti-aliased edge is cut off. */
+private const val INK_MARGIN = 1
 
 private val NEW_ACTIVITY = MapColors.NewActivity.toArgb()
 private val PIN_STROKE_COLOR = MapColors.PinStroke.toArgb()

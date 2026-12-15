@@ -35,6 +35,7 @@ import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SignedInStart
+import com.falcon.tripingly.core.data.billing.ProRepository
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.push.PushNotifications
 import com.falcon.tripingly.core.data.realtime.LiveUpdates
@@ -54,6 +55,9 @@ import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayer
 import com.falcon.tripingly.core.designsystem.component.PhotoViewerLayerHost
 import com.falcon.tripingly.core.designsystem.component.safeTopAndSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.navigation.AppealKind
 import com.falcon.tripingly.core.network.ApiConfig
 import com.falcon.tripingly.core.network.auth.SessionEvents
 import com.falcon.tripingly.shell.UpdateRequired
@@ -65,6 +69,7 @@ import com.falcon.tripingly.core.navigation.Paywall
 import com.falcon.tripingly.core.navigation.Profile
 import com.falcon.tripingly.core.navigation.Settings
 import com.falcon.tripingly.core.navigation.TripMap
+import com.falcon.tripingly.core.navigation.TrustStar
 import com.falcon.tripingly.core.navigation.openOnce
 import com.falcon.tripingly.deeplink.DeepLink
 import com.falcon.tripingly.deeplink.DeepLinks
@@ -75,6 +80,7 @@ import com.falcon.tripingly.feature.social.presentation.appeal.AppealRoute
 import com.falcon.tripingly.feature.paywall.presentation.PaywallRoute
 import com.falcon.tripingly.feature.settings.presentation.SettingsRoute
 import com.falcon.tripingly.feature.social.presentation.profile.ProfileRoute
+import com.falcon.tripingly.feature.social.presentation.star.TrustStarRoute
 import com.falcon.tripingly.feature.trips.presentation.members.TripMembersSheets
 import com.falcon.tripingly.shell.KeepMapSceneStrategy
 import com.falcon.tripingly.shell.entryKey
@@ -89,7 +95,9 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import com.falcon.tripingly.core.navigation.SpotMap
+import com.falcon.tripingly.core.navigation.Spotlight
 import com.falcon.tripingly.feature.map.presentation.spot.SpotMapRoute
+import com.falcon.tripingly.feature.map.presentation.spotlight.SpotlightRoute
 
 /** [onStarted]: the first real screen is on (Android lets its splash go then). */
 @Composable
@@ -100,6 +108,11 @@ fun App(onStarted: () -> Unit = {}) {
     val appConfig = koinInject<AppConfigRepository>()
     LaunchedEffect(appConfig) { appConfig.refreshIfLanguageChanged() }
     val config by appConfig.config.collectAsState()
+    // A trip I own may be longer with Pro: GET /me says how long (Two worlds, 2026-12-13). Without Pro (also the moment
+    // it ends here, before the server is asked again) and before sign-in, app-config's free number.
+    val session by koinInject<SessionRepository>().session.collectAsState()
+    val isPro by koinInject<ProRepository>().isPro.collectAsState()
+    val tripMaxDays = (session as? SessionState.SignedIn)?.account?.tripMaxDays?.takeIf { isPro } ?: config.tripMaxDays
     val sessionEvents = koinInject<SessionEvents>()
     val apiConfig = koinInject<ApiConfig>()
     TripinglyTheme {
@@ -116,7 +129,7 @@ fun App(onStarted: () -> Unit = {}) {
             LocalReportReasons provides config.reportReasons,
             LocalReportNoteMaxChars provides config.reportNoteMaxChars,
             LocalAppealMaxChars provides config.appealMaxChars,
-            LocalTripMaxDays provides config.tripMaxDays,
+            LocalTripMaxDays provides tripMaxDays,
             LocalPhotoViewerLayer provides photoViewerLayer,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
@@ -162,7 +175,7 @@ private fun MainNavigation() {
     val session by koinInject<SessionRepository>().session.collectAsState()
     val myUserId = (session as? SessionState.SignedIn)?.account?.id
     val goBack = { if (backStack.size > 1) backStack.removeAt(backStack.size - 1) }
-    val openAppeal: (placeId: String, name: String, reason: String?) -> Unit = { placeId, name, reason -> backStack.openOnce(Appeal(placeId, name, reason)) }
+    val openAppeal: (AppealItem) -> Unit = { backStack.openOnce(it.toRoute()) }
     // A screen that is done closes first; its note shows on the banner once the screen under it is back (board 7).
     val banner = LocalMessageBanner.current
     val scope = rememberCoroutineScope()
@@ -187,7 +200,7 @@ private fun MainNavigation() {
                 is DeepLink.Marker ->
                     (markers.tripIdOfMarker(link.markerId) as? AppResult.Success)?.data?.let { TripMap(it, stopId = link.markerId, showComments = link.showComments) }
                 is DeepLink.Members -> TripMap(link.tripId, showMembers = true)
-                is DeepLink.Place -> SpotMap(link.placeId)
+                is DeepLink.Place -> SpotMap(link.placeId, showComments = link.showComments)
                 is DeepLink.User -> Profile(link.username)
                 // My Followers are on the Profile tab: back to the tabs, which switch to it.
                 is DeepLink.Followers -> {
@@ -195,6 +208,13 @@ private fun MainNavigation() {
                     deepLinks.showFollowers()
                     null
                 }
+                // My Photos are on the Profile tab too.
+                is DeepLink.MyPhoto -> {
+                    while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+                    deepLinks.showPhoto(link.photoId)
+                    null
+                }
+                is DeepLink.Star -> TrustStar
                 is DeepLink.Notifications -> Notifications
                 is DeepLink.Settings -> Settings
                 is DeepLink.Home -> null
@@ -228,7 +248,7 @@ private fun MainNavigation() {
             }
         },
     ) { route ->
-        NavEntry(route, contentKey = route.entryKey(), metadata = if (route is TripMap || route is SpotMap) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
+        NavEntry(route, contentKey = route.entryKey(), metadata = if (route is TripMap || route is SpotMap || route is Spotlight) KeepMapSceneStrategy.keepUnder else emptyMap()) { key ->
             // Once this screen's slide in has ended, and from then on.
             val transition = LocalNavAnimatedContentScope.current.transition
             val arrived by produceState(false, transition) {
@@ -240,11 +260,14 @@ private fun MainNavigation() {
                 when (key) {
                     is Home -> MainTabs(
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenStop = { tripId, stopId -> backStack.openOnce(TripMap(tripId, stopId)) },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenSpot = { backStack.openOnce(SpotMap(it)) },
+                        onOpenSpotlight = { backStack.openOnce(Spotlight) },
                         onOpenAppeal = openAppeal,
                         onOpenSettings = { backStack.openOnce(Settings) },
                         onOpenNotifications = { backStack.openOnce(Notifications) },
+                        onOpenStar = { backStack.openOnce(TrustStar) },
                     )
                     is TripMap -> {
                         MapRoute(
@@ -262,6 +285,14 @@ private fun MainNavigation() {
                     }
                     is SpotMap -> SpotMapRoute(
                         placeId = key.placeId,
+                        showComments = key.showComments,
+                        onNavigateBack = { goBack() },
+                        onOpenProfile = { backStack.openOnce(Profile(it)) },
+                        onOpenAppeal = openAppeal,
+                        onOpenTrip = { backStack.openOnce(TripMap(it)) },
+                        onOpenPaywall = { backStack.openOnce(Paywall) },
+                    )
+                    is Spotlight -> SpotlightRoute(
                         onNavigateBack = { goBack() },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenAppeal = openAppeal,
@@ -274,14 +305,41 @@ private fun MainNavigation() {
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },
                         onOpenProfile = { backStack.openOnce(Profile(it)) },
                         onOpenSpot = { backStack.openOnce(SpotMap(it)) },
+                        onOpenStop = { tripId, stopId -> backStack.openOnce(TripMap(tripId, stopId)) },
                     )
                     // A tap opens what it's about the way a tapped push does.
                     is Notifications -> NotificationCenterRoute(onBack = { goBack() }, onOpen = { link, id -> deepLinks.open(DeepLink.parse(link, id)) })
-                    is Appeal -> AppealRoute(placeId = key.placeId, name = key.name, reason = key.reason, onBack = { goBack() }, onSent = goBackWithNote)
+                    is Appeal -> AppealRoute(item = key.toItem(), onBack = { goBack() }, onSent = goBackWithNote)
                     is Settings -> SettingsRoute(onBack = { goBack() }, onOpenPro = { backStack.openOnce(Paywall) })
                     is Paywall -> PaywallRoute(onBack = { goBack() })
+                    is TrustStar -> TrustStarRoute(onClose = { goBack() })
                 }
             }
         }
     }
 }
+
+private fun AppealItem.toRoute() = Appeal(
+    kind = when (target) {
+        is AppealTarget.Spot -> AppealKind.Spot
+        is AppealTarget.Photo -> AppealKind.Photo
+        is AppealTarget.Trip -> AppealKind.Trip
+        is AppealTarget.Stop -> AppealKind.Stop
+    },
+    id = target.id,
+    name = name,
+    reason = reason,
+    photoUrl = photoUrl,
+)
+
+private fun Appeal.toItem() = AppealItem(
+    target = when (kind) {
+        AppealKind.Spot -> AppealTarget.Spot(id)
+        AppealKind.Photo -> AppealTarget.Photo(id)
+        AppealKind.Trip -> AppealTarget.Trip(id)
+        AppealKind.Stop -> AppealTarget.Stop(id)
+    },
+    name = name,
+    reason = reason,
+    photoUrl = photoUrl,
+)

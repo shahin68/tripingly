@@ -27,11 +27,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.TripOrigin
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -67,6 +62,7 @@ import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.SearchKeyboard
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.route.TravelMode
@@ -119,9 +115,9 @@ internal fun RouteBar(
     PillGrowthPanel(transition, progress, pill, pillContent, modifier.fillMaxWidth()) {
         Column(Modifier.padding(MaterialTheme.spacing.small), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             val close = stringResource(if (bar.isEditing) Res.string.map_route_cancel_edit else Res.string.map_route_close)
-            RouteRow(transition.rowMotion(0), RouteIcon(Icons.Default.Close, close) { onAction(MapAction.PinRoute.Close) }) {
+            RouteRow(transition.rowMotion(0), RouteIcon(TripinlyIcons.Close, close) { onAction(MapAction.PinRoute.Close) }) {
                 RouteEnd(
-                    icon = Icons.Outlined.TripOrigin,
+                    icon = TripinlyIcons.RouteStart,
                     label = stringResource(Res.string.map_route_from),
                     bar = bar,
                     name = { it.from },
@@ -132,10 +128,10 @@ internal fun RouteBar(
                     onAction = onAction,
                 )
             }
-            val swap = RouteIcon(Icons.Default.SwapVert, stringResource(Res.string.map_route_swap)) { onAction(MapAction.PinRoute.Swap) }
+            val swap = RouteIcon(TripinlyIcons.Swap, stringResource(Res.string.map_route_swap)) { onAction(MapAction.PinRoute.Swap) }
             RouteRow(transition.rowMotion(1), swap.takeIf { bar.from != null && bar.to != null }) {
                 RouteEnd(
-                    icon = Icons.Outlined.Flag,
+                    icon = TripinlyIcons.Flag,
                     label = stringResource(Res.string.map_route_to),
                     bar = bar,
                     name = { it.to },
@@ -289,7 +285,7 @@ private fun EndField(query: TextFieldState, isSearching: Boolean, isEditing: Boo
                     }
                 }) {
                     val label = stringResource(if (isEditing) Res.string.map_route_cancel_edit else Res.string.map_route_clear)
-                    Icon(Icons.Default.Close, contentDescription = label, modifier = Modifier.size(20.dp))
+                    Icon(TripinlyIcons.Close, contentDescription = label, modifier = Modifier.size(20.dp))
                 }
             }
         },

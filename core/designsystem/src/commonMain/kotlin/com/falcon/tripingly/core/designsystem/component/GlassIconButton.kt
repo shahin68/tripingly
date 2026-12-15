@@ -15,12 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -111,16 +105,16 @@ private fun GlassIconButtonPreviewContent() {
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassIconButton(onClick = {}) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+        GlassIconButton(onClick = {}) { Icon(TripinlyIcons.Back, contentDescription = null) }
         GlassButtonRow {
-            IconButton(onClick = {}) { Icon(Icons.Outlined.Search, contentDescription = null) }
+            IconButton(onClick = {}) { Icon(TripinlyIcons.Search, contentDescription = null) }
             GlassButtonDivider()
-            IconButton(onClick = {}) { Icon(Icons.Default.MoreVert, contentDescription = null) }
+            IconButton(onClick = {}) { Icon(TripinlyIcons.MoreVert, contentDescription = null) }
         }
         GlassButtonColumn {
-            IconButton(onClick = {}) { Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null) }
+            IconButton(onClick = {}) { Icon(TripinlyIcons.FitView, contentDescription = null) }
             GlassButtonColumnDivider()
-            IconButton(onClick = {}) { Icon(Icons.Outlined.NearMe, contentDescription = null) }
+            IconButton(onClick = {}) { Icon(TripinlyIcons.NearMe, contentDescription = null) }
         }
     }
 }

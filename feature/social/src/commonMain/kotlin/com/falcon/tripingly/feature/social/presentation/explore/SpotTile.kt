@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +20,7 @@ import com.falcon.tripingly.core.designsystem.component.PhotoBanner
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.PinMark
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -54,7 +53,7 @@ internal fun SpotTile(place: NearbyPlace, onOpen: () -> Unit, modifier: Modifier
         titleMaxLines = 2,
         onClick = onOpen,
         mark = { PinMark(place.category, isStop = false) },
-        trailing = { if (place.hotCount > 0) BannerCount(Icons.Outlined.LocalFireDepartment, place.hotCount) },
+        trailing = { if (place.hotCount > 0) BannerCount(TripinlyIcons.Flame, place.hotCount) },
     )
 }
 

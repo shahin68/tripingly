@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -97,7 +93,7 @@ private fun SheetHeaderContent(
                 actions()
                 // A sheet opened from another sheet goes back to it with an arrow in the close button's place.
                 val back = LocalSheetBack.current
-                val icon = if (back != null) Icons.AutoMirrored.Filled.ArrowBack else Icons.Default.Close
+                val icon = if (back != null) TripinlyIcons.Back else TripinlyIcons.Close
                 val label = stringResource(if (back != null) Res.string.common_back else Res.string.common_close)
                 val onTap = back ?: onClose
                 when {
@@ -126,7 +122,7 @@ private fun SheetHeaderPreview() {
                 title = "Giant Ferris Wheel",
                 subtitle = "Attraction · Stop 2",
                 onClose = {},
-                joinedActions = listOf<JoinedButtonSlot>({ JoinedButton(Icons.Outlined.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) }),
+                joinedActions = listOf<JoinedButtonSlot>({ JoinedButton(TripinlyIcons.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) }),
             )
         }
     }

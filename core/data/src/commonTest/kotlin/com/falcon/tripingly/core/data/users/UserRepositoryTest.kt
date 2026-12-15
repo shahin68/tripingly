@@ -5,6 +5,9 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Person
+import com.falcon.tripingly.core.model.social.StarPerk
+import com.falcon.tripingly.core.model.social.StarPerkIcon
+import com.falcon.tripingly.core.model.social.StarState
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.network.ApiConfig
@@ -20,13 +23,13 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 
 class UserRepositoryTest {
 
@@ -56,9 +59,23 @@ class UserRepositoryTest {
 
         val result = repository.search(" @an")
 
-        assertEquals(listOf(UserSummary(ANNA_ID, "anna", "Anna"), UserSummary(BEN_ID, "ben", "Ben")), (result as AppResult.Success).data)
+        assertEquals(listOf(UserSummary(ANNA_ID, "anna", "Anna"), UserSummary(BEN_ID, "ben", "Ben", trusted = true)), (result as AppResult.Success).data)
         assertEquals("/v1/users/search", requests.single().url.encodedPath)
         assertEquals("an", requests.single().url.parameters["q"])
+    }
+
+    @Test
+    fun star_mapsTheServersScreen_andDrawsAnUnknownIconAsACheck() = runTest {
+        val repository = repository(
+            """{"state":"paused","title":"Your star is paused","body":"It comes back.","perks":[{"icon":"vote","text":"Your vote counts 3×"},{"icon":"rocket","text":"Something new"}],"footer":"Appeal.","button":"Got it"}""",
+        )
+
+        val screen = (repository.star() as AppResult.Success).data
+
+        assertEquals(StarState.Paused, screen.state)
+        assertEquals(listOf(StarPerk(StarPerkIcon.Vote, "Your vote counts 3×"), StarPerk(StarPerkIcon.Check, "Something new")), screen.perks)
+        assertEquals("Got it", screen.button)
+        assertEquals("/v1/me/star", requests.single().url.encodedPath)
     }
 
     @Test
@@ -83,7 +100,7 @@ class UserRepositoryTest {
             PeoplePage(
                 listOf(
                     Person(UserSummary(ANNA_ID, "anna", "Anna"), isFollowing = true, followsMe = true),
-                    Person(UserSummary(BEN_ID, "ben", "Ben"), isFollowing = false, followsMe = true),
+                    Person(UserSummary(BEN_ID, "ben", "Ben", trusted = true), isFollowing = false, followsMe = true),
                 ),
                 999,
                 "c2",
@@ -204,7 +221,7 @@ class UserRepositoryTest {
         const val ANNA = """{"id":"$ANNA_ID","username":"anna","displayName":"Anna"}"""
         const val PEOPLE_PAGE = """{"items":[{"id":"$ANNA_ID","username":"anna","displayName":"Anna","avatarPhotoId":null,"avatarThumbUrl":null,
             "isFriend":true,"isFollowing":true},{"id":"$BEN_ID","username":"ben","displayName":"Ben","avatarPhotoId":null,
-            "avatarThumbUrl":null,"isFriend":false,"isFollowing":false,"followsMe":true}],"total":999,"nextCursor":"c2"}"""
+            "avatarThumbUrl":null,"trusted":true,"isFriend":false,"isFollowing":false,"followsMe":true}],"total":999,"nextCursor":"c2"}"""
         const val TRIP = """{"id":"t1","title":"Vienna","startDate":null,"endDate":null,"visibility":"public","owner":$ANNA,
             "role":"viewer","coverPhotoId":"ph1","coverThumbUrl":"https://r2.test/ph1/thumb?sig=1","dayCount":1,"markerCount":2,"editorCount":0,"likeCount":4,"likedByMe":false,
             "saveCount":1,"savedByMe":false,"createdAt":"2026-10-11T09:00:00Z","updatedAt":"2026-10-11T10:00:00Z"}"""

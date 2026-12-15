@@ -41,6 +41,8 @@ data class ExtendedColors(
      */
     val avatar: Color,
     val onAvatar: Color,
+    /** [avatar] where it sits on a grey container as light as it (the trip card's members pill): a step darker in light. */
+    val avatarOnContainer: Color,
     /**
      * The one invitation a screen pushes (`InviteButton`, Ask to join on someone's trip): [invite] (black in light, white
      * in dark), [onInvite] on it, edged in [inviteEdge] like glass (Shahin, 2026-11-19).
@@ -67,6 +69,7 @@ internal val LightExtendedColors = ExtendedColors(
     onAttention = OnAttentionLight,
     avatar = SurfaceContainerHighestLight,
     onAvatar = OnSurfaceVariantLight,
+    avatarOnContainer = AvatarOnContainerLight,
     invite = InviteLight,
     onInvite = OnInviteLight,
     inviteEdge = InviteEdgeLight,
@@ -87,6 +90,7 @@ internal val DarkExtendedColors = ExtendedColors(
     onAttention = OnAttentionDark,
     avatar = AvatarDark,
     onAvatar = OnAvatarDark,
+    avatarOnContainer = AvatarDark,
     invite = InviteDark,
     onInvite = OnInviteDark,
     inviteEdge = InviteEdgeDark,

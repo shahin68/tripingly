@@ -5,6 +5,7 @@ import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.social.toProfile
+import com.falcon.tripingly.core.data.social.toStarScreen
 import com.falcon.tripingly.core.data.trips.profilePhotoOf
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.data.users.UserRepository.Companion.FRIENDS_PAGE_SIZE
@@ -14,6 +15,7 @@ import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Person
 import com.falcon.tripingly.core.model.social.Profile
+import com.falcon.tripingly.core.model.social.StarScreen
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.network.model.PersonDto
@@ -48,7 +50,13 @@ class DefaultUserRepository(private val api: UsersApi, realtime: RealtimeClient)
     }
 
     private fun PersonDto.toPerson() = Person(
-        user = UserSummary(id = id, username = username, displayName = displayName, photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl)),
+        user = UserSummary(
+            id = id,
+            username = username,
+            displayName = displayName,
+            photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl),
+            trusted = trusted == true,
+        ),
         isFollowing = isFollowing,
         // A server from before followsMe still says isFriend, which means they follow me.
         followsMe = followsMe ?: isFriend,
@@ -75,6 +83,8 @@ class DefaultUserRepository(private val api: UsersApi, realtime: RealtimeClient)
     override suspend fun setFollowing(userId: String, following: Boolean): AppResult<Unit, DataError.Network> =
         if (following) api.follow(userId) else api.unfollow(userId)
 
+
+    override suspend fun star(): AppResult<StarScreen, DataError.Network> = api.star().map { it.toStarScreen() }
 
     private val _blocks = MutableSharedFlow<String>(extraBufferCapacity = BLOCKS_BUFFER)
     override val blocks: Flow<String> = _blocks.asSharedFlow()

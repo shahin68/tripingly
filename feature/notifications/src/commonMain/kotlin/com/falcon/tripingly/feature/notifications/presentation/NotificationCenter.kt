@@ -15,10 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -61,6 +60,9 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.ToggleButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.TrustStar
+import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -69,6 +71,7 @@ import com.falcon.tripingly.core.designsystem.component.skeletonText
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.notification.NotificationEntry
+import com.falcon.tripingly.core.model.notification.TrustStarNotice
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.timeAgo
 import com.falcon.tripingly.feature.notifications.generated.resources.Res
@@ -128,7 +131,7 @@ internal fun NotificationCenterScreen(state: State, onBack: () -> Unit, onAction
                 actions = {
                     if (state.entries.isNotEmpty()) {
                         IconButton(onClick = { onAction(Action.OnClearAll) }) {
-                            Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(Res.string.notifications_clear_all))
+                            Icon(TripinlyIcons.ClearAll, contentDescription = stringResource(Res.string.notifications_clear_all))
                         }
                     }
                 },
@@ -218,7 +221,7 @@ private fun SwipeToDelete(onDelete: () -> Unit, modifier: Modifier = Modifier, c
                         .padding(horizontal = MaterialTheme.spacing.large),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
-                    Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onError)
+                    Icon(TripinlyIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.onError)
                 }
             }
         },
@@ -237,8 +240,20 @@ private fun ClearAllDialog(onAction: (Action) -> Unit) {
     )
 }
 
+/** A row's face that is no one's: [icon] in a soft circle, as big as a face. */
+@Composable
+private fun IconFace(icon: ImageVector) {
+    Box(
+        modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /**
- * One entry on a card: who (or my spot's photo, or a bell for the app itself), what, when; unread ones carry a dot.
+ * One entry on a card: who (or my spot's photo, a crossed-out eye for my hidden photo, trip or stop, or a bell for the
+ * app itself), what, when; unread ones carry a dot.
  */
 @Composable
 private fun NotificationRow(
@@ -259,7 +274,12 @@ private fun NotificationRow(
         ) {
             val people = entry.actors.ifEmpty { listOfNotNull(entry.actor) }
             val spotPhoto = entry.spot?.coverThumbUrl
-            if (people.isNotEmpty()) {
+            if (entry.trustStar != null) {
+                TrustStarBadge(paused = entry.trustStar == TrustStarNotice.PAUSED)
+            } else if (entry.isAboutHidden) {
+                // My photo, trip or stop hidden after reports: a crossed-out eye, as on the item itself (Shahin, 2026-12-13).
+                IconFace(TripinlyIcons.Hidden)
+            } else if (people.isNotEmpty()) {
                 AvatarStack(people)
             } else if (spotPhoto != null) {
                 // A notice about my spot shows the spot's photo, as its pin does (board 6 of the custom spots canvas).
@@ -271,12 +291,7 @@ private fun NotificationRow(
                     modifier = Modifier.size(AvatarSize.Row).clip(CircleShape),
                 )
             } else {
-                Box(
-                    modifier = Modifier.size(AvatarSize.Row).skeleton(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Outlined.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                IconFace(TripinlyIcons.Notifications)
             }
             Column(Modifier.weight(1f)) {
                 Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
@@ -304,6 +319,31 @@ private fun NotificationRow(
         }
     }
 }
+
+/**
+ * My trust star's notice in place of a face (Shahin, 2026-12-13: "a very lovely yellow circle star"): a gold circle
+ * with the app's one [TrustStar] in white when it is earned or back, the quiet circle with its outline while it is paused.
+ */
+@Composable
+private fun TrustStarBadge(paused: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(AvatarSize.Row)
+            .skeleton(CircleShape)
+            .clip(CircleShape)
+            .background(if (paused) SolidColor(MaterialTheme.colorScheme.surfaceVariant) else TrustStarDefaults.Gold),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The app's one star, white on the gold, only its edge while paused.
+        TrustStar(
+            modifier = Modifier.size(AvatarSize.Row * STAR_SIZE),
+            color = SolidColor(if (paused) MaterialTheme.colorScheme.onSurfaceVariant else Color.White),
+            outlined = paused,
+        )
+    }
+}
+
+private const val STAR_SIZE = 0.6f
 
 @Composable
 private fun QuietText(text: String, modifier: Modifier = Modifier) {

@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -156,10 +152,10 @@ private val SpinnerSize = 20.dp
 @Composable
 private fun TabFabPreviewContent() {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        TabFab(TabFabAction("trip", "New trip", Icons.Default.Add, expanded = true, onClick = {}))
-        TabFab(TabFabAction("near", "Near me", Icons.Outlined.NearMe, expanded = true, onClick = {}, selected = false))
-        TabFab(TabFabAction("near", "Near me", Icons.Filled.NearMe, expanded = true, onClick = {}, selected = true))
-        TabFab(TabFabAction("near", "Near me", Icons.Outlined.NearMe, expanded = false, onClick = {}, isBusy = true, selected = false))
+        TabFab(TabFabAction("trip", "New trip", TripinlyIcons.Add, expanded = true, onClick = {}))
+        TabFab(TabFabAction("near", "Near me", TripinlyIcons.NearMe, expanded = true, onClick = {}, selected = false))
+        TabFab(TabFabAction("near", "Near me", TripinlyIcons.NearMeOn, expanded = true, onClick = {}, selected = true))
+        TabFab(TabFabAction("near", "Near me", TripinlyIcons.NearMe, expanded = false, onClick = {}, isBusy = true, selected = false))
     }
 }
 

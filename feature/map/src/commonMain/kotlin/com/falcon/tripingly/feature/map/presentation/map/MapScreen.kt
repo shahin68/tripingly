@@ -53,7 +53,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,7 +65,6 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.LocalScreenArrived
 import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.SkeletonBox
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.topSystemBar
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -77,6 +75,7 @@ import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_retry
 import com.falcon.tripingly.feature.map.presentation.component.CameraCommand
 import com.falcon.tripingly.feature.map.presentation.component.GoogleMapView
+import com.falcon.tripingly.feature.map.presentation.component.MapSkeleton
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapScreenPreviewStates
 import com.falcon.tripingly.feature.map.presentation.map.ui.awaitSettled
 import com.falcon.tripingly.feature.map.presentation.map.ui.BottomCards
@@ -218,7 +217,7 @@ internal fun MapScreen(
         val isMapShown = state.camera.isReady && headerHeight != null && pillRowHeight != null && tabsHeight?.first == hasDays && creditsHeight != null &&
             LocalScreenArrived.current
         // The map's place while the trip loads: no flash of an empty default map before it opens on the trip.
-        if (!isMapShown) SkeletonBox(Modifier.fillMaxSize(), shape = RectangleShape)
+        if (!isMapShown) MapSkeleton()
         if (isMapShown) {
             // Only where the map starts: worked out once, when it first shows.
             val (target, zoom) = remember { state.camera.let { it.openingBounds?.let(fit) ?: (it.target to it.zoom) } }

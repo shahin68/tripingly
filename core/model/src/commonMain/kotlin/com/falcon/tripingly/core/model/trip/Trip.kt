@@ -1,6 +1,7 @@
 package com.falcon.tripingly.core.model.trip
 
 import com.falcon.tripingly.core.model.account.TripVisibility
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
@@ -30,6 +31,8 @@ data class Trip(
     val createdAt: Instant,
     /** My Trips lists the most recently updated first. */
     val updatedAt: Instant,
+    /** My own trip hidden after reports: only I still see it, marked, with Appeal in its menu. */
+    val hidden: HiddenInfo? = null,
 )
 
 enum class TripRole {
@@ -54,6 +57,8 @@ data class UserSummary(
     val displayName: String,
     /** Their profile photo; null shows the first letter of [displayName]. */
     val photo: ProfilePhoto? = null,
+    /** The trust star: others confirmed their work (Two worlds, 2026-12-13). */
+    val trusted: Boolean = false,
 )
 
 /** A profile photo: cached by [id], since the signed [thumbUrl] (256 px square) changes about every hour. */

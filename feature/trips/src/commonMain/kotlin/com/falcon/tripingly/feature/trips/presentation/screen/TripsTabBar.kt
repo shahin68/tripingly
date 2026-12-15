@@ -1,8 +1,6 @@
 package com.falcon.tripingly.feature.trips.presentation.screen
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -11,6 +9,7 @@ import androidx.compose.ui.Modifier
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.AppTextFieldStyle
 import com.falcon.tripingly.core.designsystem.component.TabFabAction
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.feature.trips.generated.resources.Res
 import com.falcon.tripingly.feature.trips.generated.resources.home_fab_add_trip
 import com.falcon.tripingly.feature.trips.generated.resources.home_search_placeholder_trips
@@ -44,5 +43,5 @@ fun TripsSearchField(onClose: () -> Unit, modifier: Modifier = Modifier, viewMod
 fun rememberAddTripFab(viewModel: HomeViewModel = koinViewModel()): TabFabAction {
     val expanded by remember(viewModel) { derivedStateOf { viewModel.tripList.firstVisibleItemIndex == 0 } }
     val label = stringResource(Res.string.home_fab_add_trip)
-    return TabFabAction(key = "addTrip", label = label, icon = Icons.Default.Add, expanded = expanded, onClick = { viewModel.onAction(Action.Trips.Add) })
+    return TabFabAction(key = "addTrip", label = label, icon = TripinlyIcons.Add, expanded = expanded, onClick = { viewModel.onAction(Action.Trips.Add) })
 }

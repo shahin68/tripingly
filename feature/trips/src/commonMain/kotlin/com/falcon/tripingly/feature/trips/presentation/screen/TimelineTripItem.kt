@@ -1,6 +1,7 @@
 package com.falcon.tripingly.feature.trips.presentation.screen
 
 import com.falcon.tripingly.core.designsystem.component.Haptics
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -16,17 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.BookmarkRemove
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -255,13 +245,22 @@ private fun TripCard(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.home_trip_more, trip.name), modifier = Modifier.skeleton(CircleShape))
+                        Icon(TripinlyIcons.MoreVert, contentDescription = stringResource(Res.string.home_trip_more, trip.name), modifier = Modifier.skeleton(CircleShape))
                     }
                     AppDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }, actions = tripActions(trip, onAction))
                 }
+                // Mine hidden after reports: a crossed-out eye instead (Shahin, 2026-12-13).
                 Icon(
-                    imageVector = if (trip.visibility == TripVisibility.PRIVATE) Icons.Outlined.Lock else Icons.Outlined.Public,
-                    contentDescription = if (trip.visibility == TripVisibility.PRIVATE) stringResource(Res.string.trip_private) else null,
+                    imageVector = when {
+                        trip.hidden != null -> TripinlyIcons.Hidden
+                        trip.visibility == TripVisibility.PRIVATE -> TripinlyIcons.Lock
+                        else -> TripinlyIcons.Public
+                    },
+                    contentDescription = when {
+                        trip.hidden != null -> stringResource(Res.string.trip_hidden)
+                        trip.visibility == TripVisibility.PRIVATE -> stringResource(Res.string.trip_private)
+                        else -> null
+                    },
                     tint = muted,
                     modifier = Modifier.size(TimelineDefaults.VisibilityIcon).skeleton(CircleShape),
                 )
@@ -314,23 +313,23 @@ private fun tripActions(trip: Trip, onAction: (Action) -> Unit): List<DropdownAc
 @Composable
 private fun tripAction(item: TripMenuItem, trip: Trip, haptics: Haptics, onAction: (Action) -> Unit): DropdownAction =
     when (item) {
-        TripMenuItem.Rename -> DropdownAction(stringResource(Res.string.trip_action_rename), icon = Icons.Outlined.Edit) { onAction(Action.Trips.Rename(trip.id)) }
-        TripMenuItem.Reschedule -> DropdownAction(stringResource(Res.string.trip_action_reschedule), icon = Icons.Outlined.EditCalendar) { onAction(Action.Trips.Reschedule(trip.id)) }
-        TripMenuItem.MakePrivate -> DropdownAction(stringResource(Res.string.trip_action_make_private), icon = Icons.Outlined.Lock) {
+        TripMenuItem.Rename -> DropdownAction(stringResource(Res.string.trip_action_rename), icon = TripinlyIcons.Edit) { onAction(Action.Trips.Rename(trip.id)) }
+        TripMenuItem.Reschedule -> DropdownAction(stringResource(Res.string.trip_action_reschedule), icon = TripinlyIcons.EditDates) { onAction(Action.Trips.Reschedule(trip.id)) }
+        TripMenuItem.MakePrivate -> DropdownAction(stringResource(Res.string.trip_action_make_private), icon = TripinlyIcons.Lock) {
             haptics.toggle(on = false)
             onAction(Action.Trips.ToggleVisibility(trip.id))
         }
-        TripMenuItem.MakePublic -> DropdownAction(stringResource(Res.string.trip_action_make_public), icon = Icons.Outlined.Public) {
+        TripMenuItem.MakePublic -> DropdownAction(stringResource(Res.string.trip_action_make_public), icon = TripinlyIcons.Public) {
             haptics.toggle(on = true)
             onAction(Action.Trips.ToggleVisibility(trip.id))
         }
-        TripMenuItem.Members -> DropdownAction(stringResource(Res.string.trip_action_members), icon = Icons.Outlined.Group) { onAction(Action.Trips.ManageMembers(trip.id)) }
-        TripMenuItem.Share -> DropdownAction(stringResource(Res.string.trip_action_share), icon = Icons.Outlined.Share) { onAction(Action.Trips.Share(trip.id)) }
-        TripMenuItem.RemoveSaved -> DropdownAction(stringResource(Res.string.trip_action_remove_saved), isDestructive = true, icon = Icons.Outlined.BookmarkRemove) {
+        TripMenuItem.Members -> DropdownAction(stringResource(Res.string.trip_action_members), icon = TripinlyIcons.Group) { onAction(Action.Trips.ManageMembers(trip.id)) }
+        TripMenuItem.Share -> DropdownAction(stringResource(Res.string.trip_action_share), icon = TripinlyIcons.Share) { onAction(Action.Trips.Share(trip.id)) }
+        TripMenuItem.RemoveSaved -> DropdownAction(stringResource(Res.string.trip_action_remove_saved), isDestructive = true, icon = TripinlyIcons.BookmarkRemove) {
             onAction(Action.Trips.RemoveSaved(trip.id))
         }
-        TripMenuItem.Delete -> DropdownAction(stringResource(Res.string.trip_action_delete), isDestructive = true, icon = Icons.Outlined.Delete) { onAction(Action.Trips.Delete(trip.id)) }
-        TripMenuItem.Leave -> DropdownAction(stringResource(Res.string.trip_action_leave), isDestructive = true, icon = Icons.AutoMirrored.Outlined.Logout) { onAction(Action.Trips.Leave(trip.id)) }
+        TripMenuItem.Delete -> DropdownAction(stringResource(Res.string.trip_action_delete), isDestructive = true, icon = TripinlyIcons.Delete) { onAction(Action.Trips.Delete(trip.id)) }
+        TripMenuItem.Leave -> DropdownAction(stringResource(Res.string.trip_action_leave), isDestructive = true, icon = TripinlyIcons.Leave) { onAction(Action.Trips.Leave(trip.id)) }
     }
 
 private object TimelineDefaults {

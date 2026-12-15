@@ -7,6 +7,8 @@ import com.falcon.tripingly.core.database.entity.TripDayEntity
 import com.falcon.tripingly.core.database.entity.TripEntity
 import com.falcon.tripingly.core.database.entity.TripMemberEntity
 import com.falcon.tripingly.core.database.entity.TripWithDetails
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.trip.Destination
@@ -45,7 +47,7 @@ internal class RoomTripLocalDataSource(
 
     override suspend fun saveTrip(details: TripDetails) {
         val me = currentUserId()
-        val trip = details.trip.copy(hasMySpots = me != null && details.days.any { day -> day.markers.any { it.spotMadeById == me } })
+        val trip = details.trip.copy(hasMySpots = me != null && details.days.any { day -> day.markers.any { it.spotMadeById == me && !it.spotPrivate } })
         dao.replaceTrip(
             trip = trip.toEntity(details),
             days = details.days.map { TripDayEntity(it.id, trip.id, it.position, it.date?.toString()) },
@@ -58,6 +60,7 @@ internal class RoomTripLocalDataSource(
                     displayName = member.user.displayName,
                     photoId = member.user.photo?.id,
                     photoUrl = member.user.photo?.thumbUrl,
+                    trusted = member.user.trusted,
                     role = member.role.wireName,
                     position = index,
                 )
@@ -77,7 +80,7 @@ internal class RoomTripLocalDataSource(
     override suspend fun saveMarkers(markers: List<TripMarker>) = dao.saveMarkers(markers.map { it.toEntity() })
 
     override suspend fun savePlaceOfMarker(marker: TripMarker) = with(marker) {
-        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden, spotMadeById, spotPhotoCount)
+        dao.updateMarkerPlace(id, placeId, name, category?.key, coverPhotoId, coverThumbUrl, hotCount, hotByMe, showsHot, canMarkHot, spotOnMap, spotHidden, spotPrivate, spotMadeById, spotPhotoCount)
     }
 
     override suspend fun tripIdOfMarker(markerId: String): String? = dao.marker(markerId)?.tripId
@@ -115,6 +118,7 @@ internal class RoomTripLocalDataSource(
         ownerDisplayName = owner.displayName,
         ownerPhotoId = owner.photo?.id,
         ownerPhotoUrl = owner.photo?.thumbUrl,
+        ownerTrusted = owner.trusted,
         coverPhotoId = coverPhotoId,
         coverThumbUrl = coverThumbUrl,
         dayCount = dayCount,
@@ -132,6 +136,9 @@ internal class RoomTripLocalDataSource(
         likeCount = details?.likeCount ?: 0,
         likedByMe = details?.likedByMe ?: false,
         saveCount = details?.saveCount ?: 0,
+        isHidden = hidden != null,
+        hiddenReason = hidden?.reason,
+        hiddenAppeal = hidden?.appeal?.name?.lowercase(),
     )
 }
 
@@ -142,7 +149,7 @@ internal fun TripEntity.toTrip() = Trip(
     endDate = endDate?.let(LocalDate::parse),
     visibility = if (visibility == "private") TripVisibility.PRIVATE else TripVisibility.PUBLIC,
     role = tripRoleOf(role),
-    owner = UserSummary(ownerId, ownerUsername, ownerDisplayName, profilePhotoOf(ownerPhotoId, ownerPhotoUrl)),
+    owner = UserSummary(ownerId, ownerUsername, ownerDisplayName, profilePhotoOf(ownerPhotoId, ownerPhotoUrl), ownerTrusted),
     coverPhotoId = coverPhotoId,
     coverThumbUrl = coverThumbUrl,
     dayCount = dayCount,
@@ -152,13 +159,18 @@ internal fun TripEntity.toTrip() = Trip(
     savedByMe = savedByMe,
     createdAt = Instant.fromEpochMilliseconds(createdAt),
     updatedAt = Instant.fromEpochMilliseconds(updatedAt),
+    hidden = hiddenOf(isHidden, hiddenReason, hiddenAppeal),
 )
+
+/** A cached hidden mark back: null unless [isHidden]; an appeal name the app doesn't know reads as none. */
+private fun hiddenOf(isHidden: Boolean, reason: String?, appeal: String?): HiddenInfo? =
+    if (!isHidden) null else HiddenInfo(reason, AppealStatus.entries.firstOrNull { it.name.equals(appeal, ignoreCase = true) })
 
 private fun TripWithDetails.toDetails() = TripDetails(
     trip = trip.toTrip(),
     days = days.sortedBy { it.day.position }.map { it.toDay() },
     members = members.sortedBy { it.position }.map {
-        TripMember(UserSummary(it.userId, it.username, it.displayName, profilePhotoOf(it.photoId, it.photoUrl)), tripRoleOf(it.role))
+        TripMember(UserSummary(it.userId, it.username, it.displayName, profilePhotoOf(it.photoId, it.photoUrl), it.trusted), tripRoleOf(it.role))
     },
     myJoinRequest = when (trip.myJoinRequest) {
         "pending" -> JoinRequestStatus.PENDING
@@ -202,12 +214,14 @@ private fun MarkerEntity.toMarker() = TripMarker(
     commentCount = commentCount,
     createdById = createdById,
     createdBy = createdById?.let { id ->
-        UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl))
+        UserSummary(id, creatorUsername ?: return@let null, creatorDisplayName.orEmpty(), profilePhotoOf(creatorPhotoId, creatorPhotoUrl), creatorTrusted)
     },
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
+    hidden = hiddenOf(isHidden, hiddenReason, hiddenAppeal),
 )
 
 private fun TripMarker.toEntity() = MarkerEntity(
@@ -234,10 +248,15 @@ private fun TripMarker.toEntity() = MarkerEntity(
     creatorDisplayName = createdBy?.displayName,
     creatorPhotoId = createdBy?.photo?.id,
     creatorPhotoUrl = createdBy?.photo?.thumbUrl,
+    creatorTrusted = createdBy?.trusted == true,
     spotOnMap = spotOnMap,
     spotHidden = spotHidden,
+    spotPrivate = spotPrivate,
     spotMadeById = spotMadeById,
     spotPhotoCount = spotPhotoCount,
+    isHidden = hidden != null,
+    hiddenReason = hidden?.reason,
+    hiddenAppeal = hidden?.appeal?.name?.lowercase(),
 )
 
 internal val TripRole.wireName: String get() = name.lowercase()

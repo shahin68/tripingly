@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.outlined.PersonPinCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
@@ -42,6 +39,7 @@ import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_filter_close
 import com.falcon.tripingly.feature.map.generated.resources.map_filter_my_spots
+import com.falcon.tripingly.feature.map.generated.resources.map_filter_new_spots
 import com.falcon.tripingly.feature.map.generated.resources.map_filter_open
 import com.falcon.tripingly.feature.map.presentation.map.CategoryChip
 import com.falcon.tripingly.feature.map.presentation.map.MapAction
@@ -51,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The map's filter at the top end, mirroring the join pill at the start: a glass circle that grows toward the start
- * into a pill of chips ("My spots", then every kind), its circle staying at the end as the close button (the canvas, Shahin
+ * into a pill of chips (Spotlight's "New", "My spots", then every kind), its circle staying at the end as the close button (the canvas, Shahin
  * 2026-11-17). While kinds are picked the closed circle is lit, so a filtered map is never a surprise. Open, it is as tall
  * as closed, its chips as big as the lit disc, and it grows fast (Shahin, 2026-11-17).
  */
@@ -74,15 +72,30 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     // disc, so the pill keeps the circle's height.
                     edgePadding = MaterialTheme.spacing.extraSmall,
                     chipHeight = CircleSize,
+                    // Clears New and My spots too, so it lights up for them as for a kind (Shahin, 2026-12-13).
+                    canClear = filter.isActive,
                 ) {
-                    // My own spots, private ones too, picked like a kind (Shahin, 2026-12-05); only I see them.
-                    IconPillChip(
-                        label = stringResource(Res.string.map_filter_my_spots),
-                        icon = Icons.Outlined.PersonPinCircle,
-                        selected = filter.showsMySpots,
-                        onClick = { onAction(MapAction.PlaceFilter.ToggleMySpots) },
-                        chipHeight = CircleSize,
-                    )
+                    // Spotlight's new spots, picked like a kind, before mine (two worlds canvas, Shahin 2026-12-13); the
+                    // chips' own gap between the two.
+                    Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        if (filter.hasNewChip) {
+                            IconPillChip(
+                                label = stringResource(Res.string.map_filter_new_spots),
+                                icon = TripinlyIcons.Flame,
+                                selected = filter.showsNewSpots,
+                                onClick = { onAction(MapAction.PlaceFilter.ToggleNewSpots) },
+                                chipHeight = CircleSize,
+                            )
+                        }
+                        // My own spots, private ones too, picked like a kind (Shahin, 2026-12-05); only I see them.
+                        IconPillChip(
+                            label = stringResource(Res.string.map_filter_my_spots),
+                            icon = TripinlyIcons.PersonPin,
+                            selected = filter.showsMySpots,
+                            onClick = { onAction(MapAction.PlaceFilter.ToggleMySpots) },
+                            chipHeight = CircleSize,
+                        )
+                    }
                 }
             }
             val label = stringResource(if (filter.isOpen) Res.string.map_filter_close else Res.string.map_filter_open)
@@ -111,7 +124,7 @@ internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> 
                     } else {
                         Crossfade(filter.isOpen, animationSpec = tween(GROW_MILLIS), label = "filter icon") { isOpen ->
                             Icon(
-                                imageVector = if (isOpen) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.FilterList,
+                                imageVector = if (isOpen) TripinlyIcons.ChevronRight else TripinlyIcons.Filter,
                                 contentDescription = label,
                                 tint = tint,
                                 modifier = Modifier.size(IconSize),
@@ -141,6 +154,7 @@ private fun PlaceFilterPreviewContent() {
         PlaceFilterPill(PlaceFilterState(isOpen = false, isActive = false, chips), onAction = {})
         PlaceFilterPill(PlaceFilterState(isOpen = false, isActive = true, chips), onAction = {})
         PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips, showsMySpots = true), onAction = {})
+        PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips, showsNewSpots = true, hasNewChip = true), onAction = {})
         PlaceFilterPill(PlaceFilterState(isOpen = true, isActive = true, chips, isLoading = true), onAction = {})
     }
 }

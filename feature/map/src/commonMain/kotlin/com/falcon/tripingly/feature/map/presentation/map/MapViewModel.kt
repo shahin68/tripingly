@@ -19,6 +19,8 @@ import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.TripDetails
 import com.falcon.tripingly.core.ui.toUiText
@@ -125,7 +127,6 @@ class MapViewModel(
     private val selection = MapSelection(context, camera, placeRepository, socialRepository)
     private val edits = MapEdits(
         context, selection, tripRepository, markerRepository, spotRepository,
-        account = { (session.value as? SessionState.SignedIn)?.account },
         myUserId = myUserId,
     ) { sendEvent(MapEvent.StopAdded) }
     private val pins = MapPins(context, placeRepository, spotRepository, appConfigRepository, computation)
@@ -143,7 +144,7 @@ class MapViewModel(
     private val opening = MapOpening(context, camera, tripRepository, mapViews, ::hasRoutes, stopId, showMembers, showComments, keptCamera)
     private val joinRequests = MapJoinRequests(context, tripRepository, mapViews)
     private val addToTrip = MapAddToTrip(context, selection, tripRepository, markerRepository) { sendEvent(MapEvent.AddedToMyTrip) }
-    private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val cardPhotos = MapCardPhotos(context, photoRepository, socialRepository)
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (session.value as? SessionState.SignedIn)?.account },
@@ -197,7 +198,6 @@ class MapViewModel(
             is MapAction.NewSpot.PickCategory -> edits.pickSpotCategory(action.category)
             is MapAction.NewSpot.SetPhoto -> edits.setSpotPhoto(action.photo)
             is MapAction.NewSpot.Create -> edits.createSpot()
-            is MapAction.NewSpot.SetPublic -> edits.setSpotPublic(action.isPublic)
             is MapAction.NewSpot.UseSimilar -> {
                 // A spot that's already a stop of the open day opens that stop, not a second stop on it: a place is
                 // once a day (2026-11-14), as with a search result.
@@ -210,7 +210,6 @@ class MapViewModel(
                 }
             }
             is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
-            is MapAction.NewSpot.AnswerWhatGoesPublic -> edits.answerWhatGoesPublic(action.putOnMap)
             is MapAction.Spot -> onSpot(action)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
@@ -270,6 +269,9 @@ class MapViewModel(
             is MapAction.Header.ReportTrip -> sharing.report(ReportTarget.Trip, context.tripId)
             is MapAction.Header.ShareTrip -> trip.value?.trip?.let { sendEvent(MapEvent.ShareTrip(it.name, it.startDate, it.endDate)) }
             is MapAction.Header.LeaveTrip -> sharing.askToLeave()
+            is MapAction.Header.AppealTrip -> trip.value?.trip?.let {
+                sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(it.id), it.name, it.hidden?.reason, it.coverThumbUrl)))
+            }
         }
     }
 
@@ -320,6 +322,8 @@ class MapViewModel(
                 action.category?.let { model.placeFilter.categories.pickedAlone(it) }.orEmpty(),
             )
             is MapAction.PlaceFilter.ToggleMySpots -> pins.setShowsMySpots(!model.placeFilter.showsMySpots)
+            // Spotlight's chip: a trip map shows no new spots.
+            is MapAction.PlaceFilter.ToggleNewSpots -> Unit
         }
     }
 
@@ -370,7 +374,7 @@ class MapViewModel(
             // Not for an address from search: it isn't one of our places yet.
             is MapAction.PlaceCard.OpenTrips -> openSheet(Sheet.SpotTrips(action.placeId, action.count, context.shownTripId, fromDetails = isDetailsOpen()))
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
-            is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen())) }
+            is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.takeIf { it.address == null }?.let { openSheet(Sheet.PlacePhotos(it.place, fromDetails = isDetailsOpen(), canAdd = it.details?.canAddPhotos ?: true)) }
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) openSheet(Sheet.Details)
             is MapAction.PlaceCard.ToggleHot -> selection.togglePlaceHot()
@@ -379,21 +383,23 @@ class MapViewModel(
 
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
-            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
             is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.ConfirmSave -> spots.confirmSave()
+            is MapAction.Spot.DismissSave -> spots.dismissSave()
             is MapAction.Spot.KeepName -> spots.keepName()
-            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
-            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
-            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
-            // Delete spot is only on the spot map; the trip map never opens its dialog.
+            is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
+            is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
+            is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
+            is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
+            is MapAction.Spot.DismissLeave -> spots.dismissLeave()
             is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
             is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
             is MapAction.Spot.DismissDelete -> spots.dismissDelete()
-            is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
-            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
+            is MapAction.Spot.Vote -> spots.vote(action.placeId, action.real)
+            is MapAction.Spot.OpenComments -> context.update { it.copy(sheet = Sheet.SpotComments(action.placeId, action.name, fromDetails = isDetailsOpen())) }
         }
     }
 
@@ -401,6 +407,7 @@ class MapViewModel(
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
             is MapAction.Sheet.ReportPhoto -> sharing.reportPhoto(action.photo)
+            is MapAction.Sheet.Appeal -> sendEvent(MapEvent.OpenAppeal(action.item))
             is MapAction.Sheet.OpenProfile -> sendEvent(MapEvent.OpenProfile(action.username))
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)

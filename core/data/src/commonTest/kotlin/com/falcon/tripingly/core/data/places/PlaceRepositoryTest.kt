@@ -112,6 +112,14 @@ class PlaceRepositoryTest {
         assertEquals("Vienn", destination["q"])
         assertEquals("destination", destination["scope"])
         assertNull(map["scope"])
+        assertNull(map["map"])
+    }
+
+    @Test
+    fun `Spotlight's search asks for every listed spot`() = runTest {
+        repository().search("bench", isSpotlight = true)
+
+        assertEquals("spotlight", requests.single().url.parameters["map"])
     }
 
     @Test
@@ -165,6 +173,17 @@ class PlaceRepositoryTest {
         repository.placesIn(listOf(PlaceSquare(15, 372, 1096)))
         assertEquals(2, requests.size)
         assertEquals(2, repository.loadedPlacesIn(listOf(cafes, PlaceSquare(15, 372, 1096))).size)
+    }
+
+    @Test
+    fun `Spotlight's squares go in their own request and are kept apart from a trip map's`() = runTest {
+        val repository = repository()
+        val spotlight = PlaceSquare(15, 372, 1096, isSpotlight = true)
+        repository.placesIn(listOf(PlaceSquare(15, 372, 1096), spotlight))
+
+        assertEquals(listOf(null, "spotlight"), requests.map { it.url.parameters["map"] }.sortedBy { it ?: "" })
+        repository.placesIn(listOf(spotlight))
+        assertEquals(2, requests.size)
     }
 
     @Test

@@ -12,10 +12,12 @@ import com.falcon.tripingly.core.model.place.PlaceSearchResult
 import com.falcon.tripingly.core.model.place.SearchResultType
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.ExploreFilter
 import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.ExploreKind
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.ApiConfig
@@ -250,7 +252,7 @@ class SocialRepositoryTest {
         cacheTrip()
         val repository = repository(comment(author = ME, canDelete = true))
 
-        val comment = (repository.addComment("m0", "  Lovely  ") as AppResult.Success).data
+        val comment = (repository.addComment(CommentTarget.Stop("m0"), "  Lovely  ") as AppResult.Success).data
 
         assertTrue(comment.canDelete)
         val request = requests.single()
@@ -258,6 +260,20 @@ class SocialRepositoryTest {
         assertEquals("""{"body":"Lovely"}""", request.bodyText())
         assertTrue(request.headers["Idempotency-Key"]!!.isNotBlank())
         assertEquals(1, local.marker("m0")!!.commentCount)
+    }
+
+    @Test
+    fun aSpotComment_goesToTheSpot_andCountsNoStop() = runTest {
+        cacheTrip()
+        val spotComment = comment(author = ME, canDelete = true).replace("\"markerId\":\"m0\"", "\"markerId\":null,\"placeId\":\"p1\"")
+        val repository = repository(spotComment)
+
+        val comment = (repository.addComment(CommentTarget.Spot("p1"), "Lovely") as AppResult.Success).data
+
+        assertEquals("/v1/places/p1/comments", requests.single().url.encodedPath)
+        assertEquals(null, comment.markerId)
+        assertEquals("p1", comment.placeId)
+        assertEquals(0, local.marker("m0")!!.commentCount)
     }
 
     @Test
@@ -275,7 +291,7 @@ class SocialRepositoryTest {
             }
         }
 
-        val (mine, removed) = (repository.comments("m0", cursor = null) as AppResult.Success).data.items
+        val (mine, removed) = (repository.comments(CommentTarget.Stop("m0"), cursor = null) as AppResult.Success).data.items
         assertEquals(CommentDeletion.Removed, removed.deletion)
         assertEquals(null, removed.author)
         assertEquals(null, mine.deletion)
@@ -309,7 +325,7 @@ class SocialRepositoryTest {
         )
         val changes = mutableListOf<CommentChange>()
         val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            repository.commentChanges("m0").collect { changes += it }
+            repository.commentChanges(CommentTarget.Stop("m0")).collect { changes += it }
         }
 
         realtime.send(RealtimeEvent.CommentAdded("t1", ME, NetworkJson.decodeFromString<CommentDto>(comment(author = ME))))
@@ -327,6 +343,40 @@ class SocialRepositoryTest {
         assertEquals(OTHER, (changes[0] as CommentChange.Added).comment.author?.id)
         assertEquals(CommentChange.Deleted("m0", "c1", deletion = null), changes[1])
         assertEquals(CommentChange.Deleted("m0", "c3", CommentDeletion.Removed), changes[2])
+    }
+
+    @Test
+    fun livePlace_watchesOnlyWhileCollected_leavesOutMyOwn_andCatchesUpOnReconnect() = runTest {
+        val realtime = FakeRealtimeClient()
+        val repository = DefaultSocialRepository(
+            api = createKtorfit(createHttpClient(MockEngine { error("no request") }, config, InMemoryTokenStore(), SessionEvents(), languageTag = { "en" }), config).createSocialApi(),
+            local = local,
+            realtime = realtime,
+            currentUserId = { ME },
+        )
+        val changes = mutableListOf<PlaceLiveChange>()
+        val comments = mutableListOf<CommentChange>()
+        val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.placeChanges("p1").collect { changes += it }
+        }
+        val commentsOpen = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.commentChanges(CommentTarget.Spot("p1")).collect { comments += it }
+        }
+
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "flames"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", ME, "comments"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "comments"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", OTHER, "photos"))
+        realtime.send(RealtimeEvent.PlaceChanged("p9", OTHER, "flames"))
+        realtime.send(RealtimeEvent.PlaceChanged("p1", null, "spot"))
+        realtime.connect()
+        assertEquals(setOf("p1"), realtime.watchedPlaces)
+        collecting.cancelAndJoin()
+        commentsOpen.cancelAndJoin()
+        assertEquals(emptySet(), realtime.watchedPlaces)
+
+        assertEquals(listOf(PlaceLiveChange.Flames, PlaceLiveChange.Comments, PlaceLiveChange.Photos, PlaceLiveChange.Spot, PlaceLiveChange.All), changes)
+        assertEquals(listOf<CommentChange>(CommentChange.Reload, CommentChange.Reload), comments)
     }
 
     @Test

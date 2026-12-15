@@ -27,10 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -262,18 +258,18 @@ private const val ON_PANEL_TINT = 0.12f
 @Composable
 private fun PhotoBannerPreviewContent() {
     Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(MaterialTheme.spacing.medium).width(340.dp), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        PhotoBanner(title = "Hofburg", subtitle = AnnotatedString("Historic site"), image = null, mark = { PinMark(PlaceCategory("historic"), isStop = false) }, trailing = { BannerCount(Icons.Outlined.LocalFireDepartment, 40) })
+        PhotoBanner(title = "Hofburg", subtitle = AnnotatedString("Historic site"), image = null, mark = { PinMark(PlaceCategory("historic"), isStop = false) }, trailing = { BannerCount(TripinlyIcons.Flame, 40) })
         PhotoBanner(
             title = "Lunch at Anna's, a long name that wraps",
             subtitle = AnnotatedString("Custom spot"),
             image = null,
             mark = { PinMark(PlaceCategory("restaurant"), isStop = true) },
-            topEnd = { BannerButton({}, Icons.Outlined.ExpandMore, "Collapse") },
+            topEnd = { BannerButton({}, TripinlyIcons.ChevronDown, "Collapse") },
             trailing = {
                 JoinedButtons(
                     listOf<JoinedButtonSlot>(
                         { BannerHotButton(hot = true, count = 12, onToggle = {}, shape = it) },
-                        { BannerCountButton(Icons.AutoMirrored.Outlined.Comment, "Comments", 3, onClick = {}, isNew = true, shape = it) },
+                        { BannerCountButton(TripinlyIcons.Comment, "Comments", 3, onClick = {}, isNew = true, shape = it) },
                     ),
                 )
             },

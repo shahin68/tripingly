@@ -95,11 +95,8 @@ internal fun TripTitleContent(header: HeaderState, modifier: Modifier = Modifier
             AvatarCircle(
                 user = owner,
                 size = AvatarSize.Row,
-                modifier = if (onOwnerClick != null) {
-                    Modifier.clip(CircleShape).clickable(onClick = onOwnerClick).semantics { contentDescription = profile }
-                } else {
-                    Modifier
-                },
+                modifier = if (onOwnerClick != null) Modifier.semantics { contentDescription = profile } else Modifier,
+                onClick = onOwnerClick,
             )
             TitleLine(header.tripName, Modifier.weight(1f))
             header.like?.let { like ->

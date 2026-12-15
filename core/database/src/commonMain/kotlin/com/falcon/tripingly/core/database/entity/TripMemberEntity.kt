@@ -17,6 +17,8 @@ data class TripMemberEntity(
     val displayName: String,
     val photoId: String? = null,
     val photoUrl: String? = null,
+    /** The trust star. */
+    val trusted: Boolean = false,
     /** `owner` or `editor`. */
     val role: String,
     /** Members are listed owner first, then in the order they joined. */

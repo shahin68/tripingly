@@ -6,6 +6,7 @@
 - Transport: **websocket only** (no long-polling).
 - On connect you're in your personal room automatically. To get live updates for a trip, emit `trip.subscribe { tripId }` when a trip screen opens and `trip.unsubscribe { tripId }` when it closes. An `error { code }` means you may not view it.
 - **Open views (2026-11-07):** a subscribed trip counts as open, and the comments sheet sends `comments.watch { markerId }` when it opens and `comments.unwatch { markerId }` when it closes (`RealtimeClient.watchComments`, counted like trips and sent again after every reconnect). While a user has a stop's comments open on any device the server sends them no pushes about those comments, and while a trip is open no pushes about collaborators' changes to it; the in-app notification and the red dot still come. Signed-out devices get no pushes at all.
+- **The one place open on screen is live (Shahin, 2026-12-13: "Just make the spot I open live"):** `SocialRepository.placeChanges(placeId)` sends `place.subscribe { placeId }` while collected and `place.unsubscribe` when stopped (`RealtimeClient.watchPlace`, counted like trips, sent again after every reconnect). It gives `place.changed { placeId, change }` (`flames`, `comments`, `photos` or `spot`), leaving out my own changes, and `All` on every reconnect. Collected only while shown: the open place card and its details (`MapSelection`), the spot map's spot (`SpotMapViewModel`), its comments sheet (spot `commentChanges` = `CommentChange.Reload`, the first page and the open threads load again), and its photos (the card's `MapCardPhotos`, the place Photos sheet while its state is collected). Each reloads what it shows over REST. Spotlight's map of pins is never live. In the background the connection is down; it catches up when the app comes back.
 - Every event: `{ event, tripId, actorId, at, data }`. `data` uses the same shapes as the REST API.
 - **Events are hints, not the source of truth.** Apply them to local state when you can; after any reconnect, refetch the open trip via REST.
 - Dedupe by entity ID (your own actions are echoed back).
@@ -89,6 +90,7 @@
 | `tripinly://markers/{id}` | Trip screen on the stop's day, the camera on the stop (zoom 16), its card closed so its "new" mark shows; a stop that is gone opens the trip as usual |
 | `tripinly://markers/{id}/comments` | The same, with the stop's comments sheet open (comments, replies, mentions, comment likes; 2026-11-07) |
 | `tripinly://me/followers` | Several new followers: from the center, my Followers segment; a push just opens the app for now (2026-11-07) |
+| `tripinly://me/star` | My trusted star was earned or is back (also a pause on the account itself): the star screen (`Route.TrustStar`, Shahin 2026-12-13) |
 | `tripinly://users/{username}` | That person's profile (follows, new friends) |
 | `tripinly://places/{id}` | The spot map of that spot (flame milestones on a spot I made; 2026-11-23) |
 | `tripinly://settings` | Settings (iOS's "Tripinly notification settings" link; 2026-11-19) |

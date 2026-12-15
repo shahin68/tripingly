@@ -25,6 +25,10 @@ data class Account(
     val spotShareWaitDays: Int? = null,
     /** An admin restored my suspended account: greet me once. */
     val welcomeBack: Boolean = false,
+    /** My trust star (Two worlds, 2026-12-13). */
+    val trusted: Boolean = false,
+    /** Most days in a trip I own (higher with Pro); null from a server that doesn't say, then app-config's `tripMaxDays`. */
+    val tripMaxDays: Int? = null,
 )
 
 enum class TripVisibility { PUBLIC, PRIVATE }

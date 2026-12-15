@@ -15,8 +15,12 @@ class DeepLinkTest {
         assertEquals(DeepLink.Members("t1", "n3"), DeepLink.parse("tripinly://trips/t1/members", "n3"))
         assertEquals(DeepLink.User("anna"), DeepLink.parse("tripinly://users/anna"))
         assertEquals(DeepLink.Place("p1", "n5"), DeepLink.parse("tripinly://places/p1", "n5"))
+        assertEquals(DeepLink.Place("p1", "n6", showComments = true), DeepLink.parse("tripinly://places/p1/comments", "n6"))
         assertEquals(DeepLink.Marker("m1", "n4", showComments = true), DeepLink.parse("tripinly://markers/m1/comments", "n4"))
         assertEquals(DeepLink.Followers("n5"), DeepLink.parse("tripinly://me/followers", "n5"))
+        assertEquals(DeepLink.MyPhoto("p1", "n6"), DeepLink.parse("tripinly://me/photos/p1", "n6"))
+        assertEquals(DeepLink.Star("n7"), DeepLink.parse("tripinly://me/star", "n7"))
+        assertEquals(DeepLink.Home(), DeepLink.parse("tripinly://me/photos"))
     }
 
     @Test

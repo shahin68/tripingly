@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -36,9 +37,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Velocity
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -195,7 +201,10 @@ fun <T : Any> AppBottomSheet(
                 // by the status bar minus how far the sheet has moved down, so a sheet near full height changed height on every
                 // frame of a drag: its anchors moved, the drag snapped back up, and ✕'s slide restarted for seconds
                 // (Shahin, 2026-11-19). Padded outside the sheet, the status bar is already taken and the height stays put.
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeTop).then(modifier),
+                modifier = Modifier
+                    .windowInsetsPadding(WindowInsets.safeTop)
+                    .then(if (listFlingCanPointBack) Modifier.nestedScroll(remember(sheetState) { DragDownSettlesByPosition(sheetState) }) else Modifier)
+                    .then(modifier),
                 // At the bottom it keeps Android's navigation bar's place even while the photo viewer hides the bar: the
                 // Photos sheet stays open under the viewer, and grew back up as the bar came back (Shahin, 2026-12-07).
                 // Without [followsKeyboard] it leaves the keyboard out altogether: Material's insets less the keyboard
@@ -284,3 +293,37 @@ val LocalScreenOnTop = compositionLocalOf { true }
  * native map) waits for it, so building it doesn't skip frames of the slide in.
  */
 val LocalScreenArrived = compositionLocalOf { true }
+
+/**
+ * iOS (Compose 1.12): a list that pulls its sheet down moves with the finger, and as the finger lifts the list reports a
+ * flick back up, so the sheet sprang back open from however far down it was pulled; only a pull to the very bottom
+ * closed it (Shahin, 2026-12-14; Android closes it nicely). Android false.
+ */
+internal expect val listFlingCanPointBack: Boolean
+
+/**
+ * Put above the sheet's own handling (an earlier modifier is the parent, asked first): once a pull has moved the sheet
+ * down, an upward flick at the end of it is dropped, so the sheet settles where the finger left it: closed when pulled
+ * further than Material's 56 dp, back open otherwise. A real flick down still closes it, and scrolling the list itself
+ * is left alone.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private class DragDownSettlesByPosition(private val sheetState: SheetState) : NestedScrollConnection {
+    /** Where the sheet was when this pull began; NaN between pulls. */
+    private var startOffset = Float.NaN
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (source == NestedScrollSource.UserInput && startOffset.isNaN()) startOffset = offset() ?: Float.NaN
+        return Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        val start = startOffset
+        startOffset = Float.NaN
+        val now = offset() ?: return Velocity.Zero
+        return if (!start.isNaN() && now > start && available.y < 0f) Velocity(0f, available.y) else Velocity.Zero
+    }
+
+    private fun offset(): Float? = runCatching { sheetState.requireOffset() }.getOrNull()
+}
+

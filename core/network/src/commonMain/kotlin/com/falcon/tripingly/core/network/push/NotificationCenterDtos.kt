@@ -32,6 +32,10 @@ data class NotificationEntryDto(
     val createdAt: String,
     /** A spot notice's spot, while it exists. */
     val spot: NotificationSpotEntryDto? = null,
+    /** A trust star notice (`trust_star`): `earned`, `paused` or `back`; any other value reads as no star notice. */
+    val trustStar: String? = null,
+    /** My photo, trip or stop hidden after reports (`content_hidden`): `photo`, `trip` or `stop`; null for any other notice. */
+    val hiddenItem: String? = null,
 )
 
 /** The spot of a spot notice: [coverThumbUrl] its image. */

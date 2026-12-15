@@ -6,6 +6,7 @@ import com.falcon.tripingly.core.model.Page
 import com.falcon.tripingly.core.model.social.PeopleList
 import com.falcon.tripingly.core.model.social.PeoplePage
 import com.falcon.tripingly.core.model.social.Profile
+import com.falcon.tripingly.core.model.social.StarScreen
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.model.trip.UserSummary
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,9 @@ interface UserRepository {
 
     /** The people I blocked, a page at a time (Settings, where they can be unblocked). */
     suspend fun blocked(cursor: String?): AppResult<Page<UserSummary>, DataError.Network>
+
+    /** The trusted star screen, as the server writes it in my language. */
+    suspend fun star(): AppResult<StarScreen, DataError.Network>
 
     /** Follows made or ended live, by me (on any device) or by someone following me. */
     val followChanges: Flow<FollowChange>

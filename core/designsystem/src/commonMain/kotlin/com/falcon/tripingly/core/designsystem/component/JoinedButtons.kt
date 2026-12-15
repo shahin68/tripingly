@@ -1,6 +1,12 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.PressInteraction
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -14,7 +20,6 @@ import androidx.compose.animation.slideOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.LaunchedEffect
@@ -32,15 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -181,7 +177,7 @@ fun HotJoinedButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BurstIcon(
-                icon = if (hot) Icons.Filled.LocalFireDepartment else Icons.Outlined.LocalFireDepartment,
+                icon = if (hot) TripinlyIcons.FlameOn else TripinlyIcons.Flame,
                 contentDescription = stringResource(Res.string.mark_hot),
                 // Like a heart: the content colour until marked, then the flame's own (Shahin, 2026-11-14).
                 tint = if (hot) flame else MaterialTheme.colorScheme.onSurface,
@@ -196,9 +192,15 @@ fun HotJoinedButton(
 /**
  * The send button at the end of a field joined with it (the comment field; Shahin, 2026-12-07): as tall as a one-line
  * field, its end round and its start [innerCorner], which the field's end shares ([animateJoinedInnerCorner]). Held,
- * the plane is squeezed and springs back on release, with a light tick on touch down. Sending, the plane flies off up
+ * the plane is squeezed and springs back on release, with a tick on touch and a lighter one on release. Sending, the plane flies off up
  * and to the end while a spinner fades in; once sent it comes back in from the start with a small overshoot. Greyed
  * while there's nothing to send.
+ *
+ * Held, it charges up (Shahin, 2026-12-13, idea 15b of the send press canvas): it starts growing at once and really
+ * grows, to [CHARGED_SCALE], so it pushes the field and the gap between them stays the same. It stays a circle all the
+ * way (its start corners grow with it). Let go at any point, it bounces back from however big it got, so a quick tap is
+ * only a small bounce. The row keeps its height: the button grows around a one-line field's middle, so nothing above it
+ * moves.
  */
 @Composable
 fun JoinedSendButton(
@@ -212,18 +214,50 @@ fun JoinedSendButton(
 ) {
     val pressed by interactionSource.collectIsPressedAsState()
     val haptics = rememberHaptics()
-    LaunchedEffect(pressed) { if (pressed) haptics.tick() }
     val iconScale by animateFloatAsState(if (pressed) PRESSED_ICON_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "send squeeze")
-    val end = JoinedButtonDefaults.SendSize / 2
+    val grow = remember { Animatable(1f) }
+    // Every touch and let-go as it comes, not the pressed state: a quick tap's press and release can come together, and
+    // the state then never showed pressed, so a quick tap felt and grew nothing (Shahin, 2026-12-13). A tick on touch and
+    // a lighter one on release ("All three"); the confirm once sent is the comment sheet's.
+    LaunchedEffect(interactionSource) {
+        var growing: Job? = null
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> {
+                    haptics.tick()
+                    growing?.cancel()
+                    growing = launch { grow.animateTo(CHARGED_SCALE, tween(CHARGE_MILLIS, easing = ChargeEasing)) }
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    haptics.fineTick()
+                    growing?.cancel()
+                    growing = launch { grow.animateTo(1f, spring(dampingRatio = CHARGE_RELEASE_DAMPING, stiffness = CHARGE_RELEASE_STIFFNESS)) }
+                }
+            }
+        }
+    }
+    val end = JoinedButtonDefaults.SendSize * grow.value / 2
     val active = enabled || isSending
     Surface(
         onClick = onSend,
         enabled = enabled && !isSending,
-        shape = RoundedCornerShape(topStart = innerCorner, bottomStart = innerCorner, topEnd = end, bottomEnd = end),
+        // The start corners grow with the button, so held (round) it stays a circle however big it gets.
+        shape = RoundedCornerShape(
+            topStart = innerCorner * grow.value,
+            bottomStart = innerCorner * grow.value,
+            topEnd = end,
+            bottomEnd = end,
+        ),
         color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
         contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
         interactionSource = interactionSource,
-        modifier = modifier.size(JoinedButtonDefaults.SendSize),
+        modifier = modifier.layout { measurable, _ ->
+            // Really its grown size, so the field gives up the room; the row's height stays a one-line field's.
+            val size = (JoinedButtonDefaults.SendSize * grow.value).roundToPx()
+            val row = JoinedButtonDefaults.SendSize.roundToPx()
+            val placeable = measurable.measure(Constraints.fixed(size, size))
+            layout(size, row) { placeable.place(0, (row - size) / 2) }
+        },
     ) {
         AnimatedContent(
             targetState = isSending,
@@ -246,7 +280,7 @@ fun JoinedSendButton(
                     CircularProgressIndicator(Modifier.size(JoinedButtonDefaults.IconSize), strokeWidth = SpinnerWidth, color = LocalContentColor.current)
                 } else {
                     Icon(
-                        Icons.AutoMirrored.Filled.Send,
+                        TripinlyIcons.Send,
                         contentDescription = contentDescription,
                         modifier = Modifier.size(JoinedButtonDefaults.IconSize).graphicsLayer {
                             scaleX = iconScale
@@ -310,6 +344,12 @@ private const val DISABLED_CONTAINER_ALPHA = 0.12f
 /** The shared corners' way back as Send is let go: they speed up, slow down a little past the small corner, settle. */
 private const val RELEASE_MILLIS = 260
 private val ReleaseEasing = CubicBezierEasing(0.5f, 0f, 0.3f, 1.4f)
+/** How big [JoinedSendButton] gets while held, how long it takes, and how it bounces back once let go. */
+private const val CHARGED_SCALE = 1.16f
+private const val CHARGE_MILLIS = 600
+private val ChargeEasing = CubicBezierEasing(0.2f, 0f, 0.4f, 1f)
+private const val CHARGE_RELEASE_DAMPING = 0.35f
+private const val CHARGE_RELEASE_STIFFNESS = 500f
 /** How small [JoinedSendButton]'s plane gets while held. */
 private const val PRESSED_ICON_SCALE = 0.85f
 /** [JoinedSendButton]'s flight out, the spinner's fade, and how much the plane overshoots coming back. */
@@ -329,21 +369,21 @@ private fun JoinedButtonsPreviewContent() {
         JoinedButtons(
             listOf<JoinedButtonSlot>(
                 { HotJoinedButton(hot = true, count = 12, shape = it, onToggle = {}) },
-                { JoinedButton(Icons.AutoMirrored.Outlined.Comment, "Comments", it, onClick = {}, count = 1_204, isNew = true) },
-                { JoinedButton(Icons.Outlined.PhotoLibrary, "Photos", it, onClick = {}, count = 3, enabled = false) },
+                { JoinedButton(TripinlyIcons.Comment, "Comments", it, onClick = {}, count = 1_204, isNew = true) },
+                { JoinedButton(TripinlyIcons.Photos, "Photos", it, onClick = {}, count = 3, enabled = false) },
             ),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             JoinedButtons(
                 listOf<JoinedButtonSlot>(
-                    { JoinedButton(Icons.Outlined.Info, "Details", it, onClick = {}) },
-                    { JoinedButton(Icons.Outlined.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) },
+                    { JoinedButton(TripinlyIcons.Info, "Details", it, onClick = {}) },
+                    { JoinedButton(TripinlyIcons.Delete, "Delete", it, onClick = {}, colors = JoinedButtonDefaults.destructive()) },
                 ),
             )
             JoinedButtons(
                 listOf<JoinedButtonSlot>(
-                    { JoinedButton(Icons.Outlined.Add, "Add", it, onClick = {}, colors = JoinedButtonDefaults.accent()) },
-                    { JoinedButton(Icons.Default.Close, "Close", it, onClick = {}) },
+                    { JoinedButton(TripinlyIcons.Add, "Add", it, onClick = {}, colors = JoinedButtonDefaults.accent()) },
+                    { JoinedButton(TripinlyIcons.Close, "Close", it, onClick = {}) },
                 ),
             )
         }

@@ -19,7 +19,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.location.permission.rememberLocationPermissionController
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.model.place.MapPlace
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.ui.ObserveAsEvents
 import com.falcon.tripingly.core.common.util.DateUtils
 import com.falcon.tripingly.core.common.util.ShareManager
@@ -28,12 +30,12 @@ import com.falcon.tripingly.feature.map.generated.resources.map_share_trip_text
 import com.falcon.tripingly.feature.map.generated.resources.map_share_trip_text_no_dates
 import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
+import com.falcon.tripingly.feature.map.presentation.comments.Mentionable
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsRoute
 import com.falcon.tripingly.feature.map.presentation.map.ui.AddToTripSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.TransitStepsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.SimilarSpotsSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotSheet
-import com.falcon.tripingly.feature.map.presentation.map.ui.WhatGoesPublicSheet
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapDialogs
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceDetailsContent
 import com.falcon.tripingly.feature.map.presentation.map.ui.StopDetailsContent
@@ -56,7 +58,7 @@ fun MapRoute(
     onNavigateBack: () -> Unit,
     onOpenProfile: (String) -> Unit,
     /** My hidden spot's appeal screen. */
-    onOpenAppeal: (placeId: String, name: String, reason: String?) -> Unit,
+    onOpenAppeal: (AppealItem) -> Unit,
     /** A trip from a spot's "In N trips". */
     onOpenTrip: (tripId: String) -> Unit,
     /** Tripinly Pro's paywall, when a free user taps a route. */
@@ -120,7 +122,7 @@ fun MapRoute(
                 )
             }
             is MapEvent.OpenProfile -> onOpenProfile(event.username)
-            is MapEvent.OpenAppeal -> onOpenAppeal(event.placeId, event.name, event.reason)
+            is MapEvent.OpenAppeal -> onOpenAppeal(event.item)
             // A locked feature (street routes without Pro) is felt as a no before the paywall.
             MapEvent.OpenPaywall -> {
                 haptics.error()
@@ -170,29 +172,30 @@ internal fun MapSheets(
     val closeAll = { onAction(MapAction.Sheet.CloseAll) }
     val back = { onAction(MapAction.Sheet.Back) }
     val onReportPhoto: (Photo) -> Unit = { photo -> onAction(MapAction.Sheet.ReportPhoto(photo)) }
+    val onAppealPhoto: (AppealItem) -> Unit = { onAction(MapAction.Sheet.Appeal(it)) }
     AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay || it is MapSheet.EditSpot }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true },
         // Comments keep one height: the keyboard comes up inside them (Shahin, 2026-12-07). A sheet sliding away doesn't
         // follow the keyboard going with it either.
-        followsKeyboard = sheet != null && sheet !is MapSheet.StopComments,
+        followsKeyboard = sheet != null && sheet !is MapSheet.StopComments && sheet !is MapSheet.SpotComments,
     ) { shown, close ->
         when (shown) {
             is MapSheet.StopPhotos -> PhotosRoute(
                 owner = PhotoOwner.Stop(shown.stop.id),
                 title = shown.stop.title.asString(),
                 canAdd = shown.canEdit,
-                canManage = shown.canEdit,
-                coverPhotoId = shown.stop.coverPhotoId,
                 onReport = onReportPhoto,
                 onDismiss = close,
-                isOnMap = shown.stop.spotOnMap,
+                isTripOwner = shown.isTripOwner,
                 isTripPublic = shown.isTripPublic,
+                onAppeal = onAppealPhoto,
             )
-            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, onReportPhoto, onDismiss = close)
-            is MapSheet.StopComments -> StopCommentsRoute(marker = shown.stop, mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, shown.canAdd, onReportPhoto, onAppealPhoto, onDismiss = close)
+            is MapSheet.StopComments -> StopCommentsRoute(target = CommentTarget.Stop(shown.stop.id), subtitle = shown.stop.title.asString(), mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
+            // A spot's comments mention friends: it has no trip people (Two worlds, 2026-12-13).
+            is MapSheet.SpotComments -> StopCommentsRoute(target = CommentTarget.Spot(shown.placeId), subtitle = shown.name, mentionable = Mentionable(emptyList(), withFriends = true), onOpenProfile = onOpenProfile, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.SimilarSpots -> SimilarSpotsSheet(shown.matches, onAction, onClose = close, isRename = shown.isRename)
-            is MapSheet.WhatGoesPublic -> WhatGoesPublicSheet(shown, onAction, onClose = close)
             is MapSheet.SpotTrips -> SpotTripsRoute(shown.placeId, shown.count, shown.tripId, onOpenTrip, onClose = close)
             MapSheet.Members, is MapSheet.PlaceImage, is MapSheet.StopDetails, is MapSheet.PlaceDetails, is MapSheet.EditSpot -> Unit
         }
@@ -210,14 +213,14 @@ internal fun MapSheets(
                     canAdd = shown.card.canEdit,
                     onShowAll = { onAction(MapAction.StopCard.OpenPhotos) },
                     onReport = onReportPhoto,
-                    canManage = shown.card.canEdit,
-                    coverPhotoId = shown.card.stop.coverPhotoId,
+                    isTripOwner = shown.card.isTripOwner,
+                    onAppeal = onAppealPhoto,
                 )
             }
             is MapSheet.PlaceDetails -> PlaceDetailsContent(shown.card, onAction, onClose = close, canRoute = canRoute) {
                 // An address from search isn't one of our places: it has no photos.
                 if (shown.card.address == null) {
-                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto)
+                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = shown.card.details?.canAddPhotos ?: true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto, onAppeal = onAppealPhoto)
                 }
             }
             else -> Unit
@@ -240,21 +243,21 @@ internal fun MapSheets(
             photoId = sheet.photoId,
             onReport = onReportPhoto,
             onDismiss = { onAction(MapAction.Sheet.ClosePlaceImage) },
+            onAppeal = onAppealPhoto,
         )
     }
 }
 
-/** A place's photos, which anyone can add to. */
+/** A place's public album; [canAdd] when its kind lets me add to it. */
 @Composable
-private fun PlacePhotos(place: MapPlace, onReport: (Photo) -> Unit, onDismiss: () -> Unit) {
+private fun PlacePhotos(place: MapPlace, canAdd: Boolean, onReport: (Photo) -> Unit, onAppeal: (AppealItem) -> Unit, onDismiss: () -> Unit) {
     PhotosRoute(
         owner = PhotoOwner.Place(place.id),
         title = place.name,
-        canAdd = true,
-        canManage = false,
-        coverPhotoId = null,
+        canAdd = canAdd,
         onReport = onReport,
         onDismiss = onDismiss,
+        onAppeal = onAppeal,
     )
 }
 
@@ -263,8 +266,8 @@ private val MapSheet.isDetails get() = this is MapSheet.StopDetails || this is M
 /** The add-to-trip sheet with a trip picked: its days show in their own sheet. */
 private val MapSheet.isPickingDay get() = this is MapSheet.AddToTrip && picker.trip != null
 
-/** [KeptCamera] as the screen's saved state: latitude, longitude and zoom. */
-private val KeptCameraSaver = listSaver<KeptCamera?, Double>(
+/** [KeptCamera] as the screen's saved state (the trip map's and Spotlight's): latitude, longitude and zoom. */
+internal val KeptCameraSaver = listSaver<KeptCamera?, Double>(
     save = { kept -> kept?.let { listOf(it.target.latitude, it.target.longitude, it.zoom.toDouble()) }.orEmpty() },
     restore = { values -> if (values.size < 3) null else KeptCamera(Coordinates(values[0], values[1]), values[2].toFloat()) },
 )

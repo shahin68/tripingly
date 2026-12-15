@@ -14,11 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Directions
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -39,6 +34,9 @@ import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggle
 import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
+import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -56,7 +54,7 @@ import com.falcon.tripingly.feature.settings.generated.resources.settings_notifi
 import com.falcon.tripingly.feature.settings.generated.resources.settings_privacy
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro
 import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_active
-import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_get
+import com.falcon.tripingly.feature.settings.generated.resources.settings_pro_free
 import com.falcon.tripingly.feature.settings.generated.resources.settings_sign_out
 import com.falcon.tripingly.feature.settings.generated.resources.settings_signed_in_as
 import com.falcon.tripingly.feature.settings.generated.resources.settings_title
@@ -107,7 +105,8 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
             onShown = { onAction(Action.DismissMessage) },
             isError = state.message !is UiText.Note,
         )
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        // What the floating top bar blurs (a screen with a floating bar marks its whole content).
+        Box(Modifier.fillMaxSize().glassSource().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
@@ -116,8 +115,8 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                 SettingsCard {
                     LinkRow(
                         label = stringResource(Res.string.settings_pro),
-                        detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_get),
-                        icon = Icons.Default.Directions,
+                        detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
+                        icon = TripinlyLogo,
                         onClick = onOpenPro,
                     )
                 }
@@ -128,13 +127,13 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                         label = stringResource(Res.string.settings_visibility_public),
                         selected = state.defaultVisibility == TripVisibility.PUBLIC,
                         onClick = { onAction(Action.VisibilityChanged(TripVisibility.PUBLIC)) },
-                        icon = Icons.Default.Public,
+                        icon = TripinlyIcons.Public,
                     )
                     SegmentedToggleOption(
                         label = stringResource(Res.string.settings_visibility_private),
                         selected = state.defaultVisibility == TripVisibility.PRIVATE,
                         onClick = { onAction(Action.VisibilityChanged(TripVisibility.PRIVATE)) },
-                        icon = Icons.Default.Lock,
+                        icon = TripinlyIcons.Lock,
                     )
                 }
                 AnimatedContent(
@@ -154,7 +153,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
 
                 SettingsSection(stringResource(Res.string.settings_privacy))
                 SettingsCard {
-                    LinkRow(stringResource(Res.string.settings_blocked), icon = Icons.Default.Block, onClick = onOpenBlocked)
+                    LinkRow(stringResource(Res.string.settings_blocked), icon = TripinlyIcons.Block, onClick = onOpenBlocked)
                 }
 
                 SettingsSection(stringResource(Res.string.settings_data))

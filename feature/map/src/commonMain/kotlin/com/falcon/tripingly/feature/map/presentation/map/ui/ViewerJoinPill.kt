@@ -4,9 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.HowToReg
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.InviteButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -34,7 +32,7 @@ internal fun ViewerJoinPill(joinButton: JoinButton, onAction: (MapAction) -> Uni
     val isSent = joinButton == JoinButton.Sent
     InviteButton(
         text = stringResource(if (isSent) Res.string.map_join_sent else Res.string.map_join_trip),
-        icon = if (isSent) Icons.Outlined.HowToReg else Icons.Outlined.PersonAdd,
+        icon = if (isSent) TripinlyIcons.PersonCheck else TripinlyIcons.PersonAdd,
         onClick = { onAction(if (isSent) MapAction.Header.CancelJoinRequest else MapAction.Header.RequestToJoin) }.takeUnless { isSending },
         isLoading = isSending,
         height = GlassButtonDefaults.HeaderSize,

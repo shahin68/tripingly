@@ -1,4 +1,4 @@
-package com.falcon.tripingly.feature.map.presentation.map.ui
+package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -17,13 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 
 /**
- * A row of a card or a sheet that comes and goes with its [value] (null: gone): its space glides open or shut from the
+ * A row of a card, a sheet or a form that comes and goes with its [value] (null: gone): its space glides open or shut from the
  * top while it fades, so what's below glides along instead of jumping, and on the way out it keeps showing the last
  * value (Shahin, 2026-11-30: rows popped in and out when a spot went off or on the map). A gap above or below the row
  * belongs inside [content], so it glides with it.
  */
 @Composable
-internal fun <T : Any> Gliding(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
+fun <T : Any> Gliding(value: T?, modifier: Modifier = Modifier, content: @Composable (T) -> Unit) {
     var last by remember { mutableStateOf(value) }
     if (value != null) last = value
     AnimatedVisibility(
@@ -38,9 +38,9 @@ internal fun <T : Any> Gliding(value: T?, modifier: Modifier = Modifier, content
 
 /** [Gliding] for a row shown while [visible]. */
 @Composable
-internal fun GlidingIf(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+fun GlidingIf(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) =
     Gliding(Unit.takeIf { visible }, modifier) { content() }
 
 private val RowEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-internal val RowGlide = tween<IntSize>(durationMillis = 300, easing = RowEasing)
-internal val RowFade = tween<Float>(durationMillis = 300, easing = RowEasing)
+val RowGlide = tween<IntSize>(durationMillis = 300, easing = RowEasing)
+val RowFade = tween<Float>(durationMillis = 300, easing = RowEasing)

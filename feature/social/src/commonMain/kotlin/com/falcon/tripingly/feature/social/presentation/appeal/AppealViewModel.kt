@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.data.places.PlaceRepository
 import com.falcon.tripingly.core.data.places.SpotErrorCodes
 import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.trips.hasCode
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.toUiText
@@ -23,25 +24,29 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * The appeal for my spot hidden after reports (board 5): an optional [message], then Send appeal. Once the server has it
- * (or already had one, from another device) the screen closes with a note; its spot then shows Appealed everywhere.
- * The spot's photo comes from its details, for the card at the top (board 7 D of the custom spots canvas).
+ * The appeal for my spot, photo, trip or stop hidden after reports (board 5; one screen for all, Shahin 2026-12-13): an
+ * optional [message], then Send appeal. Once the server has it (or already had one, from another device) the screen
+ * closes with a note; the item then shows Appealed. A spot without a photo in [item] takes its photo from its details,
+ * for the card at the top (board 7 D of the custom spots canvas).
  */
 class AppealViewModel(
-    private val placeId: String,
+    private val item: AppealItem,
     private val spotRepository: SpotRepository,
     private val placeRepository: PlaceRepository,
 ) : ViewModel() {
 
     val message = TextFieldState()
 
-    private val _uiState = MutableStateFlow(State())
+    private val _uiState = MutableStateFlow(State(photoUrl = item.photoUrl))
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            val details = (placeRepository.place(placeId) as? AppResult.Success)?.data ?: return@launch
-            _uiState.update { it.copy(photoUrl = details.pin?.coverThumbUrl ?: details.images.firstOrNull()?.thumbUrl) }
+        val target = item.target
+        if (item.photoUrl == null && target is AppealTarget.Spot) {
+            viewModelScope.launch {
+                val details = (placeRepository.place(target.id) as? AppResult.Success)?.data ?: return@launch
+                _uiState.update { it.copy(photoUrl = details.pin?.coverThumbUrl ?: details.images.firstOrNull()?.thumbUrl) }
+            }
         }
     }
 
@@ -56,10 +61,10 @@ class AppealViewModel(
         if (_uiState.value.isSending) return
         _uiState.update { it.copy(isSending = true, message = null) }
         viewModelScope.launch {
-            val result = spotRepository.appeal(AppealTarget.Spot(placeId), message.text.toString())
+            val result = spotRepository.appeal(item.target, message.text.toString())
             when {
                 result is AppResult.Success -> _uiState.update { it.copy(sent = UiText.Note(UiText.Resource(Res.string.social_appeal_sent))) }
-                // Sent meanwhile from another device: one appeal per spot, and it waits for our answer either way.
+                // Sent meanwhile from another device: one appeal per item, and it waits for our answer either way.
                 result is AppResult.Error && result.error.hasCode(SpotErrorCodes.ALREADY_APPEALED) ->
                     _uiState.update { it.copy(sent = UiText.Note(UiText.Resource(Res.string.social_appeal_already))) }
                 result is AppResult.Error -> _uiState.update { it.copy(isSending = false, message = result.error.toUiText(Res.string.social_error_appeal)) }
@@ -69,12 +74,12 @@ class AppealViewModel(
 
     @Immutable
     data class State(
-        /** The spot's photo, once its details load; its kind's mark until then or without one. */
+        /** The item's photo (a spot's once its details load); a soft circle until then or without one. */
         val photoUrl: String? = null,
         val isSending: Boolean = false,
         /** Why it couldn't be sent: the banner; the screen stays. */
         val message: UiText? = null,
-        /** The server has the appeal: this note shows and the screen closes, back on the spot (it stays spinning meanwhile). */
+        /** The server has the appeal: this note shows and the screen closes, back on the item (it stays spinning meanwhile). */
         val sent: UiText? = null,
     )
 

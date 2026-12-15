@@ -64,6 +64,19 @@ class SignInViewModelTest {
     }
 
     @Test
+    fun tappedButton_isTheOneSigningIn_andOthersWait() = runTest {
+        val viewModel = SignInViewModel(backend, social)
+
+        viewModel.onAction(Action.OnAppleClick)
+        viewModel.onAction(Action.OnGoogleClick)
+
+        assertEquals(SignInViewModel.Method.APPLE, viewModel.uiState.value.signingIn)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.signingIn)
+        assertIs<SessionState.Restoring>(backend.session.value)
+    }
+
+    @Test
     fun providerWithoutKeys_saysSo() = runTest {
         social.google = SocialSignInResult.NotConfigured
         val viewModel = SignInViewModel(backend, social)

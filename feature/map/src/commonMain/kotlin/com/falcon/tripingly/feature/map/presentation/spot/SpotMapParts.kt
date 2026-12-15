@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.spot
 
+import com.falcon.tripingly.core.designsystem.component.Gliding
+import com.falcon.tripingly.core.designsystem.component.GlidingIf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.updateTransition
@@ -17,6 +19,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,14 +33,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,8 +66,11 @@ import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassIconButton
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.HotButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButton
+import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
 import com.falcon.tripingly.core.designsystem.component.PinMark
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.compactCount
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.label
@@ -86,24 +89,25 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_flames
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_in_trips
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_card_type
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_from_osm
+import com.falcon.tripingly.feature.map.generated.resources.map_stop_comment
 import com.falcon.tripingly.feature.map.presentation.map.AddedBy
 import com.falcon.tripingly.feature.map.presentation.map.PinAdd
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardInset
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardRowGap
 import com.falcon.tripingly.feature.map.presentation.map.ui.CardTitleRow
-import com.falcon.tripingly.feature.map.presentation.map.ui.PublicMapFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.DescriptionText
 import com.falcon.tripingly.feature.map.presentation.map.ui.DetailTile
 import com.falcon.tripingly.feature.map.presentation.map.ui.EditSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.Gliding
-import com.falcon.tripingly.feature.map.presentation.map.ui.GlidingIf
 import com.falcon.tripingly.feature.map.presentation.map.ui.HiddenSpotFact
-import com.falcon.tripingly.feature.map.presentation.map.ui.PublicSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.DeleteSpotFact
 import com.falcon.tripingly.feature.map.presentation.map.ui.PillGrowthPanel
 import com.falcon.tripingly.feature.map.presentation.map.ui.PinCardButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFacts
 import com.falcon.tripingly.feature.map.presentation.map.ui.ReportSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LeaveSpotFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.LocalFactInset
+import com.falcon.tripingly.feature.map.presentation.map.ui.PutOnSpotlightFact
+import com.falcon.tripingly.feature.map.presentation.map.ui.RealQuestion
 import com.falcon.tripingly.feature.map.presentation.map.ui.spotLine
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotLineText
 import com.falcon.tripingly.feature.map.presentation.map.ui.SpotTripsFact
@@ -113,6 +117,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.distanceText
 import com.falcon.tripingly.feature.map.presentation.map.ui.label
 import com.falcon.tripingly.feature.map.presentation.map.ui.placeButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.rowMotion
+import com.falcon.tripingly.feature.map.presentation.photos.PhotoStripSkeleton
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -159,7 +164,7 @@ internal fun SpotHeader(
                 .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
                 .onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.map_back))
+            Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.map_back))
         }
         Spacer(Modifier.width(MaterialTheme.spacing.small))
         GlassSurface(
@@ -259,7 +264,8 @@ private fun SpotFace(spot: SpotState, size: Dp, onOwnerClick: (() -> Unit)?) {
         AvatarCircle(
             user = owner,
             size = size,
-            modifier = if (onOwnerClick != null) Modifier.clip(CircleShape).clickable(onClick = onOwnerClick).semantics { contentDescription = profile } else Modifier,
+            modifier = if (onOwnerClick != null) Modifier.semantics { contentDescription = profile } else Modifier,
+            onClick = onOwnerClick,
         )
     } else {
         PinMark(spot.category, isStop = false, modifier = Modifier.size(size))
@@ -310,11 +316,11 @@ internal fun SpotCard(
             spot.address?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = transition.rowMotion(row++))
             }
-            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft)?.let { SpotLineText(it, transition.rowMotion(row++)) }
+            spotLine(isNew = spot.isNew, isOnMap = spot.mySpot?.isOnMap == true, myDaysLeft = spot.mySpot?.daysLeft, myState = spot.mySpot?.state, hot = spot.isHotSpot, community = spot.community)?.let { SpotLineText(it, transition.rowMotion(row++)) }
             Row(modifier = transition.rowMotion(row).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
                 DetailTile(stringResource(Res.string.map_spot_card_type), Modifier.weight(1f)) { TileValue(spot.category.label(), spot.category.icon()) }
-                DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), Icons.Outlined.LocalFireDepartment) }
-                DetailTile(stringResource(Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), Icons.Outlined.Luggage) }
+                DetailTile(stringResource(Res.string.map_spot_card_flames)) { TileValue(compactCount(spot.hotCount), TripinlyIcons.Flame) }
+                DetailTile(stringResource(Res.string.map_spot_card_in_trips)) { TileValue(compactCount(spot.tripCount), TripinlyIcons.Trip) }
             }
         }
     }
@@ -323,14 +329,17 @@ internal fun SpotCard(
 /**
  * The spot's sheet (BottomCards' spot sheet): the [plan] (Go here's route or Around) while one shows, then the spot's
  * buttons as on a pin card, its photos, Go here and Around on the left and the green + onto one of my trips on the
- * right; these two are the [peekPart] that shows while it's pulled down (Shahin, 2026-12-07). Under them what its details
- * sheet would say (who made it, its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also
- * sees why it is off the map with Edit spot and Delete spot; anyone else Report spot for a custom spot.
+ * right; these two are the [peekPart] that shows while it's pulled down (Shahin, 2026-12-07). Under them its first
+ * [photos] and its description in full, plain, as in a details sheet (Shahin, 2026-12-13), then what its details sheet
+ * would say (who made it, its opening hours, its website), so there is no ⓘ (Shahin, 2026-11-24). Its maker also
+ * sees Edit spot, Put on Spotlight, Leave or Delete; anyone else Report spot for a custom spot. A custom spot on Spotlight
+ * has its comments first in the buttons and "Is this spot real?" right under "Spot by".
  */
 @Composable
 internal fun SpotBar(
     spot: SpotState,
     onAction: (SpotMapAction) -> Unit,
+    photos: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     plan: @Composable () -> Unit = {},
     peekPart: Modifier = Modifier,
@@ -338,8 +347,13 @@ internal fun SpotBar(
     Column(modifier) {
         Column(peekPart) {
             plan()
+            val comments = stringResource(Res.string.map_stop_comment)
+            // A custom spot on Spotlight: its comments first, with their count even at 0 (Shahin, 2026-12-13).
+            val commentsButton: JoinedButtonSlot? = if (!spot.hasComments) null else { shape ->
+                JoinedButton(TripinlyIcons.Comment, comments, shape, onClick = { onAction(SpotMapAction.OpenComments) }, count = spot.commentCount)
+            }
             PinCardButtons(
-                group = placeButtons(
+                group = listOfNotNull(commentsButton) + placeButtons(
                     hasPhotos = true,
                     onOpenPhotos = { onAction(SpotMapAction.OpenPhotos) },
                     routes = spot.routes,
@@ -351,27 +365,45 @@ internal fun SpotBar(
                 onDelete = null,
                 onAdd = { onAction(SpotMapAction.Add) },
                 addLabel = PinAdd.ToMyTrip.label(),
-                modifier = Modifier.padding(MaterialTheme.spacing.small),
+                // As far in as the photos and the rows' content below, so their edges line up, and as far above the
+                // sheet's bottom while it's pulled down (Shahin, 2026-12-14).
+                modifier = Modifier.padding(start = MaterialTheme.spacing.medium, top = MaterialTheme.spacing.small, end = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium),
             )
         }
-        Column(Modifier.padding(horizontal = MaterialTheme.spacing.medium)) {
-            PublicSpotFact(spot.mySpot)
-            HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
-            PlaceFacts(
-                addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
-                openingHours = spot.openingHours,
-                website = spot.website,
-                onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
-            )
-            // A custom spot's rows (board 9 of the custom spots canvas): its description, In N trips, Report spot.
-            Gliding(spot.description) { DescriptionFact(it) }
-            SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
-            // Mine: Edit spot; someone else's custom spot: Report spot (an OpenStreetMap place has neither).
-            EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
-            PublicMapFact(spot.mySpot, spot.isSendingPublicMap, onTakeOff = { onAction(SpotMapAction.TakeOff) }, onPutBack = { onAction(SpotMapAction.PutBack) })
-            // Under Take off: the only way a spot goes (Shahin, 2026-12-04).
-            DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
-            GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
+        // Under the buttons as in a details sheet: the photos as far in as the rows' content, as far below the buttons
+        // (their own bottom gap) as above the description (Shahin, 2026-12-13).
+        Box(Modifier.padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.medium, bottom = MaterialTheme.spacing.medium)) {
+            photos()
+        }
+        // The rows span the card, so their taps reach its edges, and pad their content themselves (Shahin, 2026-12-13).
+        CompositionLocalProvider(LocalFactInset provides MaterialTheme.spacing.medium) {
+            Column {
+                Gliding(spot.description) { DescriptionText(it) }
+                HiddenSpotFact(spot.mySpot) { onAction(SpotMapAction.AppealSpot) }
+                PlaceFacts(
+                    addedBy = spot.owner?.let { AddedBy(it, isMe = spot.isOwnerMe) },
+                    openingHours = spot.openingHours,
+                    website = spot.website,
+                    onOpenProfile = { onAction(SpotMapAction.OpenOwner) },
+                )
+                // "Is this spot real?" in its box right under "Spot by", no line between (board 4 of the two worlds canvas).
+                Gliding(spot.realQuestion) { question ->
+                    RealQuestion(
+                        question,
+                        onVote = { onAction(SpotMapAction.Vote(it)) },
+                        modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium).padding(bottom = MaterialTheme.spacing.medium),
+                    )
+                }
+                // A custom spot's rows (board 9 of the custom spots canvas): In N trips, Report spot.
+                SpotTripsFact(spot.tripCount, spot.tripCovers, other = false) { onAction(SpotMapAction.OpenTrips) }
+                // Mine: Edit spot, Put on Spotlight, then Leave once others added to it, else Delete; someone else's custom
+                // spot: Report spot (an OpenStreetMap place has none of them).
+                EditSpotFact(spot.mySpot) { onAction(SpotMapAction.EditSpot) }
+                PutOnSpotlightFact(spot.mySpot) { onAction(SpotMapAction.PutOnSpotlight) }
+                LeaveSpotFact(spot.mySpot) { onAction(SpotMapAction.Leave) }
+                DeleteSpotFact(spot.mySpot) { onAction(SpotMapAction.DeleteSpot) }
+                GlidingIf(!spot.isFromOsm && spot.mySpot == null) { ReportSpotFact { onAction(SpotMapAction.ReportSpot) } }
+            }
         }
     }
 }
@@ -435,7 +467,7 @@ private fun SpotPartsPreviewContent() {
             onOwnerClick = {},
             modifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium),
         )
-        SpotBar(PreviewOsmSpot, onAction = {})
+        SpotBar(PreviewUserSpot.copy(description = "Shade, a bench and the river right below."), onAction = {}, photos = { PhotoStripSkeleton() })
     }
 }
 

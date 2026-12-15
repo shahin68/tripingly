@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.social.presentation.explore
 
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.isMe
 import com.falcon.tripingly.feature.social.generated.resources.social_owner_profile
 import com.falcon.tripingly.feature.social.generated.resources.social_your_profile
@@ -22,9 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -143,7 +141,7 @@ private fun Cover(trip: Trip, modifier: Modifier) {
         PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = modifier)
     } else {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))
+            Icon(TripinlyIcons.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))
         }
     }
 }
@@ -161,7 +159,7 @@ private fun TripMenu(
     Box {
         IconButton(onClick = { onExpanded(true) }, modifier = Modifier.size(LikeButtonHeight)) {
             Icon(
-                Icons.Default.MoreVert,
+                TripinlyIcons.MoreVert,
                 contentDescription = stringResource(Res.string.social_more),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(MenuIconSize),

@@ -38,6 +38,8 @@ import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.OsmAttribution
 import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
+import com.falcon.tripingly.core.designsystem.component.TabFabAction
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
@@ -52,6 +54,7 @@ import com.falcon.tripingly.feature.social.generated.resources.social_explore_em
 import com.falcon.tripingly.feature.social.generated.resources.social_explore_empty_hint
 import com.falcon.tripingly.feature.social.generated.resources.social_search_hint
 import com.falcon.tripingly.feature.social.generated.resources.social_search_none
+import com.falcon.tripingly.feature.social.generated.resources.social_spotlight
 import com.falcon.tripingly.feature.social.presentation.component.ExplorePreviewStates
 import com.falcon.tripingly.feature.social.presentation.component.LoadMoreAtEnd
 import com.falcon.tripingly.feature.social.presentation.explore.ExploreViewModel.Action
@@ -137,6 +140,17 @@ fun ExploreRoute(
     }
 }
 
+/**
+ * The tab shell's floating button on the Explore tab: Spotlight opens the map of every public spot, new ones too (two
+ * worlds, Shahin 2026-12-13). Built as Trips' New trip is: it folds to its icon once the list is scrolled.
+ */
+@Composable
+fun rememberSpotlightFab(onOpenSpotlight: () -> Unit, viewModel: ExploreViewModel = koinViewModel()): TabFabAction {
+    val expanded by remember(viewModel) { derivedStateOf { viewModel.grid.firstVisibleItemIndex == 0 } }
+    val label = stringResource(Res.string.social_spotlight)
+    return TabFabAction(key = "spotlight", label = label, icon = TripinlyIcons.Map, expanded = expanded, onClick = onOpenSpotlight)
+}
+
 /** The Explore tab's part of the shell's top bar: the search, sent with the filters, on the tab's own view model. */
 @Composable
 fun ExploreSearchField(onClose: () -> Unit, modifier: Modifier = Modifier, viewModel: ExploreViewModel = koinViewModel()) {
@@ -192,14 +206,16 @@ internal fun ExploreScreen(
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
-            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
+            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding, modifier = Modifier.glassSource())
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
             AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = fixedPadding) {
+                // What the floating bars and filters blur: the feed, its skeleton and its error screen alike.
                 LoadStateContent(
                     isLoading = !state.feed.hasLoaded,
                     errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
+                    modifier = Modifier.glassSource(),
                     contentPadding = fixedPadding,
                     loading = {
                         ExploreSkeleton(listPadding, rememberLazyStaggeredGridState()) {
@@ -243,7 +259,7 @@ private fun ExploreList(
     contentPadding: PaddingValues,
 ) {
     LoadMoreAtEnd(gridState) { onAction(Action.LoadMore) }
-    ExploreGrid(contentPadding, gridState, Modifier.glassSource()) { lanes, sizes ->
+    ExploreGrid(contentPadding, gridState) { lanes, sizes ->
         topAnchor()
         peopleTip(tipBloom, onAction)
         topPeople(people, lanes, onAction, onOpenProfile)

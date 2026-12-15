@@ -76,7 +76,8 @@ enum class PeopleList {
 
 data class Comment(
     val id: String,
-    val markerId: String,
+    /** The stop it is on; null on a spot's own comment ([placeId]). */
+    val markerId: String?,
     /** Empty once deleted. */
     val body: String,
     /** Null once deleted. */
@@ -94,7 +95,16 @@ data class Comment(
     val mentions: List<String> = emptyList(),
     /** Set once deleted: it stays as a grey line, so its replies keep their place (Shahin, 2026-12-01). */
     val deletion: CommentDeletion? = null,
+    /** The spot it is on, for a spot's own comment (Two worlds, 2026-12-13); null on a stop's. */
+    val placeId: String? = null,
 )
+
+/** Where comments are: a stop in a trip, or a spot on Spotlight (Two worlds, 2026-12-13). */
+sealed interface CommentTarget {
+    data class Stop(val markerId: String) : CommentTarget
+
+    data class Spot(val placeId: String) : CommentTarget
+}
 
 /** Who took a comment down: its writer, or the trip's owner or moderation. */
 enum class CommentDeletion { Deleted, Removed }
@@ -148,14 +158,26 @@ data class PeoplePage(val people: List<Person>, val total: Int, val nextCursor: 
     }
 }
 
-/** A change to a stop's comments by someone else, live from the trip. */
+/** A change to a stop's comments by someone else, live from the trip, or to an open spot's ([Reload]). */
 sealed interface CommentChange {
-    val markerId: String
+    val markerId: String?
 
     data class Added(val comment: Comment) : CommentChange {
-        override val markerId: String get() = comment.markerId
+        override val markerId: String? get() = comment.markerId
     }
 
     /** [deletion] when it stays as a grey line, null when it's gone for good. */
     data class Deleted(override val markerId: String, val commentId: String, val deletion: CommentDeletion?) : CommentChange
+
+    /** A spot's comments changed (one added, deleted or liked): the server says only that, so they load again. */
+    data object Reload : CommentChange {
+        override val markerId: String? get() = null
+    }
 }
+
+/**
+ * What changed on the one place open on screen, live while it is (Shahin, 2026-12-13: "Just make the spot I open
+ * live"): its flames, its comments, its public album's photos, or the spot itself (its state, an edit). [All] after
+ * the connection came back, as anything may have changed meanwhile.
+ */
+enum class PlaceLiveChange { Flames, Comments, Photos, Spot, All }

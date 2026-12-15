@@ -7,6 +7,7 @@
 
     <!-- Social tab -->
     <string name="social_explore_empty">Hier ist noch nichts</string>
+    <string name="social_spotlight">Spotlight</string>
     <string name="social_explore_empty_hint">Probiere andere Filter oder schau etwas später wieder vorbei.</string>
     <string name="social_save_trip">Speichern</string>
     <string name="social_saved_trip">Gespeichert</string>
@@ -70,6 +71,7 @@
     <string name="social_error_profile_photo_remove">Dein Profilbild konnte nicht entfernt werden.</string>
     <string name="social_trip_private">Privat</string>
     <string name="social_trip_public">Öffentlich</string>
+    <string name="social_trip_hidden">Nach Meldungen ausgeblendet</string>
     <string name="social_trip_member">Du bist dabei</string>
     <string name="social_trip_own">Deine Reise</string>
     <string name="social_notifications">Benachrichtigungen</string>
@@ -84,29 +86,21 @@
     <string name="social_people_tip_close">Hinweis schließen</string>
     <string name="social_friend_tag">Befreundet</string>
     <string name="social_spots">Spots</string>
-    <string name="social_spot_new">Neu auf der Karte</string>
+    <string name="social_spot_new">Neu auf Spotlight</string>
     <string name="social_spot_hot">Hotspot</string>
-    <string name="social_spot_public">Öffentlich</string>
     <string name="social_spot_private">Privat</string>
-    <string name="social_spots_section_hot">Hotspots</string>
-    <string name="social_spots_section_new">Neu auf der Karte</string>
-    <string name="social_spots_section_public">Öffentlich</string>
-    <string name="social_spots_section_hidden">Ausgeblendet</string>
-    <string name="social_spots_section_private">Privat</string>
     <string name="social_spot_hidden">Nach Meldungen ausgeblendet</string>
     <string name="social_spot_see_why">Warum?</string>
     <string name="social_spot_in_trip">%1$s · in %2$s</string>
     <string name="social_spot_in_trips">%1$s · in %2$s und weiteren</string>
     <string name="social_spot_made">Erstellt %1$s</string>
     <string name="social_error_load_spots">Die Spots konnten nicht geladen werden.</string>
-    <string name="social_spots_note">Spots, die du öffentlich machst, bleiben auf der Karte. In den ersten %1$d Tagen werden sie hervorgehoben. Danach erscheinen Spots mit mehr Flammen zuerst.</string>
-    <string name="social_spots_note_close">Hinweis schließen</string>
-    <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du erstellst, erscheinen hier, privat oder öffentlich.</string>
-    <string name="social_spots_empty">Noch keine Spots auf der Karte.</string>
+    <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf Spotlight stellst, erscheinen hier.</string>
+    <string name="social_spots_empty">Noch keine Spots auf Spotlight.</string>
     <string name="social_appeal_title">Einspruch</string>
     <string name="social_appeal_hidden_for">Ausgeblendet wegen: %1$s</string>
-    <string name="social_appeal_label">Warum sollte er zurückkommen? (optional)</string>
-    <string name="social_appeal_note">Wir sehen es uns an und melden uns. Gegen jeden ausgeblendeten Spot und jedes Foto kann man einmal Einspruch einlegen.</string>
+    <string name="social_appeal_label">Warum sollte es zurückkommen? (optional)</string>
+    <string name="social_appeal_note">Wir sehen es uns an und melden uns. Gegen alles Ausgeblendete kann man einmal Einspruch einlegen.</string>
     <string name="social_appeal_sent">Einspruch gesendet. Wir melden uns.</string>
     <string name="social_appeal_already">Dagegen wurde schon Einspruch eingelegt. Wir melden uns.</string>
     <string name="social_error_appeal">Dein Einspruch konnte nicht gesendet werden.</string>
@@ -131,6 +125,27 @@
     <string name="social_location_open_settings">Einstellungen öffnen</string>
     <string name="social_location_turn_on">Standort einschalten</string>
     <string name="social_location_pick_place">Ort wählen</string>
-    <string name="social_spot_promoted_days">Auf der Karte hervorgehoben · noch %1$d Tage</string>
-    <string name="social_spot_promoted_last_day">Auf der Karte hervorgehoben · letzter Tag</string>
+    <string name="social_spot_promoted_days">Neu auf Spotlight · noch %1$d Tage</string>
+    <string name="social_spot_promoted_last_day">Neu auf Spotlight · letzter Tag</string>
+
+    <!-- Profile Photos (Two worlds, 2026-12-13) -->
+    <string name="social_photos">Fotos</string>
+    <string name="social_photos_empty">Noch keine Fotos</string>
+    <string name="social_photos_empty_mine">Fotos, die du hinzufügst, erscheinen hier.</string>
+    <string name="social_photo_shown_nowhere">Nirgends zu sehen</string>
+    <string name="social_photo_hidden">Nach Meldungen ausgeblendet</string>
+    <string name="social_appeal_photo_name">Dein Foto</string>
+    <string name="social_photo_open_stop">Stopp öffnen</string>
+    <string name="social_photo_open_place">Ort öffnen</string>
+    <string name="social_photo_delete">Foto löschen</string>
+    <string name="social_photo_delete_title">Dieses Foto löschen?</string>
+    <string name="social_photo_delete_message">Es wird überall gelöscht, wo es zu sehen ist.</string>
+    <string name="social_confirm_delete">Löschen</string>
+    <string name="social_error_load_photos">Die Fotos konnten nicht geladen werden.</string>
+    <string name="social_error_like_photo">Dein Like für das Foto konnte nicht gespeichert werden.</string>
+    <string name="social_error_delete_photo">Das Foto konnte nicht gelöscht werden.</string>
+    <string name="social_spot_approved">Bestätigt</string>
+    <string name="social_spot_out">Nicht mehr auf Spotlight</string>
+    <string name="social_error_load_star">Dein Stern konnte nicht geladen werden.</string>
+    <string name="social_star_close">Schließen</string>
 </resources>

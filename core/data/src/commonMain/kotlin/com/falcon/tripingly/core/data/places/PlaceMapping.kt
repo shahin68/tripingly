@@ -7,12 +7,16 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.place.PlaceImageSource
+import com.falcon.tripingly.core.network.model.HiddenInfoDto
 import com.falcon.tripingly.core.network.model.PlaceDetailDto
 import com.falcon.tripingly.core.network.model.PlaceImageDto
 import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.MySpot
 import com.falcon.tripingly.core.model.place.SpotField
+import com.falcon.tripingly.core.model.place.RealQuestion
+import com.falcon.tripingly.core.model.place.SpotOutReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.trip.GeoPoint
@@ -45,7 +49,8 @@ internal fun MySpotDto.toMySpot() = MySpot(
         MySpotDto.State.NOTICED -> SpotState.NOTICED
         MySpotDto.State.ALMOST -> SpotState.ALMOST
         MySpotDto.State.HOT -> SpotState.HOT
-        MySpotDto.State.PUBLIC -> SpotState.PUBLIC
+        MySpotDto.State.APPROVED -> SpotState.APPROVED
+        MySpotDto.State.OUT -> SpotState.OUT
         MySpotDto.State.HIDDEN -> SpotState.HIDDEN
     },
     isPublic = isPublic,
@@ -69,6 +74,13 @@ internal fun MySpotDto.toMySpot() = MySpot(
     madeAt = madeAt,
     tripTitle = tripTitle,
     myTripCount = myTripCount?.toInt() ?: 0,
+    canDelete = canDelete != false,
+    canLeave = canLeave == true,
+    outReason = when (outReason) {
+        MySpotDto.OutReason.FADED -> SpotOutReason.FADED
+        MySpotDto.OutReason.VOTES -> SpotOutReason.VOTES
+        null -> null
+    },
 )
 
 /** A brand, its logo path made a full URL on the API. */
@@ -127,4 +139,21 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     canMarkHot = canMarkHot == true,
     description = description,
     mySpot = mySpot?.toMySpot(),
+    approved = approved == true,
+    hot = hot == true,
+    community = community == true,
+    commentCount = commentCount?.toInt() ?: 0,
+    canAddPhotos = canAddPhotos != false,
+    realQuestion = realQuestion?.let { RealQuestion(canVote = it.canVote, myVote = it.myVote) },
+)
+
+/** My own hidden photo, trip or stop: why and its appeal, as the server says (it sends it to me only). */
+internal fun HiddenInfoDto.toHidden() = HiddenInfo(
+    reason = reason,
+    appeal = when (appealStatus) {
+        HiddenInfoDto.AppealStatus.OPEN -> AppealStatus.OPEN
+        HiddenInfoDto.AppealStatus.UPHELD -> AppealStatus.UPHELD
+        HiddenInfoDto.AppealStatus.RESTORED -> AppealStatus.RESTORED
+        null -> null
+    },
 )

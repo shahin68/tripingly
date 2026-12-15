@@ -21,9 +21,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -61,6 +58,7 @@ import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.GlassDefaults
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.NewIndicator
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -178,7 +176,7 @@ internal fun DayTabs(
                 modifier = Modifier.padding(start = MaterialTheme.spacing.extraSmall).size(DayPillHeight),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             ) {
-                Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.map_add_day))
+                Icon(TripinlyIcons.Add, contentDescription = stringResource(Res.string.map_add_day))
             }
         }
     }
@@ -283,7 +281,7 @@ private fun DayPill(day: DayTab, selected: Boolean, onPill: () -> Boolean, onCli
                 expanded = isMenuOpen,
                 onDismissRequest = { isMenuOpen = false },
                 actions = listOf(
-                    DropdownAction(stringResource(Res.string.map_delete_day), isDestructive = true, icon = Icons.Outlined.Delete) {
+                    DropdownAction(stringResource(Res.string.map_delete_day), isDestructive = true, icon = TripinlyIcons.Delete) {
                         isMenuOpen = false
                         onDelete()
                     },

@@ -7,12 +7,13 @@
     <string name="error_timeout">A Tripinly túl lassan válaszol. Próbáld újra.</string>
     <string name="error_server">A Tripinly most nem érhető el. Próbáld újra kicsit később.</string>
     <string name="error_unknown">Valami hiba történt. Próbáld újra.</string>
-    <string name="signin_tagline">Tervezz utazásokat együtt másokkal, és fedezd fel a helyeket, amelyeket más utazók szeretnek.</string>
+    <string name="signin_title">Tervezz utat\nközösen.</string>
+    <string name="signin_tagline">Fedezd fel a helyeket, amelyeket más utazók szeretnek.</string>
     <string name="signin_google">Folytatás Google-fiókkal</string>
     <string name="signin_apple">Bejelentkezés Apple-lel</string>
-    <string name="signin_developer_title">Fejlesztői bejelentkezés (csak tesztverziókban)</string>
+    <string name="signin_developer_title">Csak tesztverziókban</string>
     <string name="signin_developer_subject">Tesztfiók neve</string>
-    <string name="signin_developer_button">Bejelentkezés tesztfelhasználóként</string>
+    <string name="signin_developer_button">Belépés</string>
     <string name="signin_reason_session_expired">Kijelentkeztettünk. A folytatáshoz jelentkezz be újra.</string>
     <string name="signin_reason_account_suspended">Ezt a fiókot felfüggesztettük.</string>
     <string name="signin_reason_under_age">A Tripinly 16 éves kortól használható. Az adataidat nem őriztük meg.</string>

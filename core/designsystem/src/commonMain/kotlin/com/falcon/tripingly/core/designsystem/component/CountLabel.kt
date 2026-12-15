@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -84,12 +79,12 @@ private fun CountLabelPreviewContent() {
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
     ) {
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
-        CountLabel(Icons.Outlined.LocalFireDepartment, 1_204, color = muted)
-        CountLabel(Icons.Outlined.FavoriteBorder, 87, color = muted)
-        CountLabel(Icons.Outlined.ChatBubbleOutline, 12_480, color = muted)
-        CountLabel(Icons.Outlined.PhotoCamera, 1_250_000, color = muted)
-        CountLabel(Icons.Outlined.FavoriteBorder, 3, color = muted, size = CountLabelSize.Large)
-        CountLabel(Icons.Outlined.ChatBubbleOutline, 1_204, color = muted, size = CountLabelSize.Compact)
+        CountLabel(TripinlyIcons.Flame, 1_204, color = muted)
+        CountLabel(TripinlyIcons.Heart, 87, color = muted)
+        CountLabel(TripinlyIcons.Comment, 12_480, color = muted)
+        CountLabel(TripinlyIcons.Camera, 1_250_000, color = muted)
+        CountLabel(TripinlyIcons.Heart, 3, color = muted, size = CountLabelSize.Large)
+        CountLabel(TripinlyIcons.Comment, 1_204, color = muted, size = CountLabelSize.Compact)
     }
 }
 

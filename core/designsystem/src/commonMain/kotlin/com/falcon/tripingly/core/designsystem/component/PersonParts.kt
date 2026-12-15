@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -75,7 +77,8 @@ fun PersonRow(
 
 /**
  * A face to tap ([onClick], read out as [onClickLabel]): the avatar with the name under it, [PersonFaceDefaults.Width]
- * wide, and an optional [badge] on the avatar (the members sheet's +).
+ * wide, and an optional [badge] [badgeSize] across on the avatar (the members sheet's +): its centre on the avatar's
+ * bottom end edge, in a see-through gap cut into the avatar, never a ring (Shahin, 2026-12-13).
  */
 @Composable
 fun PersonFace(
@@ -83,12 +86,23 @@ fun PersonFace(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     onClickLabel: String? = null,
+    badgeSize: Dp = 0.dp,
     badge: @Composable BoxScope.() -> Unit = {},
 ) {
     FaceSlot(user.nameOrYou(), onClick, modifier, onClickLabel) {
         Box {
-            AvatarCircle(user, size = AvatarSize.Medium)
-            badge()
+            AvatarCircle(user, size = AvatarSize.Medium, badgeSize = badgeSize)
+            if (badgeSize > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .onBottomEndCorner(cornerRadius = AvatarSize.Medium / 2, badgeSize = badgeSize)
+                        .size(badgeSize)
+                        .padding(AvatarSize.BadgeGap),
+                    contentAlignment = Alignment.Center,
+                    content = badge,
+                )
+            }
         }
     }
 }

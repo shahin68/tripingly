@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,6 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.label
 import com.falcon.tripingly.core.designsystem.component.JoinedButton
 import com.falcon.tripingly.core.designsystem.component.JoinedButtonSlot
@@ -25,6 +24,7 @@ import com.falcon.tripingly.core.model.place.isOnMap
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
+import com.falcon.tripingly.core.model.place.hasSpotComments
 import com.falcon.tripingly.core.model.place.PlaceImage
 import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.generated.resources.*
@@ -64,11 +64,14 @@ internal fun PinCardScope.PlaceCard(
     onOpenDetails: () -> Unit,
     routes: PinRoutesState,
     onGoHere: () -> Unit,
-    onRoute: () -> Unit,
+    /** Route from or to here; null where a map routes only with Go here (Spotlight, as the spot map). */
+    onRoute: (() -> Unit)?,
     /** Around (Pro) on any place, as on a stop (Shahin, 2026-11-17). */
     onAround: (() -> Unit)? = null,
     /** "In N trips" under the credit: the place's public trips. */
     onOpenTrips: (() -> Unit)? = null,
+    /** A custom spot's comments, on its photo next to the flame (only where it has them, see [PlaceDetails.hasSpotComments]). */
+    onOpenComments: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val pagerState = rememberPagerState { images.orEmpty().size }
@@ -84,6 +87,9 @@ internal fun PinCardScope.PlaceCard(
                 pagerState = pagerState,
                 onOpen = onOpenImage,
                 onOpenPhotos = onOpenPhotos.takeIf { address == null },
+                comments = details?.takeIf { it.hasSpotComments && address == null }?.let { commented ->
+                    onOpenComments?.let { PlaceComments(commented.commentCount, it) }
+                },
             )
         },
         credit = {
@@ -91,7 +97,14 @@ internal fun PinCardScope.PlaceCard(
                 PlaceCredit(osm = address != null || details?.isFromOsm == true, images, pagerState, addedBy)
                 // A new spot's line and "In N trips" (board 4, A).
                 SpotCardRows(
-                    line = spotLine(isNew = place.isNew, isOnMap = details?.mySpot?.isOnMap == true, myDaysLeft = details?.mySpot?.daysLeft),
+                    line = spotLine(
+                        isNew = place.isNew,
+                        isOnMap = details?.mySpot?.isOnMap == true,
+                        myDaysLeft = details?.mySpot?.daysLeft,
+                        myState = details?.mySpot?.state,
+                        hot = details?.hot == true,
+                        community = details?.community == true,
+                    ),
                     tripCount = details?.tripCount ?: 0,
                     tripCovers = details?.tripCovers.orEmpty(),
                     other = inOtherTrips,
@@ -124,9 +137,12 @@ internal fun PinCardScope.PlaceViewCard(
     onToggleHot: () -> Unit,
     modifier: Modifier = Modifier,
     showsHot: Boolean = true,
+    /** Its height with the photo at full height ([BigPinCard]). */
+    onFullHeight: ((Int) -> Unit)? = null,
 ) {
     val pagerState = rememberPagerState { card.images.orEmpty().size }
     BigPinCard(
+        onFullHeight = onFullHeight,
         modifier = modifier.widthIn(max = MapCardMaxWidth),
         banner = {
             PlaceBanner(
@@ -145,7 +161,14 @@ internal fun PinCardScope.PlaceViewCard(
                 PlaceCredit(osm = card.details?.isFromOsm == true, card.images, pagerState, card.addedBy)
                 // The spot map's own card: the new spot's line; "In N trips" is in its fact rows (board 9).
                 SpotCardRows(
-                    line = spotLine(isNew = card.place.isNew, isOnMap = card.details?.mySpot?.isOnMap == true, myDaysLeft = card.details?.mySpot?.daysLeft),
+                    line = spotLine(
+                        isNew = card.place.isNew,
+                        isOnMap = card.details?.mySpot?.isOnMap == true,
+                        myDaysLeft = card.details?.mySpot?.daysLeft,
+                        myState = card.details?.mySpot?.state,
+                        hot = card.details?.hot == true,
+                        community = card.details?.community == true,
+                    ),
                     tripCount = 0,
                     tripCovers = emptyList(),
                     other = false,
@@ -177,7 +200,7 @@ private fun PlaceCredit(osm: Boolean, images: List<PlaceImage>?, pagerState: Pag
 @Composable
 internal fun placeButtons(hasPhotos: Boolean, onOpenPhotos: () -> Unit, routes: PinRoutesState, onGoHere: () -> Unit, onRoute: (() -> Unit)?, onAround: (() -> Unit)? = null): List<JoinedButtonSlot> {
     val photos = stringResource(Res.string.map_place_photos)
-    val photo: JoinedButtonSlot = { shape -> JoinedButton(Icons.Outlined.PhotoLibrary, photos, shape, onClick = onOpenPhotos) }
+    val photo: JoinedButtonSlot = { shape -> JoinedButton(TripinlyIcons.Photos, photos, shape, onClick = onOpenPhotos) }
     return listOfNotNull(photo.takeIf { hasPhotos }) + routeButtons(routes, onGoHere, onRoute, onAround)
 }
 

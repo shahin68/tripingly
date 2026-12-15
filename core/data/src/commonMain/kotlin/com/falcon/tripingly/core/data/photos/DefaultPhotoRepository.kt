@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.map
 import com.falcon.tripingly.core.common.result.onSuccess
+import com.falcon.tripingly.core.data.places.toHidden
 import com.falcon.tripingly.core.data.config.AppConfigRepository
 import com.falcon.tripingly.core.data.realtime.Coalescer
 import com.falcon.tripingly.core.data.social.SocialRepository
@@ -12,14 +13,20 @@ import com.falcon.tripingly.core.data.trips.TripLocalDataSource
 import com.falcon.tripingly.core.data.trips.isConnectionProblem
 import com.falcon.tripingly.core.data.trips.toMarker
 import com.falcon.tripingly.core.model.photo.Photo
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.trip.TripMarker
-import com.falcon.tripingly.core.network.model.CoverDto
+import com.falcon.tripingly.core.model.Page
+import com.falcon.tripingly.core.model.photo.PhotoShownIn
+import com.falcon.tripingly.core.model.photo.PhotoWithPlace
 import com.falcon.tripingly.core.network.model.PhotoDto
+import com.falcon.tripingly.core.network.model.PhotoShownInDto
+import com.falcon.tripingly.core.network.model.ProfilePhotoDto
+import com.falcon.tripingly.core.network.model.ProfilePhotoPageDto
 import com.falcon.tripingly.core.network.model.UploadUrlRequestDto
 import com.falcon.tripingly.core.network.photos.PhotosApi
 import com.falcon.tripingly.core.network.photos.StorageClient
@@ -54,6 +61,9 @@ internal class DefaultPhotoRepository(
 
     private val galleries = MutableStateFlow<Map<PhotoOwner, List<Photo>>>(emptyMap())
 
+    /** Per stop, whether its place has a public album, see [hasPublicAlbum]. */
+    private val publicAlbums = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
     /** Picked images still on the phone, with where to read them from. */
     private val queue = MutableStateFlow<List<QueuedImage>>(emptyList())
 
@@ -65,24 +75,25 @@ internal class DefaultPhotoRepository(
     /** Reloads a marker for its cover and photo count, once per burst of changes. */
     private val markerRefreshes = Coalescer(scope) { refreshMarker(it) }
 
-    /**
-     * My photos sent from a stop that the server kept as its spot's (the maker's stop at their spot on the map), by
-     * photo id: their ready event comes to me alone, as a place photo's, and the stop is loaded again for its pin.
-     */
-    private val spotPhotoStops = MutableStateFlow<Map<String, String>>(emptyMap())
-
     override fun photos(owner: PhotoOwner): Flow<List<Photo>?> =
         galleries.map { it[owner] }.distinctUntilChanged()
+
+    override fun hasPublicAlbum(markerId: String): Flow<Boolean?> =
+        publicAlbums.map { it[markerId] }.distinctUntilChanged()
 
     override fun uploads(owner: PhotoOwner): Flow<List<PhotoUpload>> =
         queue.map { images -> images.map { it.upload }.filter { it.owner == owner } }.distinctUntilChanged()
 
     override suspend fun loadPhotos(owner: PhotoOwner): AppResult<List<Photo>, DataError.Network> {
+        // A stop's trip album, then its place's public album (people's photos, then Commons), as one list: each photo's
+        // owner says which album it is in. Both come ranked by the server and keep that order.
         val result = when (owner) {
-            is PhotoOwner.Stop -> api.photos(owner.markerId)
+            is PhotoOwner.Stop -> api.photos(owner.markerId).map { albums ->
+                publicAlbums.update { it + (owner.markerId to albums.hasPublicAlbum) }
+                albums.trip + albums.public
+            }
             is PhotoOwner.Place -> api.placePhotos(owner.placeId)
         }
-        // Both come ranked by the server and keep that order.
         return result.map { photos -> photos.map { it.toPhoto() }.also { gallery -> galleries.update { it + (owner to gallery) } } }
     }
 
@@ -101,24 +112,37 @@ internal class DefaultPhotoRepository(
         queue.update { images -> images.filterNot { it.upload.key == key } }
     }
 
-    override suspend fun setCover(markerId: String, photoId: String): AppResult<Unit, DataError.Network> =
-        api.setCover(markerId, CoverDto(photoId)).map { local.saveMarkers(listOf(it.toMarker())) }
-
     override suspend fun deletePhoto(photo: Photo): AppResult<Unit, DataError.Network> =
-        api.delete(photo.id).map {
-            // A spot's photo also shows in its stops' grids, and may be their pins' image.
-            val shownOnStops = galleries.value.filter { (owner, gallery) -> owner is PhotoOwner.Stop && gallery.any { it.id == photo.id } }.keys
-            removePhoto(photo.id)
-            val stop = photo.owner as? PhotoOwner.Stop
-                ?: return@map shownOnStops.forEach { markerRefreshes.request((it as PhotoOwner.Stop).markerId) }
-            val marker = cachedMarker(stop.markerId)
-            // When the cover goes, the pin goes back to the place's image, so only then is the marker asked for again.
-            if (marker != null && marker.coverPhotoId != photo.id) {
-                local.saveMarkers(listOf(marker.copy(photoCount = (marker.photoCount - 1).coerceAtLeast(0))))
-            } else {
-                refreshMarker(stop.markerId)
-            }
+        api.delete(photo.id).map { takeOff(photo) }
+
+    override suspend fun removeFromTrip(photo: Photo): AppResult<Unit, DataError.Network> {
+        val stop = photo.owner as? PhotoOwner.Stop ?: return AppResult.Success(Unit)
+        return api.removeFromTrip(stop.markerId, photo.id).map { takeOff(photo) }
+    }
+
+    override suspend fun myPhotos(cursor: String?): AppResult<Page<PhotoWithPlace>, DataError.Network> =
+        api.myPhotos(cursor, PAGE_SIZE).map { it.toProfilePhotos() }
+
+    override suspend fun photosOf(username: String, cursor: String?): AppResult<Page<PhotoWithPlace>, DataError.Network> =
+        api.photosOf(username, cursor, PAGE_SIZE).map { it.toProfilePhotos() }
+
+    /**
+     * The photo is gone from every gallery here. A public album photo also shows in its stops' sheets and may be their
+     * pins' image; a trip album photo may have been its stop's cover, which the server moves on to the next best photo.
+     */
+    private suspend fun takeOff(photo: Photo) {
+        val shownOnStops = galleries.value.filter { (owner, gallery) -> owner is PhotoOwner.Stop && gallery.any { it.id == photo.id } }.keys
+        removePhoto(photo.id)
+        val stop = photo.owner as? PhotoOwner.Stop
+            ?: return shownOnStops.forEach { markerRefreshes.request((it as PhotoOwner.Stop).markerId) }
+        val marker = cachedMarker(stop.markerId)
+        // Only a cover going changes the pin, so only then is the marker asked for again.
+        if (marker != null && marker.coverPhotoId != photo.id) {
+            local.saveMarkers(listOf(marker.copy(photoCount = (marker.photoCount - 1).coerceAtLeast(0))))
+        } else {
+            refreshMarker(stop.markerId)
         }
+    }
 
     override suspend fun setLiked(photo: Photo, liked: Boolean): AppResult<Unit, DataError.Network> {
         val before = galleries.value.values.firstNotNullOfOrNull { gallery -> gallery.firstOrNull { it.id == photo.id } } ?: photo
@@ -156,13 +180,7 @@ internal class DefaultPhotoRepository(
                 is AppResult.Success -> {
                     // Processing now; the live connection says when it's ready, and may have said so already.
                     // In the gallery before the upload goes, so it never disappears in between.
-                    val photo = result.data
-                    savePhoto(photo, replace = false)
-                    // A spot's photo sent from my stop shows in the stop's grid too, as the server lists it there.
-                    if (owner is PhotoOwner.Stop && photo.owner != owner) {
-                        savePhoto(photo, replace = false, into = owner)
-                        spotPhotoStops.update { it + (photo.id to owner.markerId) }
-                    }
+                    savePhoto(result.data, replace = false)
                     dismissUpload(key)
                 }
             }
@@ -220,8 +238,8 @@ internal class DefaultPhotoRepository(
                 // deletePhoto has updated the stop already.
                 if (!byMe) markerRefreshes.request(event.markerId)
             }
-            // setCover has saved the stop already.
-            is RealtimeEvent.MarkerCoverChanged -> if (!byMe) markerRefreshes.request(event.markerId)
+            // The server keeps the cover (the trip album's best photo): a like of mine can move it too.
+            is RealtimeEvent.MarkerCoverChanged -> markerRefreshes.request(event.markerId)
             // Other people's likes; mine came back with my own request (a late event could be older).
             is RealtimeEvent.LikeCountChanged ->
                 if (!byMe && event.targetType == LikeTarget.Photo.wireName) updatePhoto(event.targetId) { it.copy(likeCount = event.count) }
@@ -232,16 +250,8 @@ internal class DefaultPhotoRepository(
     /** My place photo finished processing (or failed); it comes to me alone, since a place has no trip room. */
     internal fun applyLive(event: RealtimeEvent.ToMe) {
         when (event) {
-            is RealtimeEvent.PlacePhotoSaved -> {
-                val photo = event.photo.toPhoto()
-                savePhoto(photo, replace = true)
-                // Its stop's pin shows the spot's image, which may be this photo now.
-                if (photo.status == PhotoStatus.Ready) spotPhotoStop(photo.id)?.let(markerRefreshes::request)
-            }
-            is RealtimeEvent.PlacePhotoFailed -> {
-                updatePhoto(event.photoId) { it.copy(status = PhotoStatus.Failed) }
-                spotPhotoStop(event.photoId)
-            }
+            is RealtimeEvent.PlacePhotoSaved -> savePhoto(event.photo.toPhoto(), replace = true)
+            is RealtimeEvent.PlacePhotoFailed -> updatePhoto(event.photoId) { it.copy(status = PhotoStatus.Failed) }
         }
     }
 
@@ -255,22 +265,15 @@ internal class DefaultPhotoRepository(
         }
     }
 
-    /** The stop a spot's photo was sent from (see [spotPhotoStops]), forgotten once it's done. */
-    private fun spotPhotoStop(photoId: String): String? {
-        val markerId = spotPhotoStops.value[photoId] ?: return null
-        spotPhotoStops.update { it - photoId }
-        return markerId
-    }
-
     /** Loads the stop again, once per burst: a stop someone else added comes live without its place's image. */
     internal fun refreshStop(markerId: String) = markerRefreshes.request(markerId)
 
     /**
-     * A new photo joins a loaded gallery ([into], its own by default) at the top; a known one is replaced
-     * ([replace]) in every gallery that shows it, or kept (it may be newer).
-     * A photo can show in more than one: a liked trip photo is in its stop's gallery and its place's.
+     * A new photo joins its own loaded gallery at the top; a known one is replaced ([replace]) in every gallery that
+     * shows it, or kept (it may be newer). A place's public album photo also shows in its stops' sheets.
      */
-    private fun savePhoto(photo: Photo, replace: Boolean, into: PhotoOwner = photo.owner) {
+    private fun savePhoto(photo: Photo, replace: Boolean) {
+        val into = photo.owner ?: return
         galleries.update { all ->
             val withPhoto = if (replace) all.mapValues { (_, gallery) -> gallery.map { if (it.id == photo.id) photo else it } } else all
             val gallery = withPhoto[into] ?: return@update withPhoto
@@ -283,6 +286,9 @@ internal class DefaultPhotoRepository(
     private fun updatePhoto(photoId: String, change: (Photo) -> Photo) {
         galleries.update { all -> all.mapValues { (_, gallery) -> gallery.map { if (it.id == photoId) change(it) else it } } }
     }
+
+    /** My hidden photo was appealed here: it shows Appealed in every gallery that shows it. */
+    fun markAppealed(photoId: String) = updatePhoto(photoId) { it.copy(hidden = it.hidden?.copy(appeal = AppealStatus.OPEN)) }
 
     /** Takes the photo out of every gallery that shows it (see [savePhoto]). */
     private fun removePhoto(photoId: String) {
@@ -309,18 +315,19 @@ internal class DefaultPhotoRepository(
     /** Forgets everything; the next account starts empty. */
     fun clear() {
         galleries.value = emptyMap()
+        publicAlbums.value = emptyMap()
         queue.value = emptyList()
-        spotPhotoStops.value = emptyMap()
     }
 
     private companion object {
         val RETRY_DELAYS = listOf(1.seconds, 2.seconds)
+        const val PAGE_SIZE = 30
     }
 }
 
 internal fun PhotoDto.toPhoto() = Photo(
     id = id,
-    owner = markerId?.let { PhotoOwner.Stop(it) } ?: PhotoOwner.Place(requireNotNull(placeId) { "A photo has a marker or a place" }),
+    owner = ownerOf(markerId, placeId),
     status = when (status) {
         PhotoDto.Status.PENDING_UPLOAD -> PhotoStatus.Uploading
         PhotoDto.Status.PROCESSING -> PhotoStatus.Processing
@@ -336,4 +343,42 @@ internal fun PhotoDto.toPhoto() = Photo(
     uploader = uploader?.toUser(),
     credit = credit?.let { ImageCredit(it.author, it.title, it.license, it.licenseUrl, it.sourceUrl) },
     thumbCrop = thumbCrop?.toFloat(),
+    hidden = hidden?.toHidden(),
+)
+
+/** A trip album photo has its stop, a public album photo its place; one of my photos shown nowhere has neither. */
+private fun ownerOf(markerId: String?, placeId: String?): PhotoOwner? =
+    markerId?.let { PhotoOwner.Stop(it) } ?: placeId?.let { PhotoOwner.Place(it) }
+
+private fun ProfilePhotoPageDto.toProfilePhotos() = Page(items.map { it.toProfilePhoto() }, nextCursor)
+
+private fun ProfilePhotoDto.toProfilePhoto() = PhotoWithPlace(
+    photo = Photo(
+        id = id,
+        owner = ownerOf(markerId, placeId),
+        // Only ready photos are listed.
+        status = PhotoStatus.Ready,
+        thumbUrl = thumbUrl,
+        displayUrl = displayUrl,
+        width = width?.toInt(),
+        height = height?.toInt(),
+        likeCount = likeCount.toInt(),
+        likedByMe = likedByMe,
+        uploader = uploader?.toUser(),
+        credit = null,
+        thumbCrop = thumbCrop?.toFloat(),
+        hidden = hidden?.toHidden(),
+    ),
+    shownIn = shownIn?.let { place ->
+        when (place.kind) {
+            PhotoShownInDto.Kind.STOP -> PhotoShownIn.Stop(
+                tripId = requireNotNull(place.tripId) { "A stop has its trip" },
+                dayId = place.dayId,
+                markerId = requireNotNull(place.markerId) { "A stop has its id" },
+                placeId = place.placeId,
+                name = place.name,
+            )
+            PhotoShownInDto.Kind.PLACE -> PhotoShownIn.Place(place.placeId, place.name)
+        }
+    },
 )

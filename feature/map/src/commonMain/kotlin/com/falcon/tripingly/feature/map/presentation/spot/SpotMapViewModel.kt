@@ -20,10 +20,14 @@ import com.falcon.tripingly.core.location.GetCurrentLocationUseCase
 import com.falcon.tripingly.core.location.model.Coordinates
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.config.AppConfig
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.MySpot
+import com.falcon.tripingly.core.model.place.RealQuestion
+import com.falcon.tripingly.core.model.place.hasSpotComments
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.social.HotState
 import com.falcon.tripingly.core.model.trip.GeoPoint
@@ -88,6 +92,8 @@ import kotlinx.datetime.LocalTime
  */
 class SpotMapViewModel(
     private val placeId: String,
+    /** Opened from a push about its comments (`tripinly://places/{id}/comments`): they open once the spot is there. */
+    private var showComments: Boolean = false,
     private val placeRepository: PlaceRepository,
     private val socialRepository: SocialRepository,
     spotRepository: SpotRepository,
@@ -119,7 +125,7 @@ class SpotMapViewModel(
     /** Where the map's camera goes; the map view runs each command once. */
     val cameraCommands: Flow<CameraCommand> = camera.commands
 
-    private val selection = MapSelection(context, camera, placeRepository, socialRepository)
+    private val selection = MapSelection(context, camera, placeRepository, socialRepository, livePlaceElsewhere = placeId)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
         context, camera, selection, routeRepository, markerRepository, ::hasRoutes,
@@ -136,7 +142,7 @@ class SpotMapViewModel(
         if (addedPlaceId == placeId) viewModelScope.launch { placeRepository.place(placeId).onSuccess { details -> spot.update { it.copy(details = details) } } }
         sendEvent(MapEvent.AddedToMyTrip)
     }
-    private val cardPhotos = MapCardPhotos(context, photoRepository)
+    private val cardPhotos = MapCardPhotos(context, photoRepository, socialRepository)
     /** My own spot's Retry and Edit spot, also for the spot itself, whose details the spot map keeps in [spot]. */
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
@@ -169,6 +175,20 @@ class SpotMapViewModel(
                 spot.update { it.copy(hot = hot) }
             }
         }
+        // The spot is live while its map shows (Shahin, 2026-12-13: "literally every social change on it should be live"):
+        // what others change on it (flames, comments, its state, an edit) shows here, the camera staying where it is.
+        // Its photos are its card's and Photos sheet's to follow.
+        context.whileShown {
+            socialRepository.placeChanges(placeId).conflate().collect { refreshSpot() }
+        }
+    }
+
+    /** The spot's details again after someone else changed it; the pin the map has stays, and a flame tap on its way wins. */
+    private suspend fun refreshSpot() {
+        val details = (placeRepository.place(placeId) as? AppResult.Success)?.data ?: return
+        val isTapping = hotJob?.isActive == true
+        if (!isTapping) confirmedHot = HotState(details.hotByMe, details.hotCount)
+        spot.update { it.copy(details = details.copy(pin = details.pin ?: it.details?.pin), hot = if (isTapping) it.hot else confirmedHot) }
     }
 
     /** The spot map's own buttons. */
@@ -178,7 +198,7 @@ class SpotMapViewModel(
             SpotMapAction.Retry -> load()
             SpotMapAction.ToggleHot -> toggleHot()
             SpotMapAction.OpenOwner -> spot.value.details?.addedBy?.let { sendEvent(MapEvent.OpenProfile(it.username)) }
-            SpotMapAction.OpenPhotos -> spotPin()?.let { pin -> context.update { it.copy(sheet = Sheet.PlacePhotos(pin)) } }
+            SpotMapAction.OpenPhotos -> spotPin()?.let { pin -> context.update { it.copy(sheet = Sheet.PlacePhotos(pin, canAdd = spot.value.details?.canAddPhotos ?: true)) } }
             SpotMapAction.GoHere -> {
                 // A second tap closes the route; the spot's card comes back, as when the route's card closes.
                 val wasOn = spotPin()?.let { model.route.isGoingTo(it.location) } == true
@@ -188,12 +208,14 @@ class SpotMapViewModel(
             SpotMapAction.Around -> forSpot { around.open() }
             SpotMapAction.Add -> forSpot { addToTrip.open(fromDetails = false) }
             SpotMapAction.EditSpot -> spots.openEdit(placeId, fromDetails = false)
-            SpotMapAction.TakeOff -> spot.value.details?.let { spots.takeOff(placeId, it.name) }
-            SpotMapAction.PutBack -> spots.putBack(placeId, fromDetails = false)
+            SpotMapAction.PutOnSpotlight -> spot.value.details?.let { spots.putOnSpotlight(placeId, it.name) }
+            SpotMapAction.Leave -> spot.value.details?.let { spots.leave(placeId, it.name) }
+            is SpotMapAction.Vote -> spots.vote(placeId, action.real)
+            SpotMapAction.OpenComments -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotComments(placeId, details.name)) } }
             SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, fromDetails = false)) } }
-            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(placeId, it.name, it.mySpot?.hiddenReason)) }
+            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Spot(placeId), it.name, it.mySpot?.hiddenReason))) }
             is SpotMapAction.SheetRested -> raisePins(action.pulledUp / 2)
         }
     }
@@ -212,7 +234,7 @@ class SpotMapViewModel(
             is MapAction.PinRoute.Close -> routes.closeRouteBar()
             is MapAction.Plan -> onPlan(action)
             is MapAction.PlaceCard.OpenImage -> selection.openPlaceImage(action.index)
-            is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.let { place -> context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen())) } }
+            is MapAction.PlaceCard.OpenPhotos -> selection.selectedPlace?.let { place -> context.update { it.copy(sheet = Sheet.PlacePhotos(place.place, fromDetails = isDetailsOpen(), canAdd = place.details?.canAddPhotos ?: true)) } }
             is MapAction.PlaceCard.OpenTrips -> context.update { it.copy(sheet = Sheet.SpotTrips(action.placeId, action.count, fromDetails = isDetailsOpen())) }
             is MapAction.PlaceCard.Report -> sharing.report(ReportTarget.Place, action.placeId)
             is MapAction.PlaceCard.OpenDetails -> if (selection.selectedPlace != null) context.update { it.copy(sheet = Sheet.Details) }
@@ -290,20 +312,23 @@ class SpotMapViewModel(
     /** My spot's Edit spot, for a spot of mine around this one too (its details sheet). */
     private fun onSpot(action: MapAction.Spot) {
         when (action) {
-            is MapAction.Spot.Appeal -> sendEvent(MapEvent.OpenAppeal(action.placeId, action.name, action.reason))
             is MapAction.Spot.Edit -> spots.openEdit(action.placeId, fromDetails = isDetailsOpen())
             is MapAction.Spot.PickCategory -> spots.pickCategory(action.category)
-            is MapAction.Spot.SetPublic -> spots.setPublic(action.isPublic)
             is MapAction.Spot.Save -> spots.save()
+            is MapAction.Spot.ConfirmSave -> spots.confirmSave()
+            is MapAction.Spot.DismissSave -> spots.dismissSave()
             is MapAction.Spot.KeepName -> spots.keepName()
-            is MapAction.Spot.AnswerWhatGoesPublic -> spots.answerWhatGoesPublic(action.putOnMap)
-            is MapAction.Spot.ConfirmTakeOff -> spots.confirmTakeOff()
-            is MapAction.Spot.DismissTakeOff -> spots.dismissTakeOff()
+            is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
+            is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
+            is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
+            is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
+            is MapAction.Spot.DismissLeave -> spots.dismissLeave()
             is MapAction.Spot.Delete -> spots.delete(action.placeId, action.name)
             is MapAction.Spot.ConfirmDelete -> spots.confirmDelete()
             is MapAction.Spot.DismissDelete -> spots.dismissDelete()
-            is MapAction.Spot.TakeOff -> spots.takeOff(action.placeId, action.name)
-            is MapAction.Spot.PutBack -> spots.putBack(action.placeId, fromDetails = true)
+            is MapAction.Spot.Vote -> spots.vote(action.placeId, action.real)
+            is MapAction.Spot.OpenComments -> context.update { it.copy(sheet = Sheet.SpotComments(action.placeId, action.name, fromDetails = isDetailsOpen())) }
         }
     }
 
@@ -311,6 +336,7 @@ class SpotMapViewModel(
         when (action) {
             is MapAction.Sheet.ClosePlaceImage -> selection.openPlaceImage(null)
             is MapAction.Sheet.ReportPhoto -> sharing.reportPhoto(action.photo)
+            is MapAction.Sheet.Appeal -> sendEvent(MapEvent.OpenAppeal(action.item))
             is MapAction.Sheet.OpenProfile -> sendEvent(MapEvent.OpenProfile(action.username))
             is MapAction.Sheet.PickTrip -> addToTrip.pickTrip(action.tripId)
             is MapAction.Sheet.PickDay -> addToTrip.pickDay(action.dayId)
@@ -346,6 +372,8 @@ class SpotMapViewModel(
             confirmedHot = HotState(details.hotByMe, details.hotCount)
             spot.update { it.copy(details = details, isLoading = false, hot = confirmedHot) }
             openSpot(zoom = SPOT_ZOOM)
+            if (showComments && details.hasSpotComments) context.update { it.copy(sheet = Sheet.SpotComments(placeId, details.name)) }
+            showComments = false
         }
     }
 
@@ -451,6 +479,8 @@ class SpotMapViewModel(
                 showsHot = details.showsHot,
                 canMarkHot = details.canMarkHot,
                 isNew = pin.isNew,
+                community = details.community,
+                isHotSpot = details.hot,
                 tripCount = details.tripCount,
                 tripCovers = details.tripCovers,
                 description = details.description,
@@ -458,7 +488,10 @@ class SpotMapViewModel(
                 website = details.website,
                 routes = model.route.pinRoutes(pin.location, hasLocation = model.location.current != null).copy(isAroundOn = model.around?.center == pin.location),
                 mySpot = details.mySpot,
-                isSendingPublicMap = pin.id in model.publicMapSendingIds,
+                realQuestion = details.realQuestion,
+                commentCount = details.commentCount,
+                hasComments = details.hasSpotComments,
+                canAddPhotos = details.canAddPhotos,
             ),
             isLoading = spot.isLoading,
             loadError = spot.loadError,
@@ -529,6 +562,10 @@ data class SpotState(
     val canMarkHot: Boolean = true,
     /** A custom spot new on the map: the card says flames keep it there. */
     val isNew: Boolean = false,
+    /** A community spot: its maker left it, its card says so. */
+    val community: Boolean = false,
+    /** A custom spot on Spotlight that is hot now: its card says "Hot spot" (not [isHot], my own flame). */
+    val isHotSpot: Boolean = false,
     /** Trips with a stop here (mine, private too, and others' public ones), and the covers of the first three. */
     val tripCount: Int,
     val tripCovers: List<String> = emptyList(),
@@ -539,10 +576,15 @@ data class SpotState(
     val website: String? = null,
     /** The bar's Go here and Around, on while they show for the spot. */
     val routes: PinRoutesState = PinRoutesState(),
-    /** What only its maker sees: why it is off the map, Edit spot. */
+    /** What only its maker sees: why it is off Spotlight, Edit spot, Put on Spotlight, Leave or Delete. */
     val mySpot: MySpot? = null,
-    /** Its Take off / Put back is on its way: the row spins. */
-    val isSendingPublicMap: Boolean = false,
+    /** "Is this spot real?" for me; null when I can't answer it. */
+    val realQuestion: RealQuestion? = null,
+    /** A custom spot on Spotlight: its comments button shows first in the bar, with [commentCount]. */
+    val hasComments: Boolean = false,
+    val commentCount: Int = 0,
+    /** Its photo strip offers "Add the first photo" (the server's flag, as in its Photos sheet). */
+    val canAddPhotos: Boolean = true,
 )
 
 sealed interface SpotMapAction {
@@ -556,12 +598,16 @@ sealed interface SpotMapAction {
     data object Around : SpotMapAction
     data object Add : SpotMapAction
     data object EditSpot : SpotMapAction
-    /** My spot on the map: Take off the public map, asked first. */
-    data object TakeOff : SpotMapAction
-    /** "Put back on the public map" on my spot taken off it. */
-    data object PutBack : SpotMapAction
-    /** My spot, in any state: Delete spot, asked first; once deleted the spot map goes back (Shahin, 2026-12-04). */
+    /** My trip spot: Put on Spotlight, asked first. */
+    data object PutOnSpotlight : SpotMapAction
+    /** My spot others added to: Leave this spot, asked first. */
+    data object Leave : SpotMapAction
+    /** My spot nobody else added to: Delete spot, asked first; once deleted the spot map goes back (Shahin, 2026-12-04). */
     data object DeleteSpot : SpotMapAction
+    /** "Is this spot real?": Yes ([real]) or No. */
+    data class Vote(val real: Boolean) : SpotMapAction
+    /** The spot's comments. */
+    data object OpenComments : SpotMapAction
     /** Someone else's custom spot: Report spot. */
     data object ReportSpot : SpotMapAction
 

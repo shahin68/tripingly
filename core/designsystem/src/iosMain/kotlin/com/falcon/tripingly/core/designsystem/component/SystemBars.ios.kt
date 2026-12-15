@@ -25,3 +25,6 @@ internal actual fun viewerPopupProperties() = PopupProperties(
 
 internal actual val viewerInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Top).union(WindowInsets.safeSides)
+
+/** See the expect: only iOS reports the lift as a flick back. */
+internal actual val listFlingCanPointBack: Boolean = true

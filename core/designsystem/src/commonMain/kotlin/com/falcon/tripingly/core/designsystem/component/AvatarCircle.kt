@@ -2,8 +2,12 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -11,18 +15,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,15 +43,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
+import com.falcon.tripingly.core.designsystem.generated.resources.Res
+import com.falcon.tripingly.core.designsystem.generated.resources.trusted_star
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.trip.ProfilePhoto
 import com.falcon.tripingly.core.model.trip.UserSummary
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * A person as a round avatar: their profile [photo], or without one the first letter of [name] on a quiet
- * neutral circle (people have no colours). The letter also shows while the photo loads.
+ * neutral circle (people have no colours). The letter also shows while the photo loads. A [trusted] person gets the
+ * gold [TrustStar] on the circle's top end, in a see-through gap cut into it (Shahin, 2026-12-13); inline
+ * avatars smaller than [AvatarSize.Small] leave it out, where it couldn't be seen. [onClick] makes the avatar one
+ * tappable button (the caller's label in [modifier] included, or [onClickLabel] for what a tap does) with its ripple
+ * clipped to the circle; clip the avatar from outside and the star is cut off.
+ * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
+ * [badgeSize] cuts a round gap that big on the bottom end curve for a badge the caller draws there with
+ * [onBottomEndCorner] (the pen on my own profile). [onStarClick] makes the star a button of its own, without a ripple.
  */
 @Composable
 fun AvatarCircle(
@@ -46,36 +69,130 @@ fun AvatarCircle(
     photo: ProfilePhoto?,
     modifier: Modifier = Modifier,
     size: Dp = AvatarSize.Medium,
+    trusted: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    letterBackground: Color = MaterialTheme.extendedColors.avatar,
+    badgeSize: Dp = 0.dp,
+    onStarClick: (() -> Unit)? = null,
 ) {
+    // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
+    // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
+    val interactions = remember { MutableInteractionSource() }
     Box(
-        modifier = modifier
+        modifier
             .size(size)
-            .skeleton(CircleShape)
-            .clip(CircleShape)
-            .background(MaterialTheme.extendedColors.avatar),
-        contentAlignment = Alignment.Center,
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = interactions, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
-        Text(
-            text = name.trim().firstOrNull()?.uppercase().orEmpty(),
-            color = MaterialTheme.extendedColors.onAvatar,
-            style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-        )
-        if (photo != null) {
-            val context = LocalPlatformContext.current
-            AsyncImage(
-                model = remember(context, photo) { photoRequest(context, photo.id, photo.thumbUrl, PhotoSize.Thumb) },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.matchParentSize(),
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .skeleton(CircleShape)
+                .avatarCut(size, star = trusted, badgeSize = badgeSize)
+                .clip(CircleShape)
+                .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
+                .background(letterBackground),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = name.trim().firstOrNull()?.uppercase().orEmpty(),
+                color = MaterialTheme.extendedColors.onAvatar,
+                style = if (size >= AvatarSize.Medium) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
             )
+            if (photo != null) {
+                val context = LocalPlatformContext.current
+                AsyncImage(
+                    model = remember(context, photo) { photoRequest(context, photo.id, photo.thumbUrl, PhotoSize.Thumb) },
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
+        if (trusted) AvatarTrustStar(size, onStarClick)
     }
 }
 
-/** [AvatarCircle] for a [user]. */
+/**
+ * The gold [TrustStar] of an avatar [avatarSize] across, on its top end corner, in a box the avatar's size; cut the
+ * avatar under it with [avatarCut] (or [cutAvatarTrustStar] where several avatars overlap). [AvatarCircle] does both
+ * itself; a caller that puts something over its avatars (the next face of a row) draws the avatars without it and this
+ * after them, so nothing covers the star. Left out below [AvatarSize.Small], where it couldn't be seen.
+ */
 @Composable
-fun AvatarCircle(user: UserSummary, modifier: Modifier = Modifier, size: Dp = AvatarSize.Medium) =
-    AvatarCircle(user.displayName, user.photo, modifier, size)
+fun BoxScope.AvatarTrustStar(avatarSize: Dp, onClick: (() -> Unit)? = null) {
+    if (avatarSize < AvatarSize.Small) return
+    val starSize = avatarSize * TRUSTED_STAR_SIZE
+    val label = stringResource(Res.string.trusted_star)
+    TrustStar(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .onTopEndCorner(cornerRadius = avatarSize / 2, indicatorSize = starSize)
+            .size(starSize)
+            // A star of its own to tap, without a ripple (Shahin, 2026-12-14): on my profile it opens the star screen.
+            .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick) else Modifier)
+            .semantics { contentDescription = label },
+    )
+}
+
+/**
+ * Cuts see-through gaps out of what an avatar [avatarSize] across draws, so the background shows through, never a ring
+ * of a guessed colour (Shahin, 2026-12-13: "properly cut"): around its [AvatarTrustStar] when [star], and a round gap
+ * [badgeSize] across on its bottom end curve for a badge drawn there with [onBottomEndCorner].
+ */
+fun Modifier.avatarCut(avatarSize: Dp, star: Boolean, badgeSize: Dp = 0.dp): Modifier {
+    val cutsStar = star && avatarSize >= AvatarSize.Small
+    if (!cutsStar && badgeSize <= 0.dp) return this
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            if (cutsStar) cutAvatarTrustStar(avatarSize.toPx(), avatarStart = 0f)
+            if (badgeSize > 0.dp) {
+                // Centred on the circle's bottom end curve, where [onBottomEndCorner] puts the badge.
+                val avatarRadius = avatarSize.toPx() / 2
+                val fromCentre = avatarRadius * CORNER_POINT
+                val x = avatarRadius + if (layoutDirection == LayoutDirection.Rtl) -fromCentre else fromCentre
+                drawCircle(Color.Black, badgeSize.toPx() / 2, Offset(x, avatarRadius + fromCentre), blendMode = BlendMode.Clear)
+            }
+        }
+}
+
+/**
+ * Cuts the gap for the [AvatarTrustStar] of the avatar [avatarSize] across whose start edge is [avatarStart] from this
+ * layer's start (mirrored right to left), out of everything drawn so far: a row of overlapping faces cuts the next face
+ * too. Draw in an offscreen layer.
+ */
+fun DrawScope.cutAvatarTrustStar(avatarSize: Float, avatarStart: Float) {
+    val radius = avatarSize / 2
+    val fromCentre = radius * CORNER_POINT
+    val x = avatarStart + radius + fromCentre
+    cutTrustStar(
+        center = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, radius - fromCentre),
+        starSize = avatarSize * TRUSTED_STAR_SIZE,
+    )
+}
+
+/** Where a circle's top end corner point lies from its centre, across and up: cos 45°, as [onTopEndCorner] puts it. */
+private const val CORNER_POINT = 0.7071f
+
+/** [AvatarCircle] for a [user], with their trust star. */
+@Composable
+fun AvatarCircle(
+    user: UserSummary,
+    modifier: Modifier = Modifier,
+    size: Dp = AvatarSize.Medium,
+    onClick: (() -> Unit)? = null,
+    badgeSize: Dp = 0.dp,
+) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick, badgeSize = badgeSize)
+
+/** The trust star's size, as a part of the avatar's. */
+private const val TRUSTED_STAR_SIZE = 0.36f
 
 /**
  * An avatar with the name and `@handle` below that the user taps to pick or unpick the person,
@@ -109,7 +226,7 @@ fun AvatarChoice(
             )
             if (selected) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = TripinlyIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
@@ -182,6 +299,8 @@ object AvatarSize {
     internal val Ring = 2.dp
     internal val Badge = 20.dp
     internal val BadgePadding = 3.dp
+    /** The see-through gap cut around a badge on an avatar (the pen, the members sheet's +). */
+    val BadgeGap = 2.dp
 }
 
 
@@ -193,6 +312,7 @@ private fun AvatarChoicePreview() {
             AvatarChoice(UserSummary("1", "anna", "Anna"), selected = true, onToggle = {})
             AvatarChoice(UserSummary("2", "jonas.k", "Jonas"), selected = false, onToggle = {})
             AvatarChoice(UserSummary("3", "max", "Maximilian-Alexander"), selected = false, onToggle = {})
+            AvatarCircle(UserSummary("4", "lena", "Lena", trusted = true), size = AvatarSize.Row)
         }
     }
 }
@@ -204,6 +324,7 @@ private fun AvatarChoiceDarkPreview() {
         Row(Modifier.background(MaterialTheme.colorScheme.surface)) {
             AvatarChoice(UserSummary("1", "anna", "Anna"), selected = true, onToggle = {})
             AvatarCircle(name = "Lena", photo = null, size = AvatarSize.Small)
+            AvatarCircle(UserSummary("4", "lena", "Lena", trusted = true), size = AvatarSize.Medium)
         }
     }
 }

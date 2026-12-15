@@ -16,6 +16,7 @@ import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.CommentTarget
 import com.falcon.tripingly.core.model.social.LikeTarget
 import com.falcon.tripingly.core.model.social.ReportTarget
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -50,7 +51,8 @@ import kotlinx.coroutines.launch
  * while the sheet is open, and the server sends no pushes about this stop's comments meanwhile.
  */
 class StopCommentsViewModel(
-    private val markerId: String,
+    /** A trip's stop, or a spot: both live while the sheet shows, a spot's by loading again ([CommentChange.Reload]). */
+    private val target: CommentTarget,
     /** The trip's owner and members but me, and whether my friends can be mentioned too (a public trip). */
     mentionable: Mentionable,
     private val socialRepository: SocialRepository,
@@ -111,7 +113,7 @@ class StopCommentsViewModel(
     private fun load(cursor: String?) {
         _uiState.update { it.copy(isLoading = true) }
         viewModelScope.launch {
-            when (val result = socialRepository.comments(markerId, cursor)) {
+            when (val result = socialRepository.comments(target, cursor)) {
                 is AppResult.Success -> _uiState.update { state ->
                     // A live comment may already be in the list.
                     val loaded = result.data.items.filter { new -> state.comments.none { it.id == new.id } }
@@ -122,6 +124,37 @@ class StopCommentsViewModel(
                     )
                 }
                 is AppResult.Error -> _uiState.update { it.copy(isLoading = false, message = result.error.toUiText(Res.string.map_error_load_comments)) }
+            }
+        }
+    }
+
+    private var reloadJob: Job? = null
+
+    /**
+     * A spot's comments changed while the sheet is open, and the server says only that (Shahin, 2026-12-13: "literally
+     * every social change on it should be live"): the first page comes again in place of what it showed, with the
+     * other comments loaded past it kept; the threads open now get their replies again, the folded ones load anew when opened.
+     */
+    private fun reload() {
+        reloadJob?.cancel()
+        reloadJob = viewModelScope.launch {
+            val page = (socialRepository.comments(target, cursor = null) as? AppResult.Success)?.data ?: return@launch
+            val open = _uiState.value.threads.filterValues { it.isOpen }.keys
+            _uiState.update { state ->
+                val fresh = page.items.mapTo(mutableSetOf()) { it.id }
+                val isPastFirstPage = state.comments.size > page.items.size
+                state.copy(
+                    // Past the first page, every comment it doesn't have stays: one pushed off it by a new one too.
+                    comments = (if (isPastFirstPage) page.items + state.comments.filter { it.id !in fresh } else page.items).toImmutableList(),
+                    nextCursor = if (isPastFirstPage) state.nextCursor else page.nextCursor,
+                    threads = state.threads.filterKeys { it in open }.toImmutableMap(),
+                )
+            }
+            open.forEach { mainId ->
+                launch {
+                    val replies = (socialRepository.replies(mainId, cursor = null) as? AppResult.Success)?.data ?: return@launch
+                    updateThread(mainId) { it.copy(replies = replies.items.toImmutableList(), nextCursor = replies.nextCursor) }
+                }
             }
         }
     }
@@ -225,10 +258,11 @@ class StopCommentsViewModel(
         if (wasShown) load(cursor = null)
         wasShown = true
         liveChanges = viewModelScope.launch {
-            socialRepository.commentChanges(markerId).collect { change ->
+            socialRepository.commentChanges(target).collect { change ->
                 when (change) {
                     is CommentChange.Added -> add(change.comment)
                     is CommentChange.Deleted -> takeDown(change.commentId, change.deletion)
+                    CommentChange.Reload -> reload()
                 }
             }
         }
@@ -249,7 +283,7 @@ class StopCommentsViewModel(
         val replyingTo = _uiState.value.replyingTo
         _uiState.update { it.copy(isSending = true) }
         viewModelScope.launch {
-            when (val result = socialRepository.addComment(markerId, body, replyingTo?.let { it.parentId ?: it.id })) {
+            when (val result = socialRepository.addComment(target, body, replyingTo?.let { it.parentId ?: it.id })) {
                 is AppResult.Success -> {
                     draft.clearText()
                     add(result.data)

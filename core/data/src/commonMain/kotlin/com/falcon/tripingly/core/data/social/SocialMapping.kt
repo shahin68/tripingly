@@ -1,23 +1,28 @@
 package com.falcon.tripingly.core.data.social
 
 import com.falcon.tripingly.core.data.trips.toTrip
+import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImageSource
-import com.falcon.tripingly.core.model.social.ExploreItem
-import com.falcon.tripingly.core.model.social.NearbyPlace
-import com.falcon.tripingly.core.model.trip.GeoPoint
-import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
+import com.falcon.tripingly.core.model.social.ExploreItem
 import com.falcon.tripingly.core.model.social.LikeTarget
+import com.falcon.tripingly.core.model.social.NearbyPlace
 import com.falcon.tripingly.core.model.social.Profile
 import com.falcon.tripingly.core.model.social.PublicTrip
 import com.falcon.tripingly.core.model.social.ReportTarget
+import com.falcon.tripingly.core.model.social.StarPerk
+import com.falcon.tripingly.core.model.social.StarPerkIcon
+import com.falcon.tripingly.core.model.social.StarScreen
+import com.falcon.tripingly.core.model.social.StarState
+import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.network.model.CommentDto
 import com.falcon.tripingly.core.network.model.CreateReportDto
 import com.falcon.tripingly.core.network.model.ExploreItemDto
 import com.falcon.tripingly.core.network.model.ProfileDto
 import com.falcon.tripingly.core.network.model.SpotDto
+import com.falcon.tripingly.core.network.model.StarScreenDto
 import com.falcon.tripingly.core.network.model.TripSummaryDto
 import kotlin.time.Instant
 
@@ -85,6 +90,7 @@ internal fun CommentDto.toComment() = Comment(
         CommentDto.Deletion.DELETED -> CommentDeletion.Deleted
         CommentDto.Deletion.REMOVED -> CommentDeletion.Removed
     },
+    placeId = placeId,
 )
 
 /** `deleted` or `removed`, as in `comment.deleted`. */
@@ -111,3 +117,20 @@ internal fun ReportTarget.toDto() = when (this) {
     ReportTarget.PlaceImage -> CreateReportDto.TargetType.PLACE_IMAGE
     ReportTarget.Place -> CreateReportDto.TargetType.PLACE
 }
+
+internal fun StarScreenDto.toStarScreen() = StarScreen(
+    state = when (state) {
+        StarScreenDto.State.SHOWN -> StarState.Shown
+        StarScreenDto.State.PAUSED -> StarState.Paused
+        StarScreenDto.State.NONE -> StarState.None
+    },
+    title = title,
+    body = body,
+    perks = perks.map { StarPerk(it.icon.toStarPerkIcon(), it.text) },
+    footer = footer,
+    button = button,
+)
+
+/** A plain string on the server, so a newer icon this app doesn't know is drawn as a check. */
+internal fun String.toStarPerkIcon(): StarPerkIcon =
+    StarPerkIcon.entries.firstOrNull { it.name.equals(this, ignoreCase = true) } ?: StarPerkIcon.Check

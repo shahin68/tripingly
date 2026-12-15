@@ -10,6 +10,7 @@ import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.State
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_error_delete_photo
 import com.falcon.tripingly.core.model.trip.UserSummary
@@ -18,7 +19,8 @@ private val owner = PhotoOwner.Stop("s1")
 
 private fun previewPhoto(id: String, status: PhotoStatus = PhotoStatus.Ready, likes: Int = 0, credit: ImageCredit? = null) = Photo(
     id = id,
-    owner = owner,
+    // A Commons image is in the place's public album.
+    owner = if (credit != null) PhotoOwner.Place("pl1") else owner,
     status = status,
     thumbUrl = null,
     displayUrl = null,
@@ -48,12 +50,27 @@ internal val previewUploads = persistentListOf(
     PhotoUpload("q3", owner, PhotoUpload.State.Failed(DataError.Network.NoInternet)),
 )
 
-/** A gallery with photos in every status and uploads, loading, no photos yet, and an error. */
+/** A stop's albums with photos in every status and uploads, loading, no photos yet, and an error. */
 internal class PhotosPreviewStates : PreviewParameterProvider<State> {
     override val values = sequenceOf(
-        State(photos = previewGalleryPhotos, uploads = previewUploads, isLoading = false, myUserId = "u1"),
-        State(),
-        State(isLoading = false),
-        State(photos = persistentListOf(previewGalleryPhotos[0], previewGalleryPhotos[1]), isLoading = false, message = UiText.Resource(Res.string.map_error_delete_photo)),
+        State(
+            owner = owner,
+            photos = previewGalleryPhotos,
+            tripAlbum = previewGalleryPhotos.take(4).toPersistentList(),
+            publicAlbum = persistentListOf(previewGalleryPhotos[4]),
+            hasPublicAlbum = true,
+            uploads = previewUploads,
+            isLoading = false,
+            myUserId = "u1",
+        ),
+        State(owner = owner),
+        State(owner = owner, isLoading = false),
+        State(
+            owner = owner,
+            photos = persistentListOf(previewGalleryPhotos[0], previewGalleryPhotos[1]),
+            tripAlbum = persistentListOf(previewGalleryPhotos[0], previewGalleryPhotos[1]),
+            isLoading = false,
+            message = UiText.Resource(Res.string.map_error_delete_photo),
+        ),
     )
 }

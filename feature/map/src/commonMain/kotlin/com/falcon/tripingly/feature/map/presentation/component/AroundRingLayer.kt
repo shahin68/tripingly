@@ -85,8 +85,13 @@ internal fun AroundRingLayer(ring: () -> AroundRing?, project: (Coordinates) -> 
                 drawCircle(disc, radius, center)
                 drawCircle(color, radius, center, style = edge)
                 // The ring's middle, and a faint line from it to the handle (Shahin, 2026-12-08): under the handle, over pins.
-                drawLine(line, center, handleCenter(center, radius), CenterLineWidth.toPx())
-                drawCircle(color, CenterDotSize.toPx() / 2, center)
+                // A small ring, not a dot, so it never reads as one of the places (Shahin, 2026-12-14); the line starts at it.
+                val middle = CenterRingSize.toPx() / 2
+                val handle = handleCenter(center, radius)
+                val toHandle = handle - center
+                val length = toHandle.getDistance()
+                if (length > middle) drawLine(line, center + toHandle * (middle / length), handle, CenterLineWidth.toPx())
+                drawCircle(color, middle - CenterRingWidth.toPx() / 2, center, style = Stroke(CenterRingWidth.toPx()))
             }
         },
     )
@@ -190,8 +195,9 @@ private const val DISC_ALPHA = 0.08f
 private val EdgeWidth = 2.dp
 private val DashLength = 8.dp
 private val DashGap = 6.dp
-/** The dot in the ring's middle, and the faint line from it to the handle (Shahin, 2026-12-08: "even fainter"). */
-private val CenterDotSize = 6.dp
+/** The small ring in the middle (outer size, line width), and the faint line from it to the handle (Shahin, 2026-12-08: "even fainter"). */
+private val CenterRingSize = 10.dp
+private val CenterRingWidth = 2.dp
 private val CenterLineWidth = 1.dp
 private const val CENTER_LINE_ALPHA = 0.25f
 private val HandleSize = 22.dp

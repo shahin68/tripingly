@@ -20,17 +20,31 @@ data object Home : Route
 @Serializable
 data class TripMap(val tripId: String, val stopId: String? = null, val showMembers: Boolean = false, val showComments: Boolean = false) : Route
 
-/** One spot on its own map (from the Search tab, or a flame milestone push): the map is its card. */
+/** One spot on its own map (from the Search tab, or a push): the map is its card, with its comments open when [showComments]. */
 @Serializable
-data class SpotMap(val placeId: String) : Route
+data class SpotMap(val placeId: String, val showComments: Boolean = false) : Route
+
+/**
+ * Spotlight: the map of every public spot, new ones too, from Explore's Spotlight button (two worlds, Shahin
+ * 2026-12-13). A spot tapped elsewhere still opens on its own map ([SpotMap]).
+ */
+@Serializable
+data object Spotlight : Route
 
 /** Someone else's profile (my own is the Profile tab). */
 @Serializable
 data class Profile(val username: String) : Route
 
-/** The appeal for my spot hidden after reports: its [name] and what it was hidden for ([reason], a report reason key). */
+/**
+ * The appeal for my spot, photo, trip or stop hidden after reports ([kind] and [id]): its [name], what it was hidden for
+ * ([reason], a report reason key) and its photo ([photoUrl]; a spot's loads from its details when null).
+ */
 @Serializable
-data class Appeal(val placeId: String, val name: String, val reason: String?) : Route
+data class Appeal(val kind: AppealKind, val id: String, val name: String, val reason: String?, val photoUrl: String? = null) : Route
+
+/** What an [Appeal] is about. */
+@Serializable
+enum class AppealKind { Spot, Photo, Trip, Stop }
 
 @Serializable
 data object Settings : Route
@@ -38,6 +52,10 @@ data object Settings : Route
 /** The notification center, opened from the bell on my profile or by `tripinly://notifications`. */
 @Serializable
 data object Notifications : Route
+
+/** The trusted star screen: what my star gives, opened by `tripinly://me/star` (the earned and back notices). */
+@Serializable
+data object TrustStar : Route
 
 /** Tripinly Pro: what it unlocks, buying it and restoring earlier purchases. */
 @Serializable
@@ -49,10 +67,12 @@ val NavConfig = SavedStateConfiguration {
             subclass(Home::class, Home.serializer())
             subclass(TripMap::class, TripMap.serializer())
             subclass(SpotMap::class, SpotMap.serializer())
+            subclass(Spotlight::class, Spotlight.serializer())
             subclass(Profile::class, Profile.serializer())
             subclass(Appeal::class, Appeal.serializer())
             subclass(Settings::class, Settings.serializer())
             subclass(Notifications::class, Notifications.serializer())
+            subclass(TrustStar::class, TrustStar.serializer())
             subclass(Paywall::class, Paywall.serializer())
         }
     }
@@ -66,7 +86,7 @@ fun Route.isSameScreen(other: Route): Boolean = when (this) {
     is TripMap -> other is TripMap && other.tripId == tripId
     is SpotMap -> other is SpotMap && other.placeId == placeId
     is Profile -> other is Profile && other.username == username
-    is Appeal -> other is Appeal && other.placeId == placeId
+    is Appeal -> other is Appeal && other.kind == kind && other.id == id
     else -> other == this
 }
 

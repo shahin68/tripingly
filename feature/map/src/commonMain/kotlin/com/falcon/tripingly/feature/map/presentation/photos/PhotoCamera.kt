@@ -9,16 +9,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,9 +36,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.falcon.tripingly.core.designsystem.component.FullScreenLayer
+import com.falcon.tripingly.core.designsystem.component.GlassButtonDefaults
+import com.falcon.tripingly.core.designsystem.component.GlassIconButton
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
+import com.falcon.tripingly.core.designsystem.component.fullScreenInsets
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.feature.map.generated.resources.Res
@@ -77,16 +79,19 @@ internal expect fun CameraPreview(
  * soon as it's taken, so it uploads right away. Asks for the camera permission first.
  */
 @Composable
-internal fun PhotoCameraDialog(onPhoto: (PickedImage) -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            CameraPermissionGate { LiveCamera(onPhoto) }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.safeDrawingPadding().padding(MaterialTheme.spacing.small),
-            ) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.map_close), tint = Color.White)
-            }
+internal fun PhotoCameraDialog(isShown: Boolean, onPhoto: (PickedImage) -> Unit, onDismiss: () -> Unit) {
+    // Edge to edge like the photo viewer, also from the Photos sheet (a dialog stopped at iOS's status and home bars),
+    // sliding in and out like a screen.
+    FullScreenLayer(isShown = isShown, onBack = onDismiss) {
+        CameraPermissionGate { LiveCamera(onPhoto) }
+        GlassIconButton(
+            onClick = onDismiss,
+            blur = false,
+            modifier = Modifier
+                .windowInsetsPadding(fullScreenInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(MaterialTheme.spacing.medium),
+        ) {
+            Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.map_close))
         }
     }
 }
@@ -155,8 +160,10 @@ private fun LiveCamera(onPhoto: (PickedImage) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .safeDrawingPadding()
-                    .padding(top = MaterialTheme.spacing.large, start = 56.dp, end = 56.dp)
+                    .windowInsetsPadding(fullScreenInsets)
+                    // Clear of the ✕ on both sides, so it stays centred.
+                    .padding(top = MaterialTheme.spacing.large)
+                    .padding(horizontal = GlassButtonDefaults.Size + MaterialTheme.spacing.medium * 2)
                     .background(Color.Black.copy(alpha = 0.6f), MaterialTheme.shapes.small)
                     .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
             )
@@ -177,7 +184,7 @@ private fun LiveCamera(onPhoto: (PickedImage) -> Unit) {
             },
             modifier = Modifier
                 .align(if (maxWidth > maxHeight) Alignment.CenterEnd else Alignment.BottomCenter)
-                .safeDrawingPadding()
+                .windowInsetsPadding(fullScreenInsets)
                 .padding(MaterialTheme.spacing.large),
         )
     }
@@ -203,7 +210,7 @@ private fun ShutterButton(enabled: Boolean, isTaking: Boolean, onClick: () -> Un
 
 @Composable
 private fun CameraMessage(text: String, action: String? = null, onAction: () -> Unit = {}) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(MaterialTheme.spacing.large), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(fullScreenInsets).padding(MaterialTheme.spacing.large), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier.widthIn(max = 360.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

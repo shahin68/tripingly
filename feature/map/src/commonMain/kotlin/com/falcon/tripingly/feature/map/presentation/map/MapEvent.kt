@@ -1,5 +1,7 @@
 package com.falcon.tripingly.feature.map.presentation.map
 
+import com.falcon.tripingly.core.model.place.AppealItem
+
 /** One-shot things the map screen does outside itself. Camera moves have their own stream (see [MapViewModel.cameraCommands]). */
 sealed interface MapEvent {
     data object RequestPermission : MapEvent
@@ -10,8 +12,8 @@ sealed interface MapEvent {
     data class OpenProfile(val username: String) : MapEvent
     data object OpenPaywall : MapEvent
 
-    /** My hidden spot's Appeal: the appeal screen for [placeId], showing its [name] and what it was hidden for ([reason], a report reason key). */
-    data class OpenAppeal(val placeId: String, val name: String, val reason: String?) : MapEvent
+    /** Appeal on my hidden spot, trip or stop: the appeal screen for [item]. */
+    data class OpenAppeal(val item: AppealItem) : MapEvent
 
     /** The user tapped a route: the plan sheet opens all the way, so its list, Best order and route show. */
     data object ShowWholePlan : MapEvent

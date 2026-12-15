@@ -37,6 +37,14 @@ interface RealtimeClient {
     fun watchComments(markerId: String)
 
     fun unwatchComments(markerId: String)
+
+    /**
+     * One place is open on screen (its card, details or comments): its social changes come as [RealtimeEvent.PlaceChanged]
+     * while it is (Shahin, 2026-12-13: "Just make the spot I open live"). Counted like [watchTrip].
+     */
+    fun watchPlace(placeId: String)
+
+    fun unwatchPlace(placeId: String)
 }
 
 /** Who watches which trip, or which stop's comments, counted (public for the test fake). */

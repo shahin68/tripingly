@@ -20,13 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Luggage
-import androidx.compose.material.icons.outlined.NearMe
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -56,6 +49,7 @@ import com.falcon.tripingly.core.designsystem.component.BloomShape
 import com.falcon.tripingly.core.designsystem.component.DropdownAction
 import com.falcon.tripingly.core.designsystem.component.GlassSurface
 import com.falcon.tripingly.core.designsystem.component.MenuSide
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.appIcon
 import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.rememberBloomState
@@ -152,9 +146,9 @@ private fun BloomingChip(visible: Boolean, chip: @Composable (shape: Shape) -> U
 @Composable
 private fun WhereChip(filters: FiltersState, onAction: (Action) -> Unit, shape: Shape) {
     val (label, icon) = when (val where = filters.where) {
-        Where.Worldwide -> stringResource(Res.string.social_where_worldwide) to Icons.Outlined.Public
-        Where.NearMe -> stringResource(Res.string.social_near_me) to Icons.Outlined.NearMe
-        is Where.Place -> where.place.name to Icons.Outlined.Place
+        Where.Worldwide -> stringResource(Res.string.social_where_worldwide) to TripinlyIcons.Public
+        Where.NearMe -> stringResource(Res.string.social_near_me) to TripinlyIcons.NearMe
+        is Where.Place -> where.place.name to TripinlyIcons.Place
     }
     FilterChipButton(
         label = label,
@@ -279,7 +273,7 @@ private fun FilterChipButton(
                     )
                 }
             }
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(IconSize))
+            Icon(TripinlyIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(IconSize))
         }
     }
 }
@@ -300,9 +294,9 @@ private val ExploreKind.hint: StringResource
 
 private val ExploreKind.icon: ImageVector
     get() = when (this) {
-        ExploreKind.All -> Icons.Outlined.GridView
-        ExploreKind.Trips -> Icons.Outlined.Luggage
-        ExploreKind.Spots -> Icons.Outlined.Place
+        ExploreKind.All -> TripinlyIcons.Grid
+        ExploreKind.Trips -> TripinlyIcons.Trip
+        ExploreKind.Spots -> TripinlyIcons.Place
     }
 
 private val IconSize = 18.dp

@@ -48,7 +48,6 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MY_LOCATION_ID
 import com.falcon.tripingly.feature.map.presentation.map.state.MapModel
 import com.falcon.tripingly.feature.map.presentation.map.state.Selection
 import com.falcon.tripingly.core.model.social.ReportTarget
-import com.falcon.tripingly.feature.map.presentation.map.state.shareWaitNote
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.SpotForm
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
@@ -77,8 +76,13 @@ internal class MapStateMapper(
     private val myUserId: String?,
     /** The device has looked for the trip, kept or not; see [HeaderState.isTripRead]. */
     private val isTripRead: Boolean = details != null,
-    /** A trip's own map (not the spot map): a place's trips row leaves this trip out, "In N other trips". */
+    /**
+     * A trip's own map (not the spot map or Spotlight): a place's trips row leaves this trip out, "In N other trips", and
+     * no pin carries the new spot's flame badge.
+     */
     private val isTripMap: Boolean = false,
+    /** Spotlight, the map of every listed spot: its filter has "New". */
+    private val isSpotlight: Boolean = false,
 ) {
     private val days = details?.days.orEmpty()
     private val activeIndex = activeDayIndex(days.size, model.activeDayIndex)
@@ -100,8 +104,8 @@ internal class MapStateMapper(
     private val markedStopIds = model.news.mapTo(HashSet()) { it.markerId }
     private val stops = days.getOrNull(activeIndex)?.markers.orEmpty().mapIndexed { index, it -> it.toMapMarker(index + 1) }
     private val dayNumber = days.getOrNull(activeIndex)?.let { it.position + 1 }
-    /** A viewer's + puts a stop or place on one of my trips; an editor's puts a place on the open day. */
-    private val copyAdd = PinAdd.ToMyTrip.takeIf { role != null && !canEdit }
+    /** A viewer's + puts a stop or place on one of my trips, as Spotlight's does; an editor's puts a place on the open day. */
+    private val copyAdd = PinAdd.ToMyTrip.takeIf { (role != null && !canEdit) || isSpotlight }
     private val route = model.route
     /** Only a real route is drawn; without one the day keeps its own lines between the stops. */
     private val plan = route.plan?.takeIf { !it.isEstimated }
@@ -138,9 +142,8 @@ internal class MapStateMapper(
                 it.location, it.name, config.placeKinds.forSpots.map { kind -> kind.category }.toImmutableList(), it.category, it.photo,
                 description = it.description,
                 descriptionMaxChars = config.spotDescriptionMaxChars,
-                isPublic = it.isPublic,
-                shareWaitNote = it.shareWaitDays?.let(::shareWaitNote),
                 isChecking = it.isChecking,
+                isOnSpotlight = isSpotlight,
             )
         },
         layers = layers,
@@ -150,9 +153,10 @@ internal class MapStateMapper(
             val isSwitchedOff = it.isSwitchedOff && (it.isFollowing || it.isWaitingForFirst)
             LocationState(isLoading = it.isLoading && !it.isSwitchedOff, isFollowing = it.isFollowing, isSignalLost = it.isSignalLost && !isSwitchedOff, isSwitchedOff = isSwitchedOff)
         },
-        placeFilter = model.placeFilterState(config.placeKinds).takeUnless { isVisitor },
+        placeFilter = model.placeFilterState(config.placeKinds, hasNewChip = isSpotlight).takeUnless { isVisitor },
         arePlacesHidden = arePlacesOff,
         canHidePlaces = !isVisitor,
+        canFit = !isSpotlight || model.around != null || model.route.between != null || (model.search != null && model.placeFilter.name != null),
         routeAttribution = plan?.attribution?.takeIf { routePoints.isNotEmpty() },
         isOsmCreditShown = config.osmPinsEnabled,
         sheet = sheet(),
@@ -175,6 +179,7 @@ internal class MapStateMapper(
                 likedByMe = like?.liked == true,
                 saveCount = details?.saveCount ?: 0,
                 isPublic = trip?.visibility != TripVisibility.PRIVATE,
+                isHidden = trip?.hidden != null,
                 faces = faces,
                 memberCount = memberCount,
                 membersNote = when {
@@ -186,6 +191,7 @@ internal class MapStateMapper(
             ),
             members = details?.members?.takeIf { it.isNotEmpty() }?.let { MembersEntry(it.size, details.pendingJoinRequestCount) },
             canShare = trip != null,
+            hidden = trip?.hidden,
             canLeave = role == TripRole.EDITOR,
             // Once the trip is known, so search never shows and then goes while a visitor's map loads (Shahin, 2026-11-24).
             canSearch = trip != null && !isVisitor,
@@ -256,7 +262,6 @@ internal class MapStateMapper(
         routes = pinRoutes(selection.place.location),
         addedBy = selection.details?.addedBy?.let { AddedBy(it, isMe = it.id == myUserId) },
         images = placeImages(selection),
-        isSendingPublicMap = selection.place.id in model.publicMapSendingIds,
         inOtherTrips = isTripMap,
     )
 
@@ -278,6 +283,7 @@ internal class MapStateMapper(
             place = place,
             canEdit = canEdit,
             canReport = role == TripRole.VIEWER,
+            isTripOwner = role == TripRole.OWNER,
             routes = pinRoutes(GeoPoint(stop.position.latitude, stop.position.longitude)),
             canRoute = !isVisitor,
             add = copyAdd,
@@ -290,7 +296,6 @@ internal class MapStateMapper(
                 photos = StopNews(stop.id, NewsKind.Photos) in model.news,
                 hot = StopNews(stop.id, NewsKind.Hot) in model.news,
             ),
-            isSendingPublicMap = stop.placeId in model.publicMapSendingIds,
         )
     }
 
@@ -381,14 +386,25 @@ internal class MapStateMapper(
         // A result stays a red full pin whatever else it is now, a route's end, kept or along the way (Shahin,
         // 2026-11-19).
         val resultIds = if (isNamed) (pins.filter { it.isSearchResult } + addressPins).mapTo(HashSet()) { it.place.id } else emptySet()
+        // The trip's stops on other days: their place pins show at once on a day switch, no fade (Shahin, 2026-12-14).
+        val tripStopIds = days.flatMapTo(HashSet()) { day -> day.markers.map { it.placeId } }
         val placePins = pinsShown.map { pin ->
             val isResult = pin.place.id in resultIds
-            pin.copy(photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult)
+            // New spots are Spotlight's: a trip map never shows the flame badge, also on my own new spots (two worlds,
+            // Shahin 2026-12-13).
+            val place = if (isTripMap && pin.place.isNew) pin.place.copy(isNew = false) else pin.place
+            pin.copy(place = place, photo = pin.photo || (pin.place.id == selectedId && pin.place.hasCover), isKept = pin.isKept || isResult, isSearchResult = isResult, isTripStop = pin.place.id in tripStopIds)
         }
-        val stopPath = stops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         val endColor = route.travelMode.lineColor
+        // Another day just opened: its tab and plan show at once, but the place pins are rebuilt for it a moment later
+        // (MapPins.show). Until then the map keeps the stops and line of the day the pins were built for, so stops and
+        // pins swap in the same frame: no empty spot, no pin growing for a frame (Shahin, 2026-12-14). With places off
+        // or no pins built yet, the open day's.
+        val pinsDay = days.firstOrNull { it.id == model.pins.dayId }?.takeIf { !arePlacesOff && model.pins.area != null && it.id != days.getOrNull(activeIndex)?.id }
+        val mapStops = pinsDay?.markers?.mapIndexed { index, it -> it.toMapMarker(index + 1) } ?: stops
+        val stopPath = mapStops.map { it.position }.takeIf { routePoints.isEmpty() && route.between == null }.orEmpty()
         return MapLayersState(
-            stops = stops.toImmutableList(),
+            stops = mapStops.toImmutableList(),
             placePins = placePins.toImmutableList(),
             pinDotBelowZoom = config.pinDotBelowZoom,
             pinGrowAllFromZoom = config.pinGrowAllFromZoom,
@@ -448,43 +464,29 @@ internal class MapStateMapper(
 
     private fun sheet(): MapSheet? = when (val sheet = model.sheet) {
         is Sheet.StopPhotos -> stops.firstOrNull { it.id == sheet.markerId }?.let {
-            MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails, isTripPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
+            MapSheet.StopPhotos(it, canEdit, sheet.fromOpenDetails, isTripPublic = details?.trip?.visibility == TripVisibility.PUBLIC, isTripOwner = role == TripRole.OWNER)
         }
-        is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails)
+        is Sheet.PlacePhotos -> MapSheet.PlacePhotos(sheet.place, sheet.fromOpenDetails, canAdd = sheet.canAdd)
         is Sheet.StopComments -> stops.firstOrNull { it.id == sheet.markerId }?.let { MapSheet.StopComments(it, mentionable(), sheet.fromOpenDetails) }
+        is Sheet.SpotComments -> MapSheet.SpotComments(sheet.placeId, sheet.name, sheet.fromOpenDetails)
         Sheet.Members -> MapSheet.Members
         Sheet.TransitSteps -> transitSteps()
         // The days go back to the trips, the trips to the details they were opened from.
         is Sheet.AddToTrip -> MapSheet.AddToTrip(sheet.toState(stops), hasBack = sheet.trip != null || sheet.fromOpenDetails)
         is Sheet.SimilarSpots -> {
-            val from = sheet.rename?.form?.location ?: (model.selection as? Selection.NewSpot)?.location?.let { GeoPoint(it.latitude, it.longitude) }
+            // Where the spot is: the one renamed, made, or put on Spotlight (the place or stop selected).
+            val from = sheet.rename?.form?.location ?: when (val selection = model.selection) {
+                is Selection.NewSpot -> selection.location.let { GeoPoint(it.latitude, it.longitude) }
+                is Selection.Place -> selection.place.location
+                is Selection.Stop -> stops.firstOrNull { it.id == selection.markerId }?.position?.let { GeoPoint(it.latitude, it.longitude) }
+                null -> null
+            }
             MapSheet.SimilarSpots(
                 sheet.matches.map { SimilarSpotRow(it, from?.let { at -> distanceText(at.metersTo(it.place.location)) }) }.toImmutableList(),
-                isRename = sheet.rename != null,
+                isRename = sheet.rename != null || sheet.publishing != null,
             )
         }
         is Sheet.SpotTrips -> MapSheet.SpotTrips(sheet.placeId, sheet.count, sheet.tripId, sheet.fromOpenDetails)
-        is Sheet.WhatGoesPublic -> sheet.edit?.form?.let { form ->
-            MapSheet.WhatGoesPublic(
-                name = form.name.text.toString().trim(),
-                category = form.category,
-                photoThumbUrls = form.photoThumbUrls.toImmutableList(),
-                description = form.description.text.toString().trim().ifEmpty { null },
-                username = sheet.username,
-                isEdit = true,
-                isPrivateTrip = details?.trip?.visibility != TripVisibility.PUBLIC,
-                isSaving = form.isSaving,
-            )
-        } ?: (model.selection as? Selection.NewSpot)?.let { spot ->
-            MapSheet.WhatGoesPublic(
-                name = spot.name.text.toString().trim(),
-                category = spot.category,
-                pickedPhoto = spot.photo,
-                description = spot.description.text.toString().trim().ifEmpty { null },
-                username = sheet.username,
-                isPrivateTrip = details?.trip?.visibility != TripVisibility.PUBLIC,
-            )
-        }
         is Sheet.EditSpot -> MapSheet.EditSpot(sheet.form.toState(), hasBack = sheet.fromOpenDetails)
         is Sheet.Details -> when (val selection = model.selection) {
             is Selection.Stop -> stopDetails(selection)?.let { MapSheet.StopDetails(it) }
@@ -540,14 +542,14 @@ internal class MapStateMapper(
     }
 
     /** The open day has a stop at a spot I made: the spot stays in my Spots, and the day's dialogs say so. */
-    private fun dayHasMySpots(): Boolean = myUserId != null && days.getOrNull(activeIndex)?.markers.orEmpty().any { it.spotMadeById == myUserId }
+    private fun dayHasMySpots(): Boolean = myUserId != null && days.getOrNull(activeIndex)?.markers.orEmpty().any { it.spotMadeById == myUserId && !it.spotPrivate }
 
     private fun dialog(): MapDialog? = when (val dialog = model.dialog) {
         Dialog.LeaveTrip -> MapDialog.LeaveTrip(details?.trip?.name.orEmpty(), isPublic = details?.trip?.visibility == TripVisibility.PUBLIC)
         Dialog.ClearDay -> MapDialog.ClearDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         Dialog.DeleteDay -> MapDialog.DeleteDay(dayNumber ?: 1, stops.size, hasMySpots = dayHasMySpots())
         is Dialog.DeleteOthersStop -> stops.firstOrNull { it.id == dialog.markerId }?.let { MapDialog.DeleteOthersStop(it.title) }
-        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.isPrivate, dialog.deletedPhotos)
+        is Dialog.DeleteMyStop -> MapDialog.DeleteMyStop(dialog.spotName, dialog.isPublic, dialog.spotGoes)
         is Dialog.OthersContent -> MapDialog.DeleteOthersContent(dialog.message)
         is Dialog.Report -> MapDialog.Report(dialog.isSending, dialog.details, dialog.target, name = reportedName(dialog))
         is Dialog.Location -> MapDialog.Location(dialog.prompt)
@@ -561,18 +563,16 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        is Dialog.TakeSpotOff -> MapDialog.TakeSpotOff(dialog.name, dialog.myTripCount)
+        is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.isSending)
+        is Dialog.LeaveSpot -> MapDialog.LeaveSpot(dialog.name, dialog.isLeaving)
+        Dialog.SaveSpotChanges -> MapDialog.SaveSpotChanges
         is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount, dialog.isInThisTrip, dialog.isDeleting)
         null -> null
     }
 
-    /**
-     * Edit spot's fields as its sheet shows them: the kinds people can pick, the fields its state lets me change, and
-     * Public with why it can't go on (the week after my first spot, or its time on the map used up).
-     */
-    private fun SpotForm.toState(): EditSpotState {
-        val canSwitchOn = canSwitchOn && shareWaitDays == null
-        return EditSpotState(
+    /** Edit spot's fields as its sheet shows them: the kinds people can pick and the fields its state lets me change. */
+    private fun SpotForm.toState(): EditSpotState =
+        EditSpotState(
             name = name,
             categories = if (SpotField.CATEGORY in editable) config.placeKinds.forSpots.map { it.category }.toImmutableList() else persistentListOf(category),
             category = category,
@@ -581,21 +581,13 @@ internal class MapStateMapper(
             canEditName = SpotField.NAME in editable,
             canEditCategory = SpotField.CATEGORY in editable,
             canEditDescription = SpotField.DESCRIPTION in editable,
-            isPublic = isPublic,
-            canSwitchPublic = savedPublic || isPublic || canSwitchOn,
-            publicNote = when {
-                savedPublic || isPublic || canSwitchOn -> null
-                shareWaitDays != null -> shareWaitNote(shareWaitDays)
-                else -> null
-            },
             isSaving = isSaving,
         )
-    }
 
     /**
-     * A stop's images: its cover first, then the rest of its photo grid's ready photos ([gallery]: its trip's, its
-     * place's popular ones and its Commons images), or its place's images until the grid is loaded. A cover found in
-     * neither is shown from its thumbnail, the only size the stop knows.
+     * A stop's images: its cover first, then the rest of its Photos sheet's ready photos ([gallery]: its trip album, its
+     * place's public album, then its Commons images), or its place's images until those are loaded. A cover found in
+     * neither is shown from its thumbnail, the only size the stop knows. The card's count is all of them.
      */
     private fun stopImages(stop: MapMarker, gallery: List<Photo>?, placeImages: List<PlaceImage>): List<PlaceImage> {
         val shown = gallery?.readyImages() ?: placeImages
@@ -656,6 +648,7 @@ internal class MapStateMapper(
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
         spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
+        hidden = hidden,
     )
 
     private companion object {

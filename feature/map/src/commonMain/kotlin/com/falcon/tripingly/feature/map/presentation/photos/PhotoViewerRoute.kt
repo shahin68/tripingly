@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_photo_gone
@@ -28,13 +29,14 @@ fun PhotoViewerRoute(
     photoId: String,
     onReport: (Photo) -> Unit,
     onDismiss: () -> Unit,
+    onAppeal: (AppealItem) -> Unit = {},
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(photoId) { viewModel.onAction(Action.OnOpenPhoto(photoId)) }
     // Left without closing (e.g. the card went away), the shared gallery must not stay on this photo.
     DisposableEffect(viewModel) { onDispose { viewModel.onAction(Action.OnClosePhoto) } }
-    GalleryViewerOpener(viewModel, coverPhotoId = null, canManage = false, onReport = onReport, onClosed = onDismiss)
+    GalleryViewerOpener(viewModel, isTripOwner = false, onReport = onReport, onClosed = onDismiss, onAppeal = onAppeal)
     // Not there even after a fresh look (deleted, hidden, or the gallery didn't load): the viewer closes, and this says why.
     val isAsked = state.openPhotoId == photoId
     if (isAsked && !state.isLoading && !state.isFindingPhoto && state.openPhotoIndex == null) {

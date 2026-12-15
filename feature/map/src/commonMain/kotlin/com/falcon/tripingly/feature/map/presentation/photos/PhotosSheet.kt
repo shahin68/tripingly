@@ -5,21 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -46,17 +43,18 @@ import com.falcon.tripingly.core.designsystem.component.PrimaryButton
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.SkeletonBox
+import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.photos.rememberPhotoPicker
 import com.falcon.tripingly.feature.map.generated.resources.*
 import com.falcon.tripingly.feature.map.generated.resources.Res
-import com.falcon.tripingly.feature.map.generated.resources.map_photos_on_map
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.State
 import org.jetbrains.compose.resources.stringResource
@@ -64,11 +62,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The photos of a stop or a place ([owner], named [title]) in a sheet over the map. [canAdd]: may add photos
- * (a stop's owners and editors; anyone on a place). [canManage]: a stop's owners and editors, who pick the
- * cover ([coverPhotoId]) and delete any photo; everyone else deletes only their own. [onReport] reports the
- * photo open in the viewer. [isOnMap]: the stop's spot is on the map for everyone, and so are its photos; a note says so.
- * [isTripPublic]: the stop's trip is public, so whoever adds photos is asked to share where they are only after leaving.
+ * The photos of a stop or a place ([owner], named [title]) in a sheet over the map. A stop's sheet shows its trip album,
+ * then its place's public album as a strip (read only here, added from Spotlight); a place's shows its public album.
+ * [canAdd]: may add photos (a stop's owners and editors, to its trip album; anyone on a place). Everyone deletes only their
+ * own photos; [isTripOwner] also takes others' off the stop (Two worlds, 2026-12-13). [onReport] reports the photo open
+ * in the viewer, [onAppeal] appeals my photo hidden after reports. [isTripPublic]: the stop's trip is public, so its
+ * album is shown to anyone; else it says Private.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,12 +75,11 @@ fun PhotosRoute(
     owner: PhotoOwner,
     title: String,
     canAdd: Boolean,
-    canManage: Boolean,
-    coverPhotoId: String?,
     onReport: (Photo) -> Unit,
     onDismiss: () -> Unit,
-    isOnMap: Boolean = false,
+    isTripOwner: Boolean = false,
     isTripPublic: Boolean = false,
+    onAppeal: (AppealItem) -> Unit = {},
     viewModel: PhotosViewModel = koinViewModel(key = "photos:$owner") { parametersOf(owner) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -93,35 +91,36 @@ fun PhotosRoute(
             title = stringResource(if (owner is PhotoOwner.Place) Res.string.map_place_photos else Res.string.map_stop_photos),
             subtitle = title,
             canAdd = canAdd,
-            canManage = canManage,
-            coverPhotoId = coverPhotoId,
+            isTripOwner = isTripOwner,
             onAddPhotos = pickPhotos,
             onAction = viewModel::onAction,
             onClose = onDismiss,
-            isOnMap = isOnMap,
             isTripPublic = isTripPublic,
         )
         MessageBannerHost(Modifier.align(Alignment.TopCenter))
     }
 
-    GalleryViewerOpener(viewModel, coverPhotoId = coverPhotoId, canManage = canManage, onReport = onReport, aboveSheet = true)
+    GalleryViewerOpener(viewModel, isTripOwner = isTripOwner, onReport = onReport, aboveSheet = true, onAppeal = onAppeal)
 
-    if (state.isCameraOpen) {
-        PhotoCameraDialog(
-            onPhoto = { viewModel.onAction(Action.OnAddPhotos(listOf(it))) },
-            onDismiss = { viewModel.onAction(Action.OnCloseCamera) },
-        )
-    }
+    PhotoCameraDialog(
+        isShown = state.isCameraOpen,
+        onPhoto = { viewModel.onAction(Action.OnAddPhotos(listOf(it))) },
+        onDismiss = { viewModel.onAction(Action.OnCloseCamera) },
+    )
 
     // Asked in the viewer while it's open.
-    if (state.photoToDelete != null && state.openPhotoId == null) DeletePhotoDialog(viewModel::onAction)
+    if (state.openPhotoId == null) {
+        state.photoToDelete?.let { DeletePhotoDialog(it, viewModel::onAction) }
+        if (state.photoToRemove != null) RemovePhotoDialog(viewModel::onAction)
+    }
 }
 
+/** Deleting one of my photos: a public album photo goes from there, a trip album photo from the trip. */
 @Composable
-internal fun DeletePhotoDialog(onAction: (Action) -> Unit) {
+internal fun DeletePhotoDialog(photo: Photo, onAction: (Action) -> Unit) {
     AppDialog(
         title = stringResource(Res.string.map_photo_delete_title),
-        message = stringResource(Res.string.map_photo_delete_message),
+        message = stringResource(if (photo.owner is PhotoOwner.Place) Res.string.map_photo_delete_message_public else Res.string.map_photo_delete_message),
         confirmLabel = stringResource(Res.string.map_confirm_delete),
         isDestructive = true,
         onConfirm = { onAction(Action.OnConfirmDelete) },
@@ -129,9 +128,21 @@ internal fun DeletePhotoDialog(onAction: (Action) -> Unit) {
     )
 }
 
+/** The trip owner taking someone else's photo off the stop: it isn't deleted, it stays with whoever took it. */
+@Composable
+internal fun RemovePhotoDialog(onAction: (Action) -> Unit) {
+    AppDialog(
+        title = stringResource(Res.string.map_photo_remove_title),
+        message = stringResource(Res.string.map_photo_remove_message),
+        confirmLabel = stringResource(Res.string.map_photo_remove),
+        onConfirm = { onAction(Action.OnConfirmRemove) },
+        onDismiss = { onAction(Action.OnDismissRemove) },
+    )
+}
+
 /**
- * The sheet's content: the header with the camera and Add (where photos can be added), then the uploads and photos in a
- * grid.
+ * The sheet's content: the header with the camera and Add (where photos can be added), then a stop's trip album in a
+ * grid with the public album below it, or a place's public album in a grid.
  */
 @Composable
 fun PhotosScreen(
@@ -139,13 +150,11 @@ fun PhotosScreen(
     title: String,
     subtitle: String,
     canAdd: Boolean,
-    canManage: Boolean,
-    coverPhotoId: String?,
     onAddPhotos: () -> Unit,
     onAction: (Action) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    isOnMap: Boolean = false,
+    isTripOwner: Boolean = false,
     isTripPublic: Boolean = false,
 ) {
     ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
@@ -158,6 +167,9 @@ fun PhotosScreen(
         if (sending.any { key -> state.uploads.none { it.key == key } }) haptics.success()
         sending = now
     }
+    // The public album shows as a strip until its "+N" opens all of it here.
+    var isPublicAlbumOpen by remember { mutableStateOf(false) }
+    val isStop = state.owner is PhotoOwner.Stop
     val fullWidth: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     Column(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.bottomSystemBar)) {
         SheetHeader(
@@ -167,13 +179,13 @@ fun PhotosScreen(
             actions = {
                 if (canAdd) {
                     FilledTonalIconButton(onClick = { onAction(Action.OnOpenCamera) }) {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = stringResource(Res.string.map_camera_take_photo))
+                        Icon(TripinlyIcons.Camera, contentDescription = stringResource(Res.string.map_camera_take_photo))
                     }
                     PrimaryButton(
                         text = stringResource(Res.string.map_photos_add),
                         onClick = onAddPhotos,
                         size = ButtonSize.Small,
-                        icon = Icons.Default.AddPhotoAlternate,
+                        icon = TripinlyIcons.AddPhoto,
                     )
                 }
             },
@@ -185,23 +197,22 @@ fun PhotosScreen(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
         ) {
-            // A public trip's photos show to anyone at once: whoever can add some is asked to share where they are only
-            // after leaving (Shahin, 2026-12-03). It says more than the spot's note below, so it takes its place.
-            if (isTripPublic && canAdd) {
+            // A public trip's album shows to anyone: whoever can add to it is told (Shahin, 2026-12-03, shorter 2026-12-13).
+            if (isStop && isTripPublic && canAdd) {
                 item(key = "public-trip", span = fullWidth) {
-                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_public_trip), Modifier.padding(bottom = MaterialTheme.spacing.small))
-                }
-            } else if (isOnMap) {
-                // The stop's spot is on the map: its photos are too, the ones added later included (Shahin, 2026-11-29).
-                // With the globe, in its own box (board 2 G and H of the custom spots canvas).
-                item(key = "on-map", span = fullWidth) {
-                    NoteCard(Icons.Outlined.Public, stringResource(Res.string.map_photos_on_map), Modifier.padding(bottom = MaterialTheme.spacing.small))
+                    NoteCard(TripinlyIcons.Public, stringResource(Res.string.map_photos_public_trip), Modifier.padding(bottom = MaterialTheme.spacing.small))
                 }
             }
+            if (isStop) {
+                item(key = "trip-album", span = fullWidth) {
+                    AlbumTitle(stringResource(if (isTripPublic) Res.string.map_trip_album else Res.string.map_trip_album_private), count = state.tripAlbum.size + state.uploads.size)
+                }
+            }
+            val ownPhotos = if (isStop) state.tripAlbum else state.publicAlbum
             if (state.isLoading && state.uploads.isEmpty()) {
                 items(SKELETON_TILES, key = { "skeleton$it" }) { SkeletonBox(Modifier.aspectRatio(1f)) }
-            } else if (state.photos.isEmpty() && state.uploads.isEmpty()) {
-                item(span = fullWidth) {
+            } else if (ownPhotos.isEmpty() && state.uploads.isEmpty()) {
+                item(key = "no-photos", span = fullWidth) {
                     Text(
                         text = stringResource(Res.string.map_stop_no_photos),
                         style = MaterialTheme.typography.bodyLarge,
@@ -214,25 +225,22 @@ fun PhotosScreen(
             items(state.uploads, key = { it.key }) { upload ->
                 GalleryUpload(upload = upload, onAction = onAction, modifier = Modifier.animateItem())
             }
-            // A stop's own photos are tagged once others' photos share its grid.
-            val tagsTrip = state.owner is PhotoOwner.Stop && state.photos.any { it.owner != state.owner }
-            items(state.photos, key = { it.id }) { photo ->
-                GalleryPhoto(
-                    modifier = Modifier.animateItem(),
-                    photo = photo,
-                    isCover = photo.id == coverPhotoId,
-                    isThisTrip = tagsTrip && photo.owner == state.owner,
-                    canDelete = state.canDelete(photo, canManage),
-                    onAction = onAction,
-                )
-            }
-            // Commons images are cropped in the grid; each shows its full credit in the viewer. "Some" once our own
-            // photos share the grid.
-            if (state.photos.any { it.credit != null }) {
-                val allCommons = state.uploads.isEmpty() && state.photos.all { it.credit != null }
-                item(span = fullWidth) {
+            galleryPhotos(ownPhotos, state, onAction)
+            // A place's own sheet: its Commons images are cropped in the grid; each shows its full credit in the viewer.
+            if (!isStop) commonsNote(state.publicAlbum, allCommons = state.uploads.isEmpty(), fullWidth)
+            // A trip spot has no public album. Public photos are added on Spotlight, never from a trip.
+            if (isStop && state.hasPublicAlbum && !state.isLoading) {
+                item(key = "public-album", span = fullWidth) {
+                    Column(Modifier.padding(top = MaterialTheme.spacing.large), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+                        AlbumTitle(stringResource(Res.string.map_public_album), count = state.publicAlbum.size)
+                        if (!isPublicAlbumOpen) PhotoStrip(state.publicAlbum, isLoading = false, onShowAll = { isPublicAlbumOpen = true }, onAction = onAction)
+                    }
+                }
+                if (isPublicAlbumOpen) galleryPhotos(state.publicAlbum, state, onAction)
+                commonsNote(state.publicAlbum, allCommons = true, fullWidth)
+                item(key = "public-album-hint", span = fullWidth) {
                     Text(
-                        text = stringResource(if (allCommons) Res.string.map_photos_commons_note else Res.string.map_photos_commons_note_some),
+                        text = stringResource(Res.string.map_public_album_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = MaterialTheme.spacing.small),
@@ -240,6 +248,39 @@ fun PhotosScreen(
                 }
             }
         }
+    }
+}
+
+/** An album's name and how many photos it has, above its photos. */
+@Composable
+private fun AlbumTitle(title: String, count: Int) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        if (count > 0) Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun LazyGridScope.galleryPhotos(photos: List<Photo>, state: State, onAction: (Action) -> Unit) {
+    items(photos, key = { it.id }) { photo ->
+        GalleryPhoto(modifier = Modifier.animateItem(), photo = photo, canDelete = state.canDelete(photo), onAction = onAction)
+    }
+}
+
+/** Under [photos] with Commons images: who made them shows in the viewer. "Some" once people's photos are there too. */
+private fun LazyGridScope.commonsNote(photos: List<Photo>, allCommons: Boolean, fullWidth: LazyGridItemSpanScope.() -> GridItemSpan) {
+    if (photos.none { it.credit != null }) return
+    val onlyCommons = allCommons && photos.all { it.credit != null }
+    item(key = "commons-note", span = fullWidth) {
+        Text(
+            text = stringResource(if (onlyCommons) Res.string.map_photos_commons_note else Res.string.map_photos_commons_note_some),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = MaterialTheme.spacing.small),
+        )
     }
 }
 
@@ -255,18 +296,17 @@ private fun PhotosScreenPreview(@PreviewParameter(PhotosPreviewStates::class) st
             title = "Photos",
             subtitle = "Eiffel Tower",
             canAdd = true,
-            canManage = true,
-            coverPhotoId = "ph1",
             onAddPhotos = {},
             onAction = {},
             onClose = {},
             modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-            isOnMap = true,
+            isTripOwner = true,
+            isTripPublic = true,
         )
     }
 }
 
-/** A viewer's gallery of a place: no Add, nothing to manage. */
+/** A visitor's sheet of a private trip's stop: no Add. */
 @Preview(widthDp = 800, heightDp = 360)
 @Composable
 private fun PhotosScreenLandscapePreview() {
@@ -276,8 +316,6 @@ private fun PhotosScreenLandscapePreview() {
             title = "Photos",
             subtitle = "A very long place name that doesn't fit on one line of the gallery",
             canAdd = false,
-            canManage = false,
-            coverPhotoId = null,
             onAddPhotos = {},
             onAction = {},
             onClose = {},
@@ -289,11 +327,23 @@ private fun PhotosScreenLandscapePreview() {
 @Preview
 @Composable
 internal fun DeletePhotoDialogPreview() {
-    TripinglyTheme { DeletePhotoDialog(onAction = {}) }
+    TripinglyTheme { DeletePhotoDialog(previewGalleryPhotos[0], onAction = {}) }
 }
 
 @Preview
 @Composable
 internal fun DeletePhotoDialogDarkPreview() {
-    TripinglyTheme(darkTheme = true) { DeletePhotoDialog(onAction = {}) }
+    TripinglyTheme(darkTheme = true) { DeletePhotoDialog(previewGalleryPhotos[0], onAction = {}) }
+}
+
+@Preview
+@Composable
+internal fun RemovePhotoDialogPreview() {
+    TripinglyTheme { RemovePhotoDialog(onAction = {}) }
+}
+
+@Preview
+@Composable
+internal fun RemovePhotoDialogDarkPreview() {
+    TripinglyTheme(darkTheme = true) { RemovePhotoDialog(onAction = {}) }
 }

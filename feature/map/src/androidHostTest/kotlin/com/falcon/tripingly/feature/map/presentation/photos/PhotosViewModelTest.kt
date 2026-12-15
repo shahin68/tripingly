@@ -5,9 +5,13 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
+import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
+import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
+import com.falcon.tripingly.core.model.social.PlaceLiveChange
+import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,6 +35,7 @@ class PhotosViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var photos: FakePhotoRepository
+    private val social = FakeSocialRepository()
 
     @BeforeTest
     fun setUp() {
@@ -44,7 +49,7 @@ class PhotosViewModelTest {
     }
 
     private fun TestScope.viewModel(owner: PhotoOwner = PhotoOwner.Stop(MARKER_ID)) =
-        PhotosViewModel(owner, photos, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        PhotosViewModel(owner, photos, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
             .also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
 
     private fun images(count: Int) = List(count) { i -> PickedImage { byteArrayOf(i.toByte()) } }
@@ -82,7 +87,7 @@ class PhotosViewModelTest {
     @Test
     fun `a photo opened from outside that the gallery doesn't know reloads it once`() = runTest(testDispatcher) {
         val counting = CountingPhotoRepository(photos)
-        val viewModel = PhotosViewModel(PhotoOwner.Stop(MARKER_ID), counting, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        val viewModel = PhotosViewModel(PhotoOwner.Stop(MARKER_ID), counting, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
             .also { viewModel -> backgroundScope.launch { viewModel.uiState.collect {} } }
         testScheduler.advanceUntilIdle()
         viewModel.onAction(Action.OnAddPhotos(images(1)))
@@ -99,6 +104,29 @@ class PhotosViewModelTest {
         assertFalse(viewModel.uiState.value.isFindingPhoto)
         assertNull(viewModel.uiState.value.openPhotoIndex)
         assertEquals(2, counting.loads)
+    }
+
+    @Test
+    fun `a place's album loads again when someone changes its photos while the sheet shows it`() = runTest(testDispatcher) {
+        val counting = CountingPhotoRepository(photos)
+        val viewModel = PhotosViewModel(PhotoOwner.Place(PLACE_ID), counting, social, FakeAccountBackend(today = { LocalDate(2026, 10, 16) }))
+        val shown = backgroundScope.launch { viewModel.uiState.collect {} }
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(PLACE_ID), social.watchedPlaces)
+        assertEquals(1, counting.loads)
+
+        social.changePlace(PLACE_ID, PlaceLiveChange.Flames)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, counting.loads)
+
+        social.changePlace(PLACE_ID, PlaceLiveChange.Photos)
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, counting.loads)
+
+        shown.cancel()
+        testScheduler.advanceTimeBy(6_000)
+        testScheduler.advanceUntilIdle()
+        assertTrue(social.watchedPlaces.isEmpty())
     }
 
     @Test
@@ -176,9 +204,81 @@ class PhotosViewModelTest {
         assertEquals(0, viewModel.uiState.value.photos.single().likeCount)
     }
 
+    @Test
+    fun `a stop's own photos are its trip album and its place's photos its public album`() = runTest(testDispatcher) {
+        photos.seed(STOP, listOf(photo("p1", STOP), photo("p2", PhotoOwner.Place(PLACE_ID))))
+        photos.publicAlbums.value = mapOf(MARKER_ID to true)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(listOf("p1"), state.tripAlbum.map { it.id })
+        assertEquals(listOf("p2"), state.publicAlbum.map { it.id })
+        assertTrue(state.hasPublicAlbum)
+    }
+
+    @Test
+    fun `a trip spot's stop has no public album`() = runTest(testDispatcher) {
+        photos.seed(STOP, listOf(photo("p1", STOP)))
+        photos.publicAlbums.value = mapOf(MARKER_ID to false)
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.hasPublicAlbum)
+        assertTrue(viewModel.uiState.value.publicAlbum.isEmpty())
+    }
+
+    @Test
+    fun `only the uploader deletes a photo and the trip owner removes others' from the stop`() {
+        val mine = photo("p1", STOP, uploaderId = "me")
+        val theirs = photo("p2", STOP, uploaderId = "u2")
+        val theirPublic = photo("p3", PhotoOwner.Place(PLACE_ID), uploaderId = "u2")
+        val state = PhotosViewModel.State(owner = STOP, myUserId = "me")
+
+        assertTrue(state.canDelete(mine))
+        assertFalse(state.canDelete(theirs))
+        assertTrue(state.canRemove(theirs, isTripOwner = true))
+        assertFalse(state.canRemove(theirs, isTripOwner = false))
+        assertFalse(state.canRemove(mine, isTripOwner = true))
+        assertFalse(state.canRemove(theirPublic, isTripOwner = true))
+    }
+
+    @Test
+    fun `removing asks first and takes the photo off the stop`() = runTest(testDispatcher) {
+        photos.seed(STOP, listOf(photo("p1", STOP, uploaderId = "u2")))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val photo = viewModel.uiState.value.photos.single()
+
+        viewModel.onAction(Action.OnRemovePhoto(photo))
+        testScheduler.advanceUntilIdle()
+        assertEquals(photo, viewModel.uiState.value.photoToRemove)
+        assertEquals(1, viewModel.uiState.value.photos.size)
+
+        viewModel.onAction(Action.OnConfirmRemove)
+        testScheduler.advanceUntilIdle()
+        assertNull(viewModel.uiState.value.photoToRemove)
+        assertTrue(viewModel.uiState.value.photos.isEmpty())
+    }
+
+    private fun photo(id: String, owner: PhotoOwner, uploaderId: String = "u1") = Photo(
+        id = id,
+        owner = owner,
+        status = PhotoStatus.Ready,
+        thumbUrl = null,
+        displayUrl = null,
+        width = null,
+        height = null,
+        likeCount = 0,
+        likedByMe = false,
+        uploader = UserSummary(id = uploaderId, username = uploaderId, displayName = uploaderId),
+        credit = null,
+    )
+
     private companion object {
         const val MARKER_ID = "marker-1"
         const val PLACE_ID = "place-1"
+        val STOP = PhotoOwner.Stop(MARKER_ID)
     }
 }
 

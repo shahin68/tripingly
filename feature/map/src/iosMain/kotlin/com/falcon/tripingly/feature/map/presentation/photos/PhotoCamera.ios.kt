@@ -53,8 +53,7 @@ internal actual fun CameraPreview(
     val currentOnReady by rememberUpdatedState(onReady)
     val currentOnUnavailable by rememberUpdatedState(onUnavailable)
     DisposableEffect(camera) {
-        val isStarting = camera.start(onRunning = { currentOnReady(CameraShutter { camera.takePhoto() }) })
-        if (!isStarting) currentOnUnavailable()
+        camera.start(onRunning = { currentOnReady(CameraShutter { camera.takePhoto() }) }, onUnavailable = { currentOnUnavailable() })
         onDispose { camera.stop() }
     }
     UIKitView(factory = { camera.view }, modifier = modifier)
@@ -71,7 +70,10 @@ private class IosCamera {
     /** Laid out again when the screen turns between portrait and landscape. */
     val view: UIView = PreviewView(previewLayer, onLayout = ::turnPreview)
 
-    /** startRunning and stopRunning block, so they run here, in order. */
+    /**
+     * Setting the session up, startRunning and stopRunning block, so they run here, in order: on the main thread they
+     * held up the layer's slide-in for its whole length, so it snapped into view (Shahin, 2026-12-14).
+     */
     private val queue = dispatch_queue_create("com.falcon.tripingly.camera", null)
     private var rotation: AVCaptureDeviceRotationCoordinator? = null
 
@@ -82,22 +84,42 @@ private class IosCamera {
     private var delegate: PhotoDelegate? = null
     private var isStopped = false
 
-    /** False when there's no camera to open (the simulator); otherwise [onRunning] comes once photos can be taken. */
-    fun start(onRunning: () -> Unit): Boolean {
-        val device = listOf(AVCaptureDevicePositionBack, AVCaptureDevicePositionFront).firstNotNullOfOrNull {
-            AVCaptureDevice.defaultDeviceWithDeviceType(AVCaptureDeviceTypeBuiltInWideAngleCamera, AVMediaTypeVideo, it)
-        } ?: return false
-        val input = AVCaptureDeviceInput.deviceInputWithDevice(device, null) ?: return false
-        session.beginConfiguration()
-        session.sessionPreset = AVCaptureSessionPresetPhoto
-        val canRun = session.canAddInput(input) && session.canAddOutput(output)
-        if (canRun) {
-            session.addInput(input)
-            session.addOutput(output)
+    /**
+     * Opens the camera off the main thread. [onUnavailable] (on the main thread) when there's no camera to open (the
+     * simulator); otherwise [onRunning] comes once photos can be taken.
+     */
+    fun start(onRunning: () -> Unit, onUnavailable: () -> Unit) {
+        dispatch_async(queue) {
+            val device = listOf(AVCaptureDevicePositionBack, AVCaptureDevicePositionFront).firstNotNullOfOrNull {
+                AVCaptureDevice.defaultDeviceWithDeviceType(AVCaptureDeviceTypeBuiltInWideAngleCamera, AVMediaTypeVideo, it)
+            }
+            val input = device?.let { AVCaptureDeviceInput.deviceInputWithDevice(it, null) }
+            var canRun = false
+            if (input != null) {
+                session.beginConfiguration()
+                session.sessionPreset = AVCaptureSessionPresetPhoto
+                canRun = session.canAddInput(input) && session.canAddOutput(output)
+                if (canRun) {
+                    session.addInput(input)
+                    session.addOutput(output)
+                }
+                session.commitConfiguration()
+            }
+            if (device == null || !canRun) {
+                dispatch_async(dispatch_get_main_queue()) { if (!isStopped) onUnavailable() }
+                return@dispatch_async
+            }
+            session.startRunning()
+            dispatch_async(dispatch_get_main_queue()) {
+                if (isStopped) return@dispatch_async
+                follow(device)
+                if (session.running) onRunning()
+            }
         }
-        session.commitConfiguration()
-        if (!canRun) return false
+    }
 
+    /** Turns the picture with the screen and the phone, from now on (on the main thread). */
+    private fun follow(device: AVCaptureDevice) {
         rotation = AVCaptureDeviceRotationCoordinator(device = device, previewLayer = previewLayer)
         UIDevice.currentDevice.beginGeneratingDeviceOrientationNotifications()
         orientationObserver = NSNotificationCenter.defaultCenter.addObserverForName(
@@ -109,11 +131,6 @@ private class IosCamera {
             dispatch_async(dispatch_get_main_queue()) { turnPreview() }
         }
         turnPreview()
-        dispatch_async(queue) {
-            session.startRunning()
-            dispatch_async(dispatch_get_main_queue()) { if (!isStopped && session.running) onRunning() }
-        }
-        return true
     }
 
     fun stop() {
