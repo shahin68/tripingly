@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ import com.falcon.tripingly.core.designsystem.component.horizontalFadingEdge
 import com.falcon.tripingly.core.designsystem.component.icon
 import com.falcon.tripingly.core.designsystem.component.marqueeWhenLong
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.MapPlace
 import com.falcon.tripingly.core.model.route.AlongTheWayPlace
@@ -175,10 +177,12 @@ private fun AnimatedVisibilityScope.RouteCardContent(route: RouteSummaryState, i
         }
         // Public transport's rows come and go as its way of travelling is picked: they glide open and shut.
         // Outside our area, A to B hands over to Google Maps by public transport (Shahin, 2026-12-15).
-        GlidingRow(route.transitNote, rowMotion(1, isAnimated)) { note ->
+        // The note and its button glide out together: the button is kept with the note, not read afresh (it went at once
+        // and the row snapped shorter; Shahin, 2026-12-15).
+        GlidingRow(route.transitNote?.let { it to route.transitHandOff }, rowMotion(1, isAnimated)) { (note, handOff) ->
             Row(below, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
                 TransitNoteText(note, Modifier.weight(1f))
-                route.transitHandOff?.let { TransitHandOffButton(it, onAction) }
+                handOff?.let { TransitHandOffButton(it, onAction) }
             }
         }
         // The steps and when to leave share one row: the steps take the room, the time sits compact at the end.
@@ -367,7 +371,7 @@ private const val CARD_SHADE = 0.05f
 @Composable
 private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) -> Unit) {
     val uriHandler = LocalUriHandler.current
-    // A map icon, not Google's logo: their logo needs Google's permission (Shahin asked for a logo, 2026-12-15).
+    // The open-outside mark in a round grey button, like the sheet's rows (not Google's logo: it needs their permission).
     IconButton(
         onClick = {
             when (handOff) {
@@ -375,8 +379,9 @@ private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) 
                 TransitHandOff.Legs -> onAction(MapAction.Plan.OpenTransitHandOff)
             }
         },
+        colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.extendedColors.controlFill),
     ) {
-        Icon(TripinlyIcons.Map, contentDescription = stringResource(Res.string.map_transit_open_google_maps), tint = MaterialTheme.colorScheme.primary)
+        Icon(TripinlyIcons.OpenInNew, contentDescription = stringResource(Res.string.map_transit_open_google_maps), modifier = Modifier.size(20.dp))
     }
 }
 

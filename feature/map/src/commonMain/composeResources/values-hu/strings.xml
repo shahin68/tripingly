@@ -150,7 +150,9 @@
     <string name="map_transit_unavailable">A tömegközlekedés most nem elérhető</string>
     <string name="map_transit_some_missing">Néhány megálló között most nincs járat</string>
     <string name="map_transit_hand_off_title">Tömegközlekedés a Google Térképben</string>
-    <string name="map_transit_hand_off_to">ide: %1$s</string>
+    <string name="map_transit_hand_off_hint">Válaszd ki, a nap melyik részét nyitod meg.</string>
+    <string name="map_transit_hand_off_leg">%1$d. megálló → %2$d. megálló</string>
+    <string name="map_transit_hand_off_names">%1$s → %2$s</string>
     <string name="map_transit_open_google_maps">Megnyitás a Google Térképben</string>
     <string name="map_transit_no_connection">Ebben az időpontban nincs járat. Próbálj másik időpontot.</string>
     <string name="map_transit_leave_at">Indulás: %1$s</string>

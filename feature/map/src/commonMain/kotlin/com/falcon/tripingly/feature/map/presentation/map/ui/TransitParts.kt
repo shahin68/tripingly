@@ -115,8 +115,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_hint
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_leg
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_names
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_title
-import com.falcon.tripingly.feature.map.generated.resources.map_transit_hand_off_to
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_open_google_maps
 
 /**
@@ -265,6 +267,12 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
     val uriHandler = LocalUriHandler.current
     Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
         SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
+        Text(
+            stringResource(Res.string.map_transit_hand_off_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = MaterialTheme.spacing.large),
+        )
         val listState = rememberLazyListState()
         LazyColumn(
             state = listState,
@@ -272,16 +280,20 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
             contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
-            items(sheet.legs, key = { it.key }) { leg ->
-                TransitHandOffRow(leg, onClick = { runCatching { uriHandler.openUri(leg.url) } }, Modifier.animateItem())
+            itemsIndexed(sheet.legs, key = { _, leg -> leg.key }) { index, leg ->
+                TransitHandOffRow(leg, number = index + 1, onClick = { runCatching { uriHandler.openUri(leg.url) } }, Modifier.animateItem())
             }
         }
     }
 }
 
-/** One leg: the stop it leaves from (circle, number, name), "to" the next one, and Google Maps' open mark at the end. */
+/**
+ * One part of the day, named by both ends so a tap clearly means this hop (Shahin, 2026-12-15: "I click stop 4 and it's
+ * the transit between 3 and 4?"): both stops' circles with an arrow between, "Stop 1 → Stop 2" over their names, and the
+ * open-outside mark at the end.
+ */
 @Composable
-private fun TransitHandOffRow(leg: TransitHandOffLeg, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TransitHandOffRow(leg: TransitHandOffLeg, number: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -292,11 +304,20 @@ private fun TransitHandOffRow(leg: TransitHandOffLeg, onClick: () -> Unit, modif
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
-        leg.from.icon?.let { PlaceCircle(it) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+            leg.from.icon?.let { PlaceCircle(it) }
+            Icon(TripinlyIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            leg.to.icon?.let { PlaceCircle(it) }
+        }
         Column(Modifier.weight(1f)) {
-            Text(leg.from.title?.asString().orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                stringResource(Res.string.map_transit_hand_off_to, leg.to.title?.asString().orEmpty()),
+                stringResource(Res.string.map_transit_hand_off_leg, leg.from.icon?.stopNumber ?: number, leg.to.icon?.stopNumber ?: (number + 1)),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(Res.string.map_transit_hand_off_names, leg.from.title?.asString().orEmpty(), leg.to.title?.asString().orEmpty()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
