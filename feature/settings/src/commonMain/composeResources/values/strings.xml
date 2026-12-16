@@ -74,7 +74,7 @@
     <string name="settings_credits_open">See all credits</string>
     <string name="settings_credits_data">Data and services</string>
     <string name="settings_credits_libraries">Open-source libraries</string>
-    <string name="settings_credit_timetables">Timetables: Mobilitätsverbünde Österreich OG – data.mobilitaetsverbuende.at</string>
+    <string name="settings_credit_timetables">Timetables: Mobilitätsverbünde Österreich OG – data.mobilitaetsverbuende.at (Datenlizenz Mobilitätsverbünde Österreich)</string>
     <string name="settings_credit_natural_earth">Countries, regions and cities from Natural Earth</string>
     <string name="settings_credit_google_maps">Maps by Google</string>
 </resources>
