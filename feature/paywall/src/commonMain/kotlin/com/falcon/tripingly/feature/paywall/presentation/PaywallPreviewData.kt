@@ -32,7 +32,7 @@ internal val previewScreen = ProScreen(
             ProPerkLink(
                 label = "Where it works",
                 title = "Public transport in Tripinly",
-                areas = listOf(ProPerkArea("Vienna", "U-Bahn, trams and buses of Wiener Linien. Not S-Bahn or regional trains yet.")),
+                areas = listOf(ProPerkArea("Austria", "Trains, S-Bahn, U-Bahn, trams and buses all over Austria.")),
                 footer = "Everywhere else, Open in Google Maps shows public transport.",
             ),
         ),
