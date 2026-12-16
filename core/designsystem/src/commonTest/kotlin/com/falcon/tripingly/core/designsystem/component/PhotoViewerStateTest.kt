@@ -39,6 +39,31 @@ class PhotoViewerStateTest {
     }
 
     @Test
+    fun theViewer_growsOutOfTheTappedCopy_andClosesIntoTheSamePlace() {
+        val layer = PhotoViewerLayer()
+        val sheet = Any()
+        val card = Any()
+        val tile = Any()
+        val otherCard = Any()
+        layer.register("p1", origin(card, sheet = null))
+        layer.register("p1", origin(tile, sheet))
+        layer.register("p2", origin(Any(), sheet))
+        layer.register("p2", origin(otherCard, sheet = null))
+        // Tapped in the card, though the sheet's tile was laid out last.
+        layer.pressed(card, sheet = null)
+        layer.show("gallery") {}
+        assertSame(card, layer.origin("p1")?.owner)
+        // Swiped to another photo: it closes into the card's copy too.
+        assertSame(otherCard, layer.origin("p2")?.owner)
+        layer.remove(layer.entry)
+        // Tapped in the sheet, though the card was laid out last.
+        layer.register("p1", origin(card, sheet = null))
+        layer.pressed(tile, sheet)
+        layer.show("gallery", sheet) {}
+        assertSame(tile, layer.origin("p1")?.owner)
+    }
+
+    @Test
     fun onlyTheViewerItself_isRemoved() {
         val layer = PhotoViewerLayer()
         layer.show("a") {}

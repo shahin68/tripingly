@@ -16,12 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -56,7 +60,17 @@ internal class PhotoOrigin(
  */
 @Stable
 class PhotoViewerLayer {
-    internal class Entry(val key: Any, val sheet: Any?, val content: @Composable () -> Unit)
+    internal class Entry(val key: Any, val sheet: Any?, val opener: Press?, val content: @Composable () -> Unit)
+
+    /** A small photo just touched ([owner], its [photoOrigin] node) and the sheet it sits in, or null. */
+    internal class Press(val owner: Any, val sheet: Any?)
+
+    /** The small photo touched last, taken by the next [show]: the viewer grows out of that copy of the photo. */
+    private var lastPress: Press? = null
+
+    internal fun pressed(owner: Any, sheet: Any?) {
+        lastPress = Press(owner, sheet)
+    }
 
     internal var entry by mutableStateOf<Entry?>(null)
         private set
@@ -65,13 +79,19 @@ class PhotoViewerLayer {
     private val origins = mutableMapOf<String, List<PhotoOrigin>>()
 
     /**
-     * Where [photoId] shows small: for a viewer drawn above a sheet, that sheet's tile; otherwise the one laid out last.
-     * Read only when the viewer opens or closes.
+     * Where [photoId] shows small: the copy that was tapped to open the viewer (one photo can show in a card and a sheet
+     * at once, Shahin 2026-12-16: it must open and close where it was tapped); for another photo, one in the same place
+     * (the same sheet, or outside any); for a viewer drawn above a sheet, that sheet's tile; otherwise the one laid out
+     * last. Read only when the viewer opens or closes.
      */
     internal fun origin(photoId: String): PhotoOrigin? {
         val all = origins[photoId] ?: return null
+        val opener = entry?.opener
         val sheet = entry?.sheet
-        return all.lastOrNull { sheet != null && it.sheet === sheet } ?: all.lastOrNull()
+        return all.firstOrNull { opener != null && it.owner === opener.owner }
+            ?: all.lastOrNull { opener != null && it.sheet === opener.sheet }
+            ?: all.lastOrNull { sheet != null && it.sheet === sheet }
+            ?: all.lastOrNull()
     }
 
     internal fun register(photoId: String, origin: PhotoOrigin) {
@@ -100,7 +120,8 @@ class PhotoViewerLayer {
      */
     fun show(key: Any, sheet: Any? = null, content: @Composable () -> Unit) {
         if (entry?.key == key) return
-        entry = Entry(key, sheet, content)
+        entry = Entry(key, sheet, lastPress, content)
+        lastPress = null
         closesInPlace = false
         generation++
     }
@@ -217,7 +238,7 @@ private class PhotoOriginNode(
     var url: String?,
     var size: PhotoSize,
     var shape: CornerBasedShape,
-) : Modifier.Node(), GlobalPositionAwareModifierNode, CompositionLocalConsumerModifierNode {
+) : Modifier.Node(), GlobalPositionAwareModifierNode, PointerInputModifierNode, CompositionLocalConsumerModifierNode {
     private var layer: PhotoViewerLayer? = null
     private var registeredId: String? = null
 
@@ -237,6 +258,15 @@ private class PhotoOriginNode(
         layer.register(photoId, origin)
         registeredId = photoId
     }
+
+    // Notes a touch before anything handles it, never consuming it: the viewer it opens grows out of this copy.
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+        if (pass == PointerEventPass.Initial && pointerEvent.changes.any { it.changedToDown() }) {
+            currentValueOf(LocalPhotoViewerLayer).pressed(this, currentValueOf(LocalPhotoViewerSheet))
+        }
+    }
+
+    override fun onCancelPointerInput() = Unit
 
     override fun onDetach() {
         registeredId?.let(::unregister)
