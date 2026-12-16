@@ -376,12 +376,12 @@ private const val CARD_SHADE = 0.05f
 /** "Open in Google Maps": the same trip by public transport there, or a longer day's legs to pick from. */
 @Composable
 private fun TransitHandOffButton(handOff: TransitHandOff, onAction: (MapAction) -> Unit) {
-    val uriHandler = LocalUriHandler.current
+    val maps = rememberMapsOpener()
     // The open-outside mark in a round grey button, like the sheet's rows (not Google's logo: it needs their permission).
     IconButton(
         onClick = {
             when (handOff) {
-                is TransitHandOff.Open -> uriHandler.openTransit(handOff.directions)
+                is TransitHandOff.Open -> maps.openTransit(handOff.directions)
                 TransitHandOff.Legs -> onAction(MapAction.Plan.OpenTransitHandOff)
             }
         },

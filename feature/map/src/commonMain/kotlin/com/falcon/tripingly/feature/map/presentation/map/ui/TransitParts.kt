@@ -112,7 +112,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import com.falcon.tripingly.feature.map.presentation.component.NumberPill
-import androidx.compose.ui.platform.LocalUriHandler
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
@@ -268,7 +267,7 @@ internal fun TransitStepsSheet(sheet: MapSheet.TransitSteps, onClose: () -> Unit
  */
 @Composable
 internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val uriHandler = LocalUriHandler.current
+    val maps = rememberMapsOpener()
     Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
         SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
         val listState = rememberLazyListState()
@@ -279,7 +278,7 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             itemsIndexed(sheet.legs, key = { _, leg -> leg.key }) { index, leg ->
-                TransitHandOffRow(leg, number = index + 1, onClick = { uriHandler.openTransit(leg.directions) }, Modifier.animateItem())
+                TransitHandOffRow(leg, number = index + 1, onClick = { maps.openTransit(leg.directions) }, Modifier.animateItem())
             }
         }
     }
