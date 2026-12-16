@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.model.route.RoutePlan
 import com.falcon.tripingly.core.model.route.RouteLeg
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_change_walk
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_drive_detail
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_changes
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_joined
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_no_change
