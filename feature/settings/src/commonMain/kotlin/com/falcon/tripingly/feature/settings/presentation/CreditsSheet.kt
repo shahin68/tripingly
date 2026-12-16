@@ -74,7 +74,7 @@ private val DataCredits: List<Pair<StringResource, String>> = listOf(
     Res.string.settings_credit_routes to "https://openrouteservice.org",
     Res.string.settings_credit_photon to "https://photon.komoot.io",
     Res.string.settings_credit_commons to "https://commons.wikimedia.org",
-    Res.string.settings_credit_timetables to "https://www.wienerlinien.at/open-data",
+    Res.string.settings_credit_timetables to "https://data.mobilitaetsverbuende.at",
     Res.string.settings_credit_natural_earth to "https://www.naturalearthdata.com",
     Res.string.settings_credit_google_maps to "https://www.google.com/help/terms_maps/",
 )
