@@ -346,6 +346,7 @@ sealed interface TransitChip {
     val durationSeconds: Int
 
     data class Walk(override val durationSeconds: Int) : TransitChip
+    data class Drive(override val durationSeconds: Int) : TransitChip
     data class Ride(val line: TransitLine, override val durationSeconds: Int) : TransitChip
 }
 
@@ -394,6 +395,9 @@ sealed interface TransitMark {
     /** Setting off on foot: a ring in the walk colour. */
     data object Walk : TransitMark
 
+    /** Setting off by car (to the first stop or from the last one): a ring in the car colour. */
+    data object Drive : TransitMark
+
     /** Getting off to change: a ring in the text colour. */
     data object Change : TransitMark
 
@@ -418,6 +422,9 @@ sealed interface TransitPath {
 
     /** A ride: a solid bar in its line's colour. */
     data class Ride(val color: Long?) : TransitPath
+
+    /** A drive: a solid bar in the car colour. */
+    data object Drive : TransitPath
 }
 
 /**

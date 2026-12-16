@@ -164,6 +164,7 @@
     <string name="map_transit_towards">%1$s felé</string>
     <string name="map_transit_typical">Az időpontok a hét ezen napjának szokásos menetrendjét követik.</string>
     <string name="map_transit_walk_detail">%1$s gyalog · %2$s</string>
+    <string name="map_transit_drive_detail">%1$s autóval · %2$s</string>
     <string name="map_transit_change_walk">Átszállás · %1$s gyalog</string>
     <string name="map_transit_walk_total">%1$s gyalog</string>
     <string name="map_transit_times">%1$s – %2$s</string>

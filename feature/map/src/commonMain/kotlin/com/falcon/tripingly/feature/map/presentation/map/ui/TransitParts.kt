@@ -165,6 +165,10 @@ private fun TransitChipItem(chip: TransitChip, isFirst: Boolean) {
                 Icon(TripinlyIcons.Walk, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(wholeMinutes(chip.durationSeconds).toString(), style = BoldLabel, maxLines = 1)
             }
+            is TransitChip.Drive -> {
+                Icon(TripinlyIcons.Car, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(wholeMinutes(chip.durationSeconds).toString(), style = BoldLabel, maxLines = 1)
+            }
             is TransitChip.Ride -> {
                 LineBadge(chip.line)
                 Text(durationLabel(chip.durationSeconds), style = BoldLabel, maxLines = 1)
@@ -368,7 +372,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
             row.detail?.let { detail ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                     Icon(
-                        painter = row.ride?.vehicle?.icon ?: TripinlyIcons.Walk,
+                        painter = row.ride?.vehicle?.icon ?: if (row.path == TransitPath.Drive) TripinlyIcons.Car else TripinlyIcons.Walk,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(DetailIconSize),
@@ -385,6 +389,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
 private fun TimelineMark(mark: TransitMark, modifier: Modifier = Modifier) {
     val ring = when (mark) {
         TransitMark.Walk -> MapColors.Walk
+        TransitMark.Drive -> MapColors.Car
         TransitMark.Change -> MaterialTheme.colorScheme.onSurface
         is TransitMark.Line -> lineColor(mark.color)
         TransitMark.Stop -> MaterialTheme.colorScheme.primary
@@ -438,6 +443,7 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
 private fun pathColor(path: TransitPath): Color = when (path) {
     is TransitPath.Ride -> lineColor(path.color)
     TransitPath.Walk -> MapColors.Walk
+    TransitPath.Drive -> MapColors.Car
     TransitPath.Change -> MaterialTheme.colorScheme.outlineVariant
 }
 
@@ -445,7 +451,7 @@ private fun pathColor(path: TransitPath): Color = when (path) {
 private fun DrawScope.drawTimelinePath(path: TransitPath, color: Color, x: Float, top: Float) {
     if (size.height <= top) return
     when (path) {
-        is TransitPath.Ride -> {
+        is TransitPath.Ride, TransitPath.Drive -> {
             val bar = BarWidth.toPx()
             drawRoundRect(color, topLeft = Offset(x - bar / 2, top), size = Size(bar, size.height - top), cornerRadius = CornerRadius(bar / 2))
         }

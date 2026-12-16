@@ -167,6 +167,7 @@ internal class DefaultRouteRepository(
         distanceMeters = distanceMeters.roundToInt(),
         durationSeconds = durationSeconds.roundToInt(),
         points = decodePolyline(polyline),
+        isDrive = kind == TransitStepDto.Kind.DRIVE,
     )
 
     private fun TransitPlaceDto.toStop() = TransitStop(name, GeoPoint(lat, lng), time)

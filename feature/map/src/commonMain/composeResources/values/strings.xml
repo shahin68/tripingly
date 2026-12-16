@@ -164,6 +164,7 @@
     <string name="map_transit_towards">to %1$s</string>
     <string name="map_transit_typical">Times follow the usual timetable for this weekday.</string>
     <string name="map_transit_walk_detail">Walk %1$s · %2$s</string>
+    <string name="map_transit_drive_detail">Drive %1$s · %2$s</string>
     <string name="map_transit_change_walk">Change · walk %1$s</string>
     <string name="map_transit_walk_total">walk %1$s</string>
     <string name="map_transit_times">%1$s – %2$s</string>

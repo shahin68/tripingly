@@ -164,6 +164,7 @@
     <string name="map_transit_towards">Richtung %1$s</string>
     <string name="map_transit_typical">Die Zeiten folgen dem üblichen Fahrplan dieses Wochentags.</string>
     <string name="map_transit_walk_detail">%1$s zu Fuß · %2$s</string>
+    <string name="map_transit_drive_detail">%1$s mit dem Auto · %2$s</string>
     <string name="map_transit_change_walk">Umsteigen · %1$s zu Fuß</string>
     <string name="map_transit_walk_total">%1$s zu Fuß</string>
     <string name="map_transit_times">%1$s – %2$s</string>
