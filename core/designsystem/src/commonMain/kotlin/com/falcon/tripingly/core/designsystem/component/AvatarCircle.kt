@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +65,7 @@ import org.jetbrains.compose.resources.stringResource
  * [letterBackground] is the circle behind the letter: a darker one where the avatar sits on a grey as light as it.
  * [badgeSize] cuts a round gap that big on the bottom end curve for a badge the caller draws there with
  * [onBottomEndCorner] (the pen on my own profile). [onStarClick] makes the star a button of its own, without a ripple.
+ * [ringColor] draws a ring around the circle, cut by the star's and the badge's gaps like the photo (a picked friend).
  */
 @Composable
 fun AvatarCircle(
@@ -77,6 +79,7 @@ fun AvatarCircle(
     letterBackground: Color = MaterialTheme.extendedColors.avatar,
     badgeSize: Dp = 0.dp,
     onStarClick: (() -> Unit)? = null,
+    ringColor: Color = Color.Unspecified,
 ) {
     // The click sits on the whole avatar, so the caller's label, the letter and the star are one button for screen
     // readers; its ripple is drawn on the clipped circle, so the star isn't cut off.
@@ -97,6 +100,8 @@ fun AvatarCircle(
                 .matchParentSize()
                 .skeleton(CircleShape)
                 .avatarCut(size, star = trusted, badgeSize = badgeSize)
+                // The ring is drawn inside the cut layer, so the star's and the badge's gaps cut it too.
+                .then(if (ringColor.isSpecified) Modifier.border(AvatarSize.Ring, ringColor, CircleShape) else Modifier)
                 .clip(CircleShape)
                 .then(if (onClick != null) Modifier.indication(interactions, ripple()) else Modifier)
                 .background(letterBackground),
@@ -203,7 +208,8 @@ fun AvatarCircle(
     size: Dp = AvatarSize.Medium,
     onClick: (() -> Unit)? = null,
     badgeSize: Dp = 0.dp,
-) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick, badgeSize = badgeSize)
+    ringColor: Color = Color.Unspecified,
+) = AvatarCircle(user.displayName, user.photo, modifier, size, user.trusted, onClick, badgeSize = badgeSize, ringColor = ringColor)
 
 /** The trust star's size, as a part of the avatar's. */
 private const val TRUSTED_STAR_SIZE = 0.36f
@@ -230,13 +236,12 @@ fun AvatarChoice(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
     ) {
         Box {
+            // Ring and check sit in gaps cut out of the avatar, so neither covers the trust star (Shahin, 2026-12-16).
+            val badgeSize = AvatarSize.Badge + AvatarSize.BadgeGap * 2
             AvatarCircle(
                 user = user,
-                modifier = if (selected) {
-                    Modifier.border(AvatarSize.Ring, MaterialTheme.colorScheme.primary, CircleShape)
-                } else {
-                    Modifier
-                },
+                ringColor = if (selected) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                badgeSize = if (selected) badgeSize else 0.dp,
             )
             if (selected) {
                 Icon(
@@ -245,7 +250,9 @@ fun AvatarChoice(
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(AvatarSize.Badge)
+                        .onBottomEndCorner(cornerRadius = AvatarSize.Medium / 2, badgeSize = badgeSize)
+                        .size(badgeSize)
+                        .padding(AvatarSize.BadgeGap)
                         .background(MaterialTheme.colorScheme.primary, CircleShape)
                         .padding(AvatarSize.BadgePadding),
                 )
