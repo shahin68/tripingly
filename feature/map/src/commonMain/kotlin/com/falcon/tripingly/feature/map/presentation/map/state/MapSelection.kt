@@ -139,13 +139,12 @@ internal class MapSelection(
         context.update { if (it.selection is Selection.Place) it.unselected() else it }
     }
 
-    /** Closes the place, or the stop on it, if it's [placeId] (my spot deleted from its details). */
+    /**
+     * Closes the place if it's [placeId] (my spot deleted from Spotlight). A stop on it stays open (Shahin, 2026-12-17):
+     * it now points at my trip spot, whose details load once the trip refresh brings its new place.
+     */
     fun closePlace(placeId: String) {
-        when (val shown = context.model.value.selection) {
-            is Selection.Place -> if (shown.place.id == placeId) closePlace()
-            is Selection.Stop -> if (context.days().any { day -> day.markers.any { it.id == shown.markerId && it.placeId == placeId } }) closeStop()
-            else -> Unit
-        }
+        if ((context.model.value.selection as? Selection.Place)?.place?.id == placeId) closePlace()
     }
 
     fun closeStop() = context.update { if (it.selection is Selection.Stop) it.unselected() else it }

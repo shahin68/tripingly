@@ -3360,6 +3360,28 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Delete from Spotlight in my stop's details keeps the stop and its sheet open`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-17: my stop stays, on my trip spot, so nothing closes.
+        places.mySpots["fake-louvre"] = mySpot(SpotState.HOT, isPublic = true, canPublish = false).copy(myTripCount = 1)
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val stop = viewModel.uiState.value.layers.stops.single()
+        viewModel.onAction(MapAction.MapView.MarkerClick(stop))
+        restOnTarget(viewModel)
+        viewModel.onAction(MapAction.StopCard.OpenDetails)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        viewModel.onAction(MapAction.Spot.ConfirmDelete)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("delete:fake-louvre"), spots.calls.filter { it.startsWith("delete") })
+        assertEquals(stop.id, assertIs<MapSheet.StopDetails>(viewModel.uiState.value.sheet).card.stop.id)
+        assertEquals(stop.id, viewModel.uiState.value.stopCard?.stop?.id)
+    }
+
+    @Test
     fun `Delete from Spotlight says a spot out of Spotlight can't go back on it`() = runTest(testDispatcher) {
         // Shahin, 2026-12-17: the trip spot left from an out or hidden spot is locked.
         val viewModel = openMySpot(SpotState.OUT, tripTitle = "Rome", myTripCount = 1)
