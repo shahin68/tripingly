@@ -145,7 +145,8 @@ internal fun BottomCards(
                 // Our places come from OpenStreetMap, routes from openrouteservice too. The open credits and the gap
                 // under them are what this row covers of the map, also while folded, so the map (and Google's logo
                 // above them) doesn't move as they fold and open. Their own row always takes all the room the buttons
-                // leave, so the buttons stay put however wide the credits are (at most half of it, as before).
+                // leave, so the buttons stay put however wide the credits are. The credits may grow up to the buttons,
+                // so a long credit takes few lines (Shahin, 2026-12-16), and stay as narrow as their text otherwise.
                 val gap = with(LocalDensity.current) { MaterialTheme.spacing.small.roundToPx() }
                 Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.Bottom) {
                     MapCredits(
@@ -154,9 +155,8 @@ internal fun BottomCards(
                         onOpenHeight = { onCreditsHeight(it + gap) },
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .padding(bottom = MaterialTheme.spacing.small),
+                            .padding(end = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small),
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                 }
                 MapButtons(location, arePlacesHidden, canHidePlaces, bearing, onAction, Modifier.padding(bottom = MaterialTheme.spacing.small), canFit = canFit)
             }

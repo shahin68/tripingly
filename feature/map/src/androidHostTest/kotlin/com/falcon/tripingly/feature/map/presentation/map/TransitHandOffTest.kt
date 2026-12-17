@@ -24,4 +24,12 @@ class TransitHandOffTest {
             MapsApp.AppleMaps.link(directions),
         )
     }
+
+    @Test
+    fun `iphone google maps app link opens its own directions by public transport`() {
+        assertEquals(
+            "comgooglemaps://?saddr=51.507400,-0.000100&daddr=-33.868800,151.209300&directionsmode=transit",
+            MapsApp.GoogleMapsApp.link(directions),
+        )
+    }
 }

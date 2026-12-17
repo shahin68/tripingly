@@ -41,6 +41,8 @@ data class MapMarker(
     val spotOnMap: Boolean = false,
     /** My custom spot of this stop, hidden after reports: a small mark after its name (only I see it). */
     val spotHidden: Boolean = false,
+    /** My stop at a quick tap or an address: "Put on Spotlight" turns it into my spot (the server's flag). */
+    val canBecomeSpot: Boolean = false,
     /** This stop, mine, hidden after reports: the same mark, and its details say why with Appeal (only I see it). */
     val hidden: HiddenInfo? = null,
 ) {

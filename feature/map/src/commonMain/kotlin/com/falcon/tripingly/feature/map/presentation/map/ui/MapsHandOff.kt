@@ -1,6 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.ui
 
-import androidx.compose.ui.platform.UriHandler
+import androidx.compose.runtime.Composable
 import com.falcon.tripingly.core.model.trip.GeoPoint
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -16,6 +16,9 @@ enum class MapsApp(val link: (TransitDirections) -> String) {
     /** Google Maps' Maps URLs: the app where it's installed, the website where not. */
     GoogleMaps({ "https://www.google.com/maps/dir/?api=1&origin=${it.from.degrees()}&destination=${it.to.degrees()}&travelmode=transit" }),
 
+    /** The Google Maps app on iPhone by its own scheme: straight into the app, no web page first. */
+    GoogleMapsApp({ "comgooglemaps://?saddr=${it.from.degrees()}&daddr=${it.to.degrees()}&directionsmode=transit" }),
+
     /** Apple Maps, on every iPhone; dirflg=r is public transport. */
     AppleMaps({ "https://maps.apple.com/?saddr=${it.from.degrees()}&daddr=${it.to.degrees()}&dirflg=r" }),
 }
@@ -26,9 +29,20 @@ enum class MapsApp(val link: (TransitDirections) -> String) {
  */
 internal expect fun handOffMapsApps(): List<MapsApp>
 
-/** Opens [directions] in the first maps app that takes them; one that fails to open passes to the next. */
-internal fun UriHandler.openTransit(directions: TransitDirections) {
-    handOffMapsApps().firstOrNull { app -> runCatching { openUri(app.link(directions)) }.isSuccess }
+/**
+ * Opens a maps app's link with the phone itself, never the in-app browser (Shahin, 2026-12-16: on iPhone a Safari sheet
+ * opened before Google Maps). Answers whether something took the link.
+ */
+internal fun interface MapsOpener {
+    fun open(link: String): Boolean
+}
+
+@Composable
+internal expect fun rememberMapsOpener(): MapsOpener
+
+/** Opens [directions] in the first maps app that takes them; one that can't open passes to the next. */
+internal fun MapsOpener.openTransit(directions: TransitDirections) {
+    handOffMapsApps().firstOrNull { app -> open(app.link(directions)) }
 }
 
 /** "lat,lng" with six decimals (about 10 cm), never Double's exponent ("-1.0E-4"). */

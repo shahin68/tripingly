@@ -100,7 +100,6 @@ internal fun PinCardScope.PlaceCard(
                     line = spotLine(
                         isNew = place.isNew,
                         isOnMap = details?.mySpot?.isOnMap == true,
-                        myDaysLeft = details?.mySpot?.daysLeft,
                         myState = details?.mySpot?.state,
                         hot = details?.hot == true,
                         community = details?.community == true,
@@ -161,7 +160,6 @@ internal fun PinCardScope.PlaceViewCard(
                     line = spotLine(
                         isNew = card.place.isNew,
                         isOnMap = card.details?.mySpot?.isOnMap == true,
-                        myDaysLeft = card.details?.mySpot?.daysLeft,
                         myState = card.details?.mySpot?.state,
                         hot = card.details?.hot == true,
                         community = card.details?.community == true,

@@ -125,8 +125,6 @@
     <string name="social_location_open_settings">Beállítások megnyitása</string>
     <string name="social_location_turn_on">Helymeghatározás bekapcsolása</string>
     <string name="social_location_pick_place">Hely választása</string>
-    <string name="social_spot_promoted_days">Új a Spotlighton · még %1$d nap</string>
-    <string name="social_spot_promoted_last_day">Új a Spotlighton · utolsó nap</string>
 
     <!-- Profile Photos (Two worlds, 2026-12-13) -->
     <string name="social_photos">Fotók</string>

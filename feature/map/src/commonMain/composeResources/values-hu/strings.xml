@@ -164,6 +164,7 @@
     <string name="map_transit_towards">%1$s felé</string>
     <string name="map_transit_typical">Az időpontok a hét ezen napjának szokásos menetrendjét követik.</string>
     <string name="map_transit_walk_detail">%1$s gyalog · %2$s</string>
+    <string name="map_transit_drive_detail">%1$s autóval · %2$s</string>
     <string name="map_transit_change_walk">Átszállás · %1$s gyalog</string>
     <string name="map_transit_walk_total">%1$s gyalog</string>
     <string name="map_transit_times">%1$s – %2$s</string>
@@ -336,28 +337,18 @@
     <string name="map_spot_taken_off_private">%1$s mostantól privát, és lekerült a térképről. A Helyeid között találod.</string>
     <string name="map_spot_not_editable">A helyed közben megváltozott. Nézd meg, és próbáld újra.</string>
     <string name="map_spot_save_failed">Nem sikerült menteni a helyedet.</string>
-    <string name="map_delete_spot">Hely törlése</string>
-    <string name="map_delete_spot_title">Törlöd a(z) %1$s helyet?</string>
-    <string name="map_delete_spot_text">Mindenhonnan eltűnik a lángjaival és leírásával együtt. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
-    <string name="map_delete_spot_text_trip">Mindenhonnan eltűnik a lángjaival és leírásával együtt, a(z) „%1$s” utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
-    <plurals name="map_delete_spot_text_trips">
-        <item quantity="one">Mindenhonnan eltűnik a lángjaival és leírásával együtt, a(z) „%1$s” és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
-        <item quantity="other">Mindenhonnan eltűnik a lángjaival és leírásával együtt, a(z) „%1$s” és még %2$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
-    </plurals>
-    <string name="map_delete_spot_text_this_trip">Mindenhonnan eltűnik a lángjaival és leírásával együtt, ebből az útból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</string>
-    <plurals name="map_delete_spot_text_this_trip_more">
-        <item quantity="one">Mindenhonnan eltűnik a lángjaival és leírásával együtt, ebből és még egy utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
-        <item quantity="other">Mindenhonnan eltűnik a lángjaival és leírásával együtt, ebből és még %1$d utadból is. Akik még hozzáadták, megtartják a megállójukat. Ez nem vonható vissza.</item>
-    </plurals>
-    <string name="map_spot_deleted">%1$s törölve.</string>
+    <string name="map_delete_spot">Törlés a Spotlightról</string>
+    <string name="map_delete_spot_title">Törlöd a(z) %1$s helyet a Spotlightról?</string>
+    <string name="map_delete_spot_text">A lángjai, hozzászólásai és fotói eltűnnek a Spotlightról.</string>
+    <string name="map_delete_spot_text_trips">A lángjai, hozzászólásai és fotói eltűnnek a Spotlightról. Az utaid megállóként megtartják.</string>
+    <string name="map_delete_spot_text_locked">A lángjai, hozzászólásai és fotói eltűnnek a Spotlightról. Az utaid megállóként megtartják, de nem kerülhet vissza a Spotlightra.</string>
+    <string name="map_spot_deleted">A(z) %1$s törölve a Spotlightról.</string>
     <string name="map_spot_delete_failed">Nem sikerült törölni a helyedet.</string>
     <string name="map_similar_keep_mine">Megtartom az enyémet</string>
     <string name="map_photos_public_trip">Ez az utazás nyilvános. Bárki láthatja az utazás albumát.</string>
     <string name="map_my_spots_stay">Az általad létrehozott helyek megmaradnak a Helyeid között.</string>
     <string name="map_comment_delete_replies">A válaszai egy „Törölt hozzászólás” sor alatt maradnak.</string>
     <string name="map_leave_trip_message_public">Amíg a(z) „%1$s” nyilvános, továbbra is látod, de nem szerkesztheted. A tulajdonos újra hozzáadhat.</string>
-    <string name="map_spot_promoted_days">Új a Spotlighton · még %1$d nap</string>
-    <string name="map_spot_promoted_last_day">Új a Spotlighton · utolsó nap</string>
     <string name="map_delete_my_stop_title">Törlöd ezt a megállót?</string>
     <string name="map_delete_my_stop_goes">%1$s és a róla készült fotóid törlődnek.</string>
     <string name="map_delete_my_stop_kept">%1$s megmarad a Helyeid között.</string>
@@ -375,7 +366,8 @@
     <string name="map_error_remove_photo">Nem sikerült eltávolítani a fotót.</string>
     <string name="map_put_on_spotlight">Feltétel a Spotlightra</string>
     <string name="map_put_on_spotlight_title">Felteszed a(z) %1$s helyet a Spotlightra?</string>
-    <string name="map_put_on_spotlight_text">Mindenki látni fogja a Spotlighton. Az utazás fotói az utazásban maradnak. Fotókat a Spotlighton adhatsz hozzá.</string>
+    <string name="map_put_on_spotlight_text">A helyed %1$d napig kiemelten szerepel a Spotlighton. Az utazás fotói az utazásban maradnak. Fotókat a Spotlighton adhatsz hozzá.</string>
+    <string name="map_put_on_spotlight_text_private">A helyed %1$d napig kiemelten szerepel a Spotlighton. Az utazásod és a fotói privátok maradnak. Fotókat a Spotlighton adhatsz hozzá.</string>
     <string name="map_leave_spot">Kilépés ebből a helyből</string>
     <string name="map_leave_spot_title">Kilépsz a(z) %1$s helyből?</string>
     <string name="map_leave_spot_text">Mások is hozzájárultak ehhez a helyhez, ezért nekik megmarad. A neved, a hozzászólásaid és a fotóid eltűnnek róla.</string>
@@ -383,8 +375,8 @@
     <string name="map_save_spot_title">Mented a módosításokat?</string>
     <string name="map_save_spot_text">Ügyelj rá, hogy a név és a típus még illjen ehhez a helyhez. Így a helyed a Spotlighton marad.</string>
     <string name="map_spot_approved_line">Jóváhagyva. A Spotlighton marad.</string>
-    <string name="map_spot_out_faded">Kikerült a Spotlightról. Nem hagyták jóvá időben.</string>
-    <string name="map_spot_out_votes">Kikerült a Spotlightról. Mások szerint nem létezik.</string>
+    <string name="map_spot_out_faded">Kikerült a Spotlightról. Lejártak a napjai.</string>
+    <string name="map_spot_out_votes">Kikerült a Spotlightról.</string>
     <string name="map_spot_real_question">Valódi ez a hely?</string>
     <string name="map_spot_real_yes">Igen</string>
     <string name="map_spot_real_no">Nem</string>

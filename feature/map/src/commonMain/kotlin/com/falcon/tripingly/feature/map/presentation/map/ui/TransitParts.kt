@@ -112,7 +112,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 import com.falcon.tripingly.feature.map.presentation.component.NumberPill
-import androidx.compose.ui.platform.LocalUriHandler
 import com.falcon.tripingly.feature.map.presentation.map.TransitHandOffLeg
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_some_missing
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_unavailable
@@ -163,6 +162,10 @@ private fun TransitChipItem(chip: TransitChip, isFirst: Boolean) {
         when (chip) {
             is TransitChip.Walk -> {
                 Icon(TripinlyIcons.Walk, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(wholeMinutes(chip.durationSeconds).toString(), style = BoldLabel, maxLines = 1)
+            }
+            is TransitChip.Drive -> {
+                Icon(TripinlyIcons.Car, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(wholeMinutes(chip.durationSeconds).toString(), style = BoldLabel, maxLines = 1)
             }
             is TransitChip.Ride -> {
@@ -264,7 +267,7 @@ internal fun TransitStepsSheet(sheet: MapSheet.TransitSteps, onClose: () -> Unit
  */
 @Composable
 internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    val uriHandler = LocalUriHandler.current
+    val maps = rememberMapsOpener()
     Column(modifier.padding(bottom = MaterialTheme.spacing.large)) {
         SheetHeader(title = stringResource(Res.string.map_transit_hand_off_title), onClose = onClose)
         val listState = rememberLazyListState()
@@ -275,7 +278,7 @@ internal fun TransitHandOffSheet(sheet: MapSheet.TransitHandOff, onClose: () -> 
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {
             itemsIndexed(sheet.legs, key = { _, leg -> leg.key }) { index, leg ->
-                TransitHandOffRow(leg, number = index + 1, onClick = { uriHandler.openTransit(leg.directions) }, Modifier.animateItem())
+                TransitHandOffRow(leg, number = index + 1, onClick = { maps.openTransit(leg.directions) }, Modifier.animateItem())
             }
         }
     }
@@ -368,7 +371,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
             row.detail?.let { detail ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
                     Icon(
-                        painter = row.ride?.vehicle?.icon ?: TripinlyIcons.Walk,
+                        painter = row.ride?.vehicle?.icon ?: if (row.path == TransitPath.Drive) TripinlyIcons.Car else TripinlyIcons.Walk,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(DetailIconSize),
@@ -385,6 +388,7 @@ private fun TransitTimelineRow(row: TransitStepRow, modifier: Modifier = Modifie
 private fun TimelineMark(mark: TransitMark, modifier: Modifier = Modifier) {
     val ring = when (mark) {
         TransitMark.Walk -> MapColors.Walk
+        TransitMark.Drive -> MapColors.Car
         TransitMark.Change -> MaterialTheme.colorScheme.onSurface
         is TransitMark.Line -> lineColor(mark.color)
         TransitMark.Stop -> MaterialTheme.colorScheme.primary
@@ -438,6 +442,7 @@ private fun PlaceCircle(icon: TransitPlaceIcon) {
 private fun pathColor(path: TransitPath): Color = when (path) {
     is TransitPath.Ride -> lineColor(path.color)
     TransitPath.Walk -> MapColors.Walk
+    TransitPath.Drive -> MapColors.Car
     TransitPath.Change -> MaterialTheme.colorScheme.outlineVariant
 }
 
@@ -445,7 +450,7 @@ private fun pathColor(path: TransitPath): Color = when (path) {
 private fun DrawScope.drawTimelinePath(path: TransitPath, color: Color, x: Float, top: Float) {
     if (size.height <= top) return
     when (path) {
-        is TransitPath.Ride -> {
+        is TransitPath.Ride, TransitPath.Drive -> {
             val bar = BarWidth.toPx()
             drawRoundRect(color, topLeft = Offset(x - bar / 2, top), size = Size(bar, size.height - top), cornerRadius = CornerRadius(bar / 2))
         }

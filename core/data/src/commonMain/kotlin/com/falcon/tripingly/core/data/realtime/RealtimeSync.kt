@@ -93,7 +93,8 @@ internal class RealtimeSync(
                     // The event's hotByMe is always false, and its cover is only a picked one: the place's image
                     // depends on who looks. Both stay as they were; a new stop without a picked cover is loaded.
                     val cached = local.marker(event.marker.id)
-                    val marker = event.marker.toMarker()
+                    // canBecomeSpot is only for whoever added it and always false in events: kept while the place is the same.
+                    val marker = event.marker.toMarker().copy(canBecomeSpot = cached?.takeIf { it.placeId == event.marker.placeId }?.canBecomeSpot ?: false)
                     local.saveMarkers(
                         listOf(
                             if (marker.coverPhotoId != null || cached == null) marker.copy(hotByMe = cached?.hotByMe ?: false)

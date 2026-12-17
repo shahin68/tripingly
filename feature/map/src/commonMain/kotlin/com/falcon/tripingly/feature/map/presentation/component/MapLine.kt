@@ -150,15 +150,21 @@ internal fun routeLine(points: List<Coordinates>, stops: List<Coordinates>, mode
 }
 
 /**
- * A public transport route through [stops]: each ride in its line's own colour, each walk dotted in the walking colour.
+ * A public transport route through [stops]: each ride in its line's own colour, each walk dotted in the walking colour, a
+ * drive to or from a stop solid in the car colour.
  * No arrows: the lines' colours and the steps sheet show the way, and an arrow in one colour would sit on every other.
  */
 internal fun transitLine(points: List<Coordinates>, steps: List<TransitStep>, stops: List<Coordinates>): MapLine {
     val parts = steps.filter { it.points.size > 1 }.map { step ->
         MapLinePart(
             points = step.points.map { Coordinates(it.lat, it.lng) },
-            color = if (step.isRide) step.line?.color?.let { Color(it) } ?: MapColors.Transit else MapColors.Walk,
-            isDotted = !step.isRide,
+            color = when {
+                step.isRide -> step.line?.color?.let { Color(it) } ?: MapColors.Transit
+                step.isDrive -> MapColors.Car
+                else -> MapColors.Walk
+            },
+            // Only walks are dotted: a drive is solid in the car routes' colour (Shahin, 2026-12-16).
+            isDotted = !step.isRide && !step.isDrive,
         )
     }
     // Steps without their own lines: the whole route in one colour.

@@ -48,6 +48,8 @@ data class MarkerEntity(
     val spotHidden: Boolean = false,
     /** My spot here is a trip spot, never on Spotlight. */
     val spotPrivate: Boolean = false,
+    /** A stop I added at a quick tap or an address: Put on Spotlight can turn it into my spot. */
+    val canBecomeSpot: Boolean = false,
     /** Who made this stop's custom spot. */
     val spotMadeById: String? = null,
     val spotPhotoCount: Int = 0,

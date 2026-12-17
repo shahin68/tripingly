@@ -164,6 +164,7 @@
     <string name="map_transit_towards">Richtung %1$s</string>
     <string name="map_transit_typical">Die Zeiten folgen dem üblichen Fahrplan dieses Wochentags.</string>
     <string name="map_transit_walk_detail">%1$s zu Fuß · %2$s</string>
+    <string name="map_transit_drive_detail">%1$s mit dem Auto · %2$s</string>
     <string name="map_transit_change_walk">Umsteigen · %1$s zu Fuß</string>
     <string name="map_transit_walk_total">%1$s zu Fuß</string>
     <string name="map_transit_times">%1$s – %2$s</string>
@@ -336,28 +337,18 @@
     <string name="map_spot_taken_off_private">%1$s ist jetzt privat und nicht mehr auf der Karte. Du findest ihn in deinen Spots.</string>
     <string name="map_spot_not_editable">Dein Spot hat sich inzwischen geändert. Sieh ihn dir an und versuche es noch einmal.</string>
     <string name="map_spot_save_failed">Dein Spot konnte nicht gespeichert werden.</string>
-    <string name="map_delete_spot">Spot löschen</string>
-    <string name="map_delete_spot_title">%1$s löschen?</string>
-    <string name="map_delete_spot_text">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <string name="map_delete_spot_text_trip">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus deiner Reise „%1$s“. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <plurals name="map_delete_spot_text_trips">
-        <item quantity="one">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus „%1$s“ und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus „%1$s“ und %2$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-    </plurals>
-    <string name="map_delete_spot_text_this_trip">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser Reise. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <plurals name="map_delete_spot_text_this_trip_more">
-        <item quantity="one">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser und %1$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-    </plurals>
-    <string name="map_spot_deleted">%1$s ist gelöscht.</string>
+    <string name="map_delete_spot">Aus Spotlight löschen</string>
+    <string name="map_delete_spot_title">%1$s aus Spotlight löschen?</string>
+    <string name="map_delete_spot_text">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden.</string>
+    <string name="map_delete_spot_text_trips">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden. Deine Reisen behalten ihn als Stopp.</string>
+    <string name="map_delete_spot_text_locked">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden. Deine Reisen behalten ihn als Stopp, aber er kann nicht wieder auf Spotlight.</string>
+    <string name="map_spot_deleted">%1$s ist aus Spotlight gelöscht.</string>
     <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_similar_keep_mine">Meinen behalten</string>
     <string name="map_photos_public_trip">Diese Reise ist öffentlich. Alle können das Reisealbum sehen.</string>
     <string name="map_my_spots_stay">Spots, die du erstellt hast, bleiben in deinen Spots.</string>
     <string name="map_comment_delete_replies">Die Antworten bleiben unter einer Zeile „Kommentar gelöscht“.</string>
     <string name="map_leave_trip_message_public">Solange „%1$s“ öffentlich ist, kannst du die Reise noch sehen, aber nicht bearbeiten. Die Besitzerin oder der Besitzer kann dich wieder hinzufügen.</string>
-    <string name="map_spot_promoted_days">Neu auf Spotlight · noch %1$d Tage</string>
-    <string name="map_spot_promoted_last_day">Neu auf Spotlight · letzter Tag</string>
     <string name="map_delete_my_stop_title">Diesen Stopp löschen?</string>
     <string name="map_delete_my_stop_goes">%1$s und deine Fotos davon werden gelöscht.</string>
     <string name="map_delete_my_stop_kept">%1$s bleibt in deinen Spots.</string>
@@ -375,7 +366,8 @@
     <string name="map_error_remove_photo">Das Foto konnte nicht entfernt werden.</string>
     <string name="map_put_on_spotlight">Auf Spotlight stellen</string>
     <string name="map_put_on_spotlight_title">%1$s auf Spotlight stellen?</string>
-    <string name="map_put_on_spotlight_text">Alle sehen ihn auf Spotlight. Deine Reisefotos bleiben in der Reise. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
+    <string name="map_put_on_spotlight_text">Dein Spot wird %1$d Tage auf Spotlight hervorgehoben. Deine Reisefotos bleiben in der Reise. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
+    <string name="map_put_on_spotlight_text_private">Dein Spot wird %1$d Tage auf Spotlight hervorgehoben. Deine Reise und ihre Fotos bleiben privat. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
     <string name="map_leave_spot">Diesen Spot verlassen</string>
     <string name="map_leave_spot_title">%1$s verlassen?</string>
     <string name="map_leave_spot_text">Andere haben zu diesem Spot beigetragen, deshalb bleibt er für sie. Dein Name, deine Kommentare und Fotos dazu werden entfernt.</string>
@@ -383,8 +375,8 @@
     <string name="map_save_spot_title">Änderungen speichern?</string>
     <string name="map_save_spot_text">Achte darauf, dass Name und Art noch zu diesem Ort passen. So bleibt dein Spot auf Spotlight.</string>
     <string name="map_spot_approved_line">Bestätigt. Er bleibt auf Spotlight.</string>
-    <string name="map_spot_out_faded">Nicht mehr auf Spotlight. Er wurde nicht rechtzeitig bestätigt.</string>
-    <string name="map_spot_out_votes">Nicht mehr auf Spotlight. Andere sagten, es gibt ihn nicht.</string>
+    <string name="map_spot_out_faded">Nicht mehr auf Spotlight. Seine Tage sind vorbei.</string>
+    <string name="map_spot_out_votes">Nicht mehr auf Spotlight.</string>
     <string name="map_spot_real_question">Gibt es diesen Spot wirklich?</string>
     <string name="map_spot_real_yes">Ja</string>
     <string name="map_spot_real_no">Nein</string>

@@ -147,6 +147,7 @@ class SpotMapViewModel(
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
+        promotedDays = { appConfigRepository.config.value.spotPromotedDays },
         ownDetails = { id -> spot.value.details?.takeIf { it.id == id } },
         onPlaceChanged = { details ->
             // The pin stays the one the map has when an answer comes without it.
@@ -321,6 +322,8 @@ class SpotMapViewModel(
             is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
             is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
             is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            // A spot's own map has no stops.
+            is MapAction.Spot.FromStop -> Unit
             is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
             is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
             is MapAction.Spot.DismissLeave -> spots.dismissLeave()

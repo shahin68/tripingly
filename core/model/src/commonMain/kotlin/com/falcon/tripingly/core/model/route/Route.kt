@@ -37,7 +37,7 @@ data class RouteLeg(
     val steps: List<TransitStep> = emptyList(),
 )
 
-/** One walk or ride of a public transport route. */
+/** One walk, ride or drive of a public transport route. */
 data class TransitStep(
     val isRide: Boolean,
     /** Null on foot. */
@@ -54,6 +54,8 @@ data class TransitStep(
     val durationSeconds: Int,
     /** Its part of the route's line. */
     val points: List<GeoPoint>,
+    /** By car to the first stop or from the last one: the server only does that when walking there finds nothing. */
+    val isDrive: Boolean = false,
 )
 
 enum class TransitVehicle { Tram, Subway, Bus, Train, Ferry, CableCar, Other }

@@ -346,6 +346,7 @@ sealed interface TransitChip {
     val durationSeconds: Int
 
     data class Walk(override val durationSeconds: Int) : TransitChip
+    data class Drive(override val durationSeconds: Int) : TransitChip
     data class Ride(val line: TransitLine, override val durationSeconds: Int) : TransitChip
 }
 
@@ -394,6 +395,9 @@ sealed interface TransitMark {
     /** Setting off on foot: a ring in the walk colour. */
     data object Walk : TransitMark
 
+    /** Setting off by car (to the first stop or from the last one): a ring in the car colour. */
+    data object Drive : TransitMark
+
     /** Getting off to change: a ring in the text colour. */
     data object Change : TransitMark
 
@@ -418,6 +422,9 @@ sealed interface TransitPath {
 
     /** A ride: a solid bar in its line's colour. */
     data class Ride(val color: Long?) : TransitPath
+
+    /** A drive: a solid bar in the car colour. */
+    data object Drive : TransitPath
 }
 
 /**
@@ -627,16 +634,16 @@ sealed interface MapDialog {
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Put my trip spot [name] on Spotlight? [isBusy] while the server answers. */
-    data class PutOnSpotlight(val name: String, val isBusy: Boolean = false) : MapDialog
+    data class PutOnSpotlight(val name: String, val days: Int, val isPrivateTrip: Boolean = false, val isBusy: Boolean = false) : MapDialog
     /** Leave [name]: others added to it, so it stays for them without my name, photos and comments. */
     data class LeaveSpot(val name: String, val isBusy: Boolean = false) : MapDialog
     /** Edit spot's Save on a spot on Spotlight with a new name or kind: check they still fit the place. */
     data object SaveSpotChanges : MapDialog
     /**
-     * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
-     * first, or "this trip" when [isInThisTrip])?
+     * Delete [name] from Spotlight? My trips keep it as a stop when [keepsStops]; when [isLocked] it can't go back on
+     * Spotlight from there (Shahin, 2026-12-17).
      */
-    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false, val isBusy: Boolean = false) : MapDialog
+    data class DeleteSpot(val name: String, val keepsStops: Boolean, val isLocked: Boolean, val isBusy: Boolean = false) : MapDialog
 }
 
 /**

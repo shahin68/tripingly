@@ -146,7 +146,7 @@ internal class MapStateMapper(
                 description = it.description,
                 descriptionMaxChars = config.spotDescriptionMaxChars,
                 isChecking = it.isChecking,
-                isOnSpotlight = isSpotlight,
+                isOnSpotlight = isSpotlight || it.fromStopId != null,
             )
         },
         layers = layers,
@@ -569,10 +569,10 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.isSending)
+        is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.days, dialog.isPrivateTrip, dialog.isSending)
         is Dialog.LeaveSpot -> MapDialog.LeaveSpot(dialog.name, dialog.isLeaving)
         Dialog.SaveSpotChanges -> MapDialog.SaveSpotChanges
-        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount, dialog.isInThisTrip, dialog.isDeleting)
+        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.keepsStops, dialog.isLocked, dialog.isDeleting)
         null -> null
     }
 
@@ -654,6 +654,7 @@ internal class MapStateMapper(
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
         spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
+        canBecomeSpot = canBecomeSpot,
         hidden = hidden,
     )
 

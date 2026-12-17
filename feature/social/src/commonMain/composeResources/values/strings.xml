@@ -125,8 +125,6 @@
     <string name="social_location_open_settings">Open settings</string>
     <string name="social_location_turn_on">Turn on location</string>
     <string name="social_location_pick_place">Pick a place</string>
-    <string name="social_spot_promoted_days">New on Spotlight · %1$d more days</string>
-    <string name="social_spot_promoted_last_day">New on Spotlight · last day</string>
 
     <!-- Profile Photos (Two worlds, 2026-12-13) -->
     <string name="social_photos">Photos</string>

@@ -9,6 +9,7 @@ import com.falcon.tripingly.core.model.route.RoutePlan
 import com.falcon.tripingly.core.model.route.RouteLeg
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_change_walk
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_drive_detail
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_changes
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_joined
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_no_change
@@ -60,6 +61,7 @@ internal fun RouteModel.summary(plan: RoutePlan?, alongTheWay: List<AlongTheWayP
     transitLegs = plan?.takeIf { planMode == TravelMode.Transit }?.route?.legs.orEmpty().flatMap { it.steps }.mapNotNull { step ->
         when {
             step.isRide -> step.line?.let { TransitChip.Ride(it, step.durationSeconds) }
+            step.isDrive -> TransitChip.Drive(step.durationSeconds)
             // A step across the street between two rides isn't worth a chip.
             step.durationSeconds >= MIN_WALK_CHIP_SECONDS -> TransitChip.Walk(step.durationSeconds)
             else -> null
@@ -111,7 +113,7 @@ internal fun changesText(transfers: Int): UiText =
 /** The steps sheet's top of [route]: "24 min · 1 change" over "09:12 – 09:36 · walk 10 min". */
 internal fun transitStepsHeader(route: Route): Pair<UiText, UiText?> {
     val title = UiText.Resource(Res.string.map_transit_joined, durationText(route.durationSeconds), changesText(route.transfers))
-    val walking = route.legs.flatMap { it.steps }.filter { !it.isRide }.sumOf { it.durationSeconds }
+    val walking = route.legs.flatMap { it.steps }.filter { !it.isRide && !it.isDrive }.sumOf { it.durationSeconds }
     val walk = UiText.Resource(Res.string.map_transit_walk_total, durationText(walking)).takeIf { walking > 0 }
     val times = route.times()
     val subtitle = when {
@@ -131,7 +133,7 @@ internal fun transitStepRows(legs: List<RouteLeg>, fromEnd: (RouteLeg) -> Transi
     val rows = withSteps.flatMapIndexed { legIndex, leg ->
         leg.steps.mapIndexed { index, step ->
             val before = leg.steps.getOrNull(index - 1)
-            val isChange = !step.isRide && before?.isRide == true && leg.steps.getOrNull(index + 1)?.isRide == true
+            val isChange = !step.isRide && !step.isDrive && before?.isRide == true && leg.steps.getOrNull(index + 1)?.isRide == true
             val start = if (index == 0) fromEnd(leg) else null
             val place = start?.title ?: step.from.name?.let(UiText::Server)
             val mark = when {
@@ -139,6 +141,7 @@ internal fun transitStepRows(legs: List<RouteLeg>, fromEnd: (RouteLeg) -> Transi
                 isChange -> TransitMark.Change
                 step.isRide -> TransitMark.Line(step.line?.color)
                 before != null && before.isRide -> TransitMark.Line(before.line?.color)
+                step.isDrive -> TransitMark.Drive
                 else -> TransitMark.Walk
             }
             val duration = durationText(step.durationSeconds)
@@ -149,6 +152,7 @@ internal fun transitStepRows(legs: List<RouteLeg>, fromEnd: (RouteLeg) -> Transi
                 mark = mark,
                 path = when {
                     step.isRide -> TransitPath.Ride(step.line?.color)
+                    step.isDrive -> TransitPath.Drive
                     isChange -> TransitPath.Change
                     else -> TransitPath.Walk
                 },
@@ -156,6 +160,7 @@ internal fun transitStepRows(legs: List<RouteLeg>, fromEnd: (RouteLeg) -> Transi
                 detail = when {
                     step.isRide -> UiText.Resource(Res.string.map_transit_joined, UiText.Plural(Res.plurals.map_transit_stops, step.stops, step.stops), duration)
                     isChange -> UiText.Resource(Res.string.map_transit_change_walk, duration)
+                    step.isDrive -> UiText.Resource(Res.string.map_transit_drive_detail, duration, distanceText(step.distanceMeters))
                     else -> UiText.Resource(Res.string.map_transit_walk_detail, duration, distanceText(step.distanceMeters))
                 },
                 icon = start?.icon,

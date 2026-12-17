@@ -26,6 +26,7 @@ import com.falcon.tripingly.core.network.model.CreateSpotDto
 import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
 import com.falcon.tripingly.core.network.model.PublishSpotDto
 import com.falcon.tripingly.core.network.model.SimilarSpotsBodyDto
+import com.falcon.tripingly.core.network.model.StopSpotDto
 import com.falcon.tripingly.core.network.model.SuspensionAppealDto
 import com.falcon.tripingly.core.network.model.UpdateSpotDto
 import com.falcon.tripingly.core.network.model.VoteSpotDto
@@ -103,6 +104,17 @@ internal class DefaultSpotRepository(
                 name = spot.name.trim(),
                 category = spot.category.key,
                 location = spot.location.toDto(),
+                description = spot.description?.trim()?.ifEmpty { null },
+                confirmed = confirmed.takeIf { it },
+            ),
+        ).map { it.toPlaceDetails(apiConfig) }
+
+    override suspend fun fromStop(markerId: String, spot: NewSpot, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> =
+        api.fromStop(
+            markerId,
+            StopSpotDto(
+                name = spot.name.trim(),
+                category = spot.category.key,
                 description = spot.description?.trim()?.ifEmpty { null },
                 confirmed = confirmed.takeIf { it },
             ),

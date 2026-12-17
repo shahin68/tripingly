@@ -34,10 +34,8 @@ import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_messag
 import com.falcon.tripingly.feature.map.generated.resources.map_clear_day_title
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trip
+import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_locked
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_trips
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip
-import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_text_this_trip_more
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_edit_spot_save
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_confirm
@@ -45,6 +43,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_text
+import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_text_private
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_title
 import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_title
@@ -68,7 +67,6 @@ import com.falcon.tripingly.feature.map.presentation.map.MapAction
 import com.falcon.tripingly.feature.map.presentation.map.MapDialog
 import com.falcon.tripingly.feature.map.presentation.map.preview.MapDialogPreviewStates
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The map screen's dialogs, one at a time; the report is a sheet, always composed so it can slide up and away. */
@@ -121,7 +119,11 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.PutOnSpotlight -> AppDialog(
             title = stringResource(Res.string.map_put_on_spotlight_title, dialog.name),
-            message = stringResource(Res.string.map_put_on_spotlight_text),
+            // A private trip's stays private: said in the same line as its photos (Shahin, 2026-12-17).
+            message = stringResource(
+                if (dialog.isPrivateTrip) Res.string.map_put_on_spotlight_text_private else Res.string.map_put_on_spotlight_text,
+                dialog.days,
+            ),
             confirmLabel = stringResource(Res.string.map_put_on_spotlight),
             isBusy = dialog.isBusy,
             onConfirm = { onAction(MapAction.Spot.ConfirmPutOnSpotlight) },
@@ -146,18 +148,14 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.DeleteSpot -> AppDialog(
             title = stringResource(Res.string.map_delete_spot_title, dialog.name),
-            // True in every case: none, one or more of my trips lose their stop on it (Shahin, 2026-12-04), this one named
-            // "this trip" (Shahin, 2026-12-06).
-            message = dialog.tripTitle.takeIf { dialog.tripCount > 0 }.let { trip ->
-                val more = (dialog.tripCount - 1).coerceAtLeast(0)
+            // True in every case (Shahin, 2026-12-17): my trips keep it only when I have a stop on it.
+            message = stringResource(
                 when {
-                    dialog.isInThisTrip && more == 0 -> stringResource(Res.string.map_delete_spot_text_this_trip)
-                    dialog.isInThisTrip -> pluralStringResource(Res.plurals.map_delete_spot_text_this_trip_more, more, more)
-                    trip == null -> stringResource(Res.string.map_delete_spot_text)
-                    dialog.tripCount == 1 -> stringResource(Res.string.map_delete_spot_text_trip, trip)
-                    else -> pluralStringResource(Res.plurals.map_delete_spot_text_trips, dialog.tripCount - 1, trip, dialog.tripCount - 1)
-                }
-            },
+                    !dialog.keepsStops -> Res.string.map_delete_spot_text
+                    dialog.isLocked -> Res.string.map_delete_spot_text_locked
+                    else -> Res.string.map_delete_spot_text_trips
+                },
+            ),
             confirmLabel = stringResource(Res.string.map_confirm_delete),
             isDestructive = true,
             isBusy = dialog.isBusy,

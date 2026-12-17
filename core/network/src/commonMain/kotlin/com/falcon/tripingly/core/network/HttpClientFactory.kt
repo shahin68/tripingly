@@ -89,6 +89,8 @@ fun createHttpClient(
                 format = LoggingFormat.OkHttp
                 level = LogLevel.ALL
                 logger = Logger.SIMPLE
+                // A streamed answer must reach the app line by line; logging reads it whole first (KTOR-6482).
+                filter { request -> !request.url.encodedPathSegments.lastOrNull().equals("stream") }
             }
         }
     }

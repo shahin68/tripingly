@@ -11,6 +11,7 @@ import com.falcon.tripingly.core.model.trip.GeoPoint
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.generated.resources.Res
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_change_walk
+import com.falcon.tripingly.feature.map.generated.resources.map_transit_drive_detail
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_joined
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_no_change
 import com.falcon.tripingly.feature.map.generated.resources.map_transit_towards
@@ -73,6 +74,23 @@ class TransitStepRowsTest {
         assertEquals(TransitMark.End, rows[6].mark)
         assertEquals("m3", (rows[6].place as UiText.Server).text)
         assertEquals(rows.size, rows.map { it.key }.distinct().size)
+    }
+
+    @Test
+    fun aDriveFromTheLastStopIsASolidCarPartAndNoWalk() {
+        val drive = TransitStep(false, null, null, null, stop("Praterstern", 30), stop(null, 55), 0, 18000, 25 * 60, emptyList(), isDrive = true)
+        val driven = leg.copy(steps = steps.dropLast(1) + drive)
+
+        val rows = transitStepRows(listOf(driven), fromEnd = { null }, toEnd = { null })
+
+        // Off the U1 in its colour, then on by car.
+        assertEquals(TransitMark.Line(u1.color), rows[4].mark)
+        assertEquals(TransitPath.Drive, rows[4].path)
+        assertEquals(Res.string.map_transit_drive_detail, (rows[4].detail as UiText.Resource).resource)
+        // The header's walking leaves the drive out: only the first walk and the change remain.
+        val route = Route(emptyList(), 5000, 1440, listOf(driven), steps.first().from.time, drive.to.time, transfers = 1)
+        val walking = (transitStepsHeader(route).second as UiText.Resource).args[1] as UiText.Resource
+        assertEquals(7, (walking.args[0] as UiText.Resource).args[0])
     }
 
     @Test

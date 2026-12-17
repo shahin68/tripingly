@@ -164,6 +164,7 @@
     <string name="map_transit_towards">to %1$s</string>
     <string name="map_transit_typical">Times follow the usual timetable for this weekday.</string>
     <string name="map_transit_walk_detail">Walk %1$s · %2$s</string>
+    <string name="map_transit_drive_detail">Drive %1$s · %2$s</string>
     <string name="map_transit_change_walk">Change · walk %1$s</string>
     <string name="map_transit_walk_total">walk %1$s</string>
     <string name="map_transit_times">%1$s – %2$s</string>
@@ -337,28 +338,18 @@
     <string name="map_spot_taken_off_private">%1$s is now private and off the map. Find it in your Spots.</string>
     <string name="map_spot_not_editable">Your spot changed meanwhile. Have a look and try again.</string>
     <string name="map_spot_save_failed">Couldn’t save your spot.</string>
-    <string name="map_delete_spot">Delete spot</string>
-    <string name="map_delete_spot_title">Delete %1$s?</string>
-    <string name="map_delete_spot_text">It’s gone from everywhere, with its flames and description. Anyone else who added it keeps their stop. This can’t be undone.</string>
-    <string name="map_delete_spot_text_trip">It’s gone from everywhere, with its flames and description. It also goes from your trip “%1$s”. Anyone else who added it keeps their stop. This can’t be undone.</string>
-    <plurals name="map_delete_spot_text_trips">
-        <item quantity="one">It’s gone from everywhere, with its flames and description. It also goes from “%1$s” and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
-        <item quantity="other">It’s gone from everywhere, with its flames and description. It also goes from “%1$s” and %2$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
-    </plurals>
-    <string name="map_delete_spot_text_this_trip">It’s gone from everywhere, with its flames and description. It also goes from this trip. Anyone else who added it keeps their stop. This can’t be undone.</string>
-    <plurals name="map_delete_spot_text_this_trip_more">
-        <item quantity="one">It’s gone from everywhere, with its flames and description. It also goes from this trip and one more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
-        <item quantity="other">It’s gone from everywhere, with its flames and description. It also goes from this trip and %1$d more of your trips. Anyone else who added it keeps their stop. This can’t be undone.</item>
-    </plurals>
-    <string name="map_spot_deleted">%1$s is deleted.</string>
+    <string name="map_delete_spot">Delete from Spotlight</string>
+    <string name="map_delete_spot_title">Delete %1$s from Spotlight?</string>
+    <string name="map_delete_spot_text">Its flames, comments and photos on Spotlight go.</string>
+    <string name="map_delete_spot_text_trips">Its flames, comments and photos on Spotlight go. Your trips keep it as a stop.</string>
+    <string name="map_delete_spot_text_locked">Its flames, comments and photos on Spotlight go. Your trips keep it as a stop, but it can’t go on Spotlight again.</string>
+    <string name="map_spot_deleted">%1$s is deleted from Spotlight.</string>
     <string name="map_spot_delete_failed">Couldn’t delete your spot.</string>
     <string name="map_similar_keep_mine">Keep mine</string>
     <string name="map_photos_public_trip">This trip is public. Anyone can see the trip album.</string>
     <string name="map_my_spots_stay">Spots you made stay in your Spots.</string>
     <string name="map_comment_delete_replies">Its replies stay under a “Comment deleted” line.</string>
     <string name="map_leave_trip_message_public">You can still see “%1$s” while it’s public, but can’t edit it. The owner can add you again.</string>
-    <string name="map_spot_promoted_days">New on Spotlight · %1$d more days</string>
-    <string name="map_spot_promoted_last_day">New on Spotlight · last day</string>
     <string name="map_delete_my_stop_title">Delete this stop?</string>
     <string name="map_delete_my_stop_goes">%1$s and your photos of it will be deleted.</string>
     <string name="map_delete_my_stop_kept">%1$s stays in your Spots.</string>
@@ -376,7 +367,8 @@
     <string name="map_error_remove_photo">Couldn’t remove the photo.</string>
     <string name="map_put_on_spotlight">Put on Spotlight</string>
     <string name="map_put_on_spotlight_title">Put %1$s on Spotlight?</string>
-    <string name="map_put_on_spotlight_text">Everyone will see it on Spotlight. Your trip photos stay in the trip. You can add photos to it on Spotlight.</string>
+    <string name="map_put_on_spotlight_text">Your spot will be promoted on Spotlight for %1$d days. Your trip photos stay in the trip. You can add photos to it on Spotlight.</string>
+    <string name="map_put_on_spotlight_text_private">Your spot will be promoted on Spotlight for %1$d days. Your trip and its photos stay private. You can add photos to it on Spotlight.</string>
     <string name="map_leave_spot">Leave this spot</string>
     <string name="map_leave_spot_title">Leave %1$s?</string>
     <string name="map_leave_spot_text">Others added to this spot, so it stays for them. Your name, comments and photos on it will be removed.</string>
@@ -384,8 +376,8 @@
     <string name="map_save_spot_title">Save changes?</string>
     <string name="map_save_spot_text">Make sure the name and kind still fit this place. That keeps your spot on Spotlight.</string>
     <string name="map_spot_approved_line">Approved. It stays on Spotlight.</string>
-    <string name="map_spot_out_faded">Out of Spotlight. It wasn’t approved in time.</string>
-    <string name="map_spot_out_votes">Out of Spotlight. People said it isn’t real.</string>
+    <string name="map_spot_out_faded">Out of Spotlight. Its days are over.</string>
+    <string name="map_spot_out_votes">Out of Spotlight.</string>
     <string name="map_spot_real_question">Is this spot real?</string>
     <string name="map_spot_real_yes">Yes</string>
     <string name="map_spot_real_no">No</string>

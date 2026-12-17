@@ -46,6 +46,11 @@ class FakeSpotRepository : SpotRepository {
         lastNewSpots += spot
         return created ?: details
     }
+    override suspend fun fromStop(markerId: String, spot: NewSpot, confirmed: Boolean): AppResult<PlaceDetails, DataError.Network> {
+        calls += "fromStop:$markerId:${spot.name}:$confirmed"
+        lastNewSpots += spot
+        return created ?: details
+    }
     override suspend fun publish(placeId: String, confirmed: Boolean) = details.also { calls += "publish:$placeId:$confirmed" }
     /** What [vote] answers; [details] when unset. */
     var voted: AppResult<PlaceDetails, DataError.Network>? = null

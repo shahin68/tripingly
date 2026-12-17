@@ -88,6 +88,7 @@ object TripinlyIcons {
     val TravelExplore: Painter = lineIcon(Parts.around)
     val Map: Painter = lineIcon(Parts.map)
     val Spotlight: Painter = lineIcon(Parts.spotlight)
+    val SpotlightOff: Painter = LineIcon(listOf(LineLayer(Parts.spotlight), LineLayer(Parts.slash, 0.0f, 0.0f, 1.0f, knock = 1.5f)))
     val Place: Painter = lineIcon(Parts.pin)
     val PinDrop: Painter = LineIcon(listOf(LineLayer(Parts.pin, 0.0f, -0.9f, 0.95f), LineLayer(Parts.ground)))
     val MyLocation: Painter = lineIcon(Parts.target)

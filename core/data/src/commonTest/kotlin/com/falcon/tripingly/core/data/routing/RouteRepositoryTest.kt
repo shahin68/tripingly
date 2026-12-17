@@ -112,10 +112,15 @@ class RouteRepositoryTest {
         assertEquals(Instant.parse("2026-11-17T09:44:00Z"), route.departure)
         assertEquals(Instant.parse("2026-11-17T09:57:00Z"), route.arrival)
         assertFalse(route.isTypicalTimes)
-        val (walk, ride) = route.legs.single().steps
+        val (walk, ride, drive) = route.legs.single().steps
         assertFalse(walk.isRide)
+        assertFalse(walk.isDrive)
         assertNull(walk.from.name)
         assertTrue(ride.isRide)
+        assertFalse(ride.isDrive)
+        // By car from the last stop, when walking there found nothing (backend#167).
+        assertTrue(drive.isDrive)
+        assertFalse(drive.isRide)
         assertEquals(TransitVehicle.Subway, ride.vehicle)
         assertEquals(TransitLine("U2", 0xFFA862A4, 0xFFFFFFFF), ride.line)
         assertEquals("Museumsquartier", ride.from.name)
@@ -235,7 +240,11 @@ class RouteRepositoryTest {
                     {"kind": "ride", "vehicle": "subway", "line": {"name": "U2", "color": "#A862A4", "textColor": "#FFFFFF"}, "headsign": "Karlsplatz",
                      "from": {"name": "Museumsquartier", "lat": 48.2027, "lng": 16.3612, "time": "2026-11-17T09:49:00.000Z"},
                      "to": {"name": "Karlsplatz", "lat": 48.2009, "lng": 16.3692, "time": "2026-11-17T09:51:00.000Z"},
-                     "stops": 0, "distanceMeters": 650, "durationSeconds": 120, "polyline": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"}
+                     "stops": 0, "distanceMeters": 650, "durationSeconds": 120, "polyline": "_p~iF~ps|U_ulLnnqC_mqNvxq`@"},
+                    {"kind": "drive", "vehicle": null, "line": null, "headsign": null,
+                     "from": {"name": "Karlsplatz", "lat": 48.2009, "lng": 16.3692, "time": "2026-11-17T09:51:00.000Z"},
+                     "to": {"name": null, "lat": 48.2038, "lng": 16.3697, "time": "2026-11-17T09:57:00.000Z"},
+                     "stops": 0, "distanceMeters": 558, "durationSeconds": 360, "polyline": "_p~iF~ps|U"}
                   ]
                 }]
               },
