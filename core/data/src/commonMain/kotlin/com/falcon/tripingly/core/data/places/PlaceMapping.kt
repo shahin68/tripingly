@@ -119,6 +119,7 @@ internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     address = address,
     tripCount = tripCount.toInt(),
     tripCovers = tripCovers.orEmpty(),
+    isSpot = isSpot == true,
     spotDeleted = spotDeleted == true,
     pin = MapPlace(
         id = id,

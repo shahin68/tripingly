@@ -390,7 +390,7 @@ internal fun DescriptionText(description: String) = Text(
 )
 
 /** Someone else's custom spot: not an OpenStreetMap place, not mine. */
-private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && !isFromOsm && mySpot == null && !spotDeleted
+private fun PlaceDetails?.isOthersSpot(): Boolean = this != null && isSpot && mySpot == null && !spotDeleted
 
 /** "Report spot": someone else's custom spot. */
 @Composable

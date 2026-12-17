@@ -85,6 +85,8 @@ data class PlaceDetails(
     val tripCount: Int = 0,
     /** The covers of the first three of them, most liked first, for the "In N trips" row. */
     val tripCovers: List<String> = emptyList(),
+    /** A custom spot someone made (the server says): not OSM, not an address from search or a tap. Only these have Report spot. */
+    val isSpot: Boolean = false,
     /** Its maker deleted the spot: my stop keeps this copy, which nobody can edit or share, gone with its last stop. */
     val spotDeleted: Boolean = false,
     /** Its pin, for a map of this place alone (the spot map); null where a caller didn't load it. */
