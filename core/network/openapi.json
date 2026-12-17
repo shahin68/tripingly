@@ -107,6 +107,34 @@
         ]
       }
     },
+    "/v1/me/pro/screen": {
+      "get": {
+        "description": "Every text of the paywall, in the Accept-Language language (Shahin 2026-12-14, like GET /me/star): they change here, without an app update. Prices come from the store: the app fills in {price} and {perMonth}. Perks list only what Pro adds today, never numbers.",
+        "operationId": "Pro_getScreen",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProScreenDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The paywall's words",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/pro/sync": {
       "post": {
         "description": "Called once by the app right after the store says a purchase or restore went through, so Pro turns on without waiting for the webhook (which later writes the same). Answers my Pro as it now is; every device of mine also hears pro.changed. 503 SERVICE_UNAVAILABLE while RevenueCat is unset or unreachable: the webhook still brings it.",
@@ -427,6 +455,34 @@
           }
         ],
         "summary": "Delete my account",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/star": {
+      "get": {
+        "description": "Its words and what the star gives, in the Accept-Language language (Shahin 2026-12-13): the list changes here, without an app update. Opened by the earned and back notices (tripinly://me/star) and from my own star.",
+        "operationId": "Me_getStar",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StarScreenDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The trusted star screen",
         "tags": [
           "me"
         ]
@@ -2072,6 +2128,94 @@
         ]
       }
     },
+    "/v1/places/search/stream": {
+      "get": {
+        "description": "The same search and answer as GET /places/search, streamed as newline-delimited JSON (application/x-ndjson): a first line with what our database has at once (our places and spots, or our own cities, regions and countries, and the map's city from our borders), then a last line with the full answer once Photon is in, then the response ends (Shahin, 2026-12-15). One line only when the full answer was ready as fast, or needs no Photon. Each line is a SearchResponseDto; the last line is the answer. lat/lng only rank results and are not stored.",
+        "operationId": "Places_searchStream",
+        "parameters": [
+          {
+            "name": "q",
+            "required": true,
+            "in": "query",
+            "description": "From the first letter. A single letter only searches Photon (prefix matches such as cities); our places need two",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 100,
+              "example": "stephansdom",
+              "type": "string"
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "`all`: our places, then Photon addresses and cities. `destination`: only countries, regions, cities and districts (Photon), most important first, for a trip destination",
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "all",
+                "destination"
+              ]
+            }
+          },
+          {
+            "name": "map",
+            "required": false,
+            "in": "query",
+            "description": "`trip`: a trip map, only OSM places and hot spots. `spotlight`: Spotlight, every listed spot too (new and approved ones). Our places only; Photon results are the same on both",
+            "schema": {
+              "default": "trip",
+              "type": "string",
+              "enum": [
+                "trip",
+                "spotlight"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "required": false,
+            "in": "query",
+            "description": "With lng: ranks results near this point. Not stored.",
+            "schema": {
+              "example": 48.2082,
+              "type": "number"
+            }
+          },
+          {
+            "name": "lng",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 16.3738,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One or two lines, each a SearchResponseDto",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search, our results first and the full list when Photon is in",
+        "tags": [
+          "places"
+        ]
+      }
+    },
     "/v1/places/spots": {
       "get": {
         "deprecated": true,
@@ -2358,7 +2502,7 @@
         ]
       },
       "delete": {
-        "description": "My custom spot in any state, while nobody else added to it (a comment, a vote, a photo, or flames once it was hot; else 409 SPOT_HAS_CONTRIBUTIONS: leave it instead; Two worlds, 2026-12-13). It leaves every map with its flames and description; public photos stay with their uploaders, shown nowhere. Delete from Spotlight (2026-12-17): my own stops stay, with their photos, on a new private trip spot of mine (name, kind, point, description); if the spot was out of Spotlight or hidden, that trip spot can never go on Spotlight again (mySpot.canPublish false, publish 409 SPOT_CANT_RETURN). Everyone else's stops stay in their trips on a private copy nobody can edit, their photos with them. An open appeal about it ends; a strike stays. Sends spot.changed (to: deleted) and marker events. 404 for a place that is not my spot.",
+        "description": "My custom spot in any state, while nobody else added to it (a comment, a vote or a photo; flames alone never count; else 409 SPOT_HAS_CONTRIBUTIONS: leave it instead; Two worlds, 2026-12-13). It leaves every map with its flames and description; public photos stay with their uploaders, shown nowhere. Delete from Spotlight (2026-12-17): my own stops stay, with their photos, on a new private trip spot of mine (name, kind, point, description); if the spot was out of Spotlight or hidden, that trip spot can never go on Spotlight again (mySpot.canPublish false, publish 409 SPOT_CANT_RETURN). Everyone else's stops stay in their trips on a private copy nobody can edit, their photos with them. An open appeal about it ends; a strike stays. Sends spot.changed (to: deleted) and marker events. 404 for a place that is not my spot.",
         "operationId": "Markers_deleteSpot",
         "parameters": [
           {
@@ -2643,6 +2787,54 @@
         "summary": "Tie a place to a brand or untie it (admins)",
         "tags": [
           "brands"
+        ]
+      }
+    },
+    "/v1/markers/{id}/spot": {
+      "post": {
+        "description": "Shahin 2026-12-17: only whoever added the stop (MarkerDto.canBecomeSpot), while they can edit the trip, private or public. Makes their new spot at the stop's point, moves only this stop onto it (renamed to the spot) and puts it on Spotlight, with the checks of POST /spots: 409 SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN (details.markerId). A refusal saves nothing. 403 FORBIDDEN: not my stop; 409 SPOT_NOT_EDITABLE: the stop is at an OSM place or a spot already. The address or tap place goes once no stop is left on it. Answers the spot with mySpot; the stop changes live (marker.updated).",
+        "operationId": "Spots_fromStop",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopSpotDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Put a quick-tap or address stop on Spotlight",
+        "tags": [
+          "places"
         ]
       }
     },
@@ -3335,7 +3527,7 @@
         ]
       },
       "delete": {
-        "description": "Whoever added the stop, or the trip owner (403 FORBIDDEN for other editors: they use DELETE /markers/{id}/mine). Comments and likes go with it. Its photos stay with their uploaders, shown nowhere (their profile's Photos). When other people's photos, comments or comment likes are on it: 409 STOP_HAS_OTHERS_CONTENT (details.photos, details.comments, details.likes) unless confirm=true. A user-made place that is not a custom spot with its maker (a Photon place, a deleted spot's copy) goes with its last stop (its place photos stay with their uploaders); a custom spot stays until DELETE /places/{id}.",
+        "description": "Whoever added the stop, or the trip owner (403 FORBIDDEN for other editors: they use DELETE /markers/{id}/mine). Comments and likes go with it. Its photos stay with their uploaders, shown nowhere (their profile's Photos), except when a private custom spot (a trip spot never put on Spotlight) goes with it: then the caller's own photos on it are deleted. When other people's photos, comments or comment likes are on it: 409 STOP_HAS_OTHERS_CONTENT (details.photos, details.comments, details.likes) unless confirm=true. A user-made place that is not a custom spot with its maker (a Photon place, a deleted spot's copy) goes with its last stop (its place photos stay with their uploaders), and so does a private custom spot (Shahin, 2026-12-13); any other custom spot stays until DELETE /places/{id}.",
         "operationId": "Markers_delete",
         "parameters": [
           {
@@ -4309,7 +4501,7 @@
     },
     "/v1/places/{id}/comments": {
       "get": {
-        "description": "A custom spot on Spotlight I can see (Two worlds, 2026-12-13); 404 for any other place, also once the spot leaves Spotlight or is hidden (its comments hide with it). Replies: GET /comments/{id}/replies. A stop on the spot keeps its own comments.",
+        "description": "An OpenStreetMap place, or a custom spot on Spotlight I can see (Two worlds and Shahin, 2026-12-13); 404 for any other place, also once the spot leaves Spotlight or is hidden (its comments hide with it). Replies: GET /comments/{id}/replies. A stop on the place keeps its own comments.",
         "operationId": "Social_listSpotComments",
         "parameters": [
           {
@@ -4359,14 +4551,14 @@
             "bearer": []
           }
         ],
-        "summary": "A spot's main comments, most liked first, then newest first",
+        "summary": "A place's main comments, most liked first, then newest first",
         "tags": [
           "social",
           "places"
         ]
       },
       "post": {
-        "description": "Plain text, 1–1000 characters, like a stop comment (Two worlds, 2026-12-13). Anyone who sees the spot; 404 for a place that isn't a custom spot on Spotlight, or a spot by someone I have a block with. With parentId it's a reply. @username mentions of my friends are kept in mentions. Its maker (while they own it) and everyone who commented hear about it in the notification center and by push, grouped per spot; no red dot, no live event.",
+        "description": "Plain text, 1–1000 characters, like a stop comment (Two worlds and Shahin, 2026-12-13). Anyone who sees the place; 404 for a place that is neither an OpenStreetMap place nor a custom spot on Spotlight, or a spot by someone I have a block with. An OSM place has no maker: only the people who commented hear about it, and only reports take others' comments down. With parentId it's a reply. @username mentions of my friends are kept in mentions. Its maker (while they own it) and everyone who commented hear about it in the notification center and by push, grouped per spot; no red dot, no live event.",
         "operationId": "Social_createSpotComment",
         "parameters": [
           {
@@ -4417,7 +4609,7 @@
             "bearer": []
           }
         ],
-        "summary": "Comment on a spot on Spotlight",
+        "summary": "Comment on an OSM place or a spot on Spotlight",
         "tags": [
           "social",
           "places"
@@ -4755,7 +4947,7 @@
             "name": "q",
             "required": false,
             "in": "query",
-            "description": "Search phrase, inside the filters as set: trip titles and spot names, the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
+            "description": "Search phrase, inside the filters as set: trip titles and spot names (new spots too, which the list without a phrase leaves out), the best name match first (exact, starts with, contains), then most liked. Debounce on the client (300 ms). People are searched with GET /users/search",
             "schema": {
               "minLength": 2,
               "maxLength": 100,
@@ -4957,7 +5149,7 @@
     },
     "/v1/days/{id}/route": {
       "get": {
-        "description": "Tripinly Pro (403 PREMIUM_REQUIRED otherwise). With places along the way (not the trip's own). route is null for fewer than two markers. mode=transit: the first leg leaves at departAt (default now), each next leg when the one before arrives; a leg with no connection is a straight walk estimate with degraded=true; 422 TRANSIT_NO_COVERAGE when a stop is outside app-config `transitAreas`.",
+        "description": "Tripinly Pro (403 PREMIUM_REQUIRED otherwise). With places along the way (not the trip's own). route is null for fewer than two markers. mode=transit: the first leg leaves at departAt (default now), each next leg when the one before arrives; a leg with no connection is a straight walk estimate with degraded=true; a leg with a stop outside app-config `transitAreas` is a straight walk estimate too; 422 TRANSIT_NO_COVERAGE only when no leg is covered.",
         "operationId": "Routing_dayRoute",
         "parameters": [
           {
@@ -5995,110 +6187,6 @@
           "moderation"
         ]
       }
-    },
-    "/v1/me/star": {
-      "get": {
-        "description": "Its words and what the star gives, in the Accept-Language language (Shahin 2026-12-13): the list changes here, without an app update. Opened by the earned and back notices (tripinly://me/star) and from my own star.",
-        "operationId": "Me_getStar",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StarScreenDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The trusted star screen",
-        "tags": [
-          "me"
-        ]
-      }
-    },
-    "/v1/me/pro/screen": {
-      "get": {
-        "description": "Every text of the paywall, in the Accept-Language language (Shahin 2026-12-14, like GET /me/star): they change here, without an app update. Prices come from the store: the app fills in {price} and {perMonth}. Perks list only what Pro adds today, never numbers.",
-        "operationId": "Pro_getScreen",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProScreenDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "The paywall's words",
-        "tags": [
-          "me"
-        ]
-      }
-    },
-    "/v1/markers/{id}/spot": {
-      "post": {
-        "description": "Shahin 2026-12-17: only whoever added the stop (MarkerDto.canBecomeSpot), while they can edit the trip, private or public. Makes their new spot at the stop's point, moves only this stop onto it (renamed to the spot) and puts it on Spotlight, with the checks of POST /spots: 409 SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN (details.markerId). A refusal saves nothing. 403 FORBIDDEN: not my stop; 409 SPOT_NOT_EDITABLE: the stop is at an OSM place or a spot already. The address or tap place goes once no stop is left on it. Answers the spot with mySpot; the stop changes live (marker.updated).",
-        "operationId": "Spots_fromStop",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StopSpotDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlaceDetailDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Put a quick-tap or address stop on Spotlight",
-        "tags": [
-          "places"
-        ]
-      }
     }
   },
   "info": {
@@ -6541,6 +6629,180 @@
           "event"
         ]
       },
+      "ProPerkAreaDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Vienna"
+          },
+          "text": {
+            "type": "string",
+            "example": "U-Bahn, trams and buses of Wiener Linien. Not S-Bahn or regional trains yet."
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ]
+      },
+      "ProPerkLinkDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Where it works",
+            "description": "The tappable line under the perk"
+          },
+          "title": {
+            "type": "string",
+            "example": "Public transport in Tripinly",
+            "description": "The sheet's title"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProPerkAreaDto"
+            }
+          },
+          "footer": {
+            "type": "string",
+            "example": "Everywhere else, Open in external Maps shows public transport.",
+            "description": "Under the areas"
+          }
+        },
+        "required": [
+          "label",
+          "title",
+          "areas",
+          "footer"
+        ]
+      },
+      "ProPerkDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "example": "Walking, cycling and driving routes"
+          },
+          "link": {
+            "description": "Where it works, for a perk that only works in some places (public transport)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProPerkLinkDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ProPlanTextsDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Yearly"
+          },
+          "note": {
+            "type": "string",
+            "example": "{perMonth} a month",
+            "description": "Next to the name. Yearly holds {perMonth} (the store's price per month); the app leaves the note out when the store gives none"
+          },
+          "billing": {
+            "type": "string",
+            "example": "{price} today, then every year. Cancel any time in your store settings, at least a day before it renews.",
+            "description": "Under the button while this plan is picked: when and how often it charges, and how to cancel. {price} is the store's price"
+          }
+        },
+        "required": [
+          "name",
+          "note",
+          "billing"
+        ]
+      },
+      "ProPlansTextsDto": {
+        "type": "object",
+        "properties": {
+          "yearly": {
+            "$ref": "#/components/schemas/ProPlanTextsDto"
+          },
+          "monthly": {
+            "$ref": "#/components/schemas/ProPlanTextsDto"
+          },
+          "lifetime": {
+            "$ref": "#/components/schemas/ProPlanTextsDto"
+          }
+        },
+        "required": [
+          "yearly",
+          "monthly",
+          "lifetime"
+        ]
+      },
+      "ProScreenDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Tripinly Pro"
+          },
+          "perks": {
+            "description": "What Pro adds, in order: the app draws one icon for all. Only what is true today (transit only while it runs somewhere, with where it works). Never numbers",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProPerkDto"
+            }
+          },
+          "plans": {
+            "$ref": "#/components/schemas/ProPlansTextsDto"
+          },
+          "button": {
+            "type": "string",
+            "example": "Continue",
+            "description": "The buy button"
+          },
+          "restore": {
+            "type": "string",
+            "example": "Restore purchases"
+          },
+          "terms": {
+            "type": "string",
+            "example": "Terms"
+          },
+          "privacy": {
+            "type": "string",
+            "example": "Privacy"
+          },
+          "activeTitle": {
+            "type": "string",
+            "example": "You have Tripinly Pro",
+            "description": "Shown instead of the plans while I have Pro"
+          },
+          "activeBody": {
+            "type": "string",
+            "example": "Everything is unlocked. Enjoy!"
+          },
+          "manage": {
+            "type": "string",
+            "example": "Manage subscription",
+            "description": "Opens the store's page for my subscription"
+          }
+        },
+        "required": [
+          "title",
+          "perks",
+          "plans",
+          "button",
+          "restore",
+          "terms",
+          "privacy",
+          "activeTitle",
+          "activeBody",
+          "manage"
+        ]
+      },
       "ProStatusDto": {
         "type": "object",
         "properties": {
@@ -6796,6 +7058,10 @@
             "nullable": true,
             "description": "Signed 256 px square thumbnail of the profile photo"
           },
+          "trusted": {
+            "type": "boolean",
+            "description": "My trust star, as UserSummary.trusted shows it to others (Two worlds, 2026-12-13)"
+          },
           "birthDate": {
             "type": "string",
             "nullable": true,
@@ -6846,17 +7112,13 @@
             "example": 7,
             "description": "A new account shares one spot in its first APP_SPOT_MAP_FIRST_SPOT_WAIT_DAYS days (Shahin, 2026-11-30): once that spot is on the map, the days left until the account is that old (rounded up), so the app greys out Public on a spot never on the map and says \"you can share more after N days\" (never a date). Null: I can share. Always null for Pro or trusted people, who skip the wait (Two worlds, 2026-12-13)"
           },
-          "welcomeBack": {
-            "type": "boolean",
-            "description": "My suspension was lifted on appeal: show \"Welcome back. Your account is active again.\" once. True in one answer only"
-          },
-          "trusted": {
-            "type": "boolean",
-            "description": "My trust star, as UserSummary.trusted shows it to others (Two worlds, 2026-12-13)"
-          },
           "tripMaxDays": {
             "type": "number",
             "description": "Most days in a trip I own (Two worlds, 2026-12-13): APP_TRIP_MAX_DAYS, or Pro's hidden APP_PRO_TRIP_MAX_DAYS. The date picker greys out the days past it (app-config tripMaxDays is the free number, for before sign-in)"
+          },
+          "welcomeBack": {
+            "type": "boolean",
+            "description": "My suspension was lifted on appeal: show \"Welcome back. Your account is active again.\" once. True in one answer only"
           }
         },
         "required": [
@@ -6871,6 +7133,70 @@
           "role",
           "onboarding",
           "entitlements"
+        ]
+      },
+      "StarPerkDto": {
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string",
+            "example": "vote",
+            "description": "A plain string, so newer icons never break an older app: star, vote, photo, spot, trip, comment, flame, check. An app that doesn't know one draws check"
+          },
+          "text": {
+            "type": "string",
+            "example": "Your vote on new spots counts more"
+          }
+        },
+        "required": [
+          "icon",
+          "text"
+        ]
+      },
+      "StarScreenDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "shown",
+              "paused",
+              "none"
+            ],
+            "description": "shown: the star shows (as `trusted`), the screen celebrates once. paused: earned, then a strike or a suspension paused it, it comes back by itself. none: not earned yet. paused and none draw an outlined star and dimmed perks"
+          },
+          "title": {
+            "type": "string",
+            "example": "You're a star!"
+          },
+          "body": {
+            "type": "string",
+            "example": "People trust your spots and photos."
+          },
+          "perks": {
+            "description": "What the star gives, in order. Only what is true today (a vote weight of 1 is left out)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StarPerkDto"
+            }
+          },
+          "footer": {
+            "type": "string",
+            "example": "Keep sharing real places."
+          },
+          "button": {
+            "type": "string",
+            "example": "Yay!",
+            "description": "The button that closes it"
+          }
+        },
+        "required": [
+          "state",
+          "title",
+          "body",
+          "perks",
+          "footer",
+          "button"
         ]
       },
       "UpdateMeDto": {
@@ -7072,6 +7398,10 @@
             "nullable": true,
             "description": "Signed 256 px square thumb of the profile photo, or null"
           },
+          "trusted": {
+            "type": "boolean",
+            "description": "The trust star (Two worlds, 2026-12-13): an account old enough, with no active strike, whose work others confirmed (an approved spot or likes on its photos). The apps draw a small star on the avatar"
+          },
           "isFriend": {
             "type": "boolean",
             "description": "You follow each other"
@@ -7083,10 +7413,6 @@
           "followsMe": {
             "type": "boolean",
             "description": "They follow you: with isFollowing, the app knows at once whether a follow or unfollow tap makes you friends or ends it"
-          },
-          "trusted": {
-            "type": "boolean",
-            "description": "The trust star (Two worlds, 2026-12-13): an account old enough, with no active strike, whose work others confirmed (an approved spot or likes on its photos). The apps draw a small star on the avatar"
           }
         },
         "required": [
@@ -7161,6 +7487,30 @@
           "displayName",
           "avatarPhotoId",
           "avatarThumbUrl"
+        ]
+      },
+      "HiddenInfoDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "The reason key (app-config reportReasons), shown as \"Hidden after reports for “…”.\"; null when no reason is known"
+          },
+          "appealStatus": {
+            "type": "string",
+            "enum": [
+              "open",
+              "upheld",
+              "restored"
+            ],
+            "nullable": true,
+            "description": "Its appeal, if any: open shows a greyed Appealed, upheld none; null shows Appeal (POST /appeals)"
+          }
+        },
+        "required": [
+          "reason",
+          "appealStatus"
         ]
       },
       "TripSummaryDto": {
@@ -7238,13 +7588,6 @@
             "type": "boolean",
             "description": "In my trips because I saved it (role is viewer then, unless I am also a member)"
           },
-          "createdAt": {
-            "type": "string",
-            "description": "When the trip was created (apps show \"3 days ago\")"
-          },
-          "updatedAt": {
-            "type": "string"
-          },
           "hidden": {
             "nullable": true,
             "description": "My own trip hidden after reports (only I still see it, in my trips and my profile): why and its appeal, shown as a crossed-out eye (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
@@ -7254,6 +7597,13 @@
                 "$ref": "#/components/schemas/HiddenInfoDto"
               }
             ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "When the trip was created (apps show \"3 days ago\")"
+          },
+          "updatedAt": {
+            "type": "string"
           }
         },
         "required": [
@@ -7564,6 +7914,20 @@
             "type": "boolean",
             "description": "Only to the spot's maker: the stop's spot is a trip spot, never put on Spotlight. It goes with its last stop, with the photos of whoever deletes that stop (2026-12-13), so the app's delete dialog says so. False for everyone else"
           },
+          "canBecomeSpot": {
+            "type": "boolean",
+            "description": "Only to whoever added the stop, while they can still edit the trip: its place is a quick tap or an address, no spot yet, so the app offers Put on Spotlight (POST /markers/{id}/spot turns it into their spot, Shahin 2026-12-17). False for everyone else and in live events"
+          },
+          "hidden": {
+            "nullable": true,
+            "description": "The stop itself hidden after reports, only to whoever added it (only they still see it): why and its appeal, so the app marks it and offers Appeal (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
+          },
           "spotMadeById": {
             "type": "string",
             "nullable": true,
@@ -7591,20 +7955,6 @@
           },
           "updatedAt": {
             "type": "string"
-          },
-          "hidden": {
-            "nullable": true,
-            "description": "The stop itself hidden after reports, only to whoever added it (only they still see it): why and its appeal, so the app marks it and offers Appeal (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HiddenInfoDto"
-              }
-            ]
-          },
-          "canBecomeSpot": {
-            "type": "boolean",
-            "description": "Only to whoever added the stop, while they can still edit the trip: its place is a quick tap or an address, no spot yet, so the app offers Put on Spotlight (POST /markers/{id}/spot turns it into their spot, Shahin 2026-12-17). False for everyone else and in live events"
           }
         },
         "required": [
@@ -7749,6 +8099,16 @@
             "type": "number",
             "description": "Requests waiting for the owner; 0 for everyone else"
           },
+          "hidden": {
+            "nullable": true,
+            "description": "My own trip hidden after reports (only I still see it): why and its appeal, so the app marks it and offers Appeal in its menu (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
+          },
           "days": {
             "type": "array",
             "items": {
@@ -7760,16 +8120,6 @@
           },
           "updatedAt": {
             "type": "string"
-          },
-          "hidden": {
-            "nullable": true,
-            "description": "My own trip hidden after reports (only I still see it): why and its appeal, so the app marks it and offers Appeal in its menu (Shahin, 2026-12-13). Null otherwise, and always for everyone else",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/HiddenInfoDto"
-              }
-            ]
           }
         },
         "required": [
@@ -7805,9 +8155,9 @@
           },
           "startDate": {
             "type": "string",
-            "nullable": true,
             "example": "2026-10-09",
-            "description": "null removes the dates (days stay, shown as \"Day n\")"
+            "description": "Moves the trip. Dates can no longer be removed (null gives 400, Shahin 2026-12-03)",
+            "nullable": true
           },
           "endDate": {
             "type": "string",
@@ -8238,7 +8588,7 @@
               "place",
               "photon"
             ],
-            "description": "place: one of our places (send placeId). photon: an address, street or city (send name + location + osmType/osmId)."
+            "description": "place: one of our places (send placeId). photon: an address, street, city, region or country, from Photon or our own list of cities, regions and countries (send name + location + osmType/osmId)."
           },
           "id": {
             "type": "string",
@@ -8308,7 +8658,7 @@
           },
           "bounds": {
             "nullable": true,
-            "description": "A city's, region's or country's box from Photon, sent as Explore's `bbox` when the place is picked (Shahin 2026-12-03); null for our places and for points",
+            "description": "A city's, region's or country's box (from Photon or our own list), sent as Explore's `bbox` when the place is picked (Shahin 2026-12-03); null for our places and for points",
             "type": "object",
             "allOf": [
               {
@@ -8708,7 +9058,7 @@
           },
           "canDelete": {
             "type": "boolean",
-            "description": "Delete spot shows: nobody else added to it (a comment, a vote, a photo, or flames once it was hot). Else canLeave"
+            "description": "Delete from Spotlight shows: it was put on Spotlight (never for a trip spot, which goes with its last stop; 2026-12-17) and nobody else added to it (a comment, a vote or a photo; flames alone never count). Else canLeave"
           },
           "canLeave": {
             "type": "boolean",
@@ -8771,7 +9121,7 @@
           },
           "myTripCount": {
             "type": "number",
-            "description": "How many trips have a stop of mine on it, tripTitle first: Delete spot takes those stops with it, and its dialog names them (added 2026-12-04)"
+            "description": "How many trips have a stop of mine on it, tripTitle first (added 2026-12-04): after Delete from Spotlight they keep it as a trip spot, and its dialog says so only when this is above 0 (2026-12-17)"
           }
         },
         "required": [
@@ -9013,7 +9363,7 @@
           },
           "commentCount": {
             "type": "number",
-            "description": "Comments on this spot I can see (GET /places/{id}/comments); 0 for places without spot comments"
+            "description": "Comments on this OSM place or spot on Spotlight I can see (GET /places/{id}/comments); 0 for places without comments of their own"
           },
           "attribution": {
             "type": "string",
@@ -9106,6 +9456,36 @@
         },
         "required": [
           "brandId"
+        ]
+      },
+      "StopSpotDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "example": "Benchie"
+          },
+          "category": {
+            "type": "string",
+            "example": "viewpoint",
+            "description": "A key from app-config `placeKinds`"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "At most APP_SPOT_DESCRIPTION_MAX_CHARS (app-config spotDescriptionMaxChars), else VALIDATION_FAILED"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "default": false,
+            "description": "Mine is new: skip the similar-spot check (the person saw the matches)"
+          }
+        },
+        "required": [
+          "name",
+          "category"
         ]
       },
       "SimilarSpotsBodyDto": {
@@ -10175,16 +10555,6 @@
               }
             ]
           },
-          "shownIn": {
-            "nullable": true,
-            "description": "Where it shows now; null when it shows nowhere (its stop, day, trip or place is gone, its uploader left the trip or the owner removed it, or its spot is off the map). Only the uploader ever sees those",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/PhotoShownInDto"
-              }
-            ]
-          },
           "hidden": {
             "nullable": true,
             "description": "My own photo hidden after reports (only I still see it, wherever it was): why and its appeal, so the apps mark it and offer Appeal (Shahin, 2026-12-13). Null for everything else, and always for someone else's photo",
@@ -10192,6 +10562,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/HiddenInfoDto"
+              }
+            ]
+          },
+          "shownIn": {
+            "nullable": true,
+            "description": "Where it shows now; null when it shows nowhere (its stop, day, trip or place is gone, its uploader left the trip or the owner removed it, or its spot is off the map). Only the uploader ever sees those",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhotoShownInDto"
               }
             ]
           }
@@ -10552,7 +10932,7 @@
         "properties": {
           "type": {
             "type": "string",
-            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added (a plain string in the app's copy, so an unknown type still decodes)"
+            "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added"
           },
           "trip": {
             "nullable": true,
@@ -11792,6 +12172,8 @@
             "enum": [
               "place",
               "photo",
+              "trip",
+              "marker",
               "user"
             ]
           },
@@ -11939,31 +12321,6 @@
           }
         }
       },
-      "SpotPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Hot spots first, then the rest, each by how well the name matches, how well known and (with lat/lng) how near",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SpotDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "example": "© OpenStreetMap contributors"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "attribution"
-        ]
-      },
       "NearbyPageDto": {
         "type": "object",
         "properties": {
@@ -11989,296 +12346,29 @@
           "attribution"
         ]
       },
-      "HiddenInfoDto": {
+      "SpotPageDto": {
         "type": "object",
         "properties": {
-          "reason": {
-            "type": "string",
-            "nullable": true,
-            "description": "The reason key (app-config reportReasons), shown as \"Hidden after reports for “…”.\"; null when no reason is known"
-          },
-          "appealStatus": {
-            "type": "string",
-            "enum": [
-              "open",
-              "upheld",
-              "restored"
-            ],
-            "nullable": true,
-            "description": "Its appeal, if any: open shows a greyed Appealed, upheld none; null shows Appeal (POST /appeals)"
-          }
-        },
-        "required": [
-          "reason",
-          "appealStatus"
-        ]
-      },
-      "StarPerkDto": {
-        "type": "object",
-        "properties": {
-          "icon": {
-            "type": "string",
-            "example": "vote",
-            "description": "A plain string, so newer icons never break an older app: star, vote, photo, spot, trip, comment, flame, check. An app that doesn't know one draws check"
-          },
-          "text": {
-            "type": "string",
-            "example": "Your vote on new spots counts more"
-          }
-        },
-        "required": [
-          "icon",
-          "text"
-        ]
-      },
-      "StarScreenDto": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": [
-              "shown",
-              "paused",
-              "none"
-            ],
-            "description": "shown: the star shows (as `trusted`), the screen celebrates once. paused: earned, then a strike or a suspension paused it, it comes back by itself. none: not earned yet. paused and none draw an outlined star and dimmed perks"
-          },
-          "title": {
-            "type": "string",
-            "example": "You're a star!"
-          },
-          "body": {
-            "type": "string",
-            "example": "People trust your spots and photos."
-          },
-          "perks": {
-            "description": "What the star gives, in order. Only what is true today (a vote weight of 1 is left out)",
+          "items": {
+            "description": "Hot spots first, then the rest, each by how well the name matches, how well known and (with lat/lng) how near",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StarPerkDto"
+              "$ref": "#/components/schemas/SpotDto"
             }
           },
-          "footer": {
+          "nextCursor": {
             "type": "string",
-            "example": "Keep sharing real places to keep it."
+            "nullable": true
           },
-          "button": {
+          "attribution": {
             "type": "string",
-            "example": "Yay!",
-            "description": "The button that closes it"
+            "example": "© OpenStreetMap contributors"
           }
         },
         "required": [
-          "state",
-          "title",
-          "body",
-          "perks",
-          "footer",
-          "button"
-        ]
-      },
-      "ProScreenDto": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "example": "Tripinly Pro"
-          },
-          "perks": {
-            "description": "What Pro adds, in order: the app draws one icon for all. Only what is true today (transit only while it runs somewhere, with where it works). Never numbers",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProPerkDto"
-            }
-          },
-          "plans": {
-            "$ref": "#/components/schemas/ProPlansTextsDto"
-          },
-          "button": {
-            "type": "string",
-            "example": "Continue",
-            "description": "The buy button"
-          },
-          "restore": {
-            "type": "string",
-            "example": "Restore purchases"
-          },
-          "terms": {
-            "type": "string",
-            "example": "Terms"
-          },
-          "privacy": {
-            "type": "string",
-            "example": "Privacy"
-          },
-          "activeTitle": {
-            "type": "string",
-            "example": "You have Tripinly Pro",
-            "description": "Shown instead of the plans while I have Pro"
-          },
-          "activeBody": {
-            "type": "string",
-            "example": "Everything above is on for your account, on every device you sign in to."
-          },
-          "manage": {
-            "type": "string",
-            "example": "Manage subscription",
-            "description": "Opens the store's page for my subscription"
-          }
-        },
-        "required": [
-          "title",
-          "perks",
-          "plans",
-          "button",
-          "restore",
-          "terms",
-          "privacy",
-          "activeTitle",
-          "activeBody",
-          "manage"
-        ]
-      },
-      "ProPlansTextsDto": {
-        "type": "object",
-        "properties": {
-          "yearly": {
-            "$ref": "#/components/schemas/ProPlanTextsDto"
-          },
-          "monthly": {
-            "$ref": "#/components/schemas/ProPlanTextsDto"
-          },
-          "lifetime": {
-            "$ref": "#/components/schemas/ProPlanTextsDto"
-          }
-        },
-        "required": [
-          "yearly",
-          "monthly",
-          "lifetime"
-        ]
-      },
-      "ProPlanTextsDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Yearly"
-          },
-          "note": {
-            "type": "string",
-            "example": "{perMonth} a month",
-            "description": "Next to the name. Yearly holds {perMonth} (the store's price per month); the app leaves the note out when the store gives none"
-          },
-          "billing": {
-            "type": "string",
-            "example": "{price} today, then every year. Cancel any time in your store settings, at least a day before it renews.",
-            "description": "Under the button while this plan is picked: when and how often it charges, and how to cancel. {price} is the store's price"
-          }
-        },
-        "required": [
-          "name",
-          "note",
-          "billing"
-        ]
-      },
-      "ProPerkAreaDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "example": "Vienna city"
-          },
-          "text": {
-            "type": "string",
-            "example": "U-Bahn, trams and buses of Wiener Linien. Not S-Bahn or regional trains yet."
-          }
-        },
-        "required": [
-          "name",
-          "text"
-        ]
-      },
-      "ProPerkLinkDto": {
-        "type": "object",
-        "properties": {
-          "label": {
-            "type": "string",
-            "example": "Where it works",
-            "description": "The tappable line under the perk"
-          },
-          "title": {
-            "type": "string",
-            "example": "Public transport in Tripinly",
-            "description": "The sheet's title"
-          },
-          "areas": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ProPerkAreaDto"
-            }
-          },
-          "footer": {
-            "type": "string",
-            "example": "Everywhere else, Open in Google Maps shows public transport.",
-            "description": "Under the areas"
-          }
-        },
-        "required": [
-          "label",
-          "title",
-          "areas",
-          "footer"
-        ]
-      },
-      "ProPerkDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "example": "Walking, cycling and driving routes"
-          },
-          "link": {
-            "description": "Where it works, for a perk that only works in some places (public transport)",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProPerkLinkDto"
-              }
-            ]
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "StopSpotDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120,
-            "example": "Benchie"
-          },
-          "category": {
-            "type": "string",
-            "example": "viewpoint",
-            "description": "A key from app-config `placeKinds`"
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 1000,
-            "description": "At most APP_SPOT_DESCRIPTION_MAX_CHARS (app-config spotDescriptionMaxChars), else VALIDATION_FAILED"
-          },
-          "confirmed": {
-            "type": "boolean",
-            "default": false,
-            "description": "Mine is new: skip the similar-spot check (the person saw the matches)"
-          }
-        },
-        "required": [
-          "name",
-          "category"
+          "items",
+          "nextCursor",
+          "attribution"
         ]
       }
     }
