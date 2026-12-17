@@ -3291,13 +3291,13 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Delete spot in my spot's details asks first, naming my trips, then deletes it and closes the card`() = runTest(testDispatcher) {
-        // Not a stop of this trip (Shahin, 2026-12-04): Delete spot names my other trips losing it.
-        val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
+    fun `Delete from Spotlight in my spot's details asks first, saying my trips keep it, then deletes it and closes the card`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-17: my stops stay, on a trip spot of mine.
+        val viewModel = openMySpot(SpotState.HOT, tripTitle = "Rome", myTripCount = 3)
 
         viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.DeleteSpot("Louvre", "Rome", 3), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.DeleteSpot("Louvre", keepsStops = true, isLocked = false), viewModel.uiState.value.dialog)
         viewModel.onAction(MapAction.Spot.DismissDelete)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)
@@ -3360,15 +3360,20 @@ class MapViewModelTest {
     }
 
     @Test
-    fun `Delete spot on my spot that is my stop on another day of this trip names this trip`() = runTest(testDispatcher) {
-        // Delete spot also while it's a stop here (Shahin, 2026-12-06); the dialog says "this trip" and counts the rest.
-        backend.addMarker(trip.trip.id, trip.days[1].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
-        val viewModel = openMySpot(SpotState.PRIVATE, tripTitle = "Rome", myTripCount = 3)
-
+    fun `Delete from Spotlight says a spot out of Spotlight can't go back on it`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-17: the trip spot left from an out or hidden spot is locked.
+        val viewModel = openMySpot(SpotState.OUT, tripTitle = "Rome", myTripCount = 1)
         viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.DeleteSpot("Louvre", keepsStops = true, isLocked = true), viewModel.uiState.value.dialog)
+    }
 
-        assertEquals(MapDialog.DeleteSpot("Louvre", "Rome", 3, isInThisTrip = true), viewModel.uiState.value.dialog)
+    @Test
+    fun `Delete from Spotlight says nothing about my trips when none has a stop on it`() = runTest(testDispatcher) {
+        val viewModel = openMySpot(SpotState.HIDDEN)
+        viewModel.onAction(MapAction.Spot.Delete("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.DeleteSpot("Louvre", keepsStops = false, isLocked = true), viewModel.uiState.value.dialog)
     }
 
     @Test

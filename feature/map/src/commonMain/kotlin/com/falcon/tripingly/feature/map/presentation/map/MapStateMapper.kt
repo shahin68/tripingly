@@ -572,7 +572,7 @@ internal class MapStateMapper(
         is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.days, dialog.isSending)
         is Dialog.LeaveSpot -> MapDialog.LeaveSpot(dialog.name, dialog.isLeaving)
         Dialog.SaveSpotChanges -> MapDialog.SaveSpotChanges
-        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.tripTitle, dialog.tripCount, dialog.isInThisTrip, dialog.isDeleting)
+        is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.keepsStops, dialog.isLocked, dialog.isDeleting)
         null -> null
     }
 

@@ -337,20 +337,12 @@
     <string name="map_spot_taken_off_private">%1$s ist jetzt privat und nicht mehr auf der Karte. Du findest ihn in deinen Spots.</string>
     <string name="map_spot_not_editable">Dein Spot hat sich inzwischen geändert. Sieh ihn dir an und versuche es noch einmal.</string>
     <string name="map_spot_save_failed">Dein Spot konnte nicht gespeichert werden.</string>
-    <string name="map_delete_spot">Spot löschen</string>
-    <string name="map_delete_spot_title">%1$s löschen?</string>
-    <string name="map_delete_spot_text">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <string name="map_delete_spot_text_trip">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus deiner Reise „%1$s“. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <plurals name="map_delete_spot_text_trips">
-        <item quantity="one">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus „%1$s“ und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus „%1$s“ und %2$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-    </plurals>
-    <string name="map_delete_spot_text_this_trip">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser Reise. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</string>
-    <plurals name="map_delete_spot_text_this_trip_more">
-        <item quantity="one">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser und einer weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Er verschwindet überall, mit seinen Flammen und seiner Beschreibung, auch aus dieser und %1$d weiteren deiner Reisen. Wer ihn sonst hinzugefügt hat, behält seinen Stopp. Das lässt sich nicht rückgängig machen.</item>
-    </plurals>
-    <string name="map_spot_deleted">%1$s ist gelöscht.</string>
+    <string name="map_delete_spot">Aus Spotlight löschen</string>
+    <string name="map_delete_spot_title">%1$s aus Spotlight löschen?</string>
+    <string name="map_delete_spot_text">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden.</string>
+    <string name="map_delete_spot_text_trips">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden. Deine Reisen behalten ihn als Stopp.</string>
+    <string name="map_delete_spot_text_locked">Seine Flammen, Kommentare und Fotos auf Spotlight verschwinden. Deine Reisen behalten ihn als Stopp, aber er kann nicht wieder auf Spotlight.</string>
+    <string name="map_spot_deleted">%1$s ist aus Spotlight gelöscht.</string>
     <string name="map_spot_delete_failed">Dein Spot konnte nicht gelöscht werden.</string>
     <string name="map_similar_keep_mine">Meinen behalten</string>
     <string name="map_photos_public_trip">Diese Reise ist öffentlich. Alle können das Reisealbum sehen.</string>

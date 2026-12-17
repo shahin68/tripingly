@@ -476,13 +476,14 @@ internal fun LeaveSpotFact(mySpot: MySpot?, onLeave: () -> Unit) {
 }
 
 /**
- * "Delete spot" in red, for my own spot nobody else added to: it goes from everywhere (Shahin, 2026-12-04). On the spot
- * map, and in a trip map's details (a stop's own delete takes it only out of that trip). It asks first.
+ * "Delete from Spotlight" in red with Spotlight crossed out, for my own spot on Spotlight nobody else added to (Shahin,
+ * 2026-12-17): it leaves Spotlight, my trips keep it as a stop. On the Spotlight map, the spot map and a trip map's
+ * details (a stop's own delete takes it only out of that trip). It asks first.
  */
 @Composable
 internal fun DeleteSpotFact(mySpot: MySpot?, onDelete: () -> Unit) {
     GlidingIf(mySpot != null && mySpot.canDelete && !mySpot.canLeave) {
-        Fact(TripinlyIcons.Delete, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
+        Fact(TripinlyIcons.SpotlightOff, stringResource(Res.string.map_delete_spot), onClick = onDelete, color = MaterialTheme.colorScheme.error)
     }
 }
 

@@ -451,16 +451,15 @@ internal sealed interface Dialog {
     /** Edit spot's Save with a new name or kind on Spotlight asks first (the sheet stays under it). */
     data object SaveSpotChanges : Dialog
     /**
-     * Delete spot (the spot map, or a trip map's place or stop details): [name] goes for good once I agree, with my stops
-     * in [tripCount] trips, [tripTitle] first (Shahin, 2026-12-04). [isInThisTrip]: one of them is the open trip, which
-     * the text then names "this trip" (Shahin, 2026-12-06).
+     * Delete from Spotlight (the spot map, or a trip map's place or stop details; Shahin, 2026-12-17): [name] leaves
+     * Spotlight once I agree. [keepsStops]: my trips keep it as a stop. [isLocked]: it is out of Spotlight or hidden,
+     * so the trip spot left can't go back on it.
      */
     data class DeleteSpot(
         val placeId: String,
         val name: String,
-        val tripTitle: String?,
-        val tripCount: Int,
-        val isInThisTrip: Boolean = false,
+        val keepsStops: Boolean,
+        val isLocked: Boolean,
         /** Delete was tapped: the dialog spins until the server answers (Shahin, 2026-12-08). */
         val isDeleting: Boolean = false,
     ) : Dialog

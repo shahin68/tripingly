@@ -46,9 +46,9 @@ data class MySpot(
     val tripTitle: String?,
     /** It was on the map before, so the week after my first spot doesn't hold it back. */
     val sharedBefore: Boolean = false,
-    /** How many trips have a stop of mine on it, [tripTitle] first: Delete spot takes those stops, and its dialog says so. */
+    /** How many trips have a stop of mine on it, [tripTitle] first: they keep it after Delete from Spotlight, and its dialog says so. */
     val myTripCount: Int = 0,
-    /** Delete spot shows: nobody else added to it. Else [canLeave]. */
+    /** Delete from Spotlight shows: it is on Spotlight (or out, hidden) and nobody else added to it. Else [canLeave]. */
     val canDelete: Boolean = true,
     /** Leave this spot shows: others added to it, so it stays for them without my name. */
     val canLeave: Boolean = false,

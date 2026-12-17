@@ -640,10 +640,10 @@ sealed interface MapDialog {
     /** Edit spot's Save on a spot on Spotlight with a new name or kind: check they still fit the place. */
     data object SaveSpotChanges : MapDialog
     /**
-     * Delete spot: [name] goes for good, from everywhere, and from my [tripCount] trips with a stop on it ([tripTitle]
-     * first, or "this trip" when [isInThisTrip])?
+     * Delete [name] from Spotlight? My trips keep it as a stop when [keepsStops]; when [isLocked] it can't go back on
+     * Spotlight from there (Shahin, 2026-12-17).
      */
-    data class DeleteSpot(val name: String, val tripTitle: String?, val tripCount: Int, val isInThisTrip: Boolean = false, val isBusy: Boolean = false) : MapDialog
+    data class DeleteSpot(val name: String, val keepsStops: Boolean, val isLocked: Boolean, val isBusy: Boolean = false) : MapDialog
 }
 
 /**

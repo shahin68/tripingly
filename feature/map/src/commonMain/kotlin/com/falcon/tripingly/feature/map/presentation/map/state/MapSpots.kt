@@ -201,19 +201,18 @@ internal class MapSpots(
     fun dismissLeave() = context.update { if ((it.dialog as? Dialog.LeaveSpot)?.isLeaving == false) it.copy(dialog = null) else it }
 
     /**
-     * Delete spot asks first, naming my trips that lose their stop on it, this one as "this trip" when I have a stop on
-     * it here (on any day); only my own spot nobody else added to, also when it's a stop in this trip.
+     * Delete from Spotlight asks first (Shahin, 2026-12-17): my trips keep it as a stop when I have one on it, and a spot
+     * out of Spotlight or hidden can't go back on it from there. Only my own spot nobody else added to.
      */
     fun delete(placeId: String, name: String) {
         val mySpot = detailsOf(placeId)?.mySpot?.takeIf { it.canDelete } ?: return
-        val myId = account()?.id
-        val isInThisTrip = myId != null && context.days().any { day -> day.markers.any { it.placeId == placeId && it.createdById == myId } }
-        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, mySpot.tripTitle, mySpot.myTripCount, isInThisTrip)) }
+        val isLocked = mySpot.state == SpotState.OUT || mySpot.state == SpotState.HIDDEN
+        context.update { it.copy(dialog = Dialog.DeleteSpot(placeId, name, keepsStops = mySpot.myTripCount > 0, isLocked = isLocked)) }
     }
 
     /**
      * Agreed: nothing changes until the server answers (confirm-dialog rule), the dialog spinning meanwhile; then the
-     * spot is gone from everywhere, its pin too at once, with my stops on it, and the screen showing it goes back
+     * spot is gone from Spotlight, its pin too at once, my stops on it on a trip spot of mine, and the screen showing it goes back
      * (Shahin, 2026-12-08: the dialog closed at once and the pin stayed).
      */
     fun confirmDelete() {
@@ -228,7 +227,7 @@ internal class MapSpots(
                     // A pin already shown stays while the camera rests (MapPins keeps unlisted ones): it goes here.
                     context.update { it.copy(pins = it.pins.copy(pins = it.pins.pins.filterNot { pin -> pin.place.id == dialog.placeId })) }
                     placeRepository.forget(dialog.placeId)
-                    // My stops on it are gone; other people's are plain stops now.
+                    // My stops on it moved to a new trip spot of mine; other people's are on a copy.
                     if (context.tripId.isNotBlank()) tripRepository.refreshTrip(context.tripId)
                     context.showMessage(UiText.Note(UiText.Resource(Res.string.map_spot_deleted, dialog.name)))
                     onPlaceDeleted(dialog.placeId)
