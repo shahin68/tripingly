@@ -202,7 +202,6 @@ private fun BigStar(lit: Boolean, opening: () -> Float, celebrate: Boolean) {
         }
         TrustStar(
             outlined = !lit,
-            classic = true,
             modifier = Modifier.size(StarSize).graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value

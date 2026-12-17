@@ -30,46 +30,18 @@ import kotlin.math.sin
  * tips and notches are rounded off (curves, not a fattening stroke), filling this box, in [color] (the gold by default),
  * or only its [outlined] edge (a paused star). On an avatar it sits in a see-through gap cut into the photo
  * ([cutTrustStar]), as wide as a part of the star, so it shrinks with the avatar; never a ring of some colour.
- * [classic] draws the first star instead, with straight sides and small round tips (only the star screen, Shahin
- * 2026-12-18).
  */
 @Composable
-fun TrustStar(
-    modifier: Modifier = Modifier,
-    color: Brush = TrustStarDefaults.Gold,
-    outlined: Boolean = false,
-    classic: Boolean = false,
-) {
+fun TrustStar(modifier: Modifier = Modifier, color: Brush = TrustStarDefaults.Gold, outlined: Boolean = false) {
     Canvas(modifier) {
         val side = size.minDimension
-        when {
-            classic -> drawClassicStar(side, color, outlined)
-            outlined -> {
-                val edge = side * OUTLINE
-                drawPath(starPath(center, side - edge), color, style = Stroke(width = edge, join = StrokeJoin.Round))
-            }
-            else -> drawPath(starPath(center, side), color)
+        if (outlined) {
+            val edge = side * OUTLINE
+            drawPath(starPath(center, side - edge), color, style = Stroke(width = edge, join = StrokeJoin.Round))
+        } else {
+            drawPath(starPath(center, side), color)
         }
     }
-}
-
-/** The first star: a sharp star a little inside the box, its tips rounded by a round stroke; outlined, only that edge. */
-private fun DrawScope.drawClassicStar(side: Float, color: Brush, outlined: Boolean) {
-    val star = sharpStarPath(center, side / 2 * (1 - CLASSIC_ROUNDING))
-    if (!outlined) drawPath(star, color)
-    val width = side * if (outlined) CLASSIC_OUTLINE else CLASSIC_ROUNDING
-    drawPath(star, color, style = Stroke(width = width, join = StrokeJoin.Round))
-}
-
-/** The sharp five-pointed star, one point up, its tips [outer] from [center]. */
-private fun sharpStarPath(center: Offset, outer: Float): Path = Path().apply {
-    for (i in 0 until POINTS * 2) {
-        val radius = if (i % 2 == 0) outer else outer * INNER_RADIUS
-        val angle = -PI / 2 + i * PI / POINTS
-        val point = center + Offset((radius * cos(angle)).toFloat(), (radius * sin(angle)).toFloat())
-        if (i == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
-    }
-    close()
 }
 
 /**
@@ -125,10 +97,6 @@ private const val NOTCH_ROUNDING = 0.2f
 private const val TIP_REACH = 1.06f
 /** An outlined star's edge, as a part of its size. */
 private const val OUTLINE = 0.09f
-/** The first star's tips: a round stroke this part of its size wide. */
-private const val CLASSIC_ROUNDING = 0.12f
-/** The first star's outline (paused), as a part of its size. */
-private const val CLASSIC_OUTLINE = 0.1f
 
 @Preview
 @Composable
@@ -143,7 +111,5 @@ private fun TrustStarSamples() {
     Row(Modifier.background(MaterialTheme.colorScheme.surface), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TrustStar(Modifier.size(32.dp))
         TrustStar(Modifier.size(32.dp), color = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant), outlined = true)
-        TrustStar(Modifier.size(32.dp), classic = true)
-        TrustStar(Modifier.size(32.dp), outlined = true, classic = true)
     }
 }
