@@ -63,8 +63,6 @@ import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_tr
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_in_trips
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_made
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_new
-import com.falcon.tripingly.feature.social.generated.resources.social_spot_promoted_days
-import com.falcon.tripingly.feature.social.generated.resources.social_spot_promoted_last_day
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_private
 import com.falcon.tripingly.feature.social.generated.resources.social_spot_see_why
 import com.falcon.tripingly.feature.social.generated.resources.social_spots_empty
@@ -199,15 +197,8 @@ private fun DetailLine(text: String) {
 @Composable
 private fun StateLine(mine: MySpot) {
     val text = when (mine.state) {
-        SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST ->
-            // Promoted days left, as on its card (Shahin, 2026-12-05).
-            mine.daysLeft.let { days ->
-                when {
-                    days == null -> stringResource(Res.string.social_spot_new)
-                    days <= 1 -> stringResource(Res.string.social_spot_promoted_last_day)
-                    else -> stringResource(Res.string.social_spot_promoted_days, days)
-                }
-            }
+        // Its days are named only when it goes on Spotlight (Shahin, 2026-12-17).
+        SpotState.NEW, SpotState.NOTICED, SpotState.ALMOST -> stringResource(Res.string.social_spot_new)
         SpotState.HOT -> stringResource(Res.string.social_spot_hot)
         SpotState.APPROVED -> stringResource(Res.string.social_spot_approved)
         SpotState.OUT -> stringResource(Res.string.social_spot_out)

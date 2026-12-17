@@ -320,7 +320,7 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
             { IconLine(TripinlyIcons.Hidden, mySpot.outLine(), quiet) }
         }
         place.pin?.isNew == true -> {
-            { SpotLineText(mySpot?.daysLeft?.let { SpotLine.Promoted(it) } ?: SpotLine.New) }
+            { SpotLineText(SpotLine.New) }
         }
         isOnMap -> {
             { SpotLineText(SpotLine.OnTheMap) }

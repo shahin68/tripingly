@@ -125,8 +125,6 @@
     <string name="social_location_open_settings">Einstellungen öffnen</string>
     <string name="social_location_turn_on">Standort einschalten</string>
     <string name="social_location_pick_place">Ort wählen</string>
-    <string name="social_spot_promoted_days">Neu auf Spotlight · noch %1$d Tage</string>
-    <string name="social_spot_promoted_last_day">Neu auf Spotlight · letzter Tag</string>
 
     <!-- Profile Photos (Two worlds, 2026-12-13) -->
     <string name="social_photos">Fotos</string>

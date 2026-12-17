@@ -51,6 +51,8 @@ internal class MapSpots(
     private val tripRepository: TripRepository,
     /** The saved account, read when it's needed: the share wait, my id for "this trip". */
     private val account: () -> Account?,
+    /** A new spot's days on Spotlight (APP_SPOT_TRIAL_DAYS), named only when putting it on Spotlight. */
+    private val promotedDays: () -> Int,
     /** Details the screen keeps itself (the spot map's spot): found here too, and told when they change. */
     private val ownDetails: (placeId: String) -> PlaceDetails? = { null },
     private val onPlaceChanged: (PlaceDetails) -> Unit = {},
@@ -116,7 +118,7 @@ internal class MapSpots(
     /** "Put on Spotlight" on my trip spot asks first. */
     fun putOnSpotlight(placeId: String, name: String) {
         if (detailsOf(placeId)?.mySpot?.canPutOnSpotlight != true || context.model.value.dialog is Dialog.PutOnSpotlight) return
-        context.update { it.copy(dialog = Dialog.PutOnSpotlight(placeId, name, fromDetails = it.sheet == Sheet.Details)) }
+        context.update { it.copy(dialog = Dialog.PutOnSpotlight(placeId, name, promotedDays(), fromDetails = it.sheet == Sheet.Details)) }
     }
 
     /**

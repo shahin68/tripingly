@@ -3378,7 +3378,7 @@ class MapViewModelTest {
 
         viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.PutOnSpotlight("Louvre"), viewModel.uiState.value.dialog)
+        assertEquals(MapDialog.PutOnSpotlight("Louvre", days = 14), viewModel.uiState.value.dialog)
         viewModel.onAction(MapAction.Spot.DismissPutOnSpotlight)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)

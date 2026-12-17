@@ -357,8 +357,6 @@
     <string name="map_my_spots_stay">Spots, die du erstellt hast, bleiben in deinen Spots.</string>
     <string name="map_comment_delete_replies">Die Antworten bleiben unter einer Zeile „Kommentar gelöscht“.</string>
     <string name="map_leave_trip_message_public">Solange „%1$s“ öffentlich ist, kannst du die Reise noch sehen, aber nicht bearbeiten. Die Besitzerin oder der Besitzer kann dich wieder hinzufügen.</string>
-    <string name="map_spot_promoted_days">Neu auf Spotlight · noch %1$d Tage</string>
-    <string name="map_spot_promoted_last_day">Neu auf Spotlight · letzter Tag</string>
     <string name="map_delete_my_stop_title">Diesen Stopp löschen?</string>
     <string name="map_delete_my_stop_goes">%1$s und deine Fotos davon werden gelöscht.</string>
     <string name="map_delete_my_stop_kept">%1$s bleibt in deinen Spots.</string>
@@ -376,7 +374,7 @@
     <string name="map_error_remove_photo">Das Foto konnte nicht entfernt werden.</string>
     <string name="map_put_on_spotlight">Auf Spotlight stellen</string>
     <string name="map_put_on_spotlight_title">%1$s auf Spotlight stellen?</string>
-    <string name="map_put_on_spotlight_text">Alle sehen ihn auf Spotlight. Deine Reisefotos bleiben in der Reise. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
+    <string name="map_put_on_spotlight_text">Alle sehen ihn auf Spotlight. Andere haben %1$d Tage Zeit zu sagen, dass es ihn gibt, sonst verlässt er Spotlight. Deine Reisefotos bleiben in der Reise. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
     <string name="map_leave_spot">Diesen Spot verlassen</string>
     <string name="map_leave_spot_title">%1$s verlassen?</string>
     <string name="map_leave_spot_text">Andere haben zu diesem Spot beigetragen, deshalb bleibt er für sie. Dein Name, deine Kommentare und Fotos dazu werden entfernt.</string>

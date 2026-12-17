@@ -118,6 +118,7 @@ class SpotlightViewModel(
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
+        promotedDays = { appConfigRepository.config.value.spotPromotedDays },
         onPlaceDeleted = { id ->
             selection.closePlace(id)
             around.closeAt(id)

@@ -147,6 +147,7 @@ class SpotMapViewModel(
     private val spots = MapSpots(
         context, placeRepository, spotRepository, tripRepository,
         account = { (sessionRepository.session.value as? SessionState.SignedIn)?.account },
+        promotedDays = { appConfigRepository.config.value.spotPromotedDays },
         ownDetails = { id -> spot.value.details?.takeIf { it.id == id } },
         onPlaceChanged = { details ->
             // The pin stays the one the map has when an answer comes without it.

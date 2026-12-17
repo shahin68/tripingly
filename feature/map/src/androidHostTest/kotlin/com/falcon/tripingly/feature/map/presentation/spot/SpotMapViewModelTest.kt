@@ -305,7 +305,7 @@ class SpotMapViewModelTest {
 
         viewModel.onAction(SpotMapAction.PutOnSpotlight)
         testScheduler.advanceUntilIdle()
-        assertEquals(MapDialog.PutOnSpotlight("Eiffel Tower"), viewModel.uiState.value.map.dialog)
+        assertEquals(MapDialog.PutOnSpotlight("Eiffel Tower", days = 14), viewModel.uiState.value.map.dialog)
         assertTrue(spots.calls.isEmpty())
 
         spots.details = AppResult.Success(

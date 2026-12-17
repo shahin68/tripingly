@@ -358,8 +358,6 @@
     <string name="map_my_spots_stay">Spots you made stay in your Spots.</string>
     <string name="map_comment_delete_replies">Its replies stay under a “Comment deleted” line.</string>
     <string name="map_leave_trip_message_public">You can still see “%1$s” while it’s public, but can’t edit it. The owner can add you again.</string>
-    <string name="map_spot_promoted_days">New on Spotlight · %1$d more days</string>
-    <string name="map_spot_promoted_last_day">New on Spotlight · last day</string>
     <string name="map_delete_my_stop_title">Delete this stop?</string>
     <string name="map_delete_my_stop_goes">%1$s and your photos of it will be deleted.</string>
     <string name="map_delete_my_stop_kept">%1$s stays in your Spots.</string>
@@ -377,7 +375,7 @@
     <string name="map_error_remove_photo">Couldn’t remove the photo.</string>
     <string name="map_put_on_spotlight">Put on Spotlight</string>
     <string name="map_put_on_spotlight_title">Put %1$s on Spotlight?</string>
-    <string name="map_put_on_spotlight_text">Everyone will see it on Spotlight. Your trip photos stay in the trip. You can add photos to it on Spotlight.</string>
+    <string name="map_put_on_spotlight_text">Everyone will see it on Spotlight. People have %1$d days to say it’s real, or it leaves Spotlight. Your trip photos stay in the trip. You can add photos to it on Spotlight.</string>
     <string name="map_leave_spot">Leave this spot</string>
     <string name="map_leave_spot_title">Leave %1$s?</string>
     <string name="map_leave_spot_text">Others added to this spot, so it stays for them. Your name, comments and photos on it will be removed.</string>

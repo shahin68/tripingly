@@ -634,7 +634,7 @@ sealed interface MapDialog {
     /** "Leave at": the time on the open day, as [hour] and [minute]; arriving by it only from A to B ([canArriveBy]). */
     data class LeaveAt(val hour: Int, val minute: Int, val isArriveBy: Boolean, val canArriveBy: Boolean) : MapDialog
     /** Put my trip spot [name] on Spotlight? [isBusy] while the server answers. */
-    data class PutOnSpotlight(val name: String, val isBusy: Boolean = false) : MapDialog
+    data class PutOnSpotlight(val name: String, val days: Int, val isBusy: Boolean = false) : MapDialog
     /** Leave [name]: others added to it, so it stays for them without my name, photos and comments. */
     data class LeaveSpot(val name: String, val isBusy: Boolean = false) : MapDialog
     /** Edit spot's Save on a spot on Spotlight with a new name or kind: check they still fit the place. */

@@ -121,7 +121,7 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.PutOnSpotlight -> AppDialog(
             title = stringResource(Res.string.map_put_on_spotlight_title, dialog.name),
-            message = stringResource(Res.string.map_put_on_spotlight_text),
+            message = stringResource(Res.string.map_put_on_spotlight_text, dialog.days),
             confirmLabel = stringResource(Res.string.map_put_on_spotlight),
             isBusy = dialog.isBusy,
             onConfirm = { onAction(MapAction.Spot.ConfirmPutOnSpotlight) },

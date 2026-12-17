@@ -11,7 +11,7 @@ class SpotLineTest {
     @Test
     fun `everyone sees a new spot as new and its maker sees its days`() {
         assertEquals(SpotLine.New, spotLine(isNew = true))
-        assertEquals(SpotLine.Promoted(9), spotLine(isNew = true, myDaysLeft = 9, myState = SpotState.NEW))
+        assertEquals(SpotLine.New, spotLine(isNew = true, myState = SpotState.NEW))
     }
 
     @Test
