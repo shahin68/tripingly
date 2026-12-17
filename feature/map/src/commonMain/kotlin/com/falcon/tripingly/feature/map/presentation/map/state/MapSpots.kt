@@ -10,6 +10,7 @@ import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.trips.TripRepository
 import com.falcon.tripingly.core.data.trips.hasCode
 import com.falcon.tripingly.core.model.account.Account
+import com.falcon.tripingly.core.model.account.TripVisibility
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceDetails
 import com.falcon.tripingly.core.model.place.SpotEdit
@@ -115,10 +116,13 @@ internal class MapSpots(
 
     fun dismissSave() = context.update { if (it.dialog == Dialog.SaveSpotChanges) it.copy(dialog = null) else it }
 
-    /** "Put on Spotlight" on my trip spot asks first. */
+    /** "Put on Spotlight" on my trip spot asks first, saying a private trip stays private (Shahin, 2026-12-17). */
     fun putOnSpotlight(placeId: String, name: String) {
         if (detailsOf(placeId)?.mySpot?.canPutOnSpotlight != true || context.model.value.dialog is Dialog.PutOnSpotlight) return
-        context.update { it.copy(dialog = Dialog.PutOnSpotlight(placeId, name, promotedDays(), fromDetails = it.sheet == Sheet.Details)) }
+        val isPrivateTrip = context.trip.value?.trip?.visibility == TripVisibility.PRIVATE
+        context.update {
+            it.copy(dialog = Dialog.PutOnSpotlight(placeId, name, promotedDays(), isPrivateTrip = isPrivateTrip, fromDetails = it.sheet == Sheet.Details))
+        }
     }
 
     /**

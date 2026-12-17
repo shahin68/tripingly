@@ -367,6 +367,7 @@
     <string name="map_put_on_spotlight">Auf Spotlight stellen</string>
     <string name="map_put_on_spotlight_title">%1$s auf Spotlight stellen?</string>
     <string name="map_put_on_spotlight_text">Dein Spot wird %1$d Tage auf Spotlight hervorgehoben. Deine Reisefotos bleiben in der Reise. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
+    <string name="map_put_on_spotlight_text_private">Dein Spot wird %1$d Tage auf Spotlight hervorgehoben. Deine Reise und ihre Fotos bleiben privat. Fotos dafür kannst du auf Spotlight hinzufügen.</string>
     <string name="map_leave_spot">Diesen Spot verlassen</string>
     <string name="map_leave_spot_title">%1$s verlassen?</string>
     <string name="map_leave_spot_text">Andere haben zu diesem Spot beigetragen, deshalb bleibt er für sie. Dein Name, deine Kommentare und Fotos dazu werden entfernt.</string>

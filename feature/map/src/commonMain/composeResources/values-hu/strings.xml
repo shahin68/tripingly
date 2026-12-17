@@ -367,6 +367,7 @@
     <string name="map_put_on_spotlight">Feltétel a Spotlightra</string>
     <string name="map_put_on_spotlight_title">Felteszed a(z) %1$s helyet a Spotlightra?</string>
     <string name="map_put_on_spotlight_text">A helyed %1$d napig kiemelten szerepel a Spotlighton. Az utazás fotói az utazásban maradnak. Fotókat a Spotlighton adhatsz hozzá.</string>
+    <string name="map_put_on_spotlight_text_private">A helyed %1$d napig kiemelten szerepel a Spotlighton. Az utazásod és a fotói privátok maradnak. Fotókat a Spotlighton adhatsz hozzá.</string>
     <string name="map_leave_spot">Kilépés ebből a helyből</string>
     <string name="map_leave_spot_title">Kilépsz a(z) %1$s helyből?</string>
     <string name="map_leave_spot_text">Mások is hozzájárultak ehhez a helyhez, ezért nekik megmarad. A neved, a hozzászólásaid és a fotóid eltűnnek róla.</string>

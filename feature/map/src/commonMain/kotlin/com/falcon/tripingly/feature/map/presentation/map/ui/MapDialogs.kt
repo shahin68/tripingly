@@ -43,6 +43,7 @@ import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_leave_spot_title
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_text
+import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_text_private
 import com.falcon.tripingly.feature.map.generated.resources.map_put_on_spotlight_title
 import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_text
 import com.falcon.tripingly.feature.map.generated.resources.map_save_spot_title
@@ -118,7 +119,11 @@ internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
         )
         is MapDialog.PutOnSpotlight -> AppDialog(
             title = stringResource(Res.string.map_put_on_spotlight_title, dialog.name),
-            message = stringResource(Res.string.map_put_on_spotlight_text, dialog.days),
+            // A private trip's stays private: said in the same line as its photos (Shahin, 2026-12-17).
+            message = stringResource(
+                if (dialog.isPrivateTrip) Res.string.map_put_on_spotlight_text_private else Res.string.map_put_on_spotlight_text,
+                dialog.days,
+            ),
             confirmLabel = stringResource(Res.string.map_put_on_spotlight),
             isBusy = dialog.isBusy,
             onConfirm = { onAction(MapAction.Spot.ConfirmPutOnSpotlight) },

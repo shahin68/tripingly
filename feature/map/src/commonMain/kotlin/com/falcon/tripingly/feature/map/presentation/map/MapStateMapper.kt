@@ -569,7 +569,7 @@ internal class MapStateMapper(
         Dialog.LeaveAt -> route.leaveAtTime().let { time ->
             MapDialog.LeaveAt(time.hour, time.minute, isArriveBy = route.transitPick?.isArriveBy == true && route.between != null, canArriveBy = route.between != null)
         }
-        is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.days, dialog.isSending)
+        is Dialog.PutOnSpotlight -> MapDialog.PutOnSpotlight(dialog.name, dialog.days, dialog.isPrivateTrip, dialog.isSending)
         is Dialog.LeaveSpot -> MapDialog.LeaveSpot(dialog.name, dialog.isLeaving)
         Dialog.SaveSpotChanges -> MapDialog.SaveSpotChanges
         is Dialog.DeleteSpot -> MapDialog.DeleteSpot(dialog.name, dialog.keepsStops, dialog.isLocked, dialog.isDeleting)

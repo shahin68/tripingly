@@ -445,7 +445,7 @@ internal sealed interface Dialog {
     /** "Leave at": the time public transport leaves or arrives by, on the open day. */
     data object LeaveAt : Dialog
     /** Put my trip spot [name] on Spotlight once I agree; the dialog spins until the server answers. [fromDetails]: tapped in the open details. */
-    data class PutOnSpotlight(val placeId: String, val name: String, val days: Int, val isSending: Boolean = false, val fromDetails: Boolean = false) : Dialog
+    data class PutOnSpotlight(val placeId: String, val name: String, val days: Int, val isPrivateTrip: Boolean = false, val isSending: Boolean = false, val fromDetails: Boolean = false) : Dialog
     /** Leave my spot [name] that others added to: it stays for them without my name. */
     data class LeaveSpot(val placeId: String, val name: String, val isLeaving: Boolean = false) : Dialog
     /** Edit spot's Save with a new name or kind on Spotlight asks first (the sheet stays under it). */

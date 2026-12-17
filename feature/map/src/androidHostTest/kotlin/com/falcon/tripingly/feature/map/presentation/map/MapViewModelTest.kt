@@ -3438,7 +3438,19 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Put on Spotlight in a private trip says the trip stays private`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-17.
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PRIVATE)))
+        val viewModel = openMySpot(SpotState.PRIVATE)
+
+        viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MapDialog.PutOnSpotlight("Louvre", days = 14, isPrivateTrip = true), viewModel.uiState.value.dialog)
+    }
+
+    @Test
     fun `Put on Spotlight on my trip spot asks first and then puts it on`() = runTest(testDispatcher) {
+        backend.seed(trip.copy(trip = trip.trip.copy(visibility = TripVisibility.PUBLIC)))
         val viewModel = openMySpot(SpotState.PRIVATE)
 
         viewModel.onAction(MapAction.Spot.PutOnSpotlight("fake-louvre", "Louvre"))
