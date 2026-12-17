@@ -382,8 +382,8 @@
     <string name="map_save_spot_title">Mented a módosításokat?</string>
     <string name="map_save_spot_text">Ügyelj rá, hogy a név és a típus még illjen ehhez a helyhez. Így a helyed a Spotlighton marad.</string>
     <string name="map_spot_approved_line">Jóváhagyva. A Spotlighton marad.</string>
-    <string name="map_spot_out_faded">Kikerült a Spotlightról. Nem hagyták jóvá időben.</string>
-    <string name="map_spot_out_votes">Kikerült a Spotlightról. Mások szerint nem létezik.</string>
+    <string name="map_spot_out_faded">Kikerült a Spotlightról. Lejártak a napjai.</string>
+    <string name="map_spot_out_votes">Kikerült a Spotlightról.</string>
     <string name="map_spot_real_question">Valódi ez a hely?</string>
     <string name="map_spot_real_yes">Igen</string>
     <string name="map_spot_real_no">Nem</string>

@@ -382,8 +382,8 @@
     <string name="map_save_spot_title">Änderungen speichern?</string>
     <string name="map_save_spot_text">Achte darauf, dass Name und Art noch zu diesem Ort passen. So bleibt dein Spot auf Spotlight.</string>
     <string name="map_spot_approved_line">Bestätigt. Er bleibt auf Spotlight.</string>
-    <string name="map_spot_out_faded">Nicht mehr auf Spotlight. Er wurde nicht rechtzeitig bestätigt.</string>
-    <string name="map_spot_out_votes">Nicht mehr auf Spotlight. Andere sagten, es gibt ihn nicht.</string>
+    <string name="map_spot_out_faded">Nicht mehr auf Spotlight. Seine Tage sind vorbei.</string>
+    <string name="map_spot_out_votes">Nicht mehr auf Spotlight.</string>
     <string name="map_spot_real_question">Gibt es diesen Spot wirklich?</string>
     <string name="map_spot_real_yes">Ja</string>
     <string name="map_spot_real_no">Nein</string>

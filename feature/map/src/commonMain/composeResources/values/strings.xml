@@ -383,8 +383,8 @@
     <string name="map_save_spot_title">Save changes?</string>
     <string name="map_save_spot_text">Make sure the name and kind still fit this place. That keeps your spot on Spotlight.</string>
     <string name="map_spot_approved_line">Approved. It stays on Spotlight.</string>
-    <string name="map_spot_out_faded">Out of Spotlight. It wasn’t approved in time.</string>
-    <string name="map_spot_out_votes">Out of Spotlight. People said it isn’t real.</string>
+    <string name="map_spot_out_faded">Out of Spotlight. Its days are over.</string>
+    <string name="map_spot_out_votes">Out of Spotlight.</string>
     <string name="map_spot_real_question">Is this spot real?</string>
     <string name="map_spot_real_yes">Yes</string>
     <string name="map_spot_real_no">No</string>
