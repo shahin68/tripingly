@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <!--
-    Tripinly's logo mark, the one source for every app icon (see README.md). Rules for this file:
-    only <path> elements, drawn in a 100 x 100 box with the mark centred and within 15..85,
-    each either filled (fill="#000", optional fill-rule="evenodd") or stroked
-    (fill="none" stroke="#000" stroke-width="N" stroke-linecap="round"). One colour only.
+    Pinigle's logo, the one source for every app icon (see README.md). The 100 x 100 box is the whole icon.
+    Made from the design code in design-code.json (the "Pinigle two pins" canvas). Rules for this file:
+    only <path> elements, each filled (fill="#000"). The mark: the back pin (opacity="0.55") then the front pin.
+    data-role="glow": the light-shift copies, drawn blurred in the glow colours behind the mark, only in full-colour icons.
   -->
-  <path fill="#000" d="M15 72a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z"/>
-  <path fill="none" stroke="#000" stroke-width="8.5" stroke-linecap="round" d="M24 72C46 72 44 64 64 64"/>
-  <path fill="#000" fill-rule="evenodd" d="M68 66L82.22 44.32A17 17 0 1 0 53.78 44.32Z M68 41a6 6 0 1 0 0 -12a6 6 0 1 0 0 12z"/>
+  <path fill="#000" opacity="0.55" d="M32.19 25.65C22.59 28.32 16.99 38.21 19.65 47.81C22.86 59.37 37.77 65.33 44.69 74.43Q46 75.46 46.6 73.9C47.83 62.54 57.55 49.75 54.35 38.19C51.68 28.59 41.79 22.99 32.19 25.65Z"/>
+  <path fill="#000" d="M65.25 20.66C54.55 18.31 44.01 25.05 41.66 35.75C38.83 48.64 50.26 62.1 52.3 74.51Q53.04 76.19 54.42 74.98C61.48 64.57 77.5 57.14 80.34 44.25C82.69 33.55 75.95 23.01 65.25 20.66Z"/>
+  <path fill="#000" data-role="glow" opacity="0.55" d="M44.31 30.08C34.39 31.02 27.14 39.78 28.08 49.69C29.21 61.64 42.85 70.11 48.06 80.29Q49.17 81.54 50.03 80.1C53.24 69.13 65.05 58.25 63.92 46.31C62.98 36.39 54.22 29.14 44.31 30.08Z"/>
+  <path fill="#000" data-role="glow" d="M78.05 26.91C68.04 22.46 56.37 26.94 51.91 36.95C46.54 49.01 55.04 64.49 54.54 77.06Q54.93 78.86 56.53 77.94C65.53 69.16 82.72 65.11 88.09 53.05C92.54 43.04 88.06 31.37 78.05 26.91Z"/>
 </svg>
