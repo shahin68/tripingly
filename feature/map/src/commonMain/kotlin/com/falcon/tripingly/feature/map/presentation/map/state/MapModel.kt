@@ -217,6 +217,8 @@ internal sealed interface Selection {
         val photo: PickedImage? = null,
         val description: TextFieldState = TextFieldState(),
         val isChecking: Boolean = false,
+        /** Put on Spotlight on my quick-tap or address stop: this stop becomes the spot (Shahin, 2026-12-17). */
+        val fromStopId: String? = null,
         override val isCardShown: Boolean,
     ) : Selection
 }

@@ -277,6 +277,8 @@ class SpotlightViewModel(
             is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
             is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
             is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            // Spotlight has no stops.
+            is MapAction.Spot.FromStop -> Unit
             is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
             is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
             is MapAction.Spot.DismissLeave -> spots.dismissLeave()

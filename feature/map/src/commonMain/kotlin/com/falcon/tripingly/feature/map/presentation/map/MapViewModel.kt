@@ -47,6 +47,7 @@ import com.falcon.tripingly.feature.map.presentation.map.state.MapSearch
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSelection
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSharing
 import com.falcon.tripingly.feature.map.presentation.map.state.MapSpots
+import com.falcon.tripingly.feature.map.presentation.map.state.MapStopSpot
 import com.falcon.tripingly.feature.map.presentation.map.state.Sheet
 import com.falcon.tripingly.feature.map.presentation.map.state.activeDayIndex
 import com.falcon.tripingly.feature.map.presentation.map.state.isPicking
@@ -129,6 +130,10 @@ class MapViewModel(
         context, selection, tripRepository, markerRepository, spotRepository,
         myUserId = myUserId,
     ) { sendEvent(MapEvent.StopAdded) }
+    private val stopSpot = MapStopSpot(
+        context, selection, spotRepository, tripRepository, photoRepository,
+        account = { (session.value as? SessionState.SignedIn)?.account },
+    )
     private val pins = MapPins(context, placeRepository, spotRepository, appConfigRepository, computation)
     private val location = MapLocation(context, camera, getCurrentLocationUseCase, ::sendEvent)
     private val routes = MapRouting(
@@ -198,8 +203,8 @@ class MapViewModel(
             is MapAction.PlaceCard -> onPlaceCard(action)
             is MapAction.NewSpot.PickCategory -> edits.pickSpotCategory(action.category)
             is MapAction.NewSpot.SetPhoto -> edits.setSpotPhoto(action.photo)
-            is MapAction.NewSpot.Create -> edits.createSpot()
-            is MapAction.NewSpot.UseSimilar -> {
+            is MapAction.NewSpot.Create -> if (stopSpot.isOpen) stopSpot.create() else edits.createSpot()
+            is MapAction.NewSpot.UseSimilar -> if (stopSpot.isOpen) stopSpot.useSimilar(action.match) else {
                 // A spot that's already a stop of the open day opens that stop, not a second stop on it: a place is
                 // once a day (2026-11-14), as with a search result.
                 val stop = uiState.value.layers.stops.firstOrNull { it.placeId == action.match.place.id }
@@ -210,7 +215,7 @@ class MapViewModel(
                     edits.useSimilarSpot(action.match)
                 }
             }
-            is MapAction.NewSpot.MineIsNew -> edits.mineIsNew()
+            is MapAction.NewSpot.MineIsNew -> if (stopSpot.isOpen) stopSpot.mineIsNew() else edits.mineIsNew()
             is MapAction.Spot -> onSpot(action)
             is MapAction.Sheet -> onSheet(action)
             is MapAction.Dialog -> onDialog(action)
@@ -394,6 +399,7 @@ class MapViewModel(
             is MapAction.Spot.PutOnSpotlight -> spots.putOnSpotlight(action.placeId, action.name)
             is MapAction.Spot.ConfirmPutOnSpotlight -> spots.confirmPutOnSpotlight()
             is MapAction.Spot.DismissPutOnSpotlight -> spots.dismissPutOnSpotlight()
+            is MapAction.Spot.FromStop -> stopSpot.open(action.markerId)
             is MapAction.Spot.Leave -> spots.leave(action.placeId, action.name)
             is MapAction.Spot.ConfirmLeave -> spots.confirmLeave()
             is MapAction.Spot.DismissLeave -> spots.dismissLeave()

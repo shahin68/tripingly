@@ -168,6 +168,10 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         ReportSpotFact(card.place, onAction)
         // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
         MySpotFacts(card.place, onAction)
+        // My stop at a quick tap or an address: Put on Spotlight makes it my spot (Shahin, 2026-12-17).
+        GlidingIf(stop.canBecomeSpot) {
+            Fact(TripinlyIcons.Public, stringResource(Res.string.map_put_on_spotlight), onClick = { onAction(MapAction.Spot.FromStop(stop.id)) })
+        }
         StopCredit(card, photoBy = card.images.firstOrNull()?.uploader, modifier = Modifier.padding(horizontal = LocalFactInset.current).padding(top = MaterialTheme.spacing.medium))
     }
 }

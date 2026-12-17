@@ -3084,6 +3084,44 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `Put on Spotlight on my tap stop opens the spot card with its name and makes my spot from it`() = runTest(testDispatcher) {
+        // Shahin, 2026-12-17: a quick tap or an address stop turns into my spot on Spotlight.
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Herminengasse 11", GeoPoint(48.85, 2.35)))
+        val shared = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(shared.copy(days = shared.days.map { day -> day.copy(markers = day.markers.map { it.copy(canBecomeSpot = true) }) }))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val stop = viewModel.uiState.value.layers.stops.single()
+        assertTrue(stop.canBecomeSpot)
+
+        viewModel.onAction(MapAction.Spot.FromStop(stop.id))
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
+        testScheduler.runCurrent()
+        val card = assertNotNull(viewModel.uiState.value.newSpotCard)
+        assertEquals("Herminengasse 11", card.name.text.toString())
+        // It goes on Spotlight, so the card says everyone can see it.
+        assertTrue(card.isOnSpotlight)
+
+        card.name.setTextAndPlaceCursorAtEnd("Hola")
+        viewModel.onAction(MapAction.NewSpot.Create)
+        testScheduler.advanceUntilIdle()
+        assertEquals("fromStop:${stop.id}:Hola:false", spots.calls.last())
+        assertNull(viewModel.uiState.value.newSpotCard)
+    }
+
+    @Test
+    fun `a stop that can't become a spot opens no spot card`() = runTest(testDispatcher) {
+        backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Hello", GeoPoint(48.85, 2.35)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Spot.FromStop(viewModel.uiState.value.layers.stops.single().id))
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.85, 2.35), 15f))
+        testScheduler.runCurrent()
+        assertNull(viewModel.uiState.value.newSpotCard)
+    }
+
+    @Test
     fun `a long press opens a new spot card, Spot until another kind is picked, and Create adds it`() = runTest(testDispatcher) {
         val viewModel = viewModel()
         testScheduler.advanceUntilIdle()

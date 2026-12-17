@@ -146,7 +146,7 @@ internal class MapStateMapper(
                 description = it.description,
                 descriptionMaxChars = config.spotDescriptionMaxChars,
                 isChecking = it.isChecking,
-                isOnSpotlight = isSpotlight,
+                isOnSpotlight = isSpotlight || it.fromStopId != null,
             )
         },
         layers = layers,
@@ -654,6 +654,7 @@ internal class MapStateMapper(
         // everyone" until the trip reloaded (Shahin, 2026-11-30).
         spotOnMap = canEdit && (model.stopPlaces[placeId]?.mySpot?.isOnMap ?: spotOnMap),
         spotHidden = spotHidden,
+        canBecomeSpot = canBecomeSpot,
         hidden = hidden,
     )
 

@@ -1,5 +1,6 @@
 package com.falcon.tripingly.feature.map.presentation.map.state
 
+import androidx.compose.foundation.text.input.TextFieldState
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.common.result.onSuccess
 import com.falcon.tripingly.core.data.places.PlaceRepository
@@ -119,11 +120,11 @@ internal class MapSelection(
     }
 
     /** A long press: a new spot there, Spot until another kind is picked; its card opens once the camera has centered it. */
-    fun openNewSpot(location: Coordinates) {
+    fun openNewSpot(location: Coordinates, fromStopId: String? = null, name: String = "") {
         placeDetailsJob?.cancel()
         val zoom = camera.zoom
         val isThere = camera.centerPin(location, zoom)
-        context.update { it.copy(selection = Selection.NewSpot(location, isCardShown = isThere)) }
+        context.update { it.copy(selection = Selection.NewSpot(location, TextFieldState(name), fromStopId = fromStopId, isCardShown = isThere)) }
     }
 
     /** The open new spot, changed by [change]; nothing when no new spot is open. */

@@ -13,6 +13,7 @@ import com.falcon.tripingly.core.network.model.ProfileSpotPageDto
 import com.falcon.tripingly.core.network.model.PublishSpotDto
 import com.falcon.tripingly.core.network.model.SimilarSpotsBodyDto
 import com.falcon.tripingly.core.network.model.SimilarSpotsDto
+import com.falcon.tripingly.core.network.model.StopSpotDto
 import com.falcon.tripingly.core.network.model.SuspensionAppealDto
 import com.falcon.tripingly.core.network.model.TripSummaryPageDto
 import com.falcon.tripingly.core.network.model.UpdateSpotDto
@@ -40,6 +41,14 @@ interface SpotsApi {
     @POST("spots")
     @Headers("Content-Type: application/json")
     suspend fun create(@Body body: CreateSpotDto): AppResult<PlaceDetailDto, DataError.Network>
+
+    /**
+     * Put on Spotlight on my stop at a quick tap or an address: my new spot there, only this stop moved onto it. 409
+     * SIMILAR_SPOTS_FOUND unless confirmed, 403 SPOT_MAP_LIMIT, 429 SPOT_MAP_COOLDOWN; a refusal saves nothing.
+     */
+    @POST("markers/{id}/spot")
+    @Headers("Content-Type: application/json")
+    suspend fun fromStop(@Path("id") markerId: String, @Body body: StopSpotDto): AppResult<PlaceDetailDto, DataError.Network>
 
     /** "Is this spot real?", once: 409 SPOT_VOTE_CLOSED, 403 VOTE_ACCOUNT_TOO_NEW. Answers the spot. */
     @POST("places/{id}/vote")

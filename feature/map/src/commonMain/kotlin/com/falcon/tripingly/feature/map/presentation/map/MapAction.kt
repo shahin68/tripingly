@@ -240,6 +240,8 @@ sealed interface MapAction {
         data class PutOnSpotlight(val placeId: String, val name: String) : Spot
         data object ConfirmPutOnSpotlight : Spot
         data object DismissPutOnSpotlight : Spot
+        /** "Put on Spotlight" on my stop at a quick tap or an address: the new spot card, its name filled in. */
+        data class FromStop(val markerId: String) : Spot
         /** "Leave this spot" on my spot that others added to: asks first ([ConfirmLeave]). */
         data class Leave(val placeId: String, val name: String) : Spot
         data object ConfirmLeave : Spot

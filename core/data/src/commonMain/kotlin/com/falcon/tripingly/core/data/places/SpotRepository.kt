@@ -35,6 +35,13 @@ interface SpotRepository {
     /** A spot on Spotlight, outside any trip; [confirmed] is "Mine is new". A refusal saves nothing. */
     suspend fun create(spot: NewSpot, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
 
+    /**
+     * Put on Spotlight on my stop at a quick tap or an address (`canBecomeSpot`): my new spot at the stop's point (the
+     * server's, [spot]'s location isn't sent), only this stop moved onto it; [confirmed] is "Mine is new". A refusal
+     * saves nothing.
+     */
+    suspend fun fromStop(markerId: String, spot: NewSpot, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
+
     /** Put on Spotlight for my trip spot; [confirmed] is "Mine is new". */
     suspend fun publish(placeId: String, confirmed: Boolean = false): AppResult<PlaceDetails, DataError.Network>
 
