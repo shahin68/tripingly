@@ -63,6 +63,18 @@ sealed interface RealtimeEvent {
         val commentCount: Int? = null,
     ) : InTrip
 
+    /**
+     * `comment.hidden`: a stop's comment was hidden after reports, or is back (Shahin, 2026-12-18); others see it as a
+     * removed grey line, its writer marked with Appeal, so the open comments load again. [commentCount] the stop's count now.
+     */
+    data class CommentHidden(
+        override val tripId: String,
+        override val actorId: String?,
+        val commentId: String,
+        val markerId: String,
+        val commentCount: Int,
+    ) : InTrip
+
     /** `like.count_changed` for a trip, photo or comment: [targetType] as in `PUT /likes/{targetType}/…`. */
     data class LikeCountChanged(
         override val tripId: String,
@@ -185,6 +197,9 @@ private data class CommentData(val comment: CommentDto)
 private data class CommentIdData(val commentId: String, val markerId: String, val deletion: String? = null, val commentCount: Int? = null)
 
 @Serializable
+private data class CommentHiddenData(val commentId: String, val markerId: String? = null, val commentCount: Int = 0)
+
+@Serializable
 private data class LikeCountData(val targetType: String, val targetId: String, val count: Int)
 
 @Serializable
@@ -258,6 +273,11 @@ internal fun parseRealtimeEvent(name: String, payload: JsonElement): RealtimeEve
         "comment.deleted" -> inTrip {
             val ids = NetworkJson.decodeFromJsonElement<CommentIdData>(data)
             RealtimeEvent.CommentDeleted(it, actorId, ids.commentId, ids.markerId, ids.deletion, ids.commentCount)
+        }
+        // A spot's comment (no stop) comes as `place.changed` instead.
+        "comment.hidden" -> {
+            val ids = NetworkJson.decodeFromJsonElement<CommentHiddenData>(data)
+            ids.markerId?.let { markerId -> inTrip { RealtimeEvent.CommentHidden(it, actorId, ids.commentId, markerId, ids.commentCount) } }
         }
         "like.count_changed" -> inTrip {
             val like = NetworkJson.decodeFromJsonElement<LikeCountData>(data)

@@ -40,11 +40,11 @@ data class Profile(val username: String) : Route
  * ([reason], a report reason key) and its photo ([photoUrl]; a spot's loads from its details when null).
  */
 @Serializable
-data class Appeal(val kind: AppealKind, val id: String, val name: String, val reason: String?, val photoUrl: String? = null) : Route
+data class Appeal(val kind: AppealKind, val id: String, val name: String, val photoUrl: String? = null) : Route
 
 /** What an [Appeal] is about. */
 @Serializable
-enum class AppealKind { Spot, Photo, Trip, Stop }
+enum class AppealKind { Spot, Photo, Trip, Stop, Comment }
 
 @Serializable
 data object Settings : Route

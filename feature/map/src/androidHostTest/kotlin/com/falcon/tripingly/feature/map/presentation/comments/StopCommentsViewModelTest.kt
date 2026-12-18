@@ -5,9 +5,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.FakeAccountBackend
+import com.falcon.tripingly.core.data.places.FakeSpotRepository
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.data.social.LikeCount
 import com.falcon.tripingly.core.data.social.SocialRepository
+import com.falcon.tripingly.core.model.place.HiddenInfo
+import com.falcon.tripingly.core.model.place.AppealTarget
+import com.falcon.tripingly.core.model.place.AppealStatus
 import com.falcon.tripingly.core.model.account.ProfileUpdate
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
@@ -46,6 +50,7 @@ class StopCommentsViewModelTest {
 
     private val spotLive = MutableSharedFlow<CommentChange>()
     private val server = FakeSocialRepository()
+    private val spots = FakeSpotRepository()
 
     private val social = object : SocialRepository by server {
         override fun commentChanges(target: CommentTarget): Flow<CommentChange> = if (target is CommentTarget.Stop) live else spotLive
@@ -60,7 +65,7 @@ class StopCommentsViewModelTest {
 
     /** A view model whose sheet is on screen, as the sheet starts it. */
     private fun viewModel(withFriends: Boolean = false, target: CommentTarget = CommentTarget.Stop(MARKER_ID)) =
-        StopCommentsViewModel(target, Mentionable(people, withFriends), social, FakeUserRepository(), account).also { it.onAction(Action.OnShown) }
+        StopCommentsViewModel(target, Mentionable(people, withFriends), social, FakeUserRepository(), account, spots).also { it.onAction(Action.OnShown) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(testDispatcher)
@@ -78,6 +83,18 @@ class StopCommentsViewModelTest {
         canDelete = false,
         createdAt = Instant.parse("2026-10-11T10:00:00Z"),
     )
+
+    @Test
+    fun `my hidden comment shows Appealed once its appeal is sent`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        live.emit(CommentChange.Added(comment("c1").copy(hidden = HiddenInfo(reason = null, appeal = null))))
+        testScheduler.advanceUntilIdle()
+
+        spots.appeal(AppealTarget.Comment("c1"), message = null)
+        testScheduler.advanceUntilIdle()
+        assertEquals(AppealStatus.OPEN, viewModel.uiState.value.comments.single().hidden?.appeal)
+    }
 
     @Test
     fun `a sent comment shows and clears the field`() = runTest(testDispatcher) {
@@ -124,7 +141,7 @@ class StopCommentsViewModelTest {
 
         server.addComment(spot, "Second")
         server.deleteComment(first)
-        spotLive.emit(CommentChange.Reload)
+        spotLive.emit(CommentChange.Reload())
         testScheduler.advanceUntilIdle()
 
         val shown = viewModel.uiState.value.comments

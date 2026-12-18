@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.data.social
 
+import com.falcon.tripingly.core.data.places.toHidden
 import com.falcon.tripingly.core.data.trips.toTrip
 import com.falcon.tripingly.core.data.trips.toUser
 import com.falcon.tripingly.core.model.place.PlaceCategory
@@ -91,6 +92,7 @@ internal fun CommentDto.toComment() = Comment(
         CommentDto.Deletion.REMOVED -> CommentDeletion.Removed
     },
     placeId = placeId,
+    hidden = hidden?.toHidden(),
 )
 
 /** `deleted` or `removed`, as in `comment.deleted`. */

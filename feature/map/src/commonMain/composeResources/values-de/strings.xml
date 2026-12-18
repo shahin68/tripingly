@@ -324,10 +324,10 @@
     <string name="map_spot_trips_empty">Gerade gibt es keine öffentlichen Reisen mit diesem Spot.</string>
     <string name="map_spot_deleted_line">Der Ersteller hat diesen Spot gelöscht, deshalb ist er nicht mehr auf Spotlight. Wenn du diesen Stopp entfernst, kannst du ihn nicht zurückholen.</string>
     <string name="map_spot_hidden">Nach Meldungen ausgeblendet.</string>
-    <string name="map_spot_hidden_for">Nach Meldungen ausgeblendet wegen „%1$s“.</string>
     <string name="map_spot_appeal">Einspruch</string>
     <string name="map_spot_appealed">Einspruch eingelegt</string>
     <string name="map_appeal_photo_name">Dein Foto</string>
+    <string name="map_appeal_comment_name">Dein Kommentar</string>
     <string name="map_edit_spot">Spot bearbeiten</string>
     <string name="map_edit_spot_save">Speichern</string>
     <string name="map_edit_spot_settled">Name und Art eines Hot Spots können nicht bearbeitet werden.</string>

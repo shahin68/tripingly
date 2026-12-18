@@ -1609,7 +1609,7 @@ class MapViewModelTest {
 
         viewModel.events.test {
             viewModel.onAction(MapAction.Header.AppealTrip)
-            assertEquals(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(trip.trip.id), trip.trip.name, "spam", trip.trip.coverThumbUrl)), awaitItem())
+            assertEquals(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(trip.trip.id), trip.trip.name, trip.trip.coverThumbUrl)), awaitItem())
         }
     }
 

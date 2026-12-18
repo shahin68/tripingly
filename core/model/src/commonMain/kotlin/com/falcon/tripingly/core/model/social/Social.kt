@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.model.social
 
+import com.falcon.tripingly.core.model.place.HiddenInfo
 import com.falcon.tripingly.core.model.place.PlaceCategory
 import com.falcon.tripingly.core.model.place.PlaceImageSource
 import com.falcon.tripingly.core.model.place.PlaceSearchResult
@@ -97,6 +98,11 @@ data class Comment(
     val deletion: CommentDeletion? = null,
     /** The spot it is on, for a spot's own comment (Two worlds, 2026-12-13); null on a stop's. */
     val placeId: String? = null,
+    /**
+     * Mine, hidden after reports (Shahin, 2026-12-18): only I still see it, marked, with Appeal ([HiddenInfo.appeal]).
+     * Everyone else gets it as a removed grey line ([deletion]).
+     */
+    val hidden: HiddenInfo? = null,
 )
 
 /** Where comments are: a stop in a trip, or a spot on Spotlight (Two worlds, 2026-12-13). */
@@ -169,10 +175,11 @@ sealed interface CommentChange {
     /** [deletion] when it stays as a grey line, null when it's gone for good. */
     data class Deleted(override val markerId: String, val commentId: String, val deletion: CommentDeletion?) : CommentChange
 
-    /** A spot's comments changed (one added, deleted or liked): the server says only that, so they load again. */
-    data object Reload : CommentChange {
-        override val markerId: String? get() = null
-    }
+    /**
+     * They load again: a spot's comments changed (one added, deleted or liked) and the server says only that, or a stop's
+     * comment ([markerId]) was hidden after reports or came back (Shahin, 2026-12-18).
+     */
+    data class Reload(override val markerId: String? = null) : CommentChange
 }
 
 /**

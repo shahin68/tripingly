@@ -33,7 +33,7 @@ class AppealViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
     private val spots = FakeSpotRepository()
-    private val spot = AppealItem(AppealTarget.Spot("s1"), "Graffiti wall", reason = "offensive")
+    private val spot = AppealItem(AppealTarget.Spot("s1"), "Graffiti wall")
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -84,7 +84,7 @@ class AppealViewModelTest {
 
     @Test
     fun `a hidden photo trip or stop is appealed as itself with the photo it came with`() = runTest(dispatcher) {
-        val photo = AppealItem(AppealTarget.Photo("p1"), "Your photo", reason = "spam", photoUrl = "https://img/p1.jpg")
+        val photo = AppealItem(AppealTarget.Photo("p1"), "Your photo", photoUrl = "https://img/p1.jpg")
         val viewModel = AppealViewModel(item = photo, spotRepository = spots, placeRepository = FakePlaceRepository())
         advanceUntilIdle()
         assertEquals("https://img/p1.jpg", viewModel.uiState.value.photoUrl)

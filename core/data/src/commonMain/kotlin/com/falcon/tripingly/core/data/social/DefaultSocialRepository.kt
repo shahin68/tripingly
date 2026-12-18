@@ -175,7 +175,7 @@ internal class DefaultSocialRepository(
         is CommentTarget.Stop -> stopCommentChanges(target.markerId)
         is CommentTarget.Spot -> placeChanges(target.placeId)
             .filter { it == PlaceLiveChange.Comments || it == PlaceLiveChange.All }
-            .map { CommentChange.Reload }
+            .map { CommentChange.Reload() }
     }
 
     // What I change myself already shows from my taps and the server's answers.
@@ -196,6 +196,8 @@ internal class DefaultSocialRepository(
                 is RealtimeEvent.CommentAdded -> CommentChange.Added(event.comment.toComment()).takeUnless { event.byMe() }
                 is RealtimeEvent.CommentDeleted ->
                     CommentChange.Deleted(event.markerId, event.commentId, event.deletion.toCommentDeletion()).takeUnless { event.byMe() }
+                // Its writer too: theirs now shows marked with Appeal.
+                is RealtimeEvent.CommentHidden -> CommentChange.Reload(event.markerId)
                 else -> null
             }
         }

@@ -276,7 +276,7 @@ class MapViewModel(
             is MapAction.Header.ShareTrip -> trip.value?.trip?.let { sendEvent(MapEvent.ShareTrip(it.name, it.startDate, it.endDate)) }
             is MapAction.Header.LeaveTrip -> sharing.askToLeave()
             is MapAction.Header.AppealTrip -> trip.value?.trip?.let {
-                sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(it.id), it.name, it.hidden?.reason, it.coverThumbUrl)))
+                sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Trip(it.id), it.name, it.coverThumbUrl)))
             }
         }
     }

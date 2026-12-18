@@ -108,4 +108,5 @@ private fun NotificationEntryDto.toEntry() = NotificationEntry(
         else -> null
     },
     isAboutHidden = hiddenItem != null,
+    canRemove = canRemove,
 )

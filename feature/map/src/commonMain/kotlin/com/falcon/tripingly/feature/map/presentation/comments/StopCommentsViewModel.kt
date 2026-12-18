@@ -10,9 +10,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SessionRepository
+import com.falcon.tripingly.core.data.places.SpotRepository
 import com.falcon.tripingly.core.data.social.SocialRepository
 import com.falcon.tripingly.core.data.users.UserRepository
 import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentChange
 import com.falcon.tripingly.core.model.social.CommentDeletion
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -48,7 +52,8 @@ import kotlinx.coroutines.launch
  * the trip's owner delete; others report. Typing `@` suggests who can be mentioned: the trip's people, then on a
  * public trip my friends (Shahin, 2026-12-01), as the server keeps them. A deleted comment stays as a grey line
  * with its replies (Shahin, 2026-12-01). Comments added or deleted by others, and new like counts, show up live
- * while the sheet is open, and the server sends no pushes about this stop's comments meanwhile.
+ * while the sheet is open, and the server sends no pushes about this stop's comments meanwhile. My own comment
+ * hidden after reports shows marked, with Appeal; once sent, from here or elsewhere, a greyed Appealed (Shahin, 2026-12-18).
  */
 class StopCommentsViewModel(
     /** A trip's stop, or a spot: both live while the sheet shows, a spot's by loading again ([CommentChange.Reload]). */
@@ -58,6 +63,7 @@ class StopCommentsViewModel(
     private val socialRepository: SocialRepository,
     private val userRepository: UserRepository,
     sessionRepository: SessionRepository,
+    private val spotRepository: SpotRepository,
 ) : ViewModel() {
 
     /** Who can be @mentioned; the trip map says when its people or visibility change ([Action.OnMentionable]). */
@@ -81,6 +87,7 @@ class StopCommentsViewModel(
     init {
         load(cursor = null)
         watchLikeCounts()
+        watchAppeals()
     }
 
     fun onAction(action: Action) {
@@ -262,7 +269,7 @@ class StopCommentsViewModel(
                 when (change) {
                     is CommentChange.Added -> add(change.comment)
                     is CommentChange.Deleted -> takeDown(change.commentId, change.deletion)
-                    CommentChange.Reload -> reload()
+                    is CommentChange.Reload -> reload()
                 }
             }
         }
@@ -273,6 +280,14 @@ class StopCommentsViewModel(
             socialRepository.likeCounts.collect { count ->
                 if (count.target != LikeTarget.Comment) return@collect
                 updateComment(count.targetId) { it.copy(likeCount = count.count) }
+            }
+        }
+    }
+
+    private fun watchAppeals() {
+        viewModelScope.launch {
+            spotRepository.appealed.filterIsInstance<AppealTarget.Comment>().collect { target ->
+                updateComment(target.id) { comment -> comment.copy(hidden = comment.hidden?.copy(appeal = AppealStatus.OPEN)) }
             }
         }
     }

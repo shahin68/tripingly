@@ -175,6 +175,7 @@ internal class DefaultSpotRepository(
                     is AppealTarget.Photo -> CreateAppealDto.TargetType.PHOTO
                     is AppealTarget.Trip -> CreateAppealDto.TargetType.TRIP
                     is AppealTarget.Stop -> CreateAppealDto.TargetType.MARKER
+                    is AppealTarget.Comment -> CreateAppealDto.TargetType.COMMENT
                 },
                 targetId = target.id,
                 message = message?.trim()?.ifEmpty { null },

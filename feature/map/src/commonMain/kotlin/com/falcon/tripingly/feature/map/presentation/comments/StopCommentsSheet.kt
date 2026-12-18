@@ -107,6 +107,7 @@ import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
+import com.falcon.tripingly.core.designsystem.component.ToggleButton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.animateJoinedInnerCorner
 import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
@@ -119,6 +120,9 @@ import com.falcon.tripingly.core.designsystem.component.verticalFadingEdge
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import com.falcon.tripingly.core.model.place.AppealItem
+import com.falcon.tripingly.core.model.place.AppealStatus
+import com.falcon.tripingly.core.model.place.AppealTarget
 import com.falcon.tripingly.core.model.social.Comment
 import com.falcon.tripingly.core.model.social.CommentDeletion
 import com.falcon.tripingly.core.model.social.CommentTarget
@@ -127,6 +131,7 @@ import com.falcon.tripingly.core.model.trip.UserSummary
 import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.core.ui.shortTimeAgo
 import com.falcon.tripingly.feature.map.generated.resources.Res
+import com.falcon.tripingly.feature.map.generated.resources.map_appeal_comment_name
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_cancel_reply
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete
 import com.falcon.tripingly.feature.map.generated.resources.map_comment_delete_message
@@ -149,8 +154,12 @@ import com.falcon.tripingly.feature.map.generated.resources.map_comments
 import com.falcon.tripingly.feature.map.generated.resources.map_comments_empty
 import com.falcon.tripingly.feature.map.generated.resources.map_comments_private_to_trip
 import com.falcon.tripingly.feature.map.generated.resources.map_confirm_delete
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
+import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.Action
 import com.falcon.tripingly.feature.map.presentation.comments.StopCommentsViewModel.State
+import com.falcon.tripingly.feature.map.presentation.map.ui.IconLine
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
@@ -179,6 +188,8 @@ fun StopCommentsRoute(
     /** Who can be @mentioned: the trip's people but me, and my friends on a public trip. */
     mentionable: Mentionable,
     onOpenProfile: (String) -> Unit,
+    /** My comment hidden after reports: the appeal screen opens for it. */
+    onAppeal: (AppealItem) -> Unit,
     onDismiss: () -> Unit,
     viewModel: StopCommentsViewModel = koinViewModel(key = "comments:$target") { parametersOf(target, mentionable) },
 ) {
@@ -190,6 +201,7 @@ fun StopCommentsRoute(
         onDispose { viewModel.onAction(StopCommentsViewModel.Action.OnHidden) }
     }
 
+    val commentName = stringResource(Res.string.map_appeal_comment_name)
     Box {
         StopCommentsScreen(
             state = state,
@@ -197,6 +209,7 @@ fun StopCommentsRoute(
             subtitle = subtitle,
             isPrivateToTrip = target is CommentTarget.Stop,
             onOpenProfile = onOpenProfile,
+            onAppeal = { onAppeal(AppealItem(AppealTarget.Comment(it.id), commentName)) },
             onAction = viewModel::onAction,
             onClose = onDismiss,
         )
@@ -239,6 +252,8 @@ fun StopCommentsScreen(
     modifier: Modifier = Modifier,
     /** A stop's comments stay in its trip, unlike a spot's public ones: "Ankeruhr · (lock) Private to trip". */
     isPrivateToTrip: Boolean = false,
+    /** Appeal on my comment hidden after reports. */
+    onAppeal: (Comment) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     // More comments load as the end of the list comes into view.
@@ -378,6 +393,7 @@ fun StopCommentsScreen(
                                 comment = row.comment,
                                 onOpenProfile = onOpenProfile,
                                 onAction = rowAction,
+                                onAppeal = onAppeal,
                                 modifier = Modifier.animateItem(placementSpec = rowPlacement),
                             )
                             is CommentListRow.Toggle -> RepliesButton(
@@ -546,6 +562,7 @@ private fun CommentRow(
     onOpenProfile: (String) -> Unit,
     onAction: (Action) -> Unit,
     modifier: Modifier = Modifier,
+    onAppeal: (Comment) -> Unit = {},
 ) {
     val author = comment.author
     if (comment.deletion != null || author == null) return DeletedComment(comment, modifier)
@@ -587,6 +604,7 @@ private fun CommentRow(
                 CommentTime(comment.createdAt)
             }
             Text(text = withMentions(comment, onOpenProfile), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.skeletonText())
+            comment.hidden?.let { HiddenCommentLine(it.appeal) { onAppeal(comment) } }
             Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium), verticalAlignment = Alignment.CenterVertically) {
                 // Under the text: the heart reacts with no ripple, Reply with a small rounded one that reaches a little past
                 // its word, which stays in line with the text above (Shahin, 2026-12-07).
@@ -637,6 +655,26 @@ private fun CommentRow(
                     },
                 ),
             )
+        }
+    }
+}
+
+/**
+ * My comment hidden after reports (Shahin, 2026-12-18): only I still see it, with the crossed-out eye and "Hidden after
+ * reports.", never why; Appeal while none was sent, a greyed Appealed once it was, nothing after the answer kept it hidden.
+ */
+@Composable
+private fun HiddenCommentLine(appeal: AppealStatus?, onAppeal: () -> Unit) {
+    Row(
+        modifier = Modifier.padding(top = MaterialTheme.spacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconLine(TripinlyIcons.Hidden, stringResource(Res.string.map_spot_hidden), MaterialTheme.colorScheme.error, Modifier.weight(1f))
+        when (appeal) {
+            null -> ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true)
+            AppealStatus.OPEN -> ToggleButton(stringResource(Res.string.map_spot_appealed), checked = true, onClick = {}, quietWhenChecked = true)
+            else -> Unit
         }
     }
 }

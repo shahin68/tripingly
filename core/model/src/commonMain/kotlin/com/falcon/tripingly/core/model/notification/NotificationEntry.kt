@@ -24,8 +24,13 @@ data class NotificationEntry(
     val spot: SpotNotice? = null,
     /** A notice about my own trust star: the row shows a star in place of a face (Shahin, 2026-12-13). */
     val trustStar: TrustStarNotice? = null,
-    /** My photo, trip or stop was hidden after reports: the row shows a crossed-out eye in place of a face, a tap opens it to appeal. */
+    /** My photo, trip, stop or comment was hidden after reports: the row shows a crossed-out eye in place of a face, a tap opens it to appeal. */
     val isAboutHidden: Boolean = false,
+    /**
+     * False on a "hidden after reports" notice while its appeal isn't sent: it can't be swiped away and Clear all leaves it,
+     * so it can't be missed (Shahin, 2026-12-18). The server decides it.
+     */
+    val canRemove: Boolean = true,
 )
 
 /** What happened to my trust star: earned, paused by a strike, or back. */

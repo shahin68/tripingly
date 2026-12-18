@@ -98,7 +98,6 @@
     <string name="social_spots_empty_mine">Még nincs helyed. A Spotlightra feltett helyeid itt jelennek meg.</string>
     <string name="social_spots_empty">Még nincs hely a Spotlighton.</string>
     <string name="social_appeal_title">Fellebbezés</string>
-    <string name="social_appeal_hidden_for">Elrejtés oka: %1$s</string>
     <string name="social_appeal_label">Miért kerüljön vissza? (nem kötelező)</string>
     <string name="social_appeal_note">Megnézzük, és értesítünk. Minden elrejtett dolog ellen egyszer lehet fellebbezni.</string>
     <string name="social_appeal_sent">Fellebbezés elküldve. Értesítünk.</string>

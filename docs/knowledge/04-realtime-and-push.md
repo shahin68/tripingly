@@ -23,6 +23,7 @@
 | `markers.reordered` | Apply order; refetch the day route if shown |
 | `photo.processing` / `photo.ready` / `photo.failed` / `photo.deleted` | Update gallery; show a placeholder while processing. For my photo on a place they come to my user room without a `tripId` (`RealtimeEvent.ToMe`) |
 | `marker.cover_changed` | Update the pin thumbnail |
+| `comment.hidden` | A stop's comment hidden after reports or back (2026-12-18): saves the stop's `commentCount`, the open comments load again (`CommentChange.Reload(markerId)`), the writer's too |
 | `comment.created` / `comment.deleted` | Update the thread and count. `comment.deleted` carries `deletion` (`deleted` \| `removed`: the comment becomes a grey line in place, replies stay; null: gone for good with its replies) and `commentCount` (the stop's count now, saved as is; 2026-12-01) |
 | `like.count_changed` | Update the count (keep your own `likedByMe`) |
 | `place.hot_changed` | `placeId`, `hotCount`: update every cached stop at that place (keep your own `hotByMe`; skip your own echoes) |

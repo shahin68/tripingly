@@ -332,6 +332,8 @@ class SocialRepositoryTest {
         realtime.send(RealtimeEvent.CommentAdded("t1", OTHER, NetworkJson.decodeFromString<CommentDto>(comment(author = OTHER))))
         realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c1", "m0"))
         realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c3", "m0", deletion = "removed"))
+        // Hidden after reports: mine too, as it now shows marked with Appeal.
+        realtime.send(RealtimeEvent.CommentHidden("t1", ME, "c4", "m0", commentCount = 2))
         // Another stop's.
         realtime.send(RealtimeEvent.CommentDeleted("t1", OTHER, "c2", "m9"))
         // While collected, the server knows the comments are open.
@@ -339,10 +341,11 @@ class SocialRepositoryTest {
         collecting.cancelAndJoin()
         assertEquals(emptySet(), realtime.watchedComments)
 
-        assertEquals(3, changes.size)
+        assertEquals(4, changes.size)
         assertEquals(OTHER, (changes[0] as CommentChange.Added).comment.author?.id)
         assertEquals(CommentChange.Deleted("m0", "c1", deletion = null), changes[1])
         assertEquals(CommentChange.Deleted("m0", "c3", CommentDeletion.Removed), changes[2])
+        assertEquals(CommentChange.Reload("m0"), changes[3])
     }
 
     @Test
@@ -376,7 +379,7 @@ class SocialRepositoryTest {
         assertEquals(emptySet(), realtime.watchedPlaces)
 
         assertEquals(listOf(PlaceLiveChange.Flames, PlaceLiveChange.Comments, PlaceLiveChange.Photos, PlaceLiveChange.Spot, PlaceLiveChange.All), changes)
-        assertEquals(listOf<CommentChange>(CommentChange.Reload, CommentChange.Reload), comments)
+        assertEquals(listOf<CommentChange>(CommentChange.Reload(), CommentChange.Reload()), comments)
     }
 
     @Test
