@@ -417,7 +417,9 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
         val standIn = image.thumbCrop?.takeIf { state is AsyncImagePainter.State.Loading && image.aspect != null }
         // Opened on the square: when the full photo lands it opens out from that square to the whole photo, never
         // popping in (Shahin, 2026-12-18). A photo already loaded when the page opens shows whole at once.
-        val unfolds = remember(image.id) { standIn != null }
+        // Remembered from the frame the square shows: the painter starts Empty, before it's Loading.
+        var unfolds by remember(image.id) { mutableStateOf(false) }
+        if (standIn != null) SideEffect { unfolds = true }
         val unfold = remember(image.id) { Animatable(0f) }
         LaunchedEffect(state is AsyncImagePainter.State.Success) {
             if (unfolds && state is AsyncImagePainter.State.Success) unfold.animateTo(1f, tween(UNFOLD_MILLIS, easing = EmphasizedEasing))
