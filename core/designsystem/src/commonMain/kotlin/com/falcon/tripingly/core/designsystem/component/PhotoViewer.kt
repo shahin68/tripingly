@@ -60,6 +60,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -68,6 +69,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import kotlin.math.roundToInt
@@ -379,8 +381,8 @@ private data class PageImage(
 
 /**
  * One photo, as large as fits, zoomed by [zoom]. It never fades in and never shimmers: the copy already on screen (the
- * tapped tile's) shows at once and the full photo replaces it when it's there; with none, the page stays black until
- * then (Shahin, 2026-12-06). Couldn't load: a picture and Try again.
+ * tapped tile's) shows at once and the full photo replaces it when it's there, opening out from the tile's square
+ * (Shahin, 2026-12-18); with none, the page stays black until then (Shahin, 2026-12-06). Couldn't load: a picture and Try again.
  */
 @Composable
 private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
@@ -413,6 +415,15 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
         // Until the full photo is there, the tile's square thumb sits in the square it was cut from, not in the middle,
         // so the photo grows out of the tile and the full one lands on it with no jump (Shahin, 2026-12-13).
         val standIn = image.thumbCrop?.takeIf { state is AsyncImagePainter.State.Loading && image.aspect != null }
+        // Opened on the square: when the full photo lands it opens out from that square to the whole photo, never
+        // popping in (Shahin, 2026-12-18). A photo already loaded when the page opens shows whole at once.
+        // Remembered from the frame the square shows: the painter starts Empty, before it's Loading.
+        var unfolds by remember(image.id) { mutableStateOf(false) }
+        if (standIn != null) SideEffect { unfolds = true }
+        val unfold = remember(image.id) { Animatable(0f) }
+        LaunchedEffect(state is AsyncImagePainter.State.Success) {
+            if (unfolds && state is AsyncImagePainter.State.Success) unfold.animateTo(1f, tween(UNFOLD_MILLIS, easing = EmphasizedEasing))
+        }
         Box(
             Modifier
                 .size(with(density) { fit.width.toDp() }, with(density) { fit.height.toDp() })
@@ -427,20 +438,35 @@ private fun ViewerPage(image: PageImage, zoom: ZoomState, onTap: () -> Unit) {
                 painter = painter,
                 contentDescription = null,
                 contentScale = if (standIn != null) ContentScale.Crop else ContentScale.Fit,
-                modifier = if (standIn != null) Modifier.thumbSquare(fit, standIn) else Modifier.fillMaxSize(),
+                modifier = when {
+                    standIn != null -> Modifier.thumbSquare(fit, standIn)
+                    unfolds && image.thumbCrop != null -> Modifier.fillMaxSize().unfoldFrom(squareIn(fit, image.thumbCrop)) { unfold.value }
+                    else -> Modifier.fillMaxSize()
+                },
             )
         }
     }
 }
 
-/** The square a thumb was cut from a [fit]-sized photo: its short side, slid along the long side by [crop]. */
+/** The thumb in the square it was cut from a [fit]-sized photo ([squareIn]). */
 private fun Modifier.thumbSquare(fit: Size, crop: Float) = layout { measurable, constraints ->
-    val side = minOf(fit.width, fit.height).roundToInt()
-    val slide = (crop.coerceIn(0f, 1f) * (maxOf(fit.width, fit.height) - side)).roundToInt()
-    val placeable = measurable.measure(Constraints.fixed(side, side))
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        if (fit.width > fit.height) placeable.place(slide, 0) else placeable.place(0, slide)
-    }
+    val square = squareIn(fit, crop)
+    val placeable = measurable.measure(Constraints.fixed(square.width.roundToInt(), square.height.roundToInt()))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(square.left.roundToInt(), square.top.roundToInt()) }
+}
+
+/** The square a thumb was cut from a [fit]-sized photo: its short side, slid along the long side by [crop]. */
+private fun squareIn(fit: Size, crop: Float): Rect {
+    val side = minOf(fit.width, fit.height)
+    val slide = crop.coerceIn(0f, 1f) * (maxOf(fit.width, fit.height) - side)
+    val origin = if (fit.width > fit.height) Offset(slide, 0f) else Offset(0f, slide)
+    return Rect(origin, Size(side, side))
+}
+
+/** The whole photo, shown only inside [square] at first and opening out to all of it as [progress] goes to 1. */
+private fun Modifier.unfoldFrom(square: Rect, progress: () -> Float) = drawWithContent {
+    val shown = lerp(square, Rect(Offset.Zero, size), progress())
+    clipRect(shown.left, shown.top, shown.right, shown.bottom) { this@drawWithContent.drawContent() }
 }
 
 /**
@@ -656,6 +682,9 @@ private fun lerp(from: Rect, to: Rect, t: Float) = Rect(
 internal val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val OPEN_MILLIS = 350
 private const val CLOSE_MILLIS = 300
+
+/** How long the full photo takes to open out from the thumb's square once it's there. */
+private const val UNFOLD_MILLIS = 250
 
 /** Frames it waits, once laid out, before it grows: its layer is then on screen. */
 private const val SHOWN_FRAMES = 2

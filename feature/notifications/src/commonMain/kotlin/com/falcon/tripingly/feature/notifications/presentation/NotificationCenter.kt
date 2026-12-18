@@ -129,7 +129,7 @@ internal fun NotificationCenterScreen(state: State, onBack: () -> Unit, onAction
                 title = stringResource(Res.string.notifications_title),
                 navigationIcon = { BackAction(onBack) },
                 actions = {
-                    if (state.entries.isNotEmpty()) {
+                    if (state.entries.any { it.canRemove }) {
                         IconButton(onClick = { onAction(Action.OnClearAll) }) {
                             Icon(TripinlyIcons.ClearAll, contentDescription = stringResource(Res.string.notifications_clear_all))
                         }
@@ -181,7 +181,11 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
                     )
                 }
                 else -> items(state.entries, key = { it.id }) { entry ->
-                    SwipeToDelete(onDelete = { onAction(Action.OnRemove(entry)) }, modifier = Modifier.animateItem()) {
+                    SwipeToDelete(
+                        canDelete = entry.canRemove,
+                        onDelete = { onAction(Action.OnRemove(entry)) },
+                        modifier = Modifier.animateItem(),
+                    ) {
                         NotificationRow(
                             entry = entry,
                             onClick = { onAction(Action.OnOpen(entry)) },
@@ -198,9 +202,10 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
  * it) and it slides out and is deleted, otherwise it springs back. The delete runs only once the row has settled out
  * ([SwipeToDismissBox]'s `onDismiss`), never while the finger is still down. The red behind it is drawn only while a
  * row is pulled, so none peeks out at the card's rounded corners at rest. Passing the threshold either way clicks. Screen readers get Delete as an action.
+ * A row that can't go yet ([canDelete] false: a "hidden after reports" notice before its appeal) doesn't move.
  */
 @Composable
-private fun SwipeToDelete(onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun SwipeToDelete(canDelete: Boolean, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val state = rememberSwipeToDismissBoxState(positionalThreshold = { width -> width * DELETE_THRESHOLD })
     // A click as the row passes the point where letting go deletes it, and again if pulled back under it.
     val haptics = rememberHaptics()
@@ -209,8 +214,9 @@ private fun SwipeToDelete(onDelete: () -> Unit, modifier: Modifier = Modifier, c
     SwipeToDismissBox(
         state = state,
         enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = canDelete,
         onDismiss = { onDelete() },
-        modifier = modifier.semantics { customActions = listOf(CustomAccessibilityAction(label) { onDelete(); true }) },
+        modifier = modifier.semantics { if (canDelete) customActions = listOf(CustomAccessibilityAction(label) { onDelete(); true }) },
         backgroundContent = {
             if (state.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                 Box(

@@ -72,7 +72,7 @@ internal class RealtimeSync(
         }
     }
 
-    /** My hidden trip or stop reloads with its appeal; my photo shows Appealed in its galleries. A spot is its screens'. */
+    /** My hidden trip or stop reloads with its appeal; my photo shows Appealed in its galleries. A spot or a comment is its screens'. */
     internal suspend fun onAppealed(target: AppealTarget) {
         when (target) {
             is AppealTarget.Trip -> {
@@ -81,7 +81,7 @@ internal class RealtimeSync(
             }
             is AppealTarget.Stop -> local.tripIdOfMarker(target.id)?.let { tripRefreshes.request(it) }
             is AppealTarget.Photo -> photos.markAppealed(target.id)
-            is AppealTarget.Spot -> Unit
+            is AppealTarget.Spot, is AppealTarget.Comment -> Unit
         }
     }
 
@@ -118,6 +118,7 @@ internal class RealtimeSync(
                 null -> if (!byMe) local.addToCommentCount(event.markerId, -1)
                 else -> local.saveCommentCount(event.markerId, count)
             }
+            is RealtimeEvent.CommentHidden -> local.saveCommentCount(event.markerId, event.commentCount)
             // My own flame showed at once; an echo of an earlier tap would move it.
             is RealtimeEvent.PlaceHotChanged -> if (!byMe) local.savePlaceHot(event.placeId, event.hotCount, hotByMe = null)
             is RealtimeEvent.LikeCountChanged -> photos.applyLive(event, byMe)

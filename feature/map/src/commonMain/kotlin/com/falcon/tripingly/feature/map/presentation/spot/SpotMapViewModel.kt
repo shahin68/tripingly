@@ -216,7 +216,7 @@ class SpotMapViewModel(
             SpotMapAction.DeleteSpot -> spot.value.details?.let { spots.delete(placeId, it.name) }
             SpotMapAction.ReportSpot -> sharing.report(ReportTarget.Place, placeId)
             SpotMapAction.OpenTrips -> spot.value.details?.let { details -> context.update { it.copy(sheet = Sheet.SpotTrips(placeId, details.tripCount, fromDetails = false)) } }
-            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Spot(placeId), it.name, it.mySpot?.hiddenReason))) }
+            SpotMapAction.AppealSpot -> spot.value.details?.let { sendEvent(MapEvent.OpenAppeal(AppealItem(AppealTarget.Spot(placeId), it.name))) }
             is SpotMapAction.SheetRested -> raisePins(action.pulledUp / 2)
         }
     }

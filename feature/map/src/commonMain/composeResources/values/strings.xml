@@ -325,10 +325,10 @@
     <string name="map_spot_trips_empty">No public trips with this spot right now.</string>
     <string name="map_spot_deleted_line">The maker deleted this spot, so it’s no longer on Spotlight. If you remove this stop, you can’t get it back.</string>
     <string name="map_spot_hidden">Hidden after reports.</string>
-    <string name="map_spot_hidden_for">Hidden after reports for “%1$s”.</string>
     <string name="map_spot_appeal">Appeal</string>
     <string name="map_spot_appealed">Appealed</string>
     <string name="map_appeal_photo_name">Your photo</string>
+    <string name="map_appeal_comment_name">Your comment</string>
     <string name="map_edit_spot">Edit spot</string>
     <string name="map_edit_spot_save">Save</string>
     <string name="map_edit_spot_settled">The name and kind of a hot spot can’t be edited.</string>

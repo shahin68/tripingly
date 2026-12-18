@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
  * live (a group growing moves up); entries read or removed anywhere else (a stop's comments, another device) change
  * here too. While it is shown everything in it counts as seen, which turns off the red indicators; a tap marks its
  * entry read and opens what it's about. An entry can be removed (only the entry, never what it is about), or all of
- * them cleared.
+ * them cleared. A "hidden after reports" notice stays until its appeal is sent ([NotificationEntry.canRemove]).
  */
 class NotificationCenterViewModel(
     private val repository: NotificationCenterRepository,
@@ -84,6 +84,7 @@ class NotificationCenterViewModel(
 
     /** Goes at once; comes back where it was if the server refuses. */
     private fun remove(entry: NotificationEntry) {
+        if (!entry.canRemove) return
         val index = _uiState.value.entries.indexOfFirst { it.id == entry.id }.takeIf { it >= 0 } ?: return
         update { entries -> entries - entry }
         viewModelScope.launch {
@@ -95,16 +96,17 @@ class NotificationCenterViewModel(
         }
     }
 
+    /** Everything goes but the notices kept until appealed; the first page reloads after, to show kept ones from later pages too. */
     private fun clearAll() {
         if (!_uiState.value.isConfirmingClear) return
         val before = _uiState.value.entries
-        _uiState.update { it.copy(isConfirmingClear = false, entries = persistentListOf()) }
+        _uiState.update { state -> state.copy(isConfirmingClear = false, entries = state.entries.filterNot { it.canRemove }.toImmutableList()) }
         viewModelScope.launch {
             val result = repository.clear()
             if (result is AppResult.Error) {
                 _uiState.update { it.copy(entries = before, message = result.error.toUiText(Res.string.notifications_error_clear)) }
             } else {
-                _uiState.update { it.copy(nextCursor = null) }
+                load(cursor = null)
             }
         }
     }

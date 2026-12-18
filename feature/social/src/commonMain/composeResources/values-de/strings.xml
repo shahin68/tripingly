@@ -98,7 +98,6 @@
     <string name="social_spots_empty_mine">Noch keine Spots. Spots, die du auf Spotlight stellst, erscheinen hier.</string>
     <string name="social_spots_empty">Noch keine Spots auf Spotlight.</string>
     <string name="social_appeal_title">Einspruch</string>
-    <string name="social_appeal_hidden_for">Ausgeblendet wegen: %1$s</string>
     <string name="social_appeal_label">Warum sollte es zurückkommen? (optional)</string>
     <string name="social_appeal_note">Wir sehen es uns an und melden uns. Gegen alles Ausgeblendete kann man einmal Einspruch einlegen.</string>
     <string name="social_appeal_sent">Einspruch gesendet. Wir melden uns.</string>

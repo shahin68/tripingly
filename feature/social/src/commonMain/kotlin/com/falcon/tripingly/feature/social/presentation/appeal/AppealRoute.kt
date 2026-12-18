@@ -33,7 +33,6 @@ import com.falcon.tripingly.core.designsystem.component.AppealForm
 import com.falcon.tripingly.core.designsystem.component.AvatarSize
 import com.falcon.tripingly.core.designsystem.component.BackAction
 import com.falcon.tripingly.core.designsystem.component.FloatingTopBar
-import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.designsystem.component.NoteCard
 import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
@@ -46,7 +45,6 @@ import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.feature.social.generated.resources.Res
-import com.falcon.tripingly.feature.social.generated.resources.social_appeal_hidden_for
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_label
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_note
 import com.falcon.tripingly.feature.social.generated.resources.social_appeal_title
@@ -68,14 +66,13 @@ fun AppealRoute(
     val haptics = rememberHaptics()
     // A primary button is felt only once it worked.
     LaunchedEffect(state.sent != null) { if (state.sent != null) haptics.success() }
-    AppealScreen(item.name, item.reason, viewModel.message, state, viewModel::onAction, onBack, onSent)
+    AppealScreen(item.name, viewModel.message, state, viewModel::onAction, onBack, onSent)
 }
 
 /** Sent: [onSent] closes the screen first and then shows its note on the banner, over the item (board 7). */
 @Composable
 internal fun AppealScreen(
     name: String,
-    reason: String?,
     message: TextFieldState,
     state: State,
     onAction: (Action) -> Unit,
@@ -93,17 +90,13 @@ internal fun AppealScreen(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),
             ) {
-                // One card with what is appealed and why it was hidden, and the form (board 7 D of the custom spots canvas).
+                // One card with what is appealed and the form (board 7 D of the custom spots canvas).
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                     Column(Modifier.padding(MaterialTheme.spacing.medium), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                             ItemPhoto(state.photoUrl)
-                            Column(Modifier.weight(1f)) {
-                                Text(name, style = MaterialTheme.typography.titleMedium)
-                                LocalReportReasons.current.firstOrNull { it.key == reason }?.let {
-                                    Text(stringResource(Res.string.social_appeal_hidden_for, it.label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                            // Never why it was hidden: reasons are talked about outside the app (Shahin, 2026-12-18).
+                            Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         }
                         AppealForm(
                             label = stringResource(Res.string.social_appeal_label),
@@ -135,7 +128,7 @@ private val ContentMaxWidth = 600.dp
 @Composable
 private fun AppealScreenPreviewContent(darkTheme: Boolean, isSending: Boolean = false) {
     TripinglyTheme(darkTheme = darkTheme) {
-        AppealScreen("Graffiti wall", "offensive", rememberTextFieldState("It’s a public mural by the city, not offensive."), State(isSending = isSending), onAction = {}, onBack = {}, onSent = {})
+        AppealScreen("Graffiti wall", rememberTextFieldState("It’s a public mural by the city, not offensive."), State(isSending = isSending), onAction = {}, onBack = {}, onSent = {})
     }
 }
 

@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.heading
@@ -98,7 +100,7 @@ internal fun TrustStarScreen(state: State, onAction: (Action) -> Unit, onClose: 
             onRetry = { onAction(Action.Retry) },
             loading = { Skeleton { StarContent(PlaceholderScreen, celebrate = false, onClose = {}) } },
         ) {
-            state.screen?.let { StarContent(it, celebrate = it.state == StarState.Shown, onClose = onClose) }
+            state.screen?.let { StarContent(it, celebrate = it.state != StarState.None, onClose = onClose) }
         }
         GlassIconButton(onClick = onClose, blur = false, modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.social_star_close))
@@ -135,7 +137,7 @@ private fun StarContent(screen: StarScreen, celebrate: Boolean, onClose: () -> U
             verticalArrangement = Arrangement.Center,
         ) {
             Column(Modifier.widthIn(max = ContentMaxWidth), horizontalAlignment = Alignment.CenterHorizontally) {
-                BigStar(lit = isLit, opening = { opening.value }, celebrate = celebrating)
+                BigStar(state = screen.state, opening = { opening.value }, celebrate = celebrating)
                 Text(
                     text = screen.title,
                     style = MaterialTheme.typography.headlineMedium,
@@ -180,17 +182,25 @@ private fun StarContent(screen: StarScreen, celebrate: Boolean, onClose: () -> U
     }
 }
 
-/** The star: lit, it pops in turning (a soft spring) while four sparkles grow around it; else its outline, still. */
+/**
+ * The star pops in turning (a soft spring) while four sparkles grow around it: gold when lit, grey when paused (Shahin
+ * 2026-12-18: the same star and animation, only grey). No star yet: its outline, still.
+ */
 @Composable
-private fun BigStar(lit: Boolean, opening: () -> Float, celebrate: Boolean) {
+private fun BigStar(state: StarState, opening: () -> Float, celebrate: Boolean) {
     val scale = remember { Animatable(if (celebrate) 0f else 1f) }
     LaunchedEffect(Unit) {
         if (scale.value < 1f) scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow))
     }
+    val color = when (state) {
+        StarState.Paused -> SolidColor(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = PAUSED_ALPHA))
+        else -> TrustStarDefaults.Gold
+    }
     Box(Modifier.size(StarBoxSize).skeleton(CircleShape), contentAlignment = Alignment.Center) {
-        if (lit) {
+        if (state != StarState.None) {
             Sparkles.forEach { sparkle ->
                 Sparkle(
+                    color,
                     Modifier.offset(sparkle.x, sparkle.y).size(sparkle.size).graphicsLayer {
                         val grown = ((opening() - sparkle.start) / RISE_SHARE).coerceIn(0f, 1f)
                         scaleX = grown
@@ -201,7 +211,8 @@ private fun BigStar(lit: Boolean, opening: () -> Float, celebrate: Boolean) {
             }
         }
         TrustStar(
-            outlined = !lit,
+            color = color,
+            outlined = state == StarState.None,
             modifier = Modifier.size(StarSize).graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
@@ -211,9 +222,9 @@ private fun BigStar(lit: Boolean, opening: () -> Float, celebrate: Boolean) {
     }
 }
 
-/** A four-pointed sparkle in the star's gold. */
+/** A four-pointed sparkle in the star's [color]. */
 @Composable
-private fun Sparkle(modifier: Modifier) {
+private fun Sparkle(color: Brush, modifier: Modifier) {
     Canvas(modifier) {
         val c = center
         val r = size.minDimension / 2f
@@ -227,7 +238,7 @@ private fun Sparkle(modifier: Modifier) {
             }
             close()
         }
-        drawPath(path, TrustStarDefaults.Gold)
+        drawPath(path, color)
     }
 }
 
@@ -293,6 +304,8 @@ private const val RISE_SHARE = 0.3f
 private const val RISE_DP = 14f
 private const val START_TURN = -40f
 private const val DIMMED = 0.45f
+/** The paused star's grey: the muted text colour, half see-through. */
+private const val PAUSED_ALPHA = 0.5f
 private const val SPARKLE_WAIST = 0.22f
 private val StarBoxSize = 160.dp
 private val StarSize = 132.dp

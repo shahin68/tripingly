@@ -143,7 +143,7 @@ internal fun MyProfileScreen(
                         state = spots,
                         isMine = true,
                         onOpen = { onOpenSpot(it.place.id) },
-                        onAppeal = { onOpenAppeal(AppealItem(AppealTarget.Spot(it.place.id), it.place.name, it.mySpot?.hiddenReason, it.place.coverThumbUrl)) },
+                        onAppeal = { onOpenAppeal(AppealItem(AppealTarget.Spot(it.place.id), it.place.name, it.place.coverThumbUrl)) },
                         onReload = { onSpotsAction(ProfileSpotsViewModel.Action.Reload) },
                     )
                     ProfileSegment.Photos -> photoItems(photos, onPhotosAction)

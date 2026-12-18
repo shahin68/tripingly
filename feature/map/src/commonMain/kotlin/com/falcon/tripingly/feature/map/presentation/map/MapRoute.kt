@@ -173,7 +173,7 @@ internal fun MapSheets(
     val closeAll = { onAction(MapAction.Sheet.CloseAll) }
     val back = { onAction(MapAction.Sheet.Back) }
     val onReportPhoto: (Photo) -> Unit = { photo -> onAction(MapAction.Sheet.ReportPhoto(photo)) }
-    val onAppealPhoto: (AppealItem) -> Unit = { onAction(MapAction.Sheet.Appeal(it)) }
+    val onAppeal: (AppealItem) -> Unit = { onAction(MapAction.Sheet.Appeal(it)) }
     AppBottomSheet(value = sheet?.takeUnless { it is MapSheet.PlaceImage || it is MapSheet.Members || it.isDetails || it.isPickingDay || it is MapSheet.EditSpot }, onDismiss = closeAll, onBack = back.takeIf { sheet?.hasBack == true },
         // Comments keep one height: the keyboard comes up inside them (Shahin, 2026-12-07). A sheet sliding away doesn't
         // follow the keyboard going with it either.
@@ -188,12 +188,12 @@ internal fun MapSheets(
                 onDismiss = close,
                 isTripOwner = shown.isTripOwner,
                 isTripPublic = shown.isTripPublic,
-                onAppeal = onAppealPhoto,
+                onAppeal = onAppeal,
             )
-            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, shown.canAdd, onReportPhoto, onAppealPhoto, onDismiss = close)
-            is MapSheet.StopComments -> StopCommentsRoute(target = CommentTarget.Stop(shown.stop.id), subtitle = shown.stop.title.asString(), mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.PlacePhotos -> PlacePhotos(shown.place, shown.canAdd, onReportPhoto, onAppeal, onDismiss = close)
+            is MapSheet.StopComments -> StopCommentsRoute(target = CommentTarget.Stop(shown.stop.id), subtitle = shown.stop.title.asString(), mentionable = shown.mentionable, onOpenProfile = onOpenProfile, onAppeal = onAppeal, onDismiss = close)
             // A spot's comments mention friends: it has no trip people (Two worlds, 2026-12-13).
-            is MapSheet.SpotComments -> StopCommentsRoute(target = CommentTarget.Spot(shown.placeId), subtitle = shown.name, mentionable = Mentionable(emptyList(), withFriends = true), onOpenProfile = onOpenProfile, onDismiss = close)
+            is MapSheet.SpotComments -> StopCommentsRoute(target = CommentTarget.Spot(shown.placeId), subtitle = shown.name, mentionable = Mentionable(emptyList(), withFriends = true), onOpenProfile = onOpenProfile, onAppeal = onAppeal, onDismiss = close)
             is MapSheet.AddToTrip -> AddToTripSheet(shown.picker, onAction, onClose = close)
             is MapSheet.TransitSteps -> TransitStepsSheet(shown, onClose = close)
             is MapSheet.TransitHandOff -> TransitHandOffSheet(shown, onClose = close)
@@ -216,13 +216,13 @@ internal fun MapSheets(
                     onShowAll = { onAction(MapAction.StopCard.OpenPhotos) },
                     onReport = onReportPhoto,
                     isTripOwner = shown.card.isTripOwner,
-                    onAppeal = onAppealPhoto,
+                    onAppeal = onAppeal,
                 )
             }
             is MapSheet.PlaceDetails -> PlaceDetailsContent(shown.card, onAction, onClose = close, canRoute = canRoute) {
                 // An address from search isn't one of our places: it has no photos.
                 if (shown.card.address == null) {
-                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = shown.card.details?.canAddPhotos ?: true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto, onAppeal = onAppealPhoto)
+                    if (!LocalSheetArrived.current) PhotoStripSkeleton() else PhotoStripRoute(PhotoOwner.Place(shown.card.place.id), canAdd = shown.card.details?.canAddPhotos ?: true, onShowAll = { onAction(MapAction.PlaceCard.OpenPhotos) }, onReport = onReportPhoto, onAppeal = onAppeal)
                 }
             }
             else -> Unit
@@ -245,7 +245,7 @@ internal fun MapSheets(
             photoId = sheet.photoId,
             onReport = onReportPhoto,
             onDismiss = { onAction(MapAction.Sheet.ClosePlaceImage) },
-            onAppeal = onAppealPhoto,
+            onAppeal = onAppeal,
         )
     }
 }

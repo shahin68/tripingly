@@ -45,8 +45,12 @@ class FakeNotificationCenterRepository(
     override suspend fun remove(id: String): AppResult<Unit, DataError.Network> =
         failure?.let { AppResult.Error(it) } ?: AppResult.Success(Unit).also { removed += id }
 
+    /** Like the server: only the notices kept until appealed ([NotificationEntry.canRemove] false) stay. */
     override suspend fun clear(): AppResult<Unit, DataError.Network> =
-        failure?.let { AppResult.Error(it) } ?: AppResult.Success(Unit).also { cleared = true }
+        failure?.let { AppResult.Error(it) } ?: AppResult.Success(Unit).also {
+            cleared = true
+            pages = mapOf(null to Page(pages.values.flatMap { page -> page.items.filterNot { it.canRemove } }, nextCursor = null))
+        }
 
     /** Something read or removed elsewhere, as the server tells it; [unseenLeft]: whether anything still waits. */
     fun change(change: CenterChange, unseenLeft: Boolean = false) {

@@ -107,7 +107,7 @@ data class RealQuestion(
     val sending: Boolean? = null,
 )
 
-/** What an appeal is about: a hidden spot, photo, trip or stop of mine. */
+/** What an appeal is about: a hidden spot, photo, trip, stop or comment of mine. */
 sealed interface AppealTarget {
     val id: String
 
@@ -115,10 +115,14 @@ sealed interface AppealTarget {
     data class Photo(override val id: String) : AppealTarget
     data class Trip(override val id: String) : AppealTarget
     data class Stop(override val id: String) : AppealTarget
+    data class Comment(override val id: String) : AppealTarget
 }
 
-/** The appeal screen's top: what is appealed ([target]), its [name], why it was hidden ([reason], a report reason key) and its photo. */
-data class AppealItem(val target: AppealTarget, val name: String, val reason: String?, val photoUrl: String? = null)
+/**
+ * The appeal screen's top: what is appealed ([target]), its [name] and its photo. Never why it was hidden: reasons are
+ * talked about outside the app (Shahin, 2026-12-18).
+ */
+data class AppealItem(val target: AppealTarget, val name: String, val photoUrl: String? = null)
 
 /** My spot is on Spotlight: new, hot or approved. Off it while a trip spot, out or hidden. */
 val MySpot.isOnMap: Boolean get() = state in OnMapStates

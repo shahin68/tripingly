@@ -40,7 +40,6 @@ import com.falcon.tripingly.core.model.place.SpotOutReason
 import com.falcon.tripingly.core.model.place.SpotState
 import com.falcon.tripingly.core.model.place.canPutOnSpotlight
 import com.falcon.tripingly.core.model.place.hasSpotComments
-import com.falcon.tripingly.core.designsystem.component.LocalReportReasons
 import com.falcon.tripingly.core.model.place.AppealItem
 import com.falcon.tripingly.feature.map.presentation.component.MapMarker
 import com.falcon.tripingly.core.model.place.AppealStatus
@@ -53,7 +52,6 @@ import com.falcon.tripingly.feature.map.generated.resources.map_spot_out_faded
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_out_votes
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_deleted_line
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden
-import com.falcon.tripingly.feature.map.generated.resources.map_spot_hidden_for
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appeal
 import com.falcon.tripingly.feature.map.generated.resources.map_spot_appealed
 import com.falcon.tripingly.feature.map.generated.resources.map_delete_spot
@@ -300,8 +298,8 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
         hiddenStop != null && stopHidden != null -> {
             {
                 val name = hiddenStop.title.asString()
-                HiddenLine(stopHidden.reason, stopHidden.appeal) {
-                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Stop(hiddenStop.id), name, stopHidden.reason, hiddenStop.coverThumbUrl)))
+                HiddenLine(stopHidden.appeal) {
+                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Stop(hiddenStop.id), name, hiddenStop.coverThumbUrl)))
                 }
             }
         }
@@ -312,8 +310,8 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
         }
         mySpot != null && mySpot.state == SpotState.HIDDEN -> {
             {
-                HiddenLine(mySpot.hiddenReason, mySpot.appeal) {
-                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Spot(place.id), place.name, mySpot.hiddenReason)))
+                HiddenLine(mySpot.appeal) {
+                    onAction(MapAction.Sheet.Appeal(AppealItem(AppealTarget.Spot(place.id), place.name)))
                 }
             }
         }
@@ -337,15 +335,15 @@ private fun SpotStateLine(place: PlaceDetails?, isOnMap: Boolean, onAction: (Map
 
 
 /**
- * Mine hidden after reports, only I see it (a spot or a stop): red, why ([reason], a report reason key), then Appeal
- * ([onAppeal]), a greyed Appealed once sent ([appeal] open), nothing once upheld.
+ * Mine hidden after reports, only I see it (a spot or a stop): red "Hidden after reports.", never why (Shahin,
+ * 2026-12-18: reasons are talked about outside the app), then Appeal ([onAppeal]), a greyed Appealed once sent ([appeal]
+ * open), nothing once upheld.
  */
 @Composable
-private fun HiddenLine(reason: String?, appeal: AppealStatus?, onAppeal: () -> Unit) {
-    val label = LocalReportReasons.current.firstOrNull { it.key == reason }?.label
+private fun HiddenLine(appeal: AppealStatus?, onAppeal: () -> Unit) {
     StateLine(
         icon = TripinlyIcons.Block,
-        text = label?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+        text = stringResource(Res.string.map_spot_hidden),
         color = MaterialTheme.colorScheme.error,
     ) {
         when (appeal) {
@@ -414,17 +412,16 @@ private fun MySpot.outLine(): String =
     stringResource(if (outReason == SpotOutReason.VOTES) Res.string.map_spot_out_votes else Res.string.map_spot_out_faded)
 
 /**
- * My spot hidden after reports (only I see it): why ("Hidden after reports for “Offensive name or photo”."), with Appeal
+ * My spot hidden after reports (only I see it): "Hidden after reports.", never why (Shahin, 2026-12-18), with Appeal
  * while it has none, a greyed Appealed once sent (from any device); none after the answer kept it hidden.
  */
 @Composable
 internal fun HiddenSpotFact(mySpot: MySpot?, onAppeal: () -> Unit) {
     Gliding(mySpot?.takeIf { it.state == SpotState.HIDDEN }) { hidden ->
-        val reason = LocalReportReasons.current.firstOrNull { it.key == hidden.hiddenReason }?.label
         Fact(
             icon = TripinlyIcons.Block,
             color = MaterialTheme.colorScheme.error,
-            text = reason?.let { stringResource(Res.string.map_spot_hidden_for, it) } ?: stringResource(Res.string.map_spot_hidden),
+            text = stringResource(Res.string.map_spot_hidden),
             end = when (hidden.appeal) {
                 null -> {
                     { ToggleButton(stringResource(Res.string.map_spot_appeal), checked = false, onClick = onAppeal, quietWhenChecked = true) }

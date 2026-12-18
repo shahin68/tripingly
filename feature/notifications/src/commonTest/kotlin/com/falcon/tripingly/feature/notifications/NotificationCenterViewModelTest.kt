@@ -36,8 +36,9 @@ class NotificationCenterViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun entry(id: String, minute: Int = 0, actor: UserSummary? = null) = NotificationEntry(
+    private fun entry(id: String, minute: Int = 0, actor: UserSummary? = null, canRemove: Boolean = true) = NotificationEntry(
         id = id,
+        canRemove = canRemove,
         actor = actor,
         title = "Entry $id",
         body = "",
@@ -209,5 +210,25 @@ class NotificationCenterViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("n2", "n1"), viewModel.uiState.value.entries.map { it.id })
         assertNotNull(viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a hidden notice before its appeal cannot be swiped away and stays after Clear all`() = runTest(dispatcher) {
+        val kept = entry("n3", canRemove = false)
+        val center = FakeNotificationCenterRepository(mapOf(null to Page(listOf(kept, entry("n2"), entry("n1")), nextCursor = null)))
+        val viewModel = NotificationCenterViewModel(center)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.OnRemove(kept))
+        advanceUntilIdle()
+        assertEquals(emptyList(), center.removed)
+        assertEquals(listOf("n3", "n2", "n1"), viewModel.uiState.value.entries.map { it.id })
+
+        viewModel.onAction(Action.OnClearAll)
+        viewModel.onAction(Action.OnConfirm)
+        assertEquals(listOf("n3"), viewModel.uiState.value.entries.map { it.id })
+        advanceUntilIdle()
+        assertTrue(center.cleared)
+        assertEquals(listOf("n3"), viewModel.uiState.value.entries.map { it.id })
     }
 }

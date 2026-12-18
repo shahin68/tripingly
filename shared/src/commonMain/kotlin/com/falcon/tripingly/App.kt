@@ -325,10 +325,10 @@ private fun AppealItem.toRoute() = Appeal(
         is AppealTarget.Photo -> AppealKind.Photo
         is AppealTarget.Trip -> AppealKind.Trip
         is AppealTarget.Stop -> AppealKind.Stop
+        is AppealTarget.Comment -> AppealKind.Comment
     },
     id = target.id,
     name = name,
-    reason = reason,
     photoUrl = photoUrl,
 )
 
@@ -338,8 +338,8 @@ private fun Appeal.toItem() = AppealItem(
         AppealKind.Photo -> AppealTarget.Photo(id)
         AppealKind.Trip -> AppealTarget.Trip(id)
         AppealKind.Stop -> AppealTarget.Stop(id)
+        AppealKind.Comment -> AppealTarget.Comment(id)
     },
     name = name,
-    reason = reason,
     photoUrl = photoUrl,
 )

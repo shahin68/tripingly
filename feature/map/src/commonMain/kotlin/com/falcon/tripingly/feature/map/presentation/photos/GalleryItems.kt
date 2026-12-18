@@ -227,7 +227,7 @@ private fun GalleryViewer(
                                 // The appeal screen covers the map, so the viewer fades where it is.
                                 onClick = {
                                     layer.requestClose(inPlace = true)
-                                    onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, hidden.reason, photo.thumbUrl))
+                                    onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, photo.thumbUrl))
                                 },
                             )
                         }

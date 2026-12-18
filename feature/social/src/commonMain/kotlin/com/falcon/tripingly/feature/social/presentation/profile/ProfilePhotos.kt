@@ -198,7 +198,7 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                             // The appeal screen covers the photo's tile, so the viewer fades where it is, as for its place.
                             onClick = {
                                 layer.requestClose(inPlace = true)
-                                onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, hidden.reason, photo.thumbUrl))
+                                onAppeal(AppealItem(AppealTarget.Photo(photo.id), photoName, photo.thumbUrl))
                             },
                         )
                     }
