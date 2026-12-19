@@ -65,7 +65,8 @@ fun GlassButtonColumn(
 ) {
     GlassSurface(modifier = modifier.width(GlassButtonDefaults.Size), shape = CircleShape) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = MaterialTheme.spacing.extraSmall),
+            // No padding of its own: an IconButton's 40 dp circle already sits 4 dp in from every side (Shahin, 2026-12-19).
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { content() }
     }
