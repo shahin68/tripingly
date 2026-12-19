@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.gestures.snapTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -60,11 +61,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.withFrameNanos
 import org.jetbrains.compose.resources.stringResource
 
-/** The sheet's handle: the strip on its top edge that a tap pulls up or down. */
-internal val PlanSheetHandle = 24.dp
+/**
+ * The sheet's handle: the strip just above the card, outside it, that a drag or a tap pulls up or down ([PlanSheetHandle]).
+ * Shown with a sheet only; the map keeps out of it too.
+ */
+internal val PlanSheetHandleHeight = 24.dp
 
-/** How much of the plan sheet shows while it's pulled down: its handle and its title row. */
-internal val PlanSheetPeek = PlanSheetHandle + 48.dp
+/**
+ * The gap over the sheet's first row inside the card: with the title row's 4 dp above its 40 dp buttons, its ⋯ or ✕ sits
+ * as far below the card's top as from its side, 16 dp (Shahin, 2026-12-19: the handle left the card, so did its room).
+ */
+internal val PlanSheetTop = 12.dp
+
+/** How much of the plan sheet shows while it's pulled down: the gap on top and its title row. */
+internal val PlanSheetPeek = PlanSheetTop + 48.dp
 
 /**
  * Pulled down with nothing under it (Spotlight's map): the title row's 40 dp ✕ sits as far above the bottom as from
@@ -119,8 +129,8 @@ internal fun AnchoredDraggableState<PlanSheetValue>.pulledUp(): Float =
 
 /**
  * The open day's [plan] in a sheet, the top part of the bottom card whose bottom part is the day tabs (BottomCards
- * draws the card's glass). A drag anywhere on it pulls it up to show all of it, or down to leave its [peek];
- * a tap on its handle does the same. It isn't modal: the map stays usable around it, and the map keeps out of the peek
+ * draws the card's glass). A drag anywhere on it pulls it up to show all of it, or down to leave its [peek]; so does
+ * its handle above the card ([PlanSheetHandle]), which a tap also pulls up or down. It isn't modal: the map stays usable around it, and the map keeps out of the peek
  * only, so pulling the sheet doesn't move the map; a fit keeps out of all that shows of it (see [pulledUp]). When a
  * plan comes the card grows up from the tabs with the sheet on its top edge; when it goes the card shrinks back and
  * the sheet slides into the tabs, cut off at their top line (Shahin, 2026-11-14, D2a).
@@ -150,11 +160,9 @@ internal fun <T : Any> PlanSheet(
     half: (Density.() -> Int)? = null,
     content: @Composable (T) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
     // A tick as the sheet settles up or down.
     LaunchedEffect(state) { snapshotFlow { state.settledValue }.drop(1).collect { haptics.tick() } }
-    val handleLabel = stringResource(Res.string.map_plan_handle)
     AnimatedContent(
         targetState = plan,
         // The pulled-down part of the sheet sits below this box and is cut off there, at the day tabs' top line.
@@ -184,26 +192,38 @@ internal fun <T : Any> PlanSheet(
                 .then(if (fadesCut) Modifier.bottomFadingEdge(amount = { state.pulledDownFraction() }) else Modifier)
                 .pulledDown(state, peek, half),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(PlanSheetHandle)
-                    .semantics { contentDescription = handleLabel }
-                    .clickable {
-                        val next = if (state.settledValue == PlanSheetValue.Expanded) PlanSheetValue.Collapsed else PlanSheetValue.Expanded
-                        scope.launch { state.animateTo(next) }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 32.dp, height = 4.dp)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
-                )
-            }
+            Spacer(Modifier.height(PlanSheetTop))
             // In a short window (landscape) the expanded plan scrolls.
             Box(modifier = Modifier.verticalScroll(scroll)) { content(shown) }
         }
+    }
+}
+
+/**
+ * The sheet's handle, just above the card and outside it (Shahin, 2026-12-19), in its grey as before: the map under it
+ * looks alike in light and dark. A drag on it pulls the sheet, a tap pulls it all the way up or down.
+ */
+@Composable
+internal fun PlanSheetHandle(state: AnchoredDraggableState<PlanSheetValue>, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val label = stringResource(Res.string.map_plan_handle)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(PlanSheetHandleHeight)
+            .anchoredDraggable(state, Orientation.Vertical)
+            .semantics { contentDescription = label }
+            .clickable(interactionSource = null, indication = null) {
+                val next = if (state.settledValue == PlanSheetValue.Expanded) PlanSheetValue.Collapsed else PlanSheetValue.Expanded
+                scope.launch { state.animateTo(next) }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 32.dp, height = 4.dp)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), RoundedCornerShape(2.dp)),
+        )
     }
 }
 

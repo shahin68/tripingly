@@ -135,6 +135,15 @@ class MapFlowTest {
         onNodeWithText("3 stops").performTouchInput { swipeUp() }
         waitForIdle()
         onAllNodesWithContentDescription("Remove stop")[0].assertIsDisplayed()
+
+        // And by its handle, above the card and outside it (2026-12-19).
+        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeDown() }
+        waitForIdle()
+        onAllNodesWithContentDescription("Remove stop")[0].assertIsNotDisplayed()
+
+        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeUp() }
+        waitForIdle()
+        onAllNodesWithContentDescription("Remove stop")[0].assertIsDisplayed()
     }
 
     @Test

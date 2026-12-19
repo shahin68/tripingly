@@ -178,100 +178,117 @@ internal fun BottomCards(
             exit = shrinkVertically(tween(GLIDE_MILLIS, easing = Emphasized), shrinkTowards = Alignment.Bottom, clip = false) +
                 slideOutVertically(tween(GLIDE_MILLIS, easing = Emphasized)) { it / 2 } + fadeOut(tween(GLIDE_MILLIS / 2)),
         ) {
-            GlassSurface(
-                modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.floatingBottom.only(WindowInsetsSides.Horizontal))
-                    .padding(horizontal = MaterialTheme.spacing.medium)
-                    .fillMaxWidth(),
-                blur = false,
-            ) {
-                // Without day tabs or a spot's sheet under it (Spotlight's map), the last row sits as far above the card's
-                // bottom as from its sides, open and pulled down (Shahin, 2026-12-19).
-                val isAlone = dayTabs.days.isEmpty() && spotSheet == null
-                val planCard: @Composable (PlanCardState) -> Unit = { shown ->
-                    val bottom = if (isAlone) Modifier.padding(bottom = MaterialTheme.spacing.small) else Modifier
-                    // A route from A to B takes the stops' place until it's closed.
-                    when (shown) {
-                        is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction, modifier = bottom)
-                        is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, modifier = bottom, isRouteOn = isDayRouteOn)
-                    }
+            Column {
+                // The sheet's handle sits just above the card, outside it, while there's a sheet (Shahin, 2026-12-19); it
+                // comes and goes with the sheet, its space with it. Part of what covers the map ([PlanSheetHandleHeight]).
+                AnimatedVisibility(
+                    visible = plan != null || spotSheet != null,
+                    enter = expandVertically(tween(GLIDE_MILLIS, easing = Emphasized), expandFrom = Alignment.Bottom) + fadeIn(tween(GLIDE_MILLIS / 2)),
+                    exit = shrinkVertically(tween(GLIDE_MILLIS, easing = Emphasized), shrinkTowards = Alignment.Bottom) + fadeOut(tween(GLIDE_MILLIS / 2)),
+                ) {
+                    PlanSheetHandle(
+                        state = planSheet,
+                        modifier = Modifier
+                            .windowInsetsPadding(WindowInsets.floatingBottom.only(WindowInsetsSides.Horizontal))
+                            .padding(horizontal = MaterialTheme.spacing.medium),
+                    )
                 }
-                if (spotSheet != null) {
-                    // The spot map's whole card is one sheet, pulled down to the route or Around and the buttons under it,
-                    // like the trip map's plan to its title row, and a drag on its rows pulls it before they scroll
-                    // (Shahin, 2026-12-07). The peek follows their height in the same frame, also while the route glides in
-                    // or out: the peek part's height is kept while it's measured and read as the sheet lays out. Only a
-                    // finger opens or closes the sheet (Shahin, 2026-12-07). The map keeps out of that peek only.
-                    val peekPart = remember { IntArray(1) }
-                    // In landscape the short panel can be smaller than the route or Around with the buttons, which locked
-                    // the sheet: there it pulls down to the buttons' height only, as without them (Shahin, 2026-12-07).
-                    val planPart = remember { IntArray(1) }
-                    val density = LocalDensity.current
-                    val handlePx = with(density) { PlanSheetHandle.roundToPx() }
-                    val peek = { handlePx + peekPart[0] - if (isWide) planPart[0] else 0 }
-                    // What shows of the sheet, up to its peek, once that's measured (the map waits for it). Reported when
-                    // the sheet resizes and when the peek does: resting at the middle stop the sheet keeps its height while
-                    // Around or the route comes or goes, and the map kept the old peek (Shahin, 2026-12-15: the spot went
-                    // too high with its card squeezed after Around closed).
-                    val sheetHeight = remember { IntArray(1) }
-                    val reportPeek = {
-                        if (peekPart[0] > 0 && sheetHeight[0] > 0) {
-                            covered[0] = minOf(sheetHeight[0], peek())
-                            reportCovered()
+                GlassSurface(
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.floatingBottom.only(WindowInsetsSides.Horizontal))
+                        .padding(horizontal = MaterialTheme.spacing.medium)
+                        .fillMaxWidth(),
+                    blur = false,
+                ) {
+                    // Without day tabs or a spot's sheet under it (Spotlight's map), the last row sits as far above the card's
+                    // bottom as from its sides, open and pulled down (Shahin, 2026-12-19).
+                    val isAlone = dayTabs.days.isEmpty() && spotSheet == null
+                    val planCard: @Composable (PlanCardState) -> Unit = { shown ->
+                        val bottom = if (isAlone) Modifier.padding(bottom = MaterialTheme.spacing.small) else Modifier
+                        // A route from A to B takes the stops' place until it's closed.
+                        when (shown) {
+                            is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction, modifier = bottom)
+                            is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, modifier = bottom, isRouteOn = isDayRouteOn)
                         }
                     }
-                    Box(
-                        Modifier.onSizeChanged { size ->
-                            sheetHeight[0] = size.height
-                            reportPeek()
-                        },
-                    ) {
-                        // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
-                        PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null, half = spotSheetHalf) {
-                            spotSheet(
-                                {
-                                    // Go here's route and Around glide into each other: one fades into the other while the
-                                    // height glides between theirs (Shahin, 2026-12-07).
-                                    Box(Modifier.layout { measurable, constraints ->
+                    if (spotSheet != null) {
+                        // The spot map's whole card is one sheet, pulled down to the route or Around and the buttons under it,
+                        // like the trip map's plan to its title row, and a drag on its rows pulls it before they scroll
+                        // (Shahin, 2026-12-07). The peek follows their height in the same frame, also while the route glides in
+                        // or out: the peek part's height is kept while it's measured and read as the sheet lays out. Only a
+                        // finger opens or closes the sheet (Shahin, 2026-12-07). The map keeps out of that peek only.
+                        val peekPart = remember { IntArray(1) }
+                        // In landscape the short panel can be smaller than the route or Around with the buttons, which locked
+                        // the sheet: there it pulls down to the buttons' height only, as without them (Shahin, 2026-12-07).
+                        val planPart = remember { IntArray(1) }
+                        val density = LocalDensity.current
+                        val topPx = with(density) { PlanSheetTop.roundToPx() }
+                        val handlePx = with(density) { PlanSheetHandleHeight.roundToPx() }
+                        val peek = { topPx + peekPart[0] - if (isWide) planPart[0] else 0 }
+                        // What shows of the sheet, up to its peek, once that's measured (the map waits for it). Reported when
+                        // the sheet resizes and when the peek does: resting at the middle stop the sheet keeps its height while
+                        // Around or the route comes or goes, and the map kept the old peek (Shahin, 2026-12-15: the spot went
+                        // too high with its card squeezed after Around closed).
+                        val sheetHeight = remember { IntArray(1) }
+                        val reportPeek = {
+                            if (peekPart[0] > 0 && sheetHeight[0] > 0) {
+                                covered[0] = minOf(sheetHeight[0], peek()) + handlePx
+                                reportCovered()
+                            }
+                        }
+                        Box(
+                            Modifier.onSizeChanged { size ->
+                                sheetHeight[0] = size.height
+                                reportPeek()
+                            },
+                        ) {
+                            // There the peek cuts through the route or Around: its bottom fades (Shahin, 2026-12-07).
+                            PlanSheet(plan = Unit, state = planSheet, peek = { peek() }, fadesCut = isWide && plan != null, half = spotSheetHalf) {
+                                spotSheet(
+                                    {
+                                        // Go here's route and Around glide into each other: one fades into the other while the
+                                        // height glides between theirs (Shahin, 2026-12-07).
+                                        Box(Modifier.layout { measurable, constraints ->
+                                            val placeable = measurable.measure(constraints)
+                                            if (planPart[0] != placeable.height) {
+                                                planPart[0] = placeable.height
+                                                reportPeek()
+                                            }
+                                            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                                        }) {
+                                            Gliding(plan) { shown ->
+                                                AnimatedContent(
+                                                    targetState = shown,
+                                                    contentKey = { it::class },
+                                                    transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
+                                                    label = "spot sheet route or Around",
+                                                ) {
+                                                    // What loads into it (the route's times and places, Around's places) glides
+                                                    // too, so the sheet doesn't jump when it comes (Shahin, 2026-12-07).
+                                                    Box(Modifier.animateContentSize(RowGlide)) { planCard(it) }
+                                                }
+                                            }
+                                        }
+                                    },
+                                    Modifier.layout { measurable, constraints ->
                                         val placeable = measurable.measure(constraints)
-                                        if (planPart[0] != placeable.height) {
-                                            planPart[0] = placeable.height
+                                        if (peekPart[0] != placeable.height) {
+                                            peekPart[0] = placeable.height
                                             reportPeek()
                                         }
                                         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                                    }) {
-                                        Gliding(plan) { shown ->
-                                            AnimatedContent(
-                                                targetState = shown,
-                                                contentKey = { it::class },
-                                                transitionSpec = { fadeIn(RowFade) togetherWith fadeOut(RowFade) using SizeTransform(clip = true) { _, _ -> RowGlide } },
-                                                label = "spot sheet route or Around",
-                                            ) {
-                                                // What loads into it (the route's times and places, Around's places) glides
-                                                // too, so the sheet doesn't jump when it comes (Shahin, 2026-12-07).
-                                                Box(Modifier.animateContentSize(RowGlide)) { planCard(it) }
-                                            }
-                                        }
-                                    }
-                                },
-                                Modifier.layout { measurable, constraints ->
-                                    val placeable = measurable.measure(constraints)
-                                    if (peekPart[0] != placeable.height) {
-                                        peekPart[0] = placeable.height
-                                        reportPeek()
-                                    }
-                                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-                                },
-                            )
+                                    },
+                                )
+                            }
                         }
-                    }
-                } else {
-                    Column {
-                        // The spot map's middle stop stays, so a sheet resting there always has it.
-                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), peek = { (if (isAlone) PlanSheetPeekAlone else PlanSheetPeek).roundToPx() }, half = spotSheetHalf, content = planCard)
-                        // The day tabs stay at the bottom; the sheet opens above them.
-                        Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
-                            if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
+                    } else {
+                        Column {
+                            // The spot map's middle stop stays, so a sheet resting there always has it.
+                            PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), peek = { (if (isAlone) PlanSheetPeekAlone else PlanSheetPeek).roundToPx() }, half = spotSheetHalf, content = planCard)
+                            // The day tabs stay at the bottom; the sheet opens above them.
+                            Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
+                                if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
+                            }
                         }
                     }
                 }

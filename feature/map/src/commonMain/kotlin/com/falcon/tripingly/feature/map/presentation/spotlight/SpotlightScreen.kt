@@ -109,6 +109,7 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.MapButtons
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapPinCards
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlaceFilterPill
+import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetHandleHeight
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetPeekAlone
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.SearchResults
@@ -176,7 +177,7 @@ internal fun SpotlightScreen(
             },
     ) {
         val plan = state.plan
-        val coveredBottom = (tabsHeight ?: 0.dp) + (if (plan != null) PlanSheetPeekAlone else 0.dp) + (creditsHeight ?: 0.dp)
+        val coveredBottom = (tabsHeight ?: 0.dp) + (if (plan != null) PlanSheetPeekAlone + PlanSheetHandleHeight else 0.dp) + (creditsHeight ?: 0.dp)
         // Fits keep out of the filter row too, as on the trip map; a tapped pin's card may cover it.
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom, belowHeader = filterHeight ?: 0.dp) { onAction(MapAction.MapView.LayoutChange) }
         val fit by rememberUpdatedState { bounds: GeoBounds ->
@@ -322,7 +323,7 @@ internal fun SpotlightScreen(
             val reveal = transition.animateFloat(transitionSpec = { tween(SEARCH_RESULTS_MILLIS, easing = SearchResultsEasing) }, label = "search results") { shown ->
                 if (shown == EnterExitState.Visible) 1f else 0f
             }
-            val belowResults = (tabsHeight ?: 0.dp) + (if (plan != null) PlanSheetPeekAlone else 0.dp) +
+            val belowResults = (tabsHeight ?: 0.dp) + (if (plan != null) PlanSheetPeekAlone + PlanSheetHandleHeight else 0.dp) +
                 (if (layout.isWide) 0.dp else buttonsHeight) + MaterialTheme.spacing.small
             SearchResults(
                 results = shownResults.targetState ?: shownResults.currentState ?: persistentListOf(),
