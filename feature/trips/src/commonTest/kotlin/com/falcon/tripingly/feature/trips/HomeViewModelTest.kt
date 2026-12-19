@@ -193,6 +193,19 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun createTrip_overTheFreeTripLimit_offersGetPro() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+        val text = "You reached the trip limit. Delete one or get Pro for more."
+        backend.nextError = DataError.Network.Api(422, "LIMIT_REACHED", text, mapOf("resource" to "trips", "upgrade" to "true"))
+
+        createTrip(viewModel, "Rome", LocalDate(2026, 7, 1), LocalDate(2026, 7, 2))
+        advanceUntilIdle()
+
+        assertEquals(UiText.ProOffer(UiText.Server(text)), viewModel.uiState.value.message)
+    }
+
+    @Test
     fun createTrip_longerThanATripMayBe_saysHowManyDaysInTheBanner() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()

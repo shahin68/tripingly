@@ -149,7 +149,7 @@ private fun PickerButtons(confirmLabel: String, confirmEnabled: Boolean, onConfi
             text = stringResource(Res.string.common_cancel),
             onClick = onDismiss,
             size = ButtonSize.Small,
-            containerColor = colors.glass,
+            containerColor = GlassDefaults.opaqueTint,
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = edge,
         )

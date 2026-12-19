@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
 import com.falcon.tripingly.core.designsystem.generated.resources.common_dismiss
+import com.falcon.tripingly.core.designsystem.generated.resources.common_get_pro
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import kotlin.math.abs
@@ -127,6 +129,9 @@ class MessageBanner(private val scope: CoroutineScope) {
     }
 }
 
+/** Opens the paywall over the screen on top; the app provides it. A banner's Get Pro calls it (see [ShowMessage]). */
+val LocalOpenPaywall = staticCompositionLocalOf<() -> Unit> { {} }
+
 /** Provided by [com.falcon.tripingly.core.designsystem.theme.TripinglyTheme]. */
 val LocalMessageBanner = staticCompositionLocalOf<MessageBanner> { error("No MessageBanner provided") }
 
@@ -139,6 +144,7 @@ fun rememberMessageBanner(): MessageBanner {
 /**
  * Hands [message] to the app's banner once, then calls [onShown] so the screen's state can forget it.
  * A confirmation (not [isError]) shows in neutral colors. [onAction] (e.g. Retry) shows as [actionLabel].
+ * [offersPro]: a free limit that Pro lifts, so the action is Get Pro, which opens the paywall (only on that tap).
  */
 @Composable
 fun ShowMessage(
@@ -147,12 +153,15 @@ fun ShowMessage(
     isError: Boolean = true,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    offersPro: Boolean = false,
 ) {
     val banner = LocalMessageBanner.current
     val currentOnShown by rememberUpdatedState(onShown)
+    val getPro = stringResource(Res.string.common_get_pro)
+    val openPaywall = LocalOpenPaywall.current
     LaunchedEffect(message) {
         if (message != null) {
-            banner.show(message, isError, actionLabel, onAction)
+            if (offersPro) banner.show(message, isError, getPro, openPaywall) else banner.show(message, isError, actionLabel, onAction)
             currentOnShown()
         }
     }
@@ -239,8 +248,13 @@ fun FloatingBanner(
                 modifier = Modifier.weight(1f).padding(vertical = 12.dp),
             )
             if (actionLabel != null && onAction != null) {
-                TextButton(onClick = onAction) {
-                    Text(text = actionLabel, color = LocalContentColor.current)
+                TextButton(
+                    onClick = onAction,
+                    // The banner's own text colour (white on the dark note, dark red on the error), not the app's green:
+                    // inside the button LocalContentColor is already the button's own (Shahin, 2026-12-19: more contrast).
+                    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                ) {
+                    Text(text = actionLabel)
                 }
             }
             IconButton(onClick = onDismiss) {
@@ -278,6 +292,7 @@ private fun FloatingBannerDarkPreview() {
         Column {
             FloatingBanner(text = "Saved to My Trips.", onDismiss = {}, isError = false)
             FloatingBanner(text = "Couldn't save the stop.", onDismiss = {}, actionLabel = "Retry", onAction = {})
+            FloatingBanner(text = "You reached the upload limit. Delete some or get Pro for more.", onDismiss = {}, actionLabel = "Get Pro", onAction = {})
         }
     }
 }

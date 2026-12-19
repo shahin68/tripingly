@@ -86,7 +86,6 @@ internal fun PhotoCameraDialog(isShown: Boolean, onPhoto: (PickedImage) -> Unit,
         CameraPermissionGate { LiveCamera(onPhoto) }
         GlassIconButton(
             onClick = onDismiss,
-            blur = false,
             modifier = Modifier
                 .windowInsetsPadding(fullScreenInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(MaterialTheme.spacing.medium),

@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
@@ -30,27 +29,11 @@ import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
-
-/** The app's one backdrop, provided by `TripinglyTheme`: what [glassSource] marks shows blurred behind [GlassSurface]s. */
-internal val LocalGlass = staticCompositionLocalOf<HazeState?> { null }
 
 /**
- * Marks content (a list, a screen's background) that glass surfaces drawn over it blur. The floating bars
- * and sheets sit outside it, on top. A native view such as the map can't be blurred; glass over it is tinted.
- */
-@Composable
-fun Modifier.glassSource(): Modifier = LocalGlass.current?.let { then(Modifier.hazeSource(it)) } ?: this
-
-/**
- * Frosted glass: the content behind it blurred and tinted, with a thin light edge and a soft shadow. Used for
- * everything that floats: the top and bottom bars, map cards and sheets. Where blur isn't available (Android
- * before 12), or with [blur] off for glass over the native map, which can't be blurred, the tint is nearly
- * opaque instead, so text stays readable. [onLongClick] works only with [onClick]. Nothing under it gets touches through it.
+ * Glass: a surface in the glass colour, with a thin light edge and a soft shadow. Used for everything that floats:
+ * the top and bottom bars, map cards and sheets. Nothing behind it is blurred; how see-through it is comes from
+ * [GlassDefaults.TintAlpha]. [onLongClick] works only with [onClick]. Nothing under it gets touches through it.
  */
 @Composable
 fun GlassSurface(
@@ -60,18 +43,14 @@ fun GlassSurface(
     onLongClick: (() -> Unit)? = null,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     shadowElevation: Dp = GlassDefaults.ShadowElevation,
-    blur: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val glass = LocalGlass.current?.takeIf { blur }
     val colors = MaterialTheme.extendedColors
-    val tint = if (glass != null && HazeDefaults.blurEnabled()) colors.glass else colors.glass.copy(alpha = OPAQUE_TINT)
     Box(
         modifier = modifier
             .shadow(shadowElevation, shape, ambientColor = GlassDefaults.Shadow, spotColor = GlassDefaults.Shadow)
             .clip(shape)
-            .then(if (glass != null) Modifier.hazeEffect(glass, HazeStyle(backgroundColor = MaterialTheme.colorScheme.background, tints = emptyList(), blurRadius = GlassDefaults.BlurRadius, noiseFactor = 0f)) else Modifier)
-            .background(tint)
+            .background(GlassDefaults.opaqueTint)
             .border(GlassDefaults.Edge, colors.glassEdge, shape)
             // Every part of it takes touches, its gaps and text too: nothing under it (the map) gets a tap, a pan or a long
             // press through it (Shahin, 2026-12-01: the map moved under the header's search pill and the spot's card).
@@ -84,19 +63,23 @@ fun GlassSurface(
 object GlassDefaults {
     val ShadowElevation = 8.dp
     val Shadow = Color.Black.copy(alpha = 0.18f)
-    val Edge = 1.dp
-    internal val BlurRadius = 24.dp
+    /** The thin edge around all glass (Shahin, 2026-12-19: 0.5 dp, 1 dp was a bit much). A hand-drawn outline under a clip strokes it twice as wide: the clip keeps its inner half. */
+    val Edge = 0.5.dp
 
-    /** The tint of glass with nothing blurred behind it (over the native map): nearly opaque, as [GlassSurface] draws it. */
-    val opaqueTint: Color @Composable get() = MaterialTheme.extendedColors.glass.copy(alpha = OPAQUE_TINT)
+    /**
+     * How see-through glass is: 1 is solid, lower lets what's behind show through (nothing is blurred, so keep it
+     * high enough for text to read). Solid since Haze was removed (Shahin, 2026-12-19); see-through may come back.
+     */
+    const val TintAlpha = 1f
+
+    /** The colour [GlassSurface] is filled with, for parts drawn to match it. */
+    val opaqueTint: Color @Composable get() = MaterialTheme.extendedColors.glass.copy(alpha = TintAlpha)
 }
-
-private const val OPAQUE_TINT = 0.94f
 
 @Composable
 private fun GlassPreviewContent() {
     Box(Modifier.background(MaterialTheme.colorScheme.background).padding(MaterialTheme.spacing.medium)) {
-        LazyColumn(Modifier.glassSource(), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
             items(6) {
                 Box(Modifier.fillMaxWidth().size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
             }
@@ -104,7 +87,7 @@ private fun GlassPreviewContent() {
         GlassSurface(Modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.large)) {
             Column(Modifier.padding(MaterialTheme.spacing.medium)) {
                 Text("Glass", style = MaterialTheme.typography.titleMedium)
-                Text("Blurs what scrolls behind it", style = MaterialTheme.typography.bodyMedium)
+                Text("Floats over what scrolls behind it", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

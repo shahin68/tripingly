@@ -90,7 +90,6 @@ import com.falcon.tripingly.core.designsystem.component.SheetHeader
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.component.skeletonText
@@ -157,7 +156,6 @@ internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () 
         if (hasFailed) {
             ErrorScreen(
                 onRetry = { onAction(Action.OnRetryOffers) },
-                modifier = Modifier.glassSource(),
                 message = stringResource(Res.string.paywall_offers_failed),
                 retryLabel = stringResource(Res.string.paywall_retry),
                 contentPadding = padding,
@@ -174,8 +172,7 @@ internal fun PaywallScreen(state: State, onAction: (Action) -> Unit, onBack: () 
 @Composable
 private fun PaywallContent(state: State, screen: ProScreen?, onAction: (Action) -> Unit, padding: PaddingValues) {
     val onOpenLink = { link: ProPerkLink -> onAction(Action.OnOpenPerkLink(link)) }
-    // What the floating top bar blurs: the whole screen.
-    BoxWithConstraints(Modifier.fillMaxSize().glassSource()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val layoutDirection = LocalLayoutDirection.current
         val sides = WindowInsets.safeSides.asPaddingValues()
         val start = sides.calculateStartPadding(layoutDirection) + MaterialTheme.spacing.medium

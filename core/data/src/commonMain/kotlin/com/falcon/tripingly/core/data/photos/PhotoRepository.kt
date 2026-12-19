@@ -58,6 +58,12 @@ interface PhotoRepository {
     suspend fun setLiked(photo: Photo, liked: Boolean): AppResult<Unit, DataError.Network>
 }
 
+/** The photo answers the app handles by code. */
+object PhotoErrorCodes {
+    /** My photos at this stop, place or spot, or in total, reached the limit: retrying doesn't help. */
+    const val PHOTO_LIMIT_REACHED = "PHOTO_LIMIT_REACHED"
+}
+
 /** Turns a picked image into the JPEG that's uploaded; see [prepareJpeg]. */
 fun interface PhotoPreparer {
     fun prepare(image: ByteArray, maxEdge: Int, quality: Int): ByteArray?

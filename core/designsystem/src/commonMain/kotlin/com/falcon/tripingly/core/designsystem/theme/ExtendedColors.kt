@@ -10,12 +10,10 @@ import androidx.compose.ui.graphics.Color
 /** Colors Material's scheme has no role for: the glass tint and its edge (the map's own are [MapColors]). */
 @Immutable
 data class ExtendedColors(
-    /** What glass surfaces are tinted with over the blurred content behind them. */
+    /** The glass colour, drawn at [com.falcon.tripingly.core.designsystem.component.GlassDefaults.TintAlpha]. */
     val glass: Color,
-    /** The thin light edge that sets glass apart from what's behind it. */
+    /** The thin edge that sets glass apart from what's behind it (dark in light mode, light in dark mode). */
     val glassEdge: Color,
-    /** The drop-down menu's thin edge: darker than glass's in light mode, so the card's edge shows over light screens. */
-    val menuEdge: Color,
     /**
      * A stop's pin and the plan line joining a day's stops: the brand green, light on the dark map (Shahin's "Ivy
      * stops" on the graphite map, 2026-11-08).
@@ -56,8 +54,8 @@ data class ExtendedColors(
 
 internal val LightExtendedColors = ExtendedColors(
     glass = GlassLight,
+    // Darker than the old white edge, so solid white glass stands out on light screens (Shahin, 2026-12-19).
     glassEdge = GlassEdgeLight,
-    menuEdge = MenuEdgeLight,
     stop = IvyLight,
     onStop = OnIvyLight,
     onStopIcon = OnIvyLight,
@@ -78,7 +76,6 @@ internal val LightExtendedColors = ExtendedColors(
 internal val DarkExtendedColors = ExtendedColors(
     glass = GlassDark,
     glassEdge = GlassEdgeDark,
-    menuEdge = GlassEdgeDark,
     stop = IvyDark,
     onStop = OnIvyDark,
     onStopIcon = IvyDeepDark,

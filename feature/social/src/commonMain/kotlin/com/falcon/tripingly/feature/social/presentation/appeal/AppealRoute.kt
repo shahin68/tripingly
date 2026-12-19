@@ -38,7 +38,6 @@ import com.falcon.tripingly.core.designsystem.component.PhotoImage
 import com.falcon.tripingly.core.designsystem.component.PhotoSize
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -85,7 +84,7 @@ internal fun AppealScreen(
         ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) })
         val sent = state.sent?.asString()
         LaunchedEffect(sent) { sent?.let(onSent) }
-        Box(Modifier.fillMaxSize().glassSource().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().padding(screenContentPadding(padding)),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large),

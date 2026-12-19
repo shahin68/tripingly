@@ -131,7 +131,12 @@ private fun TripMembersRoute(
         }
     }
     // Outside both sheets, so a message (Undo after adding someone) outlives the sheet it came from.
-    ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.DismissMessage) }, isError = state.message !is UiText.Note)
+    ShowMessage(
+        message = state.message?.asString(),
+        onShown = { onAction(Action.DismissMessage) },
+        isError = state.message !is UiText.Note,
+        offersPro = state.message is UiText.ProOffer,
+    )
     val added = state.added
     ShowMessage(
         message = added?.let { stringResource(Res.string.members_added, it.displayName) },

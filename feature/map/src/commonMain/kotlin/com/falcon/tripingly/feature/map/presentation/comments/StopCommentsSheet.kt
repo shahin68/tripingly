@@ -651,7 +651,7 @@ private fun CommentRow(
                     if (comment.canDelete) {
                         DropdownAction(stringResource(Res.string.map_comment_delete), isDestructive = true, icon = TripinlyIcons.Delete) { onAction(Action.OnDelete(comment)) }
                     } else {
-                        DropdownAction(stringResource(Res.string.map_comment_report), icon = TripinlyIcons.Flag) { onAction(Action.OnReport(comment)) }
+                        DropdownAction(stringResource(Res.string.map_comment_report), icon = TripinlyIcons.Report) { onAction(Action.OnReport(comment)) }
                     },
                 ),
             )

@@ -32,7 +32,6 @@ import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -104,7 +103,6 @@ internal fun PersonProfileScreen(
                 message = stringResource(Res.string.social_profile_not_found),
                 contentPadding = contentPadding,
                 illustration = Illustration.ProfileMissing,
-                modifier = Modifier.glassSource(),
             )
             return@Scaffold
         }
@@ -119,12 +117,10 @@ internal fun PersonProfileScreen(
             },
             contentPadding = contentPadding,
         ) {
-            // What the floating top bar blurs: the profile, its skeleton and its error screen alike.
             LoadStateContent(
                 isLoading = state.profile == null && state.isLoading,
                 errorMessage = state.loadError?.asString(),
                 onRetry = { onAction(Action.Retry) },
-                modifier = Modifier.glassSource(),
                 contentPadding = contentPadding,
                 // The profile's own layout, drawn from placeholders.
                 loading = {
@@ -216,7 +212,7 @@ private fun ProfileMenu(onAction: (Action) -> Unit) {
             expanded = expanded,
             onDismissRequest = { expanded = false },
             actions = listOf(
-                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = TripinlyIcons.Flag) { onAction(Action.Person.Report) },
+                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = TripinlyIcons.Report) { onAction(Action.Person.Report) },
                 DropdownAction(stringResource(Res.string.social_block), isDestructive = true, icon = TripinlyIcons.Block) { onAction(Action.Person.Block) },
             ),
         )

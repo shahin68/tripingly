@@ -95,8 +95,8 @@ data class DropdownAction(
  * the corner nearest that button while its rows slide in from that side, nearest first; closing plays it back.
  * One [Animatable] read only in graphicsLayer and drawing, so nothing is measured again while it moves. The popup
  * keeps room around the card, so its slight shadow is never cut, and the rows reach the card's edges, so the first
- * and last ripples fill its rounded corners. Popups open in their own window, where glass blur can't reach, so
- * the glass is the map's near-opaque tint. Put it in a `Box` together with the button that opens it.
+ * and last ripples fill its rounded corners. The card is never more see-through than [MENU_TINT_ALPHA], whatever
+ * [GlassDefaults.TintAlpha] is. Put it in a `Box` together with the button that opens it.
  *
  * A [side] other than [MenuSide.Auto] lines it up with that edge of the button wherever the button is: for a button
  * that can sit near the screen's middle and change its width (Explore's filter chips), so the menu never flips sides.
@@ -145,8 +145,8 @@ fun AppDropdownMenu(
     val positionProvider = remember(density, side) {
         with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), side, placement) { keyboardTop } }
     }
-    val tint = MaterialTheme.extendedColors.glass.copy(alpha = MENU_TINT_ALPHA)
-    val edge = MaterialTheme.extendedColors.menuEdge
+    val tint = MaterialTheme.extendedColors.glass.copy(alpha = maxOf(GlassDefaults.TintAlpha, MENU_TINT_ALPHA))
+    val edge = MaterialTheme.extendedColors.glassEdge
     val contentColor = MaterialTheme.colorScheme.onSurface
     Popup(
         popupPositionProvider = positionProvider,
@@ -174,7 +174,7 @@ fun AppDropdownMenu(
                             drawContent()
                             val card = motion.card(progress.value)
                             // Twice the edge: the clip keeps its inner half.
-                            drawOutline(bloomShape(card, placement.value).createOutline(size, layoutDirection, this), edge, style = Stroke(GlassDefaults.Edge.toPx()))
+                            drawOutline(bloomShape(card, placement.value).createOutline(size, layoutDirection, this), edge, style = Stroke(GlassDefaults.Edge.toPx() * 2))
                         }
                         .width(IntrinsicSize.Max)
                         .widthIn(min = MenuMinWidth)
@@ -428,7 +428,7 @@ private val RowSlide = 14.dp
 private val RowSidePadding = 16.dp
 /** Extra room above the first row and below the last, so their icon tile sits as far from the card's edge as from its side. */
 private val RowEdgeInset = RowSidePadding - (MenuRowHeight - IconTileSize) / 2
-/** Nearly opaque, a little more than the map's glass (Shahin, 2026-11-22). */
+/** At least nearly opaque (Shahin, 2026-11-22): glass solid (1) makes the menu solid too. */
 private const val MENU_TINT_ALPHA = 0.98f
 
 // The position provider keeps the card inside the window; the shadow's room may reach past its edge, so the window

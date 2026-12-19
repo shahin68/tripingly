@@ -6,10 +6,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import com.falcon.tripingly.core.designsystem.component.LocalGlass
 import com.falcon.tripingly.core.designsystem.component.LocalMessageBanner
 import com.falcon.tripingly.core.designsystem.component.rememberMessageBanner
-import dev.chrisbanes.haze.rememberHazeState
 
 private val LightColorScheme = lightColorScheme(
     primary = IvyLight,
@@ -81,8 +79,6 @@ fun TripinglyTheme(
     CompositionLocalProvider(
         LocalSpacing provides Spacing(),
         LocalExtendedColors provides if (darkTheme) DarkExtendedColors else LightExtendedColors,
-        // One backdrop for the whole app: content marked as a glass source shows blurred behind glass surfaces.
-        LocalGlass provides rememberHazeState(),
         LocalMessageBanner provides rememberMessageBanner(),
     ) {
         MaterialTheme(

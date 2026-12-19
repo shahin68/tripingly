@@ -5,11 +5,12 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.falcon.tripingly.core.designsystem.theme.spacing
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -61,7 +63,7 @@ import kotlinx.coroutines.launch
  * (Shahin, 2026-11-13); while
  * [dismissEnabled] is false (saving) the user can't. It hides while its screen isn't on top (see [LocalScreenOnTop]) and
  * comes back when it is, still open in the view model. [halfHigh]: it opens half high first (Material's peek), and a
- * drag or a tap on its handle takes it to its full height and back. It slides up with Material's fast spatial motion,
+ * drag takes it to its full height and back (no handle since 2026-12-19). It slides up with Material's fast spatial motion,
  * not the default one, so one sheet handing over to another (the map's details and its photos or comments) is quick
  * (Shahin, 2026-11-12); what's inside the sheet keeps the app's own motion. [followsKeyboard] false: a sheet with no
  * field to type in doesn't rise over the keyboard, so one coming back from a sheet that typed (the members after Add
@@ -218,17 +220,9 @@ fun <T : Any> AppBottomSheet(
                     }
                     insets.union(WindowInsets.bottomSystemBar)
                 },
-                dragHandle = {
-                    BottomSheetDefaults.DragHandle(
-                        modifier = if (halfHigh) {
-                            Modifier.clickable(interactionSource = null, indication = null) {
-                                scope.launch { if (sheetState.currentValue == SheetValue.Expanded) sheetState.partialExpand() else sheetState.expand() }
-                            }
-                        } else {
-                            Modifier
-                        },
-                    )
-                },
+                // No handle (Shahin, 2026-12-19): the sheet still drags down and ✕ closes it. In its place a gap as wide as
+                // the header's sides, so ✕ sits as far below the top as from the side.
+                dragHandle = { Spacer(Modifier.height(MaterialTheme.spacing.large)) },
             ) {
                 MaterialTheme(colorScheme = MaterialTheme.colorScheme, motionScheme = motion, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
                     // Back goes to the sheet before, not out of the chain.

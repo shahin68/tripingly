@@ -19,7 +19,6 @@ import com.falcon.tripingly.core.designsystem.component.EmptyState
 import com.falcon.tripingly.core.designsystem.component.Illustration
 import com.falcon.tripingly.core.designsystem.component.LoadStateContent
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.ui.UiText
@@ -49,6 +48,7 @@ fun HomeScreen(
         message = state.message?.asString(),
         onShown = { onAction(Action.DismissMessage) },
         isError = state.message !is UiText.Note,
+        offersPro = state.message is UiText.ProOffer,
     )
     // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
     AppPullToRefresh(
@@ -57,12 +57,10 @@ fun HomeScreen(
         contentPadding = contentPadding,
         modifier = modifier,
     ) {
-        // What the floating bars blur: the trips, their skeleton, the empty and the error screen alike.
         LoadStateContent(
             isLoading = !state.hasLoaded,
             errorMessage = state.loadError?.asString(),
             onRetry = { onAction(Action.Trips.Refresh) },
-            modifier = Modifier.glassSource(),
             contentPadding = contentPadding,
             loading = { TimelineSkeleton(contentPadding) },
         ) {

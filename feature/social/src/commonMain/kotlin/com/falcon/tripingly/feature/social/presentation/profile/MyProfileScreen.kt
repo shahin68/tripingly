@@ -28,7 +28,6 @@ import com.falcon.tripingly.core.designsystem.component.SegmentedToggleOption
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.onTopEndCorner
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -98,12 +97,10 @@ internal fun MyProfileScreen(
         },
         contentPadding = contentPadding,
     ) {
-        // What the floating bars blur: the profile, its skeleton and its error screen alike.
         LoadStateContent(
             isLoading = state.profile == null && state.isLoading,
             errorMessage = state.loadError?.asString(),
             onRetry = { onAction(Action.Retry) },
-            modifier = Modifier.glassSource(),
             contentPadding = contentPadding,
             loading = { MyProfileSkeleton(segment, contentPadding) },
         ) {

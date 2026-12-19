@@ -50,10 +50,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /** The three tabs, in the bottom bar's order, with the title each shows in the top bar. */
-internal enum class MainTab(val label: StringResource, val icon: Painter, val title: StringResource = label, val hasSearch: Boolean = false) {
-    Trips(Res.string.tab_trips, TripinlyIcons.Trip, Res.string.tab_trips_title, hasSearch = true),
-    Explore(Res.string.tab_explore, TripinlyIcons.Explore, hasSearch = true),
-    Profile(Res.string.tab_profile, TripinlyIcons.Person),
+internal enum class MainTab(val label: StringResource, val icon: Painter, val selectedIcon: Painter, val title: StringResource = label, val hasSearch: Boolean = false) {
+    Trips(Res.string.tab_trips, TripinlyIcons.Trip, TripinlyIcons.TripOn, Res.string.tab_trips_title, hasSearch = true),
+    Explore(Res.string.tab_explore, TripinlyIcons.Explore, TripinlyIcons.ExploreOn, hasSearch = true),
+    Profile(Res.string.tab_profile, TripinlyIcons.Person, TripinlyIcons.PersonOn),
 }
 
 /**
@@ -92,7 +92,7 @@ internal fun MainTabs(
     // A link about one of my photos: the Profile tab opens it.
     val showPhotoId by deepLinks.photoRequested.collectAsStateWithLifecycle()
     LaunchedEffect(showPhotoId) { if (showPhotoId != null) pagerState.scrollToPage(MainTab.Profile.ordinal) }
-    val items = tabs.map { NavBarItem(stringResource(it.label), it.icon, hasBadge = it == MainTab.Profile && hasUnseenNotifications) }
+    val items = tabs.map { NavBarItem(stringResource(it.label), it.icon, it.selectedIcon, hasBadge = it == MainTab.Profile && hasUnseenNotifications) }
     val shown = tabs[pagerState.currentPage]
     var searching by rememberSaveable { mutableStateOf(emptySet<MainTab>()) }
     // Only a tap on the search button brings the keyboard, not a swipe back to a tab whose search is open.

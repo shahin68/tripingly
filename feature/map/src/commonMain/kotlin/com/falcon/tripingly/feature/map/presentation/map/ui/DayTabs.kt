@@ -303,7 +303,7 @@ private val DayPillHeight = 48.dp
 private fun DayTabsPreview(@PreviewParameter(DayTabsPreviewStates::class) tabs: DayTabsState) {
     TripinglyTheme {
         Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(MaterialTheme.spacing.medium)) {
-            GlassSurface(blur = false) { DayTabs(tabs = tabs, canAddDay = true, onAction = {}) }
+            GlassSurface { DayTabs(tabs = tabs, canAddDay = true, onAction = {}) }
         }
     }
 }
@@ -313,7 +313,7 @@ private fun DayTabsPreview(@PreviewParameter(DayTabsPreviewStates::class) tabs: 
 private fun DayTabsDarkPreview() {
     TripinglyTheme(darkTheme = true) {
         Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(MaterialTheme.spacing.medium)) {
-            GlassSurface(blur = false) { DayTabs(tabs = DayTabsPreviewStates().values.first(), canAddDay = false, onAction = {}) }
+            GlassSurface { DayTabs(tabs = DayTabsPreviewStates().values.first(), canAddDay = false, onAction = {}) }
         }
     }
 }

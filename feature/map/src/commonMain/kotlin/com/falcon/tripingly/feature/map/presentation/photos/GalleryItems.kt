@@ -234,7 +234,7 @@ private fun GalleryViewer(
                     },
                 )
             } else {
-                listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
+                listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Report, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
             }
         },
         endActions = { photo ->
@@ -261,7 +261,12 @@ private fun GalleryViewer(
         },
     )
     // The sheet under it is away while it's open: the viewer says what went wrong, and asks before deleting.
-    ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
+    ShowMessage(
+        message = state.message?.asString(),
+        onShown = { onAction(Action.OnDismissMessage) },
+        isError = state.message !is UiText.Note,
+        offersPro = state.message is UiText.ProOffer,
+    )
     state.photoToDelete?.let { DeletePhotoDialog(it, onAction) }
     if (state.photoToRemove != null) RemovePhotoDialog(onAction)
 }

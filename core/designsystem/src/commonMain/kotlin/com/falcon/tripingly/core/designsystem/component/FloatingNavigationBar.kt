@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -63,8 +65,8 @@ import kotlinx.coroutines.launch
 
 /** One tab of a [FloatingNavigationBar]. */
 @Immutable
-/** One tab; [hasBadge] puts a red dot on its icon (something new waits there). */
-data class NavBarItem(val label: String, val icon: Painter, val hasBadge: Boolean = false)
+/** One tab; [selectedIcon] (the filled one) rises into [icon] as the pill covers the tab; [hasBadge] puts a red dot on its icon (something new waits there). */
+data class NavBarItem(val label: String, val icon: Painter, val selectedIcon: Painter = icon, val hasBadge: Boolean = false)
 
 /**
  * The app's bottom bar: a floating rounded glass bar whose selected tab sits in a filled accent pill. The bar
@@ -164,7 +166,7 @@ fun FloatingNavigationBar(
             ) {
                 val selected = pagerState.currentPage
                 items.forEachIndexed { index, item ->
-                    NavBarTab(item, selected = index == selected, onClick = { select(index) }, Modifier.weight(1f))
+                    NavBarTab(item, selected = index == selected, fill = { (1f - abs(position() - index)).coerceIn(0f, 1f) }, onClick = { select(index) }, Modifier.weight(1f))
                 }
             }
         }
@@ -184,8 +186,13 @@ internal fun settledTab(position: Float, velocity: Float, lastIndex: Int): Int {
 /** Pixels a second above which a let-go pill counts as flicked. */
 private const val FLICK_VELOCITY = 600f
 
+/**
+ * One tab. [fill] is how much the pill covers it (0..1), read only while drawing: the filled icon rises from the bottom
+ * as the pill arrives (the outline stays above the fill line) and drains as it leaves. It follows taps, drags and
+ * swipes and never recomposes (Shahin, 2026-12-19: fill only, as cheap as possible).
+ */
 @Composable
-private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NavBarTab(item: NavBarItem, selected: Boolean, fill: () -> Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -198,8 +205,11 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall, Alignment.CenterVertically),
     ) {
         Box {
-            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(NavBarDefaults.IconSize))
-            // Beside the icon's top end, without a ring: behind it is blurred glass of no one colour (Shahin, 2026-11-08).
+            Box(Modifier.size(NavBarDefaults.IconSize)) {
+                Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = false))
+                Icon(item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = true))
+            }
+            // Beside the icon's top end, without a ring: behind it is glass, which may be see-through (Shahin, 2026-11-08).
             if (item.hasBadge) NewIndicator(Modifier.align(Alignment.TopEnd).offset(x = NavBarDefaults.BadgeShiftX, y = -NavBarDefaults.BadgeShiftY), strokeWidth = 0.dp)
         }
         Text(
@@ -209,6 +219,14 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** Draws only the part below the fill line ([filled]) or the part above it; the fill line rises with [fill]. */
+private fun Modifier.fillClip(fill: () -> Float, filled: Boolean) = drawWithContent {
+    val line = size.height * (1f - fill())
+    clipRect(left = -size.width, right = 2 * size.width, top = if (filled) line else -size.height, bottom = if (filled) 2 * size.height else line) {
+        this@drawWithContent.drawContent()
     }
 }
 
@@ -225,10 +243,10 @@ private object NavBarDefaults {
 }
 
 private val PreviewTabs = listOf(
-    NavBarItem("Trips", TripinlyIcons.Trip),
-    NavBarItem("Explore", TripinlyIcons.Explore),
+    NavBarItem("Trips", TripinlyIcons.Trip, TripinlyIcons.TripOn),
+    NavBarItem("Explore", TripinlyIcons.Explore, TripinlyIcons.ExploreOn),
     NavBarItem("Search", TripinlyIcons.Search),
-    NavBarItem("Profile", TripinlyIcons.Person, hasBadge = true),
+    NavBarItem("Profile", TripinlyIcons.Person, TripinlyIcons.PersonOn, hasBadge = true),
 )
 
 @Composable

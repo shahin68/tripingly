@@ -3,6 +3,7 @@ package com.falcon.tripingly
 import com.falcon.tripingly.core.data.account.SessionRepository
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.designsystem.component.LocalMyUserId
+import com.falcon.tripingly.core.designsystem.component.LocalOpenPaywall
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -256,7 +257,14 @@ private fun MainNavigation() {
                 value = true
             }
             // Only the top screen shows its sheets: under the screen a back swipe leaves, they'd cover it.
-            CompositionLocalProvider(LocalScreenOnTop provides (key == backStack.lastOrNull()), LocalScreenArrived provides arrived, LocalMyUserId provides myUserId) {
+            // A banner's Get Pro (a free limit Pro lifts) opens the paywall over this screen; its sheets come back after.
+            val openPaywall = remember(backStack) { { backStack.openOnce(Paywall) } }
+            CompositionLocalProvider(
+                LocalScreenOnTop provides (key == backStack.lastOrNull()),
+                LocalScreenArrived provides arrived,
+                LocalMyUserId provides myUserId,
+                LocalOpenPaywall provides openPaywall,
+            ) {
                 when (key) {
                     is Home -> MainTabs(
                         onOpenTrip = { backStack.openOnce(TripMap(it)) },

@@ -63,7 +63,6 @@ import com.falcon.tripingly.core.designsystem.component.ToggleButton
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
 import com.falcon.tripingly.core.designsystem.component.TrustStar
 import com.falcon.tripingly.core.designsystem.component.TrustStarDefaults
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberHaptics
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.component.skeleton
@@ -158,7 +157,7 @@ private fun NotificationList(state: State, onAction: (Action) -> Unit, contentPa
     AppPullToRefresh(isRefreshing = state.isRefreshing, onRefresh = { onAction(Action.OnRetry) }, contentPadding = contentPadding) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().glassSource(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         ) {

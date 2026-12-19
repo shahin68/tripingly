@@ -61,7 +61,6 @@ internal fun JoinRequestsPill(requests: JoinRequestsState, onClick: () -> Unit, 
                 onLongClick()
             }
         },
-        blur = false,
     ) {
         Row(modifier = Modifier.padding(MaterialTheme.spacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
             AvatarStack(requests.people, size = FacesSize)

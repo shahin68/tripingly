@@ -75,12 +75,12 @@ internal val ControlFillDark = Color(0xFF3A403C)
 // A place's pin on the dark map: softer than the secondary grey, so the stops lead.
 internal val MapPlaceDark = Color(0xFF8E9A92)
 
-// Glass: what the floating bars, sheets and cards are tinted with over the blur.
+// Glass: the floating bars, sheets and cards (their see-through comes from GlassDefaults.TintAlpha).
 internal val GlassLight = Color(0x9EFFFFFF)
 internal val GlassDark = Color(0x99181A19)
-internal val GlassEdgeLight = Color(0x99FFFFFF)
+// 10 % ink, menus included (Shahin, 2026-12-19: a touch less grey than the menus' old 12 %).
+internal val GlassEdgeLight = Color(0x1A15171C)
 internal val GlassEdgeDark = Color(0x14FFFFFF)
-internal val MenuEdgeLight = Color(0x1F15171C)
 
 /**
  * What the map draws the same in light and dark: the new dot and the routes. Stops, the plan line and places
