@@ -217,15 +217,15 @@ const PARTS = {
   // I2 picked 2026-12-15: rounder infinity
   infinity: P({"out": ["M12 12c-1.4-1.9-2.9-3.6-5-3.6a3.6 3.6 0 1 0 0 7.2c2.1 0 3.6-1.7 5-3.6s2.9-3.6 5-3.6a3.6 3.6 0 1 1 0 7.2c-2.1 0-3.6-1.7-5-3.6z"]}),
   // basics (lines only)
-  back: P({ out: ['M18.4 12H5.6', 'M11 6.6 5.6 12l5.4 5.4'], w: 2.25 / 1.75 }), // K3 picked 2026-12-15: 2.25 line, shorter tail and arms
-  up: P({ out: ['M12 18.4V5.6', 'M6.6 11 12 5.6l5.4 5.4'], w: 2.25 / 1.75 }), // same as Back
-  close: P({ out: ['M7 7l10 10', 'M17 7 7 17'], w: 2.25 / 1.75 }), // thicker basics like Back
-  plus: P({ out: ['M12 5.6v12.8', 'M5.6 12h12.8'], w: 2.25 / 1.75 }), // thicker basics like Back
-  minus: P({ out: ['M5.6 12h12.8'], w: 2.25 / 1.75 }), // thicker basics like Add
-  check: P({ out: ['M5.7 12.4l4 4L18.2 7.6'], w: 2.25 / 1.75 }), // thicker basics like Back
-  chevR: P({ out: ['M9.8 6.6 15.2 12l-5.4 5.4'], w: 2.25 / 1.75 }), // thicker basics like Back
-  chevD: P({ out: ['M6.6 9.8 12 15.2l5.4-5.4'], w: 2.25 / 1.75 }), // thicker basics like Back
-  chevU: P({ out: ['M6.6 14.2 12 8.8l5.4 5.4'], w: 2.25 / 1.75 }), // thicker basics like Back
+  back: P({ out: ['M18.4 12H5.6', 'M11 6.6 5.6 12l5.4 5.4'] }), // K3 picked 2026-12-15 (shorter tail and arms); one 1.75 line like every icon (Shahin 2026-12-19)
+  up: P({ out: ['M12 18.4V5.6', 'M6.6 11 12 5.6l5.4 5.4'] }),
+  close: P({ out: ['M7 7l10 10', 'M17 7 7 17'] }),
+  plus: P({ out: ['M12 5.6v12.8', 'M5.6 12h12.8'] }),
+  minus: P({ out: ['M5.6 12h12.8'] }),
+  check: P({ out: ['M5.7 12.4l4 4L18.2 7.6'] }),
+  chevR: P({ out: ['M9.8 6.6 15.2 12l-5.4 5.4'] }),
+  chevD: P({ out: ['M6.6 9.8 12 15.2l5.4-5.4'] }),
+  chevU: P({ out: ['M6.6 14.2 12 8.8l5.4 5.4'] }),
   dotsV: P({ dots: [[12, 5.5, 1.85], [12, 12, 1.85], [12, 18.5, 1.85]] }), // D2 picked 2026-12-15, dots a bit smaller 13:40 (2.2 -> 1.85)
   dotsH: P({ dots: [[5.5, 12, 1.85], [12, 12, 1.85], [18.5, 12, 1.85]] }), // same as dotsV, turned
   // add-ons (small marks that ride on a part)
