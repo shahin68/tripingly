@@ -4,6 +4,7 @@ import com.falcon.tripingly.core.designsystem.component.Gliding
 import com.falcon.tripingly.core.designsystem.component.RowGlide
 import com.falcon.tripingly.core.designsystem.component.RowFade
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.SizeTransform
@@ -38,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +61,7 @@ import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.floatingBottom
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.zIndex
@@ -420,11 +423,17 @@ internal fun MapButtons(
 
 @Composable
 private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, canHidePlaces: Boolean, canFit: Boolean, onAction: (MapAction) -> Unit) {
-    GlassButtonColumn() {
+    GlassButtonColumn {
         // Comes and goes when a visitor joins or leaves: the column grows down from its top and shrinks back.
         AnimatedVisibility(canHidePlaces, enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(), exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                IconButton(onClick = { onAction(MapAction.Days.TogglePlaces) }) {
+                // Pins off reads as switched on: the picked walk button's circle, in the theme's opposite (Shahin, 2026-12-19).
+                val container by animateColorAsState(if (arePlacesHidden) MaterialTheme.colorScheme.onSurface else Color.Transparent)
+                val content by animateColorAsState(if (arePlacesHidden) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.onSurface)
+                IconButton(
+                    onClick = { onAction(MapAction.Days.TogglePlaces) },
+                    colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
+                ) {
                     if (arePlacesHidden) {
                         Icon(TripinlyIcons.LayersOff, contentDescription = stringResource(Res.string.map_show_places))
                     } else {
