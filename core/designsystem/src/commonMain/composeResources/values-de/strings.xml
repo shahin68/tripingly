@@ -59,4 +59,6 @@
     <string name="profile_photo_remove">Foto entfernen</string>
     <!-- Trust star on an avatar -->
     <string name="trusted_star">Vertrauenswürdiges Mitglied</string>
+    <!-- Banner action on a free limit that Pro lifts; opens the paywall -->
+    <string name="common_get_pro">Pro holen</string>
 </resources>

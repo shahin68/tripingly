@@ -5,9 +5,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.account.SessionRepository
+import com.falcon.tripingly.core.data.photos.PhotoErrorCodes
 import com.falcon.tripingly.core.data.photos.PhotoRepository
 import com.falcon.tripingly.core.data.photos.PhotoUpload
 import com.falcon.tripingly.core.data.social.SocialRepository
+import com.falcon.tripingly.core.data.trips.hasCode
 import com.falcon.tripingly.core.model.account.SessionState
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
@@ -67,6 +69,19 @@ class PhotosViewModel(
 
     init {
         load()
+        // A photo over the limit doesn't go up by retrying: it leaves the uploads and the banner says why, with Get Pro
+        // when Pro lifts the limit (Shahin, 2026-12-19).
+        viewModelScope.launch {
+            photoRepository.uploads(owner).collect { uploads ->
+                uploads.forEach { upload ->
+                    val error = (upload.state as? PhotoUpload.State.Failed)?.error
+                    if (error?.hasCode(PhotoErrorCodes.PHOTO_LIMIT_REACHED) == true) {
+                        photoRepository.dismissUpload(upload.key)
+                        ui.update { it.copy(message = error.toUiText()) }
+                    }
+                }
+            }
+        }
     }
 
     fun onAction(action: Action) {

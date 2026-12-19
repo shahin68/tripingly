@@ -48,6 +48,7 @@ fun HomeScreen(
         message = state.message?.asString(),
         onShown = { onAction(Action.DismissMessage) },
         isError = state.message !is UiText.Note,
+        offersPro = state.message is UiText.ProOffer,
     )
     // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
     AppPullToRefresh(

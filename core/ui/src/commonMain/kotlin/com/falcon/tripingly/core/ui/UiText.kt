@@ -44,6 +44,9 @@ sealed interface UiText {
     /** A confirmation or note, not an error ("Saved to My Trips."): the banner shows it in neutral colors. */
     data class Note(val text: UiText) : UiText
 
+    /** A free limit that Pro lifts (the server's `details.upgrade`): the banner offers Get Pro beside it. */
+    data class ProOffer(val text: UiText) : UiText
+
     @Composable
     fun asString(): String = when (this) {
         is Resource -> stringResource(resource, *args.map { if (it is UiText) it.asString() else it }.toTypedArray())
@@ -51,6 +54,7 @@ sealed interface UiText {
         is Server -> text
         is Joined -> "${first.asString()} ${second.asString()}"
         is Note -> text.asString()
+        is ProOffer -> text.asString()
     }
 }
 
@@ -58,7 +62,7 @@ sealed interface UiText {
  * Errors without specific handling: the server's message when it sent one.
  * `NOT_FOUND` reads "isn't available" (private resources look the same as missing ones).
  */
-fun DataError.Network.toUiText(): UiText = when (this) {
+fun DataError.Network.toUiText(): UiText = offeringPro(when (this) {
     is DataError.Network.Api -> when (code) {
         "NOT_FOUND" -> UiText.Resource(Res.string.error_not_available)
         "FORBIDDEN" -> UiText.Resource(Res.string.error_forbidden)
@@ -71,13 +75,17 @@ fun DataError.Network.toUiText(): UiText = when (this) {
     DataError.Network.Serialization,
     is DataError.Network.Unknown,
     -> UiText.Resource(Res.string.error_unknown)
-}
+})
 
 /**
  * What failed, then why: [failed] is our sentence ("Couldn't load your trips."), followed by the server's
  * message or the connection problem. Without a known reason it only adds "Try again."
  */
-fun DataError.Network.toUiText(failed: StringResource): UiText = UiText.Joined(UiText.Resource(failed), reason())
+fun DataError.Network.toUiText(failed: StringResource): UiText = offeringPro(UiText.Joined(UiText.Resource(failed), reason()))
+
+/** A limit Pro lifts says so with `details.upgrade` (only for people without Pro): its text then offers Get Pro. */
+private fun DataError.Network.offeringPro(text: UiText): UiText =
+    if (this is DataError.Network.Api && details["upgrade"] == "true") UiText.ProOffer(text) else text
 
 private fun DataError.Network.reason(): UiText = when (this) {
     is DataError.Network.Api -> when (code) {

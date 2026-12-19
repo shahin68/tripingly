@@ -5,6 +5,7 @@ import com.falcon.tripingly.core.common.error.DataError
 import com.falcon.tripingly.core.common.result.AppResult
 import com.falcon.tripingly.core.data.photos.FakePhotoRepository
 import com.falcon.tripingly.core.data.photos.PhotoRepository
+import com.falcon.tripingly.core.data.photos.PhotoUpload
 import com.falcon.tripingly.core.data.social.FakeSocialRepository
 import com.falcon.tripingly.core.model.photo.Photo
 import com.falcon.tripingly.core.model.photo.PhotoOwner
@@ -12,6 +13,7 @@ import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.social.PlaceLiveChange
 import com.falcon.tripingly.core.model.trip.UserSummary
+import com.falcon.tripingly.core.ui.UiText
 import com.falcon.tripingly.feature.map.presentation.photos.PhotosViewModel.Action
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -259,6 +261,35 @@ class PhotosViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.photoToRemove)
         assertTrue(viewModel.uiState.value.photos.isEmpty())
+    }
+
+    @Test
+    fun `a photo over a limit Pro lifts leaves the uploads and the banner offers Get Pro`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val limit = DataError.Network.Api(422, "PHOTO_LIMIT_REACHED", "You reached the upload limit.", mapOf("scope" to "location", "upgrade" to "true"))
+
+        photos.sending.value = listOf(
+            PhotoUpload("over", STOP, PhotoUpload.State.Failed(limit)),
+            PhotoUpload("offline", STOP, PhotoUpload.State.Failed(DataError.Network.NoInternet)),
+        )
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf("offline"), viewModel.uiState.value.uploads.map { it.key })
+        assertEquals(UiText.ProOffer(UiText.Server("You reached the upload limit.")), viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `a Pro member over the limit gets the message without Get Pro`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        val limit = DataError.Network.Api(422, "PHOTO_LIMIT_REACHED", "You reached the upload limit.", mapOf("scope" to "location"))
+
+        photos.sending.value = listOf(PhotoUpload("over", STOP, PhotoUpload.State.Failed(limit)))
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.uploads.isEmpty())
+        assertEquals(UiText.Server("You reached the upload limit."), viewModel.uiState.value.message)
     }
 
     private fun photo(id: String, owner: PhotoOwner, uploaderId: String = "u1") = Photo(

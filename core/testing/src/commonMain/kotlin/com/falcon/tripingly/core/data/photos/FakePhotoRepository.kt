@@ -10,7 +10,6 @@ import com.falcon.tripingly.core.model.photo.PickedImage
 import com.falcon.tripingly.core.model.photo.PhotoWithPlace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlin.uuid.Uuid
@@ -29,7 +28,10 @@ class FakePhotoRepository : PhotoRepository {
 
     override fun hasPublicAlbum(markerId: String): Flow<Boolean?> = publicAlbums.map { it[markerId] }
 
-    override fun uploads(owner: PhotoOwner): Flow<List<PhotoUpload>> = flowOf(emptyList())
+    /** Photos this device is sending (the fake's own uploads finish at once, so only tests put any here). */
+    val sending = MutableStateFlow<List<PhotoUpload>>(emptyList())
+
+    override fun uploads(owner: PhotoOwner): Flow<List<PhotoUpload>> = sending.map { uploads -> uploads.filter { it.owner == owner } }
 
     /** Every grid asked for from the server, in order. */
     val loads = mutableListOf<PhotoOwner>()
@@ -49,7 +51,7 @@ class FakePhotoRepository : PhotoRepository {
 
     override fun retryUpload(key: String) = Unit
 
-    override fun dismissUpload(key: String) = Unit
+    override fun dismissUpload(key: String) = sending.update { uploads -> uploads.filterNot { it.key == key } }
 
     /** What the server would send as my profile's photos, and as someone's ([theirs], by username). */
     var mine: List<PhotoWithPlace> = emptyList()

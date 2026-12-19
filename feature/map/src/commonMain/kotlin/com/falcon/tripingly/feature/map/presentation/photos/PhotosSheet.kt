@@ -157,7 +157,12 @@ fun PhotosScreen(
     isTripOwner: Boolean = false,
     isTripPublic: Boolean = false,
 ) {
-    ShowMessage(message = state.message?.asString(), onShown = { onAction(Action.OnDismissMessage) }, isError = state.message !is UiText.Note)
+    ShowMessage(
+        message = state.message?.asString(),
+        onShown = { onAction(Action.OnDismissMessage) },
+        isError = state.message !is UiText.Note,
+        offersPro = state.message is UiText.ProOffer,
+    )
     // A click when one of my photos finishes uploading: it leaves the uploads without having failed.
     val haptics = rememberHaptics()
     var sending by remember { mutableStateOf(emptySet<String>()) }
