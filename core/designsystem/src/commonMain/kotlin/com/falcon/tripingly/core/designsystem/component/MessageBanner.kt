@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -247,8 +248,13 @@ fun FloatingBanner(
                 modifier = Modifier.weight(1f).padding(vertical = 12.dp),
             )
             if (actionLabel != null && onAction != null) {
-                TextButton(onClick = onAction) {
-                    Text(text = actionLabel, color = LocalContentColor.current)
+                TextButton(
+                    onClick = onAction,
+                    // The banner's own text colour (white on the dark note, dark red on the error), not the app's green:
+                    // inside the button LocalContentColor is already the button's own (Shahin, 2026-12-19: more contrast).
+                    colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current),
+                ) {
+                    Text(text = actionLabel)
                 }
             }
             IconButton(onClick = onDismiss) {
