@@ -57,7 +57,6 @@ import androidx.compose.runtime.setValue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
-import com.falcon.tripingly.core.designsystem.component.bottomSystemBar
 import com.falcon.tripingly.core.designsystem.component.floatingBottom
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -308,11 +307,13 @@ internal fun BottomCards(
                 }
             }
         }
-        // Under the card: the navigation bar's room and a small gap; without days or a plan, the navigation bar's only.
+        // Under the card: the navigation bar's room and a small gap. Without days or a plan, the navigation bar's room on
+        // Android, and on iOS (no bar) a small gap, so the credits and buttons stay off the screen's round corners
+        // (Shahin, 2026-12-19).
         val gap = if (hasCard) {
             WindowInsets.floatingBottom.add(WindowInsets(bottom = MaterialTheme.spacing.small))
         } else {
-            WindowInsets.bottomSystemBar
+            WindowInsets.floatingBottom
         }
         Spacer(Modifier.windowInsetsBottomHeight(gap))
         // Read from the insets, not measured: with no card on iOS the gap is 0, and a 0 by 0 spacer never reports its
