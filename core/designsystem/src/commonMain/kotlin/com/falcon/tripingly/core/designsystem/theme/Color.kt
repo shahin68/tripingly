@@ -78,6 +78,8 @@ internal val MapPlaceDark = Color(0xFF8E9A92)
 // Glass: the floating bars, sheets and cards (their see-through comes from GlassDefaults.TintAlpha).
 internal val GlassLight = Color(0x9EFFFFFF)
 internal val GlassDark = Color(0x99181A19)
+// A touch lighter than the menus' edge (10 % ink instead of 12 %) (Shahin, 2026-12-19).
+internal val GlassEdgeLight = Color(0x1A15171C)
 internal val GlassEdgeDark = Color(0x14FFFFFF)
 internal val MenuEdgeLight = Color(0x1F15171C)
 

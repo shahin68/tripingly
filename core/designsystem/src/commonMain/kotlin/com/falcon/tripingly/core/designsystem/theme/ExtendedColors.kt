@@ -57,7 +57,7 @@ data class ExtendedColors(
 internal val LightExtendedColors = ExtendedColors(
     glass = GlassLight,
     // Darker than the old white edge, so solid white glass stands out on light screens (Shahin, 2026-12-19).
-    glassEdge = MenuEdgeLight,
+    glassEdge = GlassEdgeLight,
     menuEdge = MenuEdgeLight,
     stop = IvyLight,
     onStop = OnIvyLight,
