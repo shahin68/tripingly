@@ -146,7 +146,7 @@ fun AppDropdownMenu(
         with(density) { MenuPositionProvider(MenuGap.roundToPx(), MenuShadowRoom.roundToPx(), MenuScreenMargin.roundToPx(), side, placement) { keyboardTop } }
     }
     val tint = MaterialTheme.extendedColors.glass.copy(alpha = maxOf(GlassDefaults.TintAlpha, MENU_TINT_ALPHA))
-    val edge = MaterialTheme.extendedColors.menuEdge
+    val edge = MaterialTheme.extendedColors.glassEdge
     val contentColor = MaterialTheme.colorScheme.onSurface
     Popup(
         popupPositionProvider = positionProvider,
