@@ -46,7 +46,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
@@ -58,12 +57,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 /** One tab of a [FloatingNavigationBar]. */
@@ -191,9 +188,8 @@ private const val FLICK_VELOCITY = 600f
 
 /**
  * One tab. [fill] is how much the pill covers it (0..1), read only while drawing: the filled icon rises from the bottom
- * as the pill arrives (the outline stays above the fill line) while the icon stretches up a little and is back to rest
- * when full; the tab the pill leaves plays it backwards. It follows taps, drags and swipes and never recomposes
- * (Shahin, 2026-12-19: S2 "Stretch up", fill and move together, no bounces, as cheap as possible).
+ * as the pill arrives (the outline stays above the fill line) and drains as it leaves. It follows taps, drags and
+ * swipes and never recomposes (Shahin, 2026-12-19: fill only, as cheap as possible).
  */
 @Composable
 private fun NavBarTab(item: NavBarItem, selected: Boolean, fill: () -> Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -209,14 +205,7 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, fill: () -> Float, on
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall, Alignment.CenterVertically),
     ) {
         Box {
-            Box(
-                Modifier.size(NavBarDefaults.IconSize).graphicsLayer {
-                    val stretch = NavBarDefaults.Stretch * sin(PI.toFloat() * fill())
-                    scaleX = 1f - stretch * NavBarDefaults.StretchNarrow
-                    scaleY = 1f + stretch
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                },
-            ) {
+            Box(Modifier.size(NavBarDefaults.IconSize)) {
                 Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = false))
                 Icon(item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = true))
             }
@@ -251,9 +240,6 @@ private object NavBarDefaults {
     val Shape = RoundedCornerShape(32.dp)
     val PillShape = RoundedCornerShape(24.dp)
     const val DragScale = 1.08f
-    /** How much taller a tab icon gets halfway through its fill, and how much of that it narrows. */
-    const val Stretch = 0.12f
-    const val StretchNarrow = 0.6f
 }
 
 private val PreviewTabs = listOf(
