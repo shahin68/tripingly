@@ -1,37 +1,42 @@
 # The logo
 
-Today's logo is a stand-in, "A · Day line" from the logo canvas (https://claude.ai/artifact/9VMh41y3PvYGnAwNKqbSpt): a start dot, the route and the next pin. Shahin will have it redesigned later (2026-12-14). These are the ground rules for that redesign, and how to swap it in.
+The logo is a white map pin with two eyes, a see-through pin behind it, and a TV-style colour shift around them (Shahin, 2026-12-19/20). It was designed on the Logo board canvas (https://claude.ai/artifact/AFT6xhgadUvcxxL82RQSmh), where the eyes can also move (the "Living icon" board).
 
-## One source
+## Three sources
 
-`logo.svg` is the only drawing of the logo. `node docs/logo/build-logo.mjs` (run from the repo root; it needs Node and Playwright with Chromium) makes every icon from it:
+| File | What it is |
+|---|---|
+| `logo.svg` | The mark: the back pin (see-through, cut where the front pin covers it) and the front pin with its two eyes as holes. |
+| `glow-dark.svg` | The colour shift on black: three blurred copies of the front pin (red, green, blue, blended as light), the front pin covered in black so the eyes show black. |
+| `glow-light.svg` | The same shift for light backgrounds (cyan, magenta, yellow, blended as ink). |
+
+`node docs/logo/build-logo.mjs` (run from the repo root; it needs Node and Playwright with Chromium) makes everything from them:
 
 | Where | File it writes |
 |---|---|
-| Android launcher, every mask shape | `androidApp/.../drawable-v24/ic_launcher_foreground.xml` (the mark) over `drawable/ic_launcher_background.xml` (the green) |
-| Android 13+ themed icons | `drawable/ic_launcher_monochrome.xml` (the mark; the system colours it) |
+| Android launcher, every mask shape | `drawable-v24/ic_launcher_foreground.xml` (the white pins) over `mipmap-*/ic_launcher_background.png` (black with the shift, a picture because vector drawables can't blur) |
+| Android 13+ themed icons | `drawable/ic_launcher_monochrome.xml` (the pins; the system colours them) |
 | Android before 8.0 | `mipmap-*/ic_launcher.png`, `ic_launcher_round.png` |
-| Android push (status bar and notification) | `drawable/ic_notification.xml` (the mark in white; Android tints it) |
-| Android launch screen | the launcher icon, nothing of its own |
-| iPhone home screen | `iosApp/iosApp/AppIcon.icon` (Icon Composer file: the green as its fill, the mark as white glass pieces in `Assets/`, so iOS 26 adds the Liquid Glass shine on their edges, depth, and the Dark, Tinted and Clear looks; Xcode 26 makes the flat icons for older iOS from it) |
-| iPhone launch screen | `Assets.xcassets/LaunchLogo.imageset` (the icon in a 160 pt circle, like Android's splash) on `LaunchBackground.colorset` (the app's background, light and dark), named in `Info.plist` `UILaunchScreen` |
-| iPhone push | the app icon, nothing of its own |
-| In the app (sign-in, the Tripinly Pro row in Settings) | `core:designsystem` `TripinlyLogo` (an `ImageVector`, tinted by the theme) |
+| Android push | `drawable/ic_notification.xml` (the front pin in white) |
+| Android splash | `drawable-xxxhdpi/splash_logo.png` and `drawable-night-xxxhdpi/` on `values(-night)/splash.xml` `splash_background`, used by `Theme.Tripinly.Starting` |
+| iPhone home screen | `iosApp/iosApp/AppIcon.icon` (Icon Composer file: black fill, the shift as a flat picture at the back, the pins as one solid glass piece in front) |
+| iPhone launch screen | `Assets.xcassets/LaunchLogo.imageset` (light and dark) on `LaunchBackground.colorset`, named in `Info.plist` `UILaunchScreen` |
+| In the app (sign-in, the Pro row in Settings) | `core:designsystem` `TripinlyLogo` (an `ImageVector`, tinted by the theme) |
 
-Never edit those files by hand, and never draw the logo anywhere else: change `logo.svg` (and the colours at the top of the script) and run the script again.
+Never edit those files by hand: change the sources (and the colours at the top of the script) and run the script again. The splash pictures have the window colour as their own background, so their edges never show; the splash has no animation.
 
 ## Rules for a new logo
 
 - **A mark, no letters or name.** The app may be renamed, and a word is unreadable at push-icon size.
-- **One colour, one shape.** Android's themed icons, iPhone's tinted and clear looks and the push icon all repaint it in a single colour, so it must still read as a white or grey silhouette. No gradients, shadows or second colours inside the mark.
+- **One colour, one shape** (the colour shift lives only in the glow files, never in the mark). Android's themed icons, iPhone's tinted and clear looks and the push icon all repaint it in a single colour, so it must still read as a white or grey silhouette. No gradients, shadows or second colours inside the mark.
 - **Reads at 24 dp.** The push icon is the mark alone in white at 24 dp; details thinner than about 1 dp there (6 units in the 100 box) disappear.
-- **Centred in a 100 × 100 box, inside 15..85.** At 80 % of the icon (the script's `MARK_SCALE`) that keeps it inside Android's safe circle (66 of 108 dp), so no launcher shape (circle, squircle, rounded square, teardrop) cuts it, and leaves iOS its margin.
-- **Background stays separate.** The mark goes on a plain background (today the brand green with a soft gradient). iOS 26 needs the two as layers for Liquid Glass; Android needs them as foreground and background.
-- **Glass pieces.** On the iPhone each piece of the mark is its own glass layer with its own shine and shadow. `GLASS_PIECES` at the top of the script says which `logo.svg` paths (by their order) make one piece, back to front; shapes that touch or overlap go in one piece (today the start dot with its line, then the pin).
-- **The file's form:** only `<path>` elements, each filled (`fill="#000"`, optional `fill-rule="evenodd"`) or stroked with round caps (`fill="none" stroke="#000" stroke-width="N" stroke-linecap="round"`). No masks, circles or groups; convert those to paths first.
+- **Centred in a 100 × 100 box, within 45 of the centre.** The 100 box is the whole visible icon, so that keeps it inside Android's safe circle (66 of 72 visible dp), so no launcher shape (circle, squircle, rounded square, teardrop) cuts it; the script warns otherwise.
+- **Background stays separate.** The mark goes on its background (today black with the colour shift). iOS 26 needs the two as layers for Liquid Glass; Android needs them as foreground and background.
+- **One glass piece.** On the iPhone the whole mark is one glass piece; pieces that overlap show their edges through each other (Shahin on his iPhone, 2026-12-17).
+- **The file's form:** two `<path>` elements, back pin then front pin, each filled (`fill="#000"`, optional `fill-rule="evenodd"`, optional `opacity`). No masks, circles or groups; convert those to paths first.
 - **Every look checked before it ships:** Android in all four shapes and themed (light and dark), iPhone Default, Dark, Tinted and Clear, the push icon in the status bar, sign-in and Settings in light and dark.
 
-## Still to do at the redesign
+## Still to check
 
-- **Check the glass in Icon Composer:** the script writes `AppIcon.icon` by hand in the format Icon Composer saves (Apple doesn't publish it). Open it once in Icon Composer (Xcode 26, on a Mac) to fine-tune the glass (shine, shadow, translucency per piece) and look at every appearance; save it there, then copy any setting worth keeping into the script.
-- **Brand colours:** if the logo brings new colours, change `BACKGROUND`, `MARK`, `DARK_BACKGROUND` and `DARK_MARK` in the script and the theme's colours together.
+- **Check the glass in Icon Composer:** the script writes `AppIcon.icon` by hand in the format Icon Composer saves (Apple doesn't publish it). Open it once in Icon Composer (Xcode 26, on a Mac) to fine-tune the glass (shine, shadow) and the layer order and look at every appearance; save it there, then copy any setting worth keeping into the script.
+- **Brand colours:** if the logo brings new colours, change `BACKGROUND`, `MARK`, `LIGHT_MARK` and the launch colours in the script and the theme's colours together.
