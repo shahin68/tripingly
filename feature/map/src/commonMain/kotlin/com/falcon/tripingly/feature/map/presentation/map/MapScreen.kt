@@ -87,7 +87,6 @@ import com.falcon.tripingly.feature.map.presentation.map.ui.MapCredits
 import com.falcon.tripingly.feature.map.presentation.map.ui.SmallCreditsStyle
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapHeader
 import com.falcon.tripingly.feature.map.presentation.map.ui.MapPinCards
-import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetHandleHeight
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetPeek
 import com.falcon.tripingly.feature.map.presentation.map.ui.PlanSheetValue
 import com.falcon.tripingly.feature.map.presentation.map.ui.RouteBar
@@ -189,7 +188,7 @@ internal fun MapScreen(
         val plan = state.plan
         // The pulled-up sheet doesn't count: only the part that always shows.
         val hasDays = state.dayTabs.days.isNotEmpty()
-        val coveredBottom = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek + PlanSheetHandleHeight else 0.dp) + (creditsHeight ?: 0.dp)
+        val coveredBottom = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) + (creditsHeight ?: 0.dp)
         // Fits keep out of the join pill and filter row too (Shahin, 2026-11-30); a tapped pin's card may cover it.
         val belowHeader = with(density) { titleHeight.toDp() } + (pillRowHeight ?: 0.dp) - (headerHeight ?: 0.dp)
         val layout = rememberMapPanelLayout(headerHeight ?: 0.dp, coveredBottom, belowHeader) { onAction(MapAction.MapView.LayoutChange) }
@@ -440,7 +439,7 @@ internal fun MapScreen(
             val reveal = transition.animateFloat(transitionSpec = { tween(SEARCH_RESULTS_MILLIS, easing = SearchResultsEasing) }, label = "search results") { state ->
                 if (state == EnterExitState.Visible) 1f else 0f
             }
-            val belowResults = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek + PlanSheetHandleHeight else 0.dp) +
+            val belowResults = (tabsHeight?.second ?: 0.dp) + (if (plan != null) PlanSheetPeek else 0.dp) +
                 (if (isWide) 0.dp else buttonsHeight) + MaterialTheme.spacing.small
             SearchResults(
                 results = shownResults.targetState ?: shownResults.currentState ?: persistentListOf(),

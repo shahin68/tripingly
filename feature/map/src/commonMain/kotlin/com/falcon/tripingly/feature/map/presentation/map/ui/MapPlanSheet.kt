@@ -63,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The sheet's handle: the strip just above the card, outside it, that a drag or a tap pulls up or down ([PlanSheetHandle]).
- * Shown with a sheet only; the map keeps out of it too.
+ * Shown with a sheet only; it takes no room, so what rides on the card covers it and the map doesn't keep out of it.
  */
 internal val PlanSheetHandleHeight = 24.dp
 

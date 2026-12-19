@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.text.TextStyle
@@ -170,21 +171,33 @@ internal fun BottomCards(
         // Once the trip has loaded, the card (the plan and the day tabs) glides up from the bottom instead of popping
         // in: its space opens upwards, lifting the credits and buttons along, while the card slides up into it
         // (Shahin, 2026-11-16). No clipping, so the glass shadow isn't cut on the way.
+        // Under the credits and the map buttons (zIndex), so they cover the sheet's handle where they meet and get the
+        // touch there first (Shahin, 2026-12-19).
         AnimatedVisibility(
             visible = hasCard,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).zIndex(-1f),
             enter = expandVertically(tween(GLIDE_MILLIS, easing = Emphasized), expandFrom = Alignment.Bottom, clip = false) +
                 slideInVertically(tween(GLIDE_MILLIS, easing = Emphasized)) { it / 2 } + fadeIn(tween(GLIDE_MILLIS / 2)),
             exit = shrinkVertically(tween(GLIDE_MILLIS, easing = Emphasized), shrinkTowards = Alignment.Bottom, clip = false) +
                 slideOutVertically(tween(GLIDE_MILLIS, easing = Emphasized)) { it / 2 } + fadeOut(tween(GLIDE_MILLIS / 2)),
         ) {
             Column {
-                // The sheet's handle sits just above the card, outside it, while there's a sheet (Shahin, 2026-12-19); it
-                // comes and goes with the sheet, its space with it. Part of what covers the map ([PlanSheetHandleHeight]).
+                // The sheet's handle hangs just above the card, outside it, while there's a sheet, as a hint that it drags
+                // (Shahin, 2026-12-19). It takes no room: the credits and buttons keep their place and cover it where they
+                // meet, and the map doesn't keep out of it. It fades in and out with the sheet. In landscape nothing rides
+                // on the card and a tall plan reaches the header, so there it keeps its room and stays off the header.
                 AnimatedVisibility(
                     visible = plan != null || spotSheet != null,
-                    enter = expandVertically(tween(GLIDE_MILLIS, easing = Emphasized), expandFrom = Alignment.Bottom) + fadeIn(tween(GLIDE_MILLIS / 2)),
-                    exit = shrinkVertically(tween(GLIDE_MILLIS, easing = Emphasized), shrinkTowards = Alignment.Bottom) + fadeOut(tween(GLIDE_MILLIS / 2)),
+                    modifier = if (isWide) {
+                        Modifier
+                    } else {
+                        Modifier.layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+                        }
+                    },
+                    enter = fadeIn(tween(GLIDE_MILLIS / 2)),
+                    exit = fadeOut(tween(GLIDE_MILLIS / 2)),
                 ) {
                     PlanSheetHandle(
                         state = planSheet,
@@ -223,7 +236,6 @@ internal fun BottomCards(
                         val planPart = remember { IntArray(1) }
                         val density = LocalDensity.current
                         val topPx = with(density) { PlanSheetTop.roundToPx() }
-                        val handlePx = with(density) { PlanSheetHandleHeight.roundToPx() }
                         val peek = { topPx + peekPart[0] - if (isWide) planPart[0] else 0 }
                         // What shows of the sheet, up to its peek, once that's measured (the map waits for it). Reported when
                         // the sheet resizes and when the peek does: resting at the middle stop the sheet keeps its height while
@@ -232,7 +244,7 @@ internal fun BottomCards(
                         val sheetHeight = remember { IntArray(1) }
                         val reportPeek = {
                             if (peekPart[0] > 0 && sheetHeight[0] > 0) {
-                                covered[0] = minOf(sheetHeight[0], peek()) + handlePx
+                                covered[0] = minOf(sheetHeight[0], peek())
                                 reportCovered()
                             }
                         }
