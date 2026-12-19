@@ -211,7 +211,6 @@ internal fun BottomCards(
                         .windowInsetsPadding(WindowInsets.floatingBottom.only(WindowInsetsSides.Horizontal))
                         .padding(horizontal = MaterialTheme.spacing.medium)
                         .fillMaxWidth(),
-                    blur = false,
                 ) {
                     // Without day tabs or a spot's sheet under it (Spotlight's map), the last row sits as far above the card's
                     // bottom as from its sides, open and pulled down (Shahin, 2026-12-19).
@@ -352,7 +351,7 @@ internal fun MapCredits(
         delay(accessibility?.calculateRecommendedTimeoutMillis(CreditsShown.inWholeMilliseconds, containsText = true, containsControls = true)?.milliseconds ?: CreditsShown)
         isOpen = false
     }
-    GlassSurface(modifier = modifier, shape = MaterialTheme.shapes.extraSmall, shadowElevation = 0.dp, blur = false) {
+    GlassSurface(modifier = modifier, shape = MaterialTheme.shapes.extraSmall, shadowElevation = 0.dp) {
         AnimatedContent(
             targetState = isOpen,
             contentAlignment = if (atEnd) Alignment.TopEnd else Alignment.BottomStart,
@@ -421,7 +420,7 @@ internal fun MapButtons(
 
 @Composable
 private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, canHidePlaces: Boolean, canFit: Boolean, onAction: (MapAction) -> Unit) {
-    GlassButtonColumn(blur = false) {
+    GlassButtonColumn() {
         // Comes and goes when a visitor joins or leaves: the column grows down from its top and shrinks back.
         AnimatedVisibility(canHidePlaces, enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(), exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -461,7 +460,7 @@ private fun MapButtonColumn(location: LocationState, arePlacesHidden: Boolean, c
 /** Following me, no location for a while (a tunnel, underground): a small glass note, as high as one button. */
 @Composable
 private fun GpsLostNote() {
-    GlassSurface(shape = CircleShape, blur = false) {
+    GlassSurface(shape = CircleShape) {
         Row(
             modifier = Modifier.height(GlassButtonDefaults.Size).padding(horizontal = MaterialTheme.spacing.medium),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
@@ -476,7 +475,7 @@ private fun GpsLostNote() {
 /** The button is on but the device's location is switched off: a glass note, as high as one button, that turns it on. */
 @Composable
 private fun LocationOffNote(onTurnOn: () -> Unit) {
-    GlassSurface(shape = CircleShape, blur = false) {
+    GlassSurface(shape = CircleShape) {
         Row(
             modifier = Modifier.height(GlassButtonDefaults.Size).padding(start = MaterialTheme.spacing.medium, end = MaterialTheme.spacing.extraSmall),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),

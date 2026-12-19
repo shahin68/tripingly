@@ -209,7 +209,7 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, fill: () -> Float, on
                 Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = false))
                 Icon(item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = true))
             }
-            // Beside the icon's top end, without a ring: behind it is blurred glass of no one colour (Shahin, 2026-11-08).
+            // Beside the icon's top end, without a ring: behind it is glass, which may be see-through (Shahin, 2026-11-08).
             if (item.hasBadge) NewIndicator(Modifier.align(Alignment.TopEnd).offset(x = NavBarDefaults.BadgeShiftX, y = -NavBarDefaults.BadgeShiftY), strokeWidth = 0.dp)
         }
         Text(

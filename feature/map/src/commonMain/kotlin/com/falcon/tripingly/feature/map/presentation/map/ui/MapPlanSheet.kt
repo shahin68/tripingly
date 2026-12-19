@@ -305,7 +305,7 @@ private fun PlanSheetDarkPreview() {
 @Composable
 private fun PlanSheetPreviewContent() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-        GlassSurface(modifier = Modifier.padding(MaterialTheme.spacing.medium), blur = false) {
+        GlassSurface(modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             PlanSheet(plan = StopsCardPreviewStates().values.elementAt(1), state = rememberPlanSheetState()) { card ->
                 StopsCard(card = card, dayNumber = 1, editorMenu = null, onAction = {})
             }

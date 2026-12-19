@@ -40,7 +40,6 @@ import com.falcon.tripingly.core.designsystem.component.ReportSheet
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.TabFabAction
 import com.falcon.tripingly.core.designsystem.component.TripinlyIcons
-import com.falcon.tripingly.core.designsystem.component.glassSource
 import com.falcon.tripingly.core.designsystem.component.rememberBloomState
 import com.falcon.tripingly.core.designsystem.component.screenContentPadding
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -206,16 +205,14 @@ internal fun ExploreScreen(
     Box(modifier.fillMaxSize()) {
         val need = state.locationNeed
         if (need != null) {
-            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding, modifier = Modifier.glassSource())
+            AllowLocation(need, onFix = { onFixLocation(need) }, onPickPlace = { onAction(Action.OpenWhere) }, contentPadding = fixedPadding)
         } else {
             // Around everything, so the error and empty screens pull too, like Try again (Shahin, 2026-11-23).
             AppPullToRefresh(isRefreshing = state.feed.isRefreshing, onRefresh = { onAction(Action.Refresh) }, contentPadding = fixedPadding) {
-                // What the floating bars and filters blur: the feed, its skeleton and its error screen alike.
                 LoadStateContent(
                     isLoading = !state.feed.hasLoaded,
                     errorMessage = state.feed.loadError?.asString(),
                     onRetry = { onAction(Action.Refresh) },
-                    modifier = Modifier.glassSource(),
                     contentPadding = fixedPadding,
                     loading = {
                         ExploreSkeleton(listPadding, rememberLazyStaggeredGridState()) {

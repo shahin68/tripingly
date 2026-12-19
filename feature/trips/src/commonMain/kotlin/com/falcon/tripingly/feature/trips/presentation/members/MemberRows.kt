@@ -331,8 +331,8 @@ internal fun FoundPersonRow(
 /** The invite link, pinned under the cards: its link icon, what it does, and Share (which makes a link first if needed). */
 @Composable
 internal fun InvitePill(isCreating: Boolean, onShare: () -> Unit, modifier: Modifier = Modifier) {
-    // Floating over the cards: the app's glass, like the tabs' bar (no blur, nothing behind it is a blur source).
-    GlassSurface(modifier = modifier.fillMaxWidth(), shape = CircleShape, blur = false) {
+    // Floating over the cards: the app's glass, like the tabs' bar.
+    GlassSurface(modifier = modifier.fillMaxWidth(), shape = CircleShape) {
         // Symmetric in the round pill: the Share button (no touch margin) sits the same distance from the top, end and
         // bottom edges, and the link icon as far from the start as from the top (8 dp + the 8 dp it sits inside the
         // button's height) (Shahin, 2026-11-19). One line each, so the pill keeps its height.

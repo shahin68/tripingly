@@ -400,13 +400,12 @@ private fun SpotlightHeader(search: SearchState?, onAction: (MapAction) -> Unit,
         ) {
             GlassIconButton(
                 onClick = { onAction(MapAction.Header.Back) },
-                blur = false,
                 size = GlassButtonDefaults.HeaderSize,
                 modifier = Modifier.onGloballyPositioned { onBackPlaced(Rect(it.positionInRoot(), it.size.toSize())) },
             ) {
                 Icon(TripinlyIcons.Back, contentDescription = stringResource(Res.string.map_back))
             }
-            GlassSurface(modifier = Modifier.weight(1f).height(GlassButtonDefaults.HeaderSize), shape = CircleShape, blur = false) {
+            GlassSurface(modifier = Modifier.weight(1f).height(GlassButtonDefaults.HeaderSize), shape = CircleShape) {
                 SpotlightTitle()
             }
             // The search button's place: it blooms out of there, over the row.
@@ -448,7 +447,6 @@ private fun SearchBloom(
                     transformOrigin = EndMiddle
                 },
                 shape = CircleShape,
-                blur = false,
                 onClick = if (isSearching) null else { { onAction(MapAction.Search.Open) } },
             ) {
                 Row(

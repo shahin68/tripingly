@@ -211,7 +211,6 @@ private fun NameTag(end: PinEnd, handle: () -> Offset, alpha: () -> Float) {
     GlassSurface(
         shape = CircleShape,
         shadowElevation = 0.dp,
-        blur = false,
         modifier = Modifier
             .layout { measurable, constraints ->
                 val tag = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))

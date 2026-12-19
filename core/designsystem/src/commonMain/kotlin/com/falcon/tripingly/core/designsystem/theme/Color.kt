@@ -75,7 +75,7 @@ internal val ControlFillDark = Color(0xFF3A403C)
 // A place's pin on the dark map: softer than the secondary grey, so the stops lead.
 internal val MapPlaceDark = Color(0xFF8E9A92)
 
-// Glass: what the floating bars, sheets and cards are tinted with over the blur.
+// Glass: the floating bars, sheets and cards (their see-through comes from GlassDefaults.TintAlpha).
 internal val GlassLight = Color(0x9EFFFFFF)
 internal val GlassDark = Color(0x99181A19)
 internal val GlassEdgeLight = Color(0x99FFFFFF)

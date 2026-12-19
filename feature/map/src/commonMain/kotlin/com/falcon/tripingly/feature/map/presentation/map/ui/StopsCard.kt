@@ -431,7 +431,7 @@ private val StopNumberSize = 28.dp
 /** Previews draw the plan on the sheet's own glass, which also gives the text its colour, as in the app. */
 @Composable
 internal fun PlanPreviewSheet(content: @Composable () -> Unit) =
-    GlassSurface(shape = RectangleShape, shadowElevation = 0.dp, blur = false, content = content)
+    GlassSurface(shape = RectangleShape, shadowElevation = 0.dp, content = content)
 
 @Preview
 @Composable

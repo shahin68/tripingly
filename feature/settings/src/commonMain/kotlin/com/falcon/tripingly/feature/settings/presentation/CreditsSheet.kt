@@ -88,7 +88,6 @@ private val LibraryCredits = listOf(
     LibraryCredit("Ktorfit", APACHE, "https://github.com/Foso/Ktorfit"),
     LibraryCredit("Koin", APACHE, "https://insert-koin.io"),
     LibraryCredit("Coil", APACHE, "https://coil-kt.github.io/coil/"),
-    LibraryCredit("Haze by Chris Banes", APACHE, "https://github.com/chrisbanes/haze"),
     LibraryCredit("Maps Compose", APACHE, "https://github.com/googlemaps/android-maps-compose"),
     LibraryCredit("Firebase", APACHE, "https://github.com/firebase/firebase-android-sdk"),
     LibraryCredit("Google Sign-In for iOS", APACHE, "https://github.com/google/GoogleSignIn-iOS"),

@@ -56,7 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PlaceFilterPill(filter: PlaceFilterState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
-    GlassSurface(modifier = modifier, shape = CircleShape, blur = false) {
+    GlassSurface(modifier = modifier, shape = CircleShape) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(ButtonSize)) {
             AnimatedVisibility(
                 visible = filter.isOpen,

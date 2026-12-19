@@ -114,7 +114,7 @@ import org.jetbrains.compose.resources.stringResource
  * header's padding, where the card grows out of it; the pill hides meanwhile, [isTitleHidden]). As the card grows
  * ([cardProgress], 0 to 1) it pushes the back button out to the start and search and ⋮ out to the end, cut at the
  * header's sides (the left half in landscape). [onBackPlaced] gives the back button's bounds on the screen: a touch there
- * leaves the map with any card as it is. Over the native map, so no blur.
+ * leaves the map with any card as it is.
  */
 @Composable
 internal fun MapHeader(
@@ -162,7 +162,6 @@ internal fun MapHeader(
             ) {
                 GlassIconButton(
                     onClick = { onAction(MapAction.Header.Back) },
-                    blur = false,
                     size = GlassButtonDefaults.HeaderSize,
                     modifier = Modifier
                         .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
@@ -184,7 +183,7 @@ internal fun MapHeader(
             // Search and ⋮ come once the trip is known: the pill grows in place out of its end while the title shrinks to
             // make room, once (Shahin, 2026-11-24); known as the map opens, it is just there. Search needs the trip, so it
             // never shows without ⋮.
-            if (hasMenu || (grows[0] && isGrowing)) GlassButtonRow(blur = false, height = GlassButtonDefaults.HeaderSize) {
+            if (hasMenu || (grows[0] && isGrowing)) GlassButtonRow(height = GlassButtonDefaults.HeaderSize) {
                 if (search != null) {
                     SearchField(search, onAction, Modifier.weight(1f))
                 } else {
@@ -373,7 +372,7 @@ internal fun SearchResults(
     maxHeight: Dp = SearchResultsMaxHeight,
     reveal: () -> Float = { 1f },
 ) {
-    GlassSurface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, blur = false) {
+    GlassSurface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         val listState = rememberLazyListState()
         // [reveal] of its height shows, the rest is cut by the glass: the card grows down out of its top edge with its
         // corners, edge and shadow whole, like the trip card (only vertically). Read while laying out, so only the

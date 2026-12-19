@@ -102,7 +102,7 @@ internal fun TrustStarScreen(state: State, onAction: (Action) -> Unit, onClose: 
         ) {
             state.screen?.let { StarContent(it, celebrate = it.state != StarState.None, onClose = onClose) }
         }
-        GlassIconButton(onClick = onClose, blur = false, modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
+        GlassIconButton(onClick = onClose, modifier = Modifier.padding(MaterialTheme.spacing.medium)) {
             Icon(TripinlyIcons.Close, contentDescription = stringResource(Res.string.social_star_close))
         }
     }

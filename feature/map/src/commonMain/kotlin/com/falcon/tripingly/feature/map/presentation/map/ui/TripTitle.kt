@@ -57,7 +57,6 @@ internal fun TripTitle(
     GlassSurface(
         modifier = modifier.height(GlassButtonDefaults.HeaderSize).clip(CircleShape).clickable(enabled = !header.isLoading, onClick = onClick),
         shape = CircleShape,
-        blur = false,
     ) {
         TripTitleContent(header, onOwnerClick = onOwnerClick, onToggleLike = onToggleLike)
     }

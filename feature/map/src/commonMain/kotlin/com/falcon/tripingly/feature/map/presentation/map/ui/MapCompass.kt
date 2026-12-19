@@ -76,7 +76,6 @@ internal fun MapCompass(bearing: () -> Float, onNorthUp: () -> Unit, modifier: M
                     haptics.tick()
                     onNorthUp()
                 },
-                blur = false,
                 modifier = Modifier.semantics { contentDescription = description },
             ) {
                 CompassNeedle(Modifier.size(NeedleBoxSize).graphicsLayer { rotationZ = -bearing() })

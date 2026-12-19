@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 /** Colors Material's scheme has no role for: the glass tint and its edge (the map's own are [MapColors]). */
 @Immutable
 data class ExtendedColors(
-    /** What glass surfaces are tinted with over the blurred content behind them. */
+    /** The glass colour, drawn at [com.falcon.tripingly.core.designsystem.component.GlassDefaults.TintAlpha]. */
     val glass: Color,
     /** The thin light edge that sets glass apart from what's behind it. */
     val glassEdge: Color,

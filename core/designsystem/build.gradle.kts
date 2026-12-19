@@ -9,7 +9,6 @@ kotlin {
             implementation(projects.core.model)
             // Photos: the app's image loader (set up in shared/App.kt), used through PhotoImage.
             api(libs.coil.compose)
-            implementation(libs.haze)
             // The sheet's back goes to the sheet it was opened from (AppBottomSheet).
             implementation(libs.navigationevent.compose)
             implementation(libs.kotlinx.coroutines.core)

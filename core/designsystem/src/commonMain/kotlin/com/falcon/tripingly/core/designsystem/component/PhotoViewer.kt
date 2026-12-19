@@ -42,7 +42,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -107,8 +106,6 @@ import com.falcon.tripingly.core.model.photo.PhotoOwner
 import com.falcon.tripingly.core.model.photo.PhotoStatus
 import com.falcon.tripingly.core.model.place.ImageCredit
 import com.falcon.tripingly.core.model.trip.UserSummary
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -219,150 +216,147 @@ fun PhotoViewer(
     // The phone's bars stay; their icons are light over the black while it's open.
     LightSystemBarIcons(light = !closing)
 
-    val glass = rememberHazeState()
     val pxPerDp = LocalDensity.current.density
-    CompositionLocalProvider(LocalGlass provides glass) {
-        // Where the viewer itself is on the screen: the small photos' places are measured there too.
-        var viewerOnScreen by remember { mutableStateOf(Offset.Zero) }
-        BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned {
-                viewerOnScreen = it.positionOnScreen()
-                placed = true
-            }) {
-            val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
-            val dragFraction = { (abs(dragY) / (screen.height * DRAG_FULL)).coerceIn(0f, 1f) }
+    // Where the viewer itself is on the screen: the small photos' places are measured there too.
+    var viewerOnScreen by remember { mutableStateOf(Offset.Zero) }
+    BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned {
+            viewerOnScreen = it.positionOnScreen()
+            placed = true
+        }) {
+        val screen = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+        val dragFraction = { (abs(dragY) / (screen.height * DRAG_FULL)).coerceIn(0f, 1f) }
 
-            // The page on show: the pager's, or while it's still being looked for, the photo it grew out of.
-            val pagerState = if (isFound) rememberPagerState(initialPage = startIndex[0]) { photos.size } else null
-            val current: Photo? = pagerState?.let { photos.getOrNull(it.currentPage) }
-            val currentId = current?.id ?: firstId
-            shownId[0] = currentId
-            val zoom = remember(currentId) { ZoomState() }
-            shownZoom[0] = zoom
-            LaunchedEffect(zoom) { snapshotFlow { zoom.isWhole }.drop(1).collect { barsShown = it } }
-            val currentAspect = current?.aspect() ?: currentId?.let { layer.origin(it) }?.bounds?.aspect()
-            val onTap = { barsShown = !barsShown }
+        // The page on show: the pager's, or while it's still being looked for, the photo it grew out of.
+        val pagerState = if (isFound) rememberPagerState(initialPage = startIndex[0]) { photos.size } else null
+        val current: Photo? = pagerState?.let { photos.getOrNull(it.currentPage) }
+        val currentId = current?.id ?: firstId
+        shownId[0] = currentId
+        val zoom = remember(currentId) { ZoomState() }
+        shownZoom[0] = zoom
+        LaunchedEffect(zoom) { snapshotFlow { zoom.isWhole }.drop(1).collect { barsShown = it } }
+        val currentAspect = current?.aspect() ?: currentId?.let { layer.origin(it) }?.bounds?.aspect()
+        val onTap = { barsShown = !barsShown }
 
-            Box(Modifier.fillMaxSize().hazeSource(glass)) {
-                // The black fades in as it opens, and out as it closes or is pulled down.
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * (1f - dragFraction()) }.background(Color.Black))
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .draggable(
-                            state = rememberDraggableState { delta ->
-                                val wasPast = abs(dragY) > screen.height * CLOSE_DRAG
-                                dragY += delta
-                                if (!wasPast && abs(dragY) > screen.height * CLOSE_DRAG) haptics.threshold()
-                            },
-                            orientation = Orientation.Vertical,
-                            enabled = zoom.isWhole && !closing,
-                            onDragStarted = { isDragging = true },
-                            onDragStopped = { velocity ->
-                                isDragging = false
-                                if (abs(dragY) > screen.height * CLOSE_DRAG || abs(velocity) > CLOSE_FLING_DP_PER_S * pxPerDp) {
-                                    close()
-                                } else {
-                                    animate(dragY, 0f, animationSpec = spring()) { value, _ -> dragY = value }
-                                }
-                            },
-                        )
-                        .graphicsLayer {
-                            val p = progress.value
-                            val dragScale = 1f - DRAG_SHRINK * dragFraction()
-                            val from = spot
-                            if (from == null) {
-                                // Nowhere to grow from (or shrink to): it fades and scales in the middle.
-                                val k = (FADE_START_SCALE + (1f - FADE_START_SCALE) * p) * dragScale
-                                scaleX = k
-                                scaleY = k
-                                translationY = dragY
-                                alpha = p
-                                clip = false
+        Box(Modifier.fillMaxSize()) {
+            // The black fades in as it opens, and out as it closes or is pulled down.
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = progress.value * (1f - dragFraction()) }.background(Color.Black))
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .draggable(
+                        state = rememberDraggableState { delta ->
+                            val wasPast = abs(dragY) > screen.height * CLOSE_DRAG
+                            dragY += delta
+                            if (!wasPast && abs(dragY) > screen.height * CLOSE_DRAG) haptics.threshold()
+                        },
+                        orientation = Orientation.Vertical,
+                        enabled = zoom.isWhole && !closing,
+                        onDragStarted = { isDragging = true },
+                        onDragStopped = { velocity ->
+                            isDragging = false
+                            if (abs(dragY) > screen.height * CLOSE_DRAG || abs(velocity) > CLOSE_FLING_DP_PER_S * pxPerDp) {
+                                close()
                             } else {
-                                val fromBounds = from.bounds.translate(-viewerOnScreen)
-                                val fit = fitRect(currentAspect, screen)
-                                val target = rectAround(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
-                                // A thumbnail shows the square the server cut, not always the middle: the photo grows from there.
-                                // Only once the photo's own shape is known; until then the picture is the tile's shape.
-                                val thumbCrop = if (from.size == PhotoSize.Thumb && current?.aspect() != null) current.thumbCrop ?: 0.5f else null
-                                val picture = lerp(coverRect(fit.size, fromBounds, thumbCrop), target, p)
-                                val k = picture.width / fit.width
-                                val translation = picture.center - screen.center()
-                                scaleX = k
-                                scaleY = k
-                                translationX = translation.x
-                                translationY = translation.y
-                                alpha = 1f
-                                // The window it shows through: the small photo's, opening to the whole (pulled) screen.
-                                val window = lerp(fromBounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
-                                val pivot = screen.center()
-                                fun toLocal(point: Offset) = (point - translation - pivot) / k + pivot
-                                shape = RoundRectShape(Rect(toLocal(window.topLeft), toLocal(window.bottomRight)), from.cornerPx * (1f - p) / k)
-                                clip = p < 1f
+                                animate(dragY, 0f, animationSpec = spring()) { value, _ -> dragY = value }
                             }
                         },
-                ) {
-                    if (pagerState != null) {
-                        HorizontalPager(
-                            state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
-                            key = { photos[it].id },
-                            userScrollEnabled = zoom.isWhole && !closing,
-                            beyondViewportPageCount = 1,
-                        ) { page ->
-                            val photo = photos[page]
-                            val own = remember { ZoomState() }
-                            ViewerPage(
-                                image = PageImage(
-                                    photo.id,
-                                    photo.displayUrl,
-                                    PhotoSize.Display,
-                                    photo.aspect(),
-                                    placeholderKey(layer, photo.id),
-                                    // The square thumb stands in where the server cut it (the middle when it didn't say).
-                                    thumbCrop = (photo.thumbCrop ?: 0.5f).takeIf { (layer.origin(photo.id)?.size ?: PhotoSize.Thumb) == PhotoSize.Thumb },
-                                ),
-                                zoom = if (page == pagerState.currentPage) zoom else own,
-                                onTap = onTap,
-                            )
+                    )
+                    .graphicsLayer {
+                        val p = progress.value
+                        val dragScale = 1f - DRAG_SHRINK * dragFraction()
+                        val from = spot
+                        if (from == null) {
+                            // Nowhere to grow from (or shrink to): it fades and scales in the middle.
+                            val k = (FADE_START_SCALE + (1f - FADE_START_SCALE) * p) * dragScale
+                            scaleX = k
+                            scaleY = k
+                            translationY = dragY
+                            alpha = p
+                            clip = false
+                        } else {
+                            val fromBounds = from.bounds.translate(-viewerOnScreen)
+                            val fit = fitRect(currentAspect, screen)
+                            val target = rectAround(fit.center + Offset(0f, dragY), fit.width * dragScale, fit.height * dragScale)
+                            // A thumbnail shows the square the server cut, not always the middle: the photo grows from there.
+                            // Only once the photo's own shape is known; until then the picture is the tile's shape.
+                            val thumbCrop = if (from.size == PhotoSize.Thumb && current?.aspect() != null) current.thumbCrop ?: 0.5f else null
+                            val picture = lerp(coverRect(fit.size, fromBounds, thumbCrop), target, p)
+                            val k = picture.width / fit.width
+                            val translation = picture.center - screen.center()
+                            scaleX = k
+                            scaleY = k
+                            translationX = translation.x
+                            translationY = translation.y
+                            alpha = 1f
+                            // The window it shows through: the small photo's, opening to the whole (pulled) screen.
+                            val window = lerp(fromBounds, rectAround(screen.center() + Offset(0f, dragY), screen.width * dragScale, screen.height * dragScale), p)
+                            val pivot = screen.center()
+                            fun toLocal(point: Offset) = (point - translation - pivot) / k + pivot
+                            shape = RoundRectShape(Rect(toLocal(window.topLeft), toLocal(window.bottomRight)), from.cornerPx * (1f - p) / k)
+                            clip = p < 1f
                         }
-                    } else {
-                        val from = firstId?.let { layer.origin(it) }
-                        if (firstId != null && from != null) {
-                            ViewerPage(PageImage(firstId, from.url, from.size, from.bounds.aspect(), null), zoom, onTap)
-                        }
+                    },
+            ) {
+                if (pagerState != null) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        key = { photos[it].id },
+                        userScrollEnabled = zoom.isWhole && !closing,
+                        beyondViewportPageCount = 1,
+                    ) { page ->
+                        val photo = photos[page]
+                        val own = remember { ZoomState() }
+                        ViewerPage(
+                            image = PageImage(
+                                photo.id,
+                                photo.displayUrl,
+                                PhotoSize.Display,
+                                photo.aspect(),
+                                placeholderKey(layer, photo.id),
+                                // The square thumb stands in where the server cut it (the middle when it didn't say).
+                                thumbCrop = (photo.thumbCrop ?: 0.5f).takeIf { (layer.origin(photo.id)?.size ?: PhotoSize.Thumb) == PhotoSize.Thumb },
+                            ),
+                            zoom = if (page == pagerState.currentPage) zoom else own,
+                            onTap = onTap,
+                        )
+                    }
+                } else {
+                    val from = firstId?.let { layer.origin(it) }
+                    if (firstId != null && from != null) {
+                        ViewerPage(PageImage(firstId, from.url, from.size, from.bounds.aspect(), null), zoom, onTap)
                     }
                 }
             }
-
-            // The bars: hidden by a tap, while zoomed in, pulled down or closing; they fade in with the photo.
-            val barsAlpha by animateFloatAsState(if (barsShown && !closing && !isDragging) 1f else 0f, tween(BARS_MILLIS))
-            if (barsAlpha > 0f) {
-                val barsModifier = Modifier.graphicsLayer { alpha = barsAlpha * progress.value }
-                ViewerTopBar(
-                    position = pagerState?.let { it.currentPage + 1 },
-                    count = photos.size,
-                    onClose = close,
-                    modifier = barsModifier.align(Alignment.TopCenter),
-                )
-                if (current != null) {
-                    val like = ViewerAction("like") { shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }
-                    ViewerBottomCard(
-                        photo = current,
-                        startButtons = listOf(like) + actions(current),
-                        endButtons = endActions(current),
-                        modifier = barsModifier.align(Alignment.BottomCenter),
-                    )
-                }
-            }
-            // Full screen, so the viewer shows the app's messages itself, below its top bar.
-            MessageBannerHost(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .windowInsetsPadding(currentViewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(top = GlassButtonDefaults.Size + MaterialTheme.spacing.medium),
-            )
         }
+
+        // The bars: hidden by a tap, while zoomed in, pulled down or closing; they fade in with the photo.
+        val barsAlpha by animateFloatAsState(if (barsShown && !closing && !isDragging) 1f else 0f, tween(BARS_MILLIS))
+        if (barsAlpha > 0f) {
+            val barsModifier = Modifier.graphicsLayer { alpha = barsAlpha * progress.value }
+            ViewerTopBar(
+                position = pagerState?.let { it.currentPage + 1 },
+                count = photos.size,
+                onClose = close,
+                modifier = barsModifier.align(Alignment.TopCenter),
+            )
+            if (current != null) {
+                val like = ViewerAction("like") { shape -> LikeJoinedButton(current, shape) { onToggleLike(current) } }
+                ViewerBottomCard(
+                    photo = current,
+                    startButtons = listOf(like) + actions(current),
+                    endButtons = endActions(current),
+                    modifier = barsModifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+        // Full screen, so the viewer shows the app's messages itself, below its top bar.
+        MessageBannerHost(
+            Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(currentViewerInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(top = GlassButtonDefaults.Size + MaterialTheme.spacing.medium),
+        )
     }
 }
 
@@ -567,8 +561,8 @@ private fun ViewerBottomCard(
                         )
                     }
                 }
-                // The buttons are a faint shade of the text colour over the card's glass, as on the canvas, so the blurred
-                // photo shows through them while their text keeps the glass's contrast on any photo (Shahin, 2026-12-07).
+                // The buttons are a faint shade of the text colour over the card's glass, as on the canvas, so whatever
+                // shows through the glass shows through them while their text keeps the glass's contrast (Shahin, 2026-12-07).
                 // Delete keeps its own red.
                 val scheme = MaterialTheme.colorScheme
                 MaterialTheme(colorScheme = scheme.copy(surfaceVariant = scheme.onSurface.copy(alpha = VIEWER_BUTTON_ALPHA))) {

@@ -158,7 +158,6 @@ internal fun SpotHeader(
     ) {
         GlassIconButton(
             onClick = { onAction(SpotMapAction.Back) },
-            blur = false,
             size = GlassButtonDefaults.HeaderSize,
             modifier = Modifier
                 .graphicsLayer { translationX = -cardProgress() * (size.width + pushedOut.toPx()) }
@@ -176,7 +175,6 @@ internal fun SpotHeader(
                 .clip(CircleShape)
                 .clickable(enabled = spot != null, onClick = onTitleClick),
             shape = CircleShape,
-            blur = false,
         ) {
             SpotTitleContent(spot, onOwnerClick = { onAction(SpotMapAction.OpenOwner) })
         }
@@ -198,7 +196,6 @@ internal fun SpotHeader(
                     .height(GlassButtonDefaults.HeaderSize)
                     .graphicsLayer { translationX = cardProgress() * (size.width + pushedOut.toPx()) },
                 shape = CircleShape,
-                blur = false,
             ) {
                 HotButton(
                     hot = flameSpot.isHot,
