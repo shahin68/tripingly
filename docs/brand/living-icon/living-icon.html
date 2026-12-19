@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinigle living icon</title>
+<style>
+body{margin:0;background:#F4F6F2;color:#16201A;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+@keyframes breeze{0%{transform:rotate(-1.6deg) translate(-1px,0.5px)}50%{transform:rotate(1.6deg) translate(1px,-0.5px)}100%{transform:rotate(-1.6deg) translate(-1px,0.5px)}}
+.wrap{max-width:430px;margin:0 auto}
+.top{position:sticky;top:0;z-index:2;background:#F4F6F2;padding:16px 25px 12px}
+#stage{width:380px;height:380px;position:relative;touch-action:none;border-radius:22.4%;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,.25);background:#000;margin:0 auto}
+#hint{margin:10px 0 0;font-size:13px;color:#5E6B62;text-align:center}
+section{background:#fff;border-radius:18px;padding:14px 16px;margin:0 16px 14px}
+h2{margin:0 0 10px;font-size:13px;font-weight:800;color:#5E6B62;text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:420px){#stage{transform:scale(.85);transform-origin:top center;margin-bottom:-57px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><div id="stage"><div id="body"></div></div><p id="hint"></p></div>
+<div id="panel"></div>
+<p style="margin:0 16px 40px;font-size:13px;color:#5E6B62">Plain HTML, no internet needed. Layer SVGs for Figma are in the layers folder next to this file.</p>
+</div>
+<script>
+class DCLogic{constructor(){this.state={};}setState(p){Object.assign(this.state,typeof p==='function'?p(this.state):p);paint();}}
+let AI={bg:0,back:75,gap:2.5,glow:1};
+const PG=[['Round line',[['M-6 18V-15H2a9 9 0 0 1 0 18H-6',6]]],['Thin line',[['M-6 18V-15H2a9 9 0 0 1 0 18H-6',3.2]]],['Ring bowl',[['M-9 19V-5',5],['M-9-5a10 10 0 1 0 20 0a10 10 0 1 0-20 0',5]]],
+ ['Loop',[['M-7 19C-7 8-6-4-5-15C-3-21 13-21 13-7C13 4 0 6-9 1',4.5]]],['Flourish',[['M-9 19C-5 8-3-4-1-15',3.6],['M-14-9C-8-21 17-23 15-8C13 3 1 5-7 0',3.6]]],
+ ['Solid',[['M-11 20V-19H2a12 12 0 0 1 0 24H-2V20ZM-2-11V-3H2a4 4 0 0 0 0-8Z',0]]],['Pin stem',[['M-11-19H2a12 12 0 0 1 0 24H-2Q-3 13-6.5 21Q-10 13-11 5ZM-2-11V-3H2a4 4 0 0 0 0-8Z',0]]],
+ ['Stencil',[['M-11 20V-19H-5V20ZM-2-19H2a12 12 0 0 1 0 24H-2V-3H2a4 4 0 0 0 0-8H-2Z',0]]],['Dot foot',[['M-6 9V-15H2a9 9 0 0 1 0 18H-6',5],['M-9 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0',0]]],['Open bowl',[['M-6 18V-15',5],['M-1-15H2a9 9 0 0 1 0 18H-1',5]]]];
+PG.push(...[["Goo blob", [["M-6 17V-14", 8], ["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 8]]], ["Drip foot", [["M-6 12V-14", 7], ["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 7], ["M-9.6 19a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0", 0]]], ["Bubble stem", [["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 7], ["M-6-14V3", 7], ["M-9.6 9a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0", 0], ["M-8.8 15.5a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0", 0], ["M-8 20.5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", 0]]], ["Melting", [["M-6 14V-14", 7], ["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 7], ["M3 3V9", 3.6], ["M0.7000000000000002 12.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0", 0], ["M-10.4 17.5a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0", 0]]], ["Fat bowl", [["M-6 17V-10", 8], ["M-10 -5.5a11 11 0 1 0 22 0a11 11 0 1 0 -22 0M-2 -5.5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", 0]]], ["Bubble bowl", [["M-6-14V17", 8.5], ["M-10.6 -14a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0], ["M-3.5999999999999996 -14.5a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0], ["M2.9000000000000004 -10a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0], ["M3.9000000000000004 -3a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0], ["M-1.5999999999999996 2.5a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0], ["M-7.6 3a4.6 4.6 0 1 0 9.2 0a4.6 4.6 0 1 0 -9.2 0", 0]]], ["Soft loop", [["M-7 18C-7 8-6-4-5-14C-3-20 13-20 13-7C13 4 0 6-9 1", 7]]], ["Squish", [["M-9 -6a11 8 0 1 0 22 0a11 8 0 1 0 -22 0", 7], ["M-8-6V16", 9]]], ["Splash", [["M-6 17V-14", 8], ["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 8], ["M12 -16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0", 0], ["M14.6 -9a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0", 0], ["M-15.6 10a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0", 0], ["M4.8 15a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0", 0]]], ["Pin drop", [["M-6-14H1a8.5 8.5 0 0 1 0 17H-6", 7], ["M-6-14V8", 7], ["M-11.2 14.5a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0", 0]]]]);
+const FONTS=[["Poppins", 100, 900, 1], ["Fraunces", 100, 900, 1], ["Playfair Display", 400, 900, 1], ["DM Serif Display", 400, 400, 1], ["Montserrat", 100, 900, 1], ["Rubik", 300, 900, 1], ["Nunito", 200, 1000, 1], ["Fredoka", 300, 700, 0], ["Baloo 2", 400, 800, 0], ["Comfortaa", 300, 700, 0], ["Quicksand", 300, 700, 0], ["Outfit", 100, 900, 0], ["Sora", 100, 800, 0], ["Unbounded", 200, 900, 0], ["Syne", 400, 800, 0], ["Space Grotesk", 300, 700, 0], ["Bebas Neue", 400, 400, 0], ["Righteous", 400, 400, 0], ["Abril Fatface", 400, 400, 0], ["Lobster", 400, 400, 0], ["Pacifico", 400, 400, 0], ["Caveat", 400, 700, 0], ["Manrope", 400, 800, 0], ["Dancing Script", 400, 700, 0], ["Great Vibes", 400, 400, 0], ["Satisfy", 400, 400, 0], ["Kaushan Script", 400, 400, 0], ["Allura", 400, 400, 0]];
+const SPECS=[['Ivy light',['#2E8B57','#7CC795','#4FB3C9','#F2C14E','#F2785C']],['Rainbow',['#3D7BFF','#38D39F','#FFD43B','#FF8A3D','#FF4D8D']],['Mint glow',['#1F5A37','#3C7A52','#7CC795','#B8F0CC','#E6FFF0']],['Warm',['#F2C14E','#F59E5B','#F2785C','#E8506E','#B23A8A']],['Cool',['#1E3D8A','#2A6FDB','#4FB3C9','#7CC795','#C9F2D6']],['TV',['#00E5FF','#00FF85','#FFE600','#FF3D3D','#B400FF']],['Music flow',['#FF2D55','#FF5E3A','#FF9500','#FF3CAC','#7B2FF7']],['Aurora',['#7B2FF7','#2D7BFF','#00E5C7','#FF3CAC','#FFB86B']],['Movie',['#FF1E3C','#FF8A00','#00E5FF','#2E6BFF','#B400FF']],['Sunset glass',['#FFB86B','#FF6B8B','#C86BFA','#6B8BFF','#6BE5FF']]];
+const BGP=[['White','#FFFFFF','#FFFFFF',0,'#1F5A37'],['Black','#000000','#000000',0,'#FFFFFF'],['Ivy','#3C7A52','#1E3D2A',1,'#FFFFFF'],['Sunset','#FF8A5B','#7B2D5B',1,'#FFFFFF'],['Sky','#4FA3F7','#2A3F9B',1,'#FFFFFF'],['Cream','#FFF6E5','#F5E4C3',1,'#1F5A37'],['Graphite','#2B2F33','#121417',1,'#FFFFFF'],['Mint','#DDF5E5','#A6E0BA',1,'#1F5A37']];
+const BASE={ax:37,ay:43,ar:-14,as:62,ao:55,bx:61,by:40,br:10,bs:64,bo:100,tip:0,hole:0,ink:'#FFFFFF',size:100,
+ echo:1,elink:0,edx:9,edy:5,eax:46,eay:48,ebx:70,eby:45,elx:59,ely:57,ea_on:1,eb_on:1,ear:0,ebr:0,aim:0,fx:50,fy:90,gl:0,gw:12,go:90,gc:'#FFFFFF',sm:0,sma:50,smx:4,es:0,rd:60,ra:0,lko:0,pg:-1,pw:100,pgoo:0,eb:30,eo:100,ec:['#2E8B57','#7CC795','#4FB3C9','#F2C14E','#F2785C'],ea:45,
+ bg1:'#000000',bg2:'#000000',grad:0,bga:160,
+ let:0,ch:'P',font:0,lw:800,lit:0,lsz:40,lsx:100,lsk:0,lx:50,ly:52,lrot:0,lfill:0,lcol:'#FFFFFF',lc2:'#7CC795',lga:135,lop:100,lout:0,loc:'#1F5A37',lonly:0,lecho:1,lfront:1};
+let d=JSON.parse(JSON.stringify(BASE)),uid=0;
+// pin path in local coords: head centre (0,0), radius 30, tip at (0,48) rounded by tip (0..14)
+function pinPath(tip){
+ // classic map pin: round head (centre 0,0 radius 30), sides curve smoothly into the tip at y=56
+ const T=56,r=Math.min(Math.max(tip,0),14),f=v=>v.toFixed(2);
+ const lx=-r*0.55, ly=T-r*0.7;
+ return `M0 -30C-16.6 -30 -30 -16.6 -30 0C-30 20 ${f(-r*0.9-6)} ${f(T-18-r*0.6)} ${f(lx)} ${f(ly)}Q0 ${f(T+r*0.05)} ${f(-lx)} ${f(ly)}C${f(r*0.9+6)} ${f(T-18-r*0.6)} 30 20 30 0C30 -16.6 16.6 -30 0 -30Z`;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function art(x,o={}){
+ const id='t'+(++uid), P=pinPath(x.tip), sc=x.size/100;
+ const ink=o.ink||x.ink, mono=o.mono;
+ const pin=(px,py,r,s,op,fill,tag,gl,smu)=>{let inner=`<path d="${P}" fill="${fill}"${x.hole?` mask="url(#h${id})"`:''}/>${gl&&x.gl&&!mono?`<path d="${P}" fill="none" stroke="url(#gs${id})" stroke-width="${(x.gw/10*100/s).toFixed(2)}" stroke-linejoin="round"${x.hole?` mask="url(#h${id})"`:''}/>`:''}`;
+  if(smu&&x.sm&&x.sma)inner=`<g mask="url(#ma${id})">${inner}</g><g mask="url(#mb${id})"><g filter="url(#sf${id})">${inner}</g></g>`;
+  if(smu&&o.cut)inner=`<mask id="cut${id}" maskUnits="userSpaceOnUse" x="-70" y="-70" width="140" height="150"><rect x="-70" y="-70" width="140" height="150" fill="#fff"/>${o.cut}</mask><g mask="url(#cut${id})">${inner}</g>`;
+  if(smu&&o.paint)inner+=o.paint;
+  return `<g${tag?` data-h="${tag}"`:''} transform="translate(${px} ${py}) rotate(${r}) scale(${s/100})" opacity="${op/100}">${inner}</g>`;};
+ const f=FONTS[x.font]||FONTS[0];
+ const fw=Math.min(Math.max(x.lw,f[1]),f[2]);
+ const lfill=(fill,forEcho)=>forEcho?fill:(x.lonly?'none':x.lfill===1?`url(#lg${id})`:x.lfill===2?`url(#sp${id})`:fill);
+ const glyph=(fill,tag,forEcho,LX,LY)=>{const g=PG[x.pg],pf=lfill(fill,forEcho),k=x.pw/100;
+  return `<g${tag?` data-h="${tag}"`:''} opacity="${x.lop/100}" transform="translate(${LX} ${LY}) rotate(${x.lrot}) skewX(${-x.lsk}) scale(${(x.lsz/40*x.lsx/100).toFixed(3)} ${(x.lsz/40).toFixed(3)})">${(()=>{const parts=c=>g[1].map(([pd,sw])=>sw?`<path d="${pd}" fill="none" stroke="${c}" stroke-width="${(sw*k).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="${pd}" fill="${c}" fill-rule="evenodd"/>`).join('');
+   if(!/^url/.test(pf))return parts(pf);const mid='gm'+id+'_'+(++uid);return `<mask id="${mid}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="80" height="80">${parts('#fff')}</mask><rect x="-24" y="-26" width="48" height="52" fill="${pf}" mask="url(#${mid})"/>`;})()}</g>`;};
+ const glyph2=(fill,tag,forEcho,LX,LY)=>{const t=glyph(fill,tag,forEcho,LX,LY);if(!x.pgoo)return t;const i=t.indexOf('>')+1;return t.slice(0,i)+`<g filter="url(#go${id})">`+t.slice(i,-4)+'</g></g>';};
+ const letter=(fill,tag,forEcho,LX=x.lx,LY=x.ly)=>x.let&&x.pg>=0&&PG[x.pg]?glyph2(fill,tag,forEcho,LX,LY):x.let&&x.ch?`<text${tag?` data-h="${tag}"`:''} x="${LX}" y="${LY}" text-anchor="middle" dominant-baseline="central" font-family="${f[0]}" font-weight="${fw}" font-style="${x.lit?'italic':'normal'}" font-size="${x.lsz}" fill="${lfill(fill,forEcho)}"${x.lout||x.lonly?` stroke="${forEcho?fill:x.loc}" stroke-width="${(x.lout||(x.lonly?2:0))/10*(100/x.lsz)*x.lsz/100}" paint-order="stroke" stroke-linejoin="round"`:''} opacity="${x.lop/100}" transform="rotate(${x.lrot} ${LX} ${LY}) translate(${LX} ${LY}) skewX(${-x.lsk}) scale(${x.lsx/100} 1) translate(${-LX} ${-LY})">${esc(x.ch)}</text>`:'';
+ const rot=(px,py,r)=>x.aim?Math.round(Math.atan2(-(x.fx-px),(x.fy-py))*180/Math.PI*10)/10:r;
+ const wrap=inner=>`<g transform="translate(50 50) scale(${sc}) translate(-50 -50)">${inner}</g>`;
+ const mark=(fill,tags)=>{const lt=letter(o.letterInk&&x.lfill===0?o.letterInk:x.lcol,tags&&'L',0);
+  const ko=x.let&&x.ch&&(x.lko||(x.lfill===0&&o.ink&&o.ink===o.letterInk&&x.lcol.toUpperCase()==='#FFFFFF')), pb=pin(x.bx,x.by,rot(x.bx,x.by,x.br),x.bs,x.bo,fill,tags&&'B',1,1);
+  const pins=pin(x.ax,x.ay,rot(x.ax,x.ay,x.ar),x.as,x.ao,fill,tags&&'A',1)+(ko?`<g mask="url(#ko${id})">${pb}</g>`:pb);
+  return wrap(ko?pins:x.lfront?pins+lt:lt+pins);};
+ const echoes=(g,tags)=>{const L=x.elink?[x.ax+x.edx,x.ay+x.edy,x.bx+x.edx,x.by+x.edy,x.lx+x.edx,x.ly+x.edy]:[x.eax,x.eay,x.ebx,x.eby,x.elx,x.ely];
+  return wrap((x.ea_on?pin(L[0],L[1],rot(L[0],L[1],x.ar)+x.ear,x.as,x.ao,g,tags&&'EA'):'')+(x.eb_on?pin(L[2],L[3],rot(L[2],L[3],x.br)+x.ebr,x.bs,x.bo,g,tags&&'EB'):'')+(x.lecho?letter(g,tags&&'EL',1,L[4],L[5]):''));};
+ const bg=o.bg||(x.grad?`url(#bg${id})`:x.bg1);
+ const a=x.bga*Math.PI/180, ea=x.ea*Math.PI/180;
+ const lin=(gid,deg,stops)=>`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${50-50*Math.sin(deg)}" y1="${50+50*Math.cos(deg)}" x2="${50+50*Math.sin(deg)}" y2="${50-50*Math.cos(deg)}">${stops.map((c,i)=>`<stop offset="${i/(stops.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+ const defs=`<defs>${lin('bg'+id,a,[x.bg1,x.bg2])}${lin('sp'+id,ea,x.ec)}${(()=>{const g=x.lga*Math.PI/180;return `<linearGradient id="lg${id}" x1="${.5-.5*Math.sin(g)}" y1="${.5+.5*Math.cos(g)}" x2="${.5+.5*Math.sin(g)}" y2="${.5-.5*Math.cos(g)}"><stop offset="0" stop-color="${x.lcol}"/><stop offset="1" stop-color="${x.lc2}"/></linearGradient>`;})()}<linearGradient id="gs${id}" gradientUnits="userSpaceOnUse" x1="-24" y1="-30" x2="20" y2="56">${[[0,1],[.35,.25],[.6,.06],[1,.6]].map(([o,a])=>`<stop offset="${o}" stop-color="${x.gc}" stop-opacity="${(a*x.go/100).toFixed(3)}"/>`).join('')}</linearGradient>${(()=>{const g=(gid,a,b)=>`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${x.smx-6}" y1="0" x2="${x.smx+10}" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><mask id="m${gid}" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="200"><rect x="-90" y="-90" width="180" height="200" fill="url(#${gid})"/></mask>`;
+  const k=x.sma/100;return g('a'+id,'#fff','#000').replace(`<mask id="ma${id}"`,`<mask id="ma${id}"`)+g('b'+id,'#000','#fff')+`<filter id="sf${id}" x="-60%" y="-40%" width="220%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.06" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${(16*k).toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feGaussianBlur in="d" stdDeviation="${(6*k).toFixed(2)} ${(2.4*k).toFixed(2)}" result="b"/><feOffset in="b" dx="${(4*k).toFixed(1)}" dy="0"/></filter>`;})()}<mask id="ko${id}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="300" height="300"><rect x="-100" y="-100" width="300" height="300" fill="#fff"/>${letter('#000',null,1)}</mask><filter id="go${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${(x.pgoo/30).toFixed(2)}"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 12 -4.6"/></filter><filter id="bl${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${x.eb/10}"/></filter><mask id="h${id}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="120" height="140"><rect x="-60" y="-60" width="120" height="140" fill="#fff"/><circle cx="0" cy="0" r="${x.hole}" fill="#000"/></mask></defs>`;
+ const lum=c=>{const m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return 0;const v=parseInt(m[1],16);return((v>>16)*.299+((v>>8)&255)*.587+(v&255)*.114)/255;};
+ const light=o.bg?lum(o.bg)>.6:(x.grad?(lum(x.bg1)+lum(x.bg2))/2:lum(x.bg1))>.6;
+ const rgb=()=>{let t=x.ra*Math.PI/180,D=x.rd/10,cs=light?[['#00C2FF',-1],['#FF2EA6',0],['#FFD000',1]]:[['#FF1E3C',-1],['#1EFF6E',0],['#2E6BFF',1]];
+  const cs0=cs;if(x.only!=null)cs=cs0.filter((_,i)=>i===x.only);
+  if(x.eaim){const L=x.elink?[x.bx+x.edx,x.by+x.edy]:[x.ebx,x.eby];return cs.map(([c,k])=>{const px=L[0]+k*D*Math.cos(t),py=L[1]+k*D*Math.sin(t),r=Math.atan2(-(x.efx-px),(x.efy-py))*180/Math.PI+x.ebr;return `<g style="mix-blend-mode:${light?'multiply':'screen'}">${wrap(pin(px,py,r,x.bs,x.bo,c))}</g>`;}).join('');}
+  return cs.map(([c,k])=>`<g transform="translate(${(k*D*Math.cos(t)).toFixed(2)} ${(k*D*Math.sin(t)).toFixed(2)})" style="mix-blend-mode:${light?'multiply':'screen'}">${echoes(c,k===0&&o.tags)}</g>`).join('');};
+ const ech=x.echo&&!mono?`<g filter="url(#bl${id})" opacity="${x.eo/100}">${x.es?rgb():echoes(`url(#sp${id})`,o.tags)}</g>`:'';
+ const glass=o.glass?`<rect x="6" y="6" width="88" height="88" rx="20" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>`:'';
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${o.size?` width="${o.size}" height="${o.size}"`:''}>${defs}<rect width="100" height="100" fill="${bg}"/>${o.glassBg||''}${glass}${ech}${mark(ink,o.tags)}</svg>`;
+}
+// ---------- controls ----------
+const C={
+ cBoth:[['aim','Tips','s',[[0,'Free'],[1,'Point to one spot']]],['fx','Spot left/right','r',0,100],['fy','Spot up/down','r',40,160],['tip','Tip roundness','r',0,14],['hole','Head hole','r',0,20],['size','Overall size','r',50,140],['ink','Pin colour','c'],['gl','Glass edge','s',[[0,'Off'],[1,'On']]],['gw','Edge width','r',2,40],['go','Edge shine %','r',0,100],['gc','Edge colour','c'],['sm','Front pin smudge','s',[[0,'Off'],[1,'On']]],['sma','Smudge strength','r',0,100],['smx','Smudge starts at','r',-20,25]],
+ cB:[['bx','Left/right','r',0,100],['by','Up/down','r',0,100],['bs','Size','r',20,120],['br','Turn','r',-90,90],['bo','Opacity %','r',0,100]],
+ cA:[['ax','Left/right','r',0,100],['ay','Up/down','r',0,100],['as','Size','r',20,120],['ar','Turn','r',-90,90],['ao','Opacity %','r',0,100]],
+ cLight:[['echo','Shift','s',[[1,'On'],[0,'Off']]],['es','Shift style','s',[[0,'Colour gradient'],[1,'TV RGB split']]],['rd','RGB split distance','r',0,80],['ra','RGB split angle','r',0,360],['elink','Copies','s',[[0,'Move on their own'],[1,'Follow their shape']]],['edx','Follow: right','r',-25,25],['edy','Follow: down','r',-25,25],['eb_on','Front pin copy','s',[[1,'On'],[0,'Off']]],['ebx','Front copy x','r',0,100],['eby','Front copy y','r',0,100],['ebr','Front copy turn','r',-60,60],['ea_on','Back pin copy','s',[[1,'On'],[0,'Off']]],['eax','Back copy x','r',0,100],['eay','Back copy y','r',0,100],['ear','Back copy turn','r',-60,60],['elx','Letter copy x','r',0,100],['ely','Letter copy y','r',0,100],['eb','Blur','r',0,80],['eo','Strength %','r',0,100],['ea','Colour angle','r',0,360],['ec0','Colour 1','c'],['ec1','Colour 2','c'],['ec2','Colour 3','c'],['ec3','Colour 4','c'],['ec4','Colour 5','c']],
+ cBg:[['grad','Fill','s',[[0,'Solid'],[1,'Gradient']]],['bg1','Colour 1','c'],['bg2','Colour 2','c'],['bga','Angle','r',0,360]],
+ cLet:[['let','Letter','s',[[0,'Off'],[1,'On']]],['ch','Letter','t'],['lfront','Layer','s',[[1,'Above pins'],[0,'Behind pins']]],['lsz','Size','r',10,110],['lx','Left/right','r',0,100],['ly','Up/down','r',0,100],['lrot','Turn','r',-90,90],['lko','On the front pin','s',[[0,'Painted'],[1,'Cut out']]],['pg','Drawn P','s',[[-1,'Font'],...PG.map((g,i)=>[i,g[0]])]],['pw','Drawn P line','r',40,200],['pgoo','Gooey','r',0,150]],
+ cFont:[['font','Font','f'],['lw','Weight','r',100,1000],['lit','Style','s',[[0,'Upright'],[1,'Italic']]],['lsx','Width %','r',50,160],['lsk','Slant','r',-30,30],['lout','Outline','r',0,40],['lonly','Outline only','s',[[0,'No'],[1,'Yes']]],['loc','Outline colour','c']],
+ cLcol:[['lfill','Fill','s',[[0,'Solid'],[1,'Gradient'],[2,'Shift colours']]],['lcol','Colour 1','c'],['lc2','Colour 2','c'],['lga','Gradient angle','r',0,360],['lop','Opacity %','r',0,100],['lecho','In the shift','s',[[1,'Yes'],[0,'No']]]],
+};
+
+
+const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
+const SAVES=[{"ax":48,"ay":42,"ar":-15,"as":58,"ao":44,"bx":54,"tip":2,"size":112,"edx":2,"edy":2,"eax":53,"eay":40,"ebx":55,"eby":41,"ea_on":0,"ear":-7,"ebr":-5,"aim":1,"fx":53,"es":1,"rd":56,"ra":176,"pg":7,"eb":18,"ea":135},{"ax":48,"ay":42,"ar":-15,"as":58,"ao":44,"bx":54,"tip":2,"size":112,"edx":2,"edy":2,"eax":53,"eay":9,"ebx":55,"eby":41,"ea_on":0,"ebr":-5,"aim":1,"fx":53,"es":1,"rd":56,"ra":176,"pg":7,"eb":18,"ea":135},{"ax":48,"ay":42,"ar":-15,"as":58,"ao":44,"bx":54,"tip":2,"edx":6,"eax":57,"eay":9,"ebx":53,"eby":41,"ea_on":0,"ebr":-5,"aim":1,"fx":53,"es":1,"rd":50,"ra":140,"pg":7,"eb":18,"ea":135},{"ax":48,"ay":42,"ar":-15,"as":58,"bx":54,"tip":4,"edx":8,"eax":57,"eay":47,"ebx":54,"eby":44,"ea_on":0,"ebr":-4,"aim":1,"fx":53,"es":1,"rd":56,"ra":152,"eb":18,"ea":135},{"ax":48,"ay":42,"ar":-15,"as":58,"bx":54,"tip":4,"edx":8,"eax":57,"eay":47,"ebx":54,"ea_on":0,"ebr":-4,"aim":1,"fx":53,"es":1,"rd":56,"ra":152,"eb":18,"ea":135},{"as":60,"bs":66,"tip":3,"ink":"#1F5A37","aim":1,"gl":1,"gw":7,"go":66,"sma":20,"smx":25,"ec":["#1F5A37","#3C7A52","#7CC795","#B8F0CC","#E6FFF0"],"bg1":"#FFFFFF","bg2":"#FFFFFF","lcol":"#1F5A37"}];
+const sw=(d,w)=>({d,w});
+const circ=(cx,cy,r)=>`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+const star=(cx,cy,r,k=.2)=>`M${cx} ${cy-r}Q${cx+r*k} ${cy-r*k} ${cx+r} ${cy}Q${cx+r*k} ${cy+r*k} ${cx} ${cy+r}Q${cx-r*k} ${cy+r*k} ${cx-r} ${cy}Q${cx-r*k} ${cy-r*k} ${cx} ${cy-r}Z`;
+let gid=0;
+function centre(x){x={...x,ec:[...x.ec]};const sc=x.size/100;let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
+ const rot=(px,py,r)=>x.aim?Math.atan2(-(x.fx-px),(x.fy-py))*180/Math.PI:r;
+ const add=(px,py,r,s)=>{const a=rot(px,py,r)*Math.PI/180,k=s/100,pts=[];for(let i=0;i<36;i++){const t=i*Math.PI/18;pts.push([30*Math.cos(t),30*Math.sin(t)]);}pts.push([0,56-x.tip*0.65]);
+  for(const [u,v] of pts){const X=50+(px+(u*Math.cos(a)-v*Math.sin(a))*k-50)*sc,Y=50+(py+(u*Math.sin(a)+v*Math.cos(a))*k-50)*sc;mnx=Math.min(mnx,X);mxx=Math.max(mxx,X);mny=Math.min(mny,Y);mxy=Math.max(mxy,Y);}};
+ add(x.bx,x.by,x.br,x.bs);if(x.ao>=50)add(x.ax,x.ay,x.ar,x.as);
+ const dx=Math.round((50-(mnx+mxx)/2)/sc*10)/10,dy=Math.round((50-(mny+mxy)/2)/sc*10)/10;
+ for(const [kx,ky] of [['ax','ay'],['bx','by'],['eax','eay'],['ebx','eby'],['elx','ely'],['lx','ly'],['fx','fy']]){x[kx]=Math.round((x[kx]+dx)*10)/10;x[ky]=Math.round((x[ky]+dy)*10)/10;}
+ return x;}
+
+const btn='height:36px;padding:0 12px;border-radius:18px;border:0;background:#E8EDE5;color:#16201A;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap';
+const pri='height:36px;padding:0 12px;border-radius:18px;border:0;background:#2F6B45;color:#fff;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap';
+const ICON=centre({...BASE,...SAVES[0],size:Math.round((SAVES[0].size||100)*0.82)});
+const LK=[['Light',{bg:'#FFFFFF',ink:'#1F5A37',letterInk:'#1F5A37'}],['Ivy',{bg:'#2F6B45',ink:'#FFFFFF',letterInk:'#FFFFFF'}],['Themed',{bg:'#26302A',ink:'#A8E6BC',letterInk:'#A8E6BC',mono:1}]];
+const SH=[[0,'Dash'],[1,'Oval'],[2,'Dot'],[3,'Happy'],[4,'Sleepy'],[5,'Square'],[6,'Closed']];
+const DEF={shape:1,sp:16,h:16.5,w:9,lx:2.5,ly:0,tilt:5,diff:-5,right:-1,up:1,cap:1,fill:0,col:'#000000',op:100,
+ ink:'#FFFFFF',bg:'#000000',glow:1,es:1,rd:69,ra:176,eb:18,eo:100,ao:44,ebr:-5,cdx:0,cdy:0,
+ hue:0,sat:100,bri:100,con:100,warm:0,tint:'#2F6B45',tin:0,inv:0};
+const G=[['Eyes',[['shape','Shape','s',SH],['right','Right eye','s',[[-1,'Same'],...SH]],['sp','Space between','r',4,30,0.5],['h','Height','r',1,24,0.5],['w','Thickness','r',1,14,0.5],['diff','Left bigger %','r',-50,50,5],['tilt','Tilt','r',-45,45,1],['cap','Ends','s',[[1,'Round'],[0,'Flat']]]]],
+ ['Where they look',[['lx','Left / right','r',-12,12,0.5],['ly','Up / down','r',-16,10,0.5],['up','Turn','s',[[1,'Stay upright'],[0,'Lean with the pin']]]]],
+ ['Eye colour',[['fill','Style','s',[[0,'Cut out'],[1,'See-through'],[2,'Painted']]],['col','Colour','c'],['op','Opacity %','r',10,100,5]]],
+ ['Pin and background',[['ink','Pin colour','c'],['bg','Background','c'],['glow','Colour shift','s',[[1,'On'],[0,'Off']]],['es','Shift style','s',[[1,'TV RGB split'],[0,'Soft gradient']]],['rd','Shift distance','r',0,90,1],['ra','Shift angle','r',0,360,2],['eb','Shift blur','r',0,60,1],['ebr','Shift turn','r',-60,60,1],['cdx','Shift left / right','r',-15,15,0.5],['cdy','Shift up / down','r',-15,15,0.5],['eo','Shift strength %','r',0,100,5],['ao','Back pin %','r',0,100,2]]],
+ ['Colour filter',[['hue','Hue','r',-180,180,2],['sat','Saturation %','r',0,250,5],['bri','Brightness %','r',30,170,2],['con','Contrast %','r',30,200,2],['warm','Warm / cool','r',-100,100,5],['tint','Tint colour','c'],['tin','Tint strength %','r',0,100,5],['inv','Invert','s',[[0,'Off'],[1,'On']]]]]];
+const SW=[['Black','#000000'],['White','#FFFFFF'],['Ivy','#2F6B45'],['Mint','#A8E6BC'],['Cyan','#00E5FF'],['Coral','#FF6B5B'],['Gold','#F2C14E'],['Pink','#FF3CAC']];
+const D0={shape:0,sp:15,h:10,w:5.5,lx:0,ly:-4,tilt:0,diff:0};
+const PRESETS=[['Your icon',{}],['Stronger shift',{rd:80,eb:24}],['Shift turned more',{ebr:-18}],['Shift turned other way',{ebr:10}],['Softer shift',{rd:34,eb:12,eo:80}],['Tight split',{rd:24,eb:6}],['Shift to the left',{ra:200}],['Shift down',{ra:140}],['Shift up',{ra:230}],['Soft gradient',{es:0}],['No shift',{glow:0}],['No back pin',{ao:0}],['Two dashes',D0],['Close together',{...D0,sp:10}],['Wide apart',{...D0,sp:20}],['Short eyes',{...D0,h:6}],['Tall eyes',{...D0,h:15}],['Looking ahead',{...D0,lx:5,ly:-5}],['Looking up',{...D0,ly:-10}],['Looking down',{...D0,ly:2}],['Happy eyes',{...D0,shape:3,h:9,w:4.5}],['Wink',{...D0,right:3}],['Round eyes',{...D0,shape:1,w:7.5,h:11}],['Thin eyes',{...D0,w:3.5}],['Leaning in',{...D0,tilt:14}],['Big and small',{...D0,diff:20}],['Sleepy',{...D0,shape:4,h:9,w:4.5}],['Mint eyes',{...D0,fill:2,col:'#A8E6BC'}],['Ivy look',{ink:'#FFFFFF',bg:'#2F6B45',glow:0}],['Warm filter',{warm:60,sat:130}],['Cool filter',{warm:-60,hue:-10}],['Mint tint',{tint:'#7CC795',tin:45}]];
+const f2=v=>(+v).toFixed(2);
+function eye(p,shape,cx,cy,k,tilt,col,mask){const h=p.h*k,w=p.w*k,cap=p.cap?'round':'butt',st=`fill="none" stroke="${col}" stroke-width="${f2(w)}" stroke-linecap="${cap}" stroke-linejoin="round"`,fl=`fill="${col}"`;
+ let e;switch(shape){
+  case 1:e=`<ellipse cx="0" cy="0" rx="${f2(w/2)}" ry="${f2(h/2)}" ${fl}/>`;break;
+  case 2:e=`<circle cx="0" cy="0" r="${f2(w/2)}" ${fl}/>`;break;
+  case 3:e=`<path d="M${f2(-h/2)} ${f2(h*0.2)}Q0 ${f2(-h*0.6)} ${f2(h/2)} ${f2(h*0.2)}" ${st}/>`;break;
+  case 4:e=`<path d="M${f2(-h/2)} ${f2(-h*0.2)}Q0 ${f2(h*0.6)} ${f2(h/2)} ${f2(-h*0.2)}" ${st}/>`;break;
+  case 5:e=`<rect x="${f2(-w/2)}" y="${f2(-h/2)}" width="${f2(w)}" height="${f2(h)}" rx="${p.cap?f2(Math.min(w,h)*0.25):0}" ${fl}/>`;break;
+  case 6:e=`<path d="M${f2(-h/2)} 0H${f2(h/2)}" ${st}/>`;break;
+  default:e=`<path d="M0 ${f2(-h/2)}V${f2(h/2)}" ${st}/>`;}
+ return `<g transform="translate(${f2(cx)} ${f2(cy)}) rotate(${tilt})">${e}</g>`;}
+function eyes(p,x,o,bgc){const r=x.aim?Math.atan2(-(x.fx-x.bx),(x.fy-x.by))*180/Math.PI:x.br;
+ const col=p.fill===1?'#000':p.fill===2?(o.mono?(o.ink||x.ink):p.col):bgc,kL=1+p.diff/100,kR=1-p.diff/100;
+ const L=eye(p,p.shape,-p.sp/2+p.lx,p.ly,kL,p.tilt,col),R=eye(p,p.right<0?p.shape:p.right,p.sp/2+p.lx,p.ly,kR,-p.tilt,col);
+ return `<g opacity="${p.fill===1?1:f2(p.op/100)}"${p.up?` transform="rotate(${f2(-r)})"`:''}>${L}${R}</g>`;}
+let fid=0;
+function filt(svg,p){if(!p.hue&&p.sat===100&&p.bri===100&&p.con===100&&!p.warm&&!p.tin&&!p.inv)return svg;
+ const id='cf'+(++fid),b=p.bri/100,c=p.con/100,w=p.warm/100*0.12,t=p.tin/100,v=parseInt(p.tint.slice(1),16),T=[(v>>16)/255,((v>>8)&255)/255,(v&255)/255];
+ const L=[0.299,0.587,0.114],rows=[0,1,2].map(i=>[0,1,2].map(j=>((i===j?1:0)*(1-t)+t*T[i]*L[j]).toFixed(4)).join(' ')+' 0 '+(i===0?w:i===2?-w:0).toFixed(3));
+ const f=`<filter id="${id}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${p.hue}"/><feColorMatrix type="saturate" values="${(p.sat/100).toFixed(2)}"/><feColorMatrix type="matrix" values="${rows.join(' ')} 0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="${f2(b*c)}" intercept="${f2(0.5-0.5*c)}"/><feFuncG type="linear" slope="${f2(b*c)}" intercept="${f2(0.5-0.5*c)}"/><feFuncB type="linear" slope="${f2(b*c)}" intercept="${f2(0.5-0.5*c)}"/></feComponentTransfer>${p.inv?'<feComponentTransfer><feFuncR type="table" tableValues="1 0"/><feFuncG type="table" tableValues="1 0"/><feFuncB type="table" tableValues="1 0"/></feComponentTransfer>':''}</filter>`;
+ const i=svg.indexOf('</defs>')+7;return svg.slice(0,i-7)+f+'</defs><g filter="url(#'+id+')">'+svg.slice(i,-6)+'</g></svg>';}
+function icon(p,o={}){const own=!o.bg,x={...ICON,ink:p.ink,bg1:p.bg,bg2:p.bg,grad:0,echo:p.glow,es:p.es,rd:p.rd,ra:p.ra,eb:p.eb,eo:p.eo,ao:p.ao,ebr:p.ebr,ebx:ICON.ebx+p.cdx,eby:ICON.eby+p.cdy};
+ const bgc=o.bg||p.bg,e=eyes(p,x,o,bgc);return filt(art(x,{...o,...(p.fill===1?{cut:e}:{paint:e})}),p);}
+
+const btn2='height:44px;padding:0 8px;border-radius:14px;border:0;background:#E8EDE5;color:#16201A;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer';
+const on='height:44px;padding:0 8px;border-radius:14px;border:0;background:#2F6B45;color:#fff;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer';
+const PX=380,SC=ICON.size/100,U=PX/100*SC*ICON.bs/100;
+const CX=PX/100*(50+(ICON.bx-50)*SC),CY=PX/100*(50+(ICON.by-50)*SC);
+const E=DEF,EYES=[{x:-E.sp/2+E.lx,k:1+E.diff/100,t:E.tilt,side:'L'},{x:E.sp/2+E.lx,k:1-E.diff/100,t:-E.tilt,side:'R'}];
+const FIN={...ICON,rd:69,ebr:-5,ebx:ICON.ebx-2.5,eaim:1,efx:ICON.fx-3,efy:ICON.fy};
+const SHIFTS=[0,1,2].map(i=>uri(art({...FIN,ink:'none',bg1:'none',bg2:'none',only:i},{})));
+const BREEZE=[[1.9,-0.6],[1.9,0],[1.9,-1.25]];
+const RB=Math.atan2(-(FIN.fx-FIN.bx),(FIN.fy-FIN.by)),HAIR=[[0.55,1,50],[0.55,1,0],[0.55,1,25]];
+const PINIMG=uri(art({...FIN,bg1:'none',bg2:'none',echo:0},{}));
+
+// how far both eyes can move in a direction and still sit inside the front pin (2 units of margin)
+const inPin=(px,py)=>{const c=Math.cos(-RB),sn=Math.sin(-RB),x=px*c-py*sn,y=px*sn+py*c;if(y<=0)return Math.hypot(x,y)<=28;if(y>=52)return false;return Math.abs(x)<=30*Math.pow(1-y/56,0.85)-2&&Math.hypot(x,y)<=40;};
+const eyesFit=(dx,dy)=>EYES.every(e=>{const rx=E.w/2*e.k,ry=E.h/2*e.k,a=e.t*Math.PI/180;for(let i=0;i<24;i++){const q=i/24*2*Math.PI,ux=rx*Math.cos(q),uy=ry*Math.sin(q);if(!inPin(e.x+dx+ux*Math.cos(a)-uy*Math.sin(a),E.ly+dy+ux*Math.sin(a)+uy*Math.cos(a)))return false;}return true;});
+const reach=(ux,uy)=>{let lo=0,hi=30;for(let i=0;i<18;i++){const m=(lo+hi)/2;if(eyesFit(ux*m,uy*m))lo=m;else hi=m;}return lo;};
+const far=(ux,uy,f=1)=>{const d=Math.hypot(ux,uy)||1,r=reach(ux/d,uy/d)*f;return {dx:+(ux/d*r).toFixed(2),dy:+(uy/d*r).toFixed(2)};};
+const L_=far(-1,0),R_=far(1,0),U_=far(0,-1),D_=far(0,1),UL=far(-1,-1),UR=far(1,-1),DL=far(-1,1),DR=far(1,1);
+const SHOW=[[0,{...L_,dur:285}],[630,{...R_,dur:390}],[630,{...U_,dur:285}],[560,{...D_,dur:315}],[560,{dx:0,dy:0,dur:225}],[350,{openL:0.08,openR:0.08,dur:68}],[98,{openL:1,openR:1,dur:90}],[490,{openR:0.08,dur:82}],[266,{openR:1,dur:120}],[490,{...UL,dur:300}],[560,{...DR,dur:375}],[560,{dx:0,dy:0,dur:262}],[350,{happy:1,hop:-10,dur:135}],[140,{hop:0,dur:195}],[840,{happy:0,dur:188}],[840,{}]];
+const ARC=uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 100 86"><path d="M14 54Q50 -2 86 54" fill="none" stroke="#000" stroke-width="${(E.w/E.h*0.4*100).toFixed(1)}" stroke-linecap="round"/></svg>`);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+class Component extends DCLogic {
+ constructor(q){super(q);this.state={dx:0,dy:0,open:1,openL:1,openR:1,happy:0,big:1,hop:0,tilt:0,idle:0,show:1,follow:0,dur:220,hint:'Playing the show. Tap a button to take over.'};this.tm=[];}
+ componentDidMount(){this.loop();this.show();}
+ show(){clearTimeout(this.st);if(!this.state.show||this.state.follow){this.st=setTimeout(()=>this.show(),800);return;}let t=0;for(const [ms,st] of SHOW){t+=ms;this.tm.push(setTimeout(()=>{if(this.state.show&&!this.state.follow)this.setState(st);},t));}this.st=setTimeout(()=>this.show(),t+200);}
+ componentWillUnmount(){clearTimeout(this.lt);clearTimeout(this.st);this.tm.forEach(clearTimeout);}
+ later(f,ms){this.tm.push(setTimeout(f,ms));}
+ clear(){this.tm.forEach(clearTimeout);this.tm=[];}
+ loop(){clearTimeout(this.lt);this.lt=setTimeout(()=>{const s=this.state;if(s.idle&&!s.follow&&!this.busy){if(Math.random()<0.55)this.blink();else this.setState({...far(rnd(-1,1),rnd(-1,1),rnd(0.35,1)),dur:240});}this.loop();},rnd(900,2000));}
+ blink(){this.setState({openL:0.08,openR:0.08,dur:90});setTimeout(()=>this.setState({openL:1,openR:1,dur:120}),130);}
+ act(name,f){this.clear();this.setState({show:0});this.busy=1;this.setState({happy:0,big:1,hop:0,tilt:0,openL:1,openR:1,hint:name});f();this.later(()=>{this.busy=0;},2600);}
+ seq(steps){let t=0;for(const [ms,st] of steps){t+=ms;this.later(()=>this.setState(st),t);}}
+ renderVals(){const s=this.state;
+  const eyes=EYES.map(e=>{const k=e.k*s.big,o=e.side==='L'?s.openL:s.openR,w=E.w*k*U,h=E.h*k*U,cx=CX+(e.x+s.dx)*U,cy=CY+(E.ly+s.dy)*U,tr=`transition: all ${s.dur}ms cubic-bezier(.3,.7,.4,1)`;
+   const aw=E.h*0.95*k*U,ah=aw*0.62;
+   return {wrap:`position:absolute;left:${(cx-aw/2).toFixed(1)}px;top:${(cy-h/2).toFixed(1)}px;width:${aw.toFixed(1)}px;height:${h.toFixed(1)}px;transform:rotate(${e.t+s.tilt}deg);${tr}`,
+    oval:`position:absolute;left:${((aw-w)/2).toFixed(1)}px;top:0;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;border-radius:50%;background:#000;transform:scaleY(${s.happy?0.05:o});opacity:${s.happy?0:1};${tr}`,
+    arcSrc:ARC,arc:`position:absolute;left:0;top:${(h*0.05).toFixed(1)}px;width:${aw.toFixed(1)}px;height:${(aw*0.86).toFixed(1)}px;display:block;pointer-events:none;opacity:${s.happy?1:0};transform:scale(${s.happy?1:0.6});${tr}`};});
+  const R=(n,f)=>({n,style:btn2,go:()=>this.act(n,f)});
+  const T=(n,k)=>({n,style:s[k]?on:btn2,go:()=>{const v=s[k]?0:1;this.setState({[k]:v,hint:v?(k==='follow'?'Move your finger over the icon.':k==='show'?'Playing the show.':'It blinks and glances around by itself.'):'Off'});if(k==='follow'&&!v)this.setState({dx:0,dy:0});}});
+  const groups=[
+   ['Look',[R('Left',()=>this.setState({...L_,dur:300})),R('Right',()=>this.setState({...R_,dur:300})),R('Centre',()=>this.setState({dx:0,dy:0,dur:260})),R('Up',()=>this.setState({...U_,dur:300})),R('Down',()=>this.setState({...D_,dur:300})),R('Look around',()=>this.seq([[0,{...UL,dur:300}],[450,{...UR,dur:420}],[500,{...U_,dur:300}],[600,{dx:0,dy:0,dur:300}]]))]],
+   ['Eyes',[R('Blink',()=>this.blink()),R('Close',()=>this.setState({openL:0.08,openR:0.08,dur:260})),R('Open',()=>this.setState({openL:1,openR:1,dur:200})),R('Wink',()=>this.seq([[0,{openR:0.08,dur:110}],[380,{openR:1,dur:160}]])),R('Sleepy',()=>this.seq([[0,{openL:0.45,openR:0.45,dy:1.5,dur:500}],[900,{openL:0.08,openR:0.08,dur:700}]])),R('Wake up',()=>this.seq([[0,{openL:1,openR:1,big:1.15,dy:-1,dur:160}],[260,{big:1,dy:0,dur:300}]]))]],
+   ['React',[R('Happy',()=>this.seq([[0,{happy:1,hop:-10,dur:180}],[200,{hop:0,dur:260}],[1400,{happy:0,dur:250}]])),R('Surprised',()=>this.seq([[0,{big:1.28,dy:-1.5,hop:-4,dur:140}],[250,{hop:0,dur:200}],[1100,{big:1,dy:0,dur:300}]])),R('Found a place',()=>this.seq([[0,{dx:0,dy:3.5,dur:300}],[600,{big:1.2,dur:140}],[260,{happy:1,big:1,hop:-10,dy:0,dur:180}],[200,{hop:0,dur:260}],[1300,{happy:0,dur:250}]])),R('Thinking',()=>this.seq([[0,{dx:3,dy:-4,tilt:-6,dur:400}],[1600,{dx:0,dy:0,tilt:0,dur:400}]])),R('Searching',()=>this.seq([[0,{dx:-4,dur:240}],[350,{dx:4,dur:240}],[350,{dx:-4,dur:240}],[350,{dx:4,dur:240}],[350,{dx:0,dur:240}]])),R('Shy',()=>this.seq([[0,{dx:-3.5,dy:2.5,openL:0.6,openR:0.6,dur:400}],[1500,{dx:0,dy:0,openL:1,openR:1,dur:400}]]))]],
+   ['Modes',[T('Play the show','show'),T('Idle by itself','idle'),T('Follow my finger','follow')]]];
+  const tx=CX-Math.sin(RB)*56*U,ty=CY+Math.cos(RB)*56*U;
+  return {pinSrc:PINIMG,shifts:SHIFTS.map((src,i)=>{const [f,dm,dl]=HAIR[i];return {src,style:`position:absolute;left:0;top:0;width:380px;height:380px;display:block;pointer-events:none;user-select:none;mix-blend-mode:screen;transform-origin:${tx.toFixed(1)}px ${ty.toFixed(1)}px;transform:translate(${(-s.dx*U*f).toFixed(1)}px,${(-s.dy*U*f+s.hop*(1-f)).toFixed(1)}px) rotate(${(-s.dx*f*1.1+s.tilt*f).toFixed(2)}deg);transition:transform ${Math.round(s.dur*dm+60)}ms cubic-bezier(.3,1.9,.5,1) ${dl}ms`,sway:`width:380px;height:380px;display:block;pointer-events:none;user-select:none;transform-origin:${tx.toFixed(1)}px ${ty.toFixed(1)}px;animation:breeze ${BREEZE[i][0]}s ease-in-out ${BREEZE[i][1]}s infinite`};}),eyes,hint:s.hint,
+   bodyStyle:`position:absolute;inset:0;transform:translateY(${s.hop}px);transition:transform ${s.dur}ms cubic-bezier(.3,.7,.4,1)`,
+   groups:groups.map(([title,items])=>({title,items})),
+   pmove:e=>{if(!this.state.follow)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*PX,y=(e.clientY-r.top)/r.height*PX;const vx=(x-CX)/U,vy=(y-CY)/U,d=Math.hypot(vx,vy)||1,m=Math.min(d/10,1);this.setState({...far(vx,vy,m),dur:90});},
+   pdown:e=>{if(!this.state.follow){this.act('Boop!',()=>this.seq([[0,{big:1.25,openL:1,openR:1,hop:-6,dur:120}],[200,{hop:0,dur:200}],[300,{happy:1,big:1,dur:200}],[1100,{happy:0,dur:250}]]));}},
+   pleave:()=>{if(this.state.follow)this.setState({dx:0,dy:0,dur:300});},
+  };}
+}
+
+const app=new Component({});
+const $=t=>document.createElement(t),body=document.getElementById('body'),stage=document.getElementById('stage');
+const shiftEls=[0,1,2].map(()=>{const d=$('div'),i=$('img');i.alt='';i.draggable=false;d.appendChild(i);body.appendChild(d);return [d,i];});
+const pin=$('img');pin.alt='The living icon';pin.draggable=false;pin.style.cssText='position:absolute;left:0;top:0;width:380px;height:380px;display:block;pointer-events:none;user-select:none';body.appendChild(pin);
+const eyeEls=[0,1].map(()=>{const w=$('div'),o=$('div'),a=$('img');a.alt='';w.append(o,a);body.appendChild(w);return [w,o,a];});
+let btns=[];
+function paint(){const v=app.renderVals();
+ body.style.cssText=v.bodyStyle+';isolation:isolate;background:#000';
+ v.shifts.forEach((h,i)=>{const [d,im]=shiftEls[i];d.style.cssText=h.style;if(im.src!==h.src)im.src=h.src;im.style.cssText=h.sway;});
+ if(pin.src!==v.pinSrc)pin.src=v.pinSrc;
+ v.eyes.forEach((e,i)=>{const [w,o,a]=eyeEls[i];w.style.cssText=e.wrap;o.style.cssText=e.oval;if(a.src!==e.arcSrc)a.src=e.arcSrc;a.style.cssText=e.arc;});
+ document.getElementById('hint').textContent=v.hint;
+ stage.onpointermove=v.pmove;stage.onpointerdown=v.pdown;stage.onpointerleave=v.pleave;
+ const panel=document.getElementById('panel');
+ if(!btns.length){v.groups.forEach(g=>{const s=$('section'),h=$('h2'),gr=$('div');h.textContent=g.title;gr.className='grid';s.append(h,gr);g.items.forEach(()=>{const b=$('button');b.type='button';gr.appendChild(b);btns.push(b);});panel.appendChild(s);});}
+ v.groups.flatMap(g=>g.items).forEach((b,i)=>{btns[i].textContent=b.n;btns[i].style.cssText=b.style.replace(/Manrope,/g,'');btns[i].onclick=b.go;});
+}
+paint();app.componentDidMount();
+</script>
+</body>
+</html>
