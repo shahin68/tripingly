@@ -115,7 +115,7 @@ internal fun <T : Any> PinCard(
                         .drawBehind {
                             val outline = BloomShape(progress.value, CardRadius.toPx()).createOutline(size, layoutDirection, this)
                             drawOutline(outline, tint)
-                            drawOutline(outline, edge, style = Stroke(GlassDefaults.Edge.toPx()))
+                            drawOutline(outline, edge, style = Stroke(GlassDefaults.Edge.toPx() * 2))
                         }
                         // The whole card takes touches, its empty parts too: the map under it must not pan or get a long press.
                         .pointerInput(Unit) {},

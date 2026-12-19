@@ -88,7 +88,7 @@ internal fun PillGrowthPanel(
             .drawBehind {
                 val outline = GrowingShape(pill, progress()).createOutline(size, layoutDirection, this)
                 drawOutline(outline, tint)
-                drawOutline(outline, edge, style = Stroke(GlassDefaults.Edge.toPx()))
+                drawOutline(outline, edge, style = Stroke(GlassDefaults.Edge.toPx() * 2))
             }
             .clickable(interactionSource = null, indication = null) {},
     ) {

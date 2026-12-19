@@ -63,7 +63,8 @@ fun GlassSurface(
 object GlassDefaults {
     val ShadowElevation = 8.dp
     val Shadow = Color.Black.copy(alpha = 0.18f)
-    val Edge = 1.dp
+    /** The thin edge around all glass (Shahin, 2026-12-19: 0.5 dp, 1 dp was a bit much). A hand-drawn outline under a clip strokes it twice as wide: the clip keeps its inner half. */
+    val Edge = 0.5.dp
 
     /**
      * How see-through glass is: 1 is solid, lower lets what's behind show through (nothing is blurred, so keep it

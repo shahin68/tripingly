@@ -174,7 +174,7 @@ fun AppDropdownMenu(
                             drawContent()
                             val card = motion.card(progress.value)
                             // Twice the edge: the clip keeps its inner half.
-                            drawOutline(bloomShape(card, placement.value).createOutline(size, layoutDirection, this), edge, style = Stroke(GlassDefaults.Edge.toPx()))
+                            drawOutline(bloomShape(card, placement.value).createOutline(size, layoutDirection, this), edge, style = Stroke(GlassDefaults.Edge.toPx() * 2))
                         }
                         .width(IntrinsicSize.Max)
                         .widthIn(min = MenuMinWidth)
