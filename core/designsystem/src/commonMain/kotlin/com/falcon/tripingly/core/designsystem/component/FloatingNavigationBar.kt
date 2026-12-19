@@ -1,6 +1,5 @@
 package com.falcon.tripingly.core.designsystem.component
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,6 +45,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -56,15 +58,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 /** One tab of a [FloatingNavigationBar]. */
 @Immutable
-/** One tab; [selectedIcon] (the filled one) shows while it is selected; [hasBadge] puts a red dot on its icon (something new waits there). */
+/** One tab; [selectedIcon] (the filled one) rises into [icon] as the pill covers the tab; [hasBadge] puts a red dot on its icon (something new waits there). */
 data class NavBarItem(val label: String, val icon: Painter, val selectedIcon: Painter = icon, val hasBadge: Boolean = false)
 
 /**
@@ -165,7 +169,7 @@ fun FloatingNavigationBar(
             ) {
                 val selected = pagerState.currentPage
                 items.forEachIndexed { index, item ->
-                    NavBarTab(item, selected = index == selected, onClick = { select(index) }, Modifier.weight(1f))
+                    NavBarTab(item, selected = index == selected, fill = { (1f - abs(position() - index)).coerceIn(0f, 1f) }, onClick = { select(index) }, Modifier.weight(1f))
                 }
             }
         }
@@ -185,8 +189,14 @@ internal fun settledTab(position: Float, velocity: Float, lastIndex: Int): Int {
 /** Pixels a second above which a let-go pill counts as flicked. */
 private const val FLICK_VELOCITY = 600f
 
+/**
+ * One tab. [fill] is how much the pill covers it (0..1), read only while drawing: the filled icon rises from the bottom
+ * as the pill arrives (the outline stays above the fill line) while the icon stretches up a little and is back to rest
+ * when full; the tab the pill leaves plays it backwards. It follows taps, drags and swipes and never recomposes
+ * (Shahin, 2026-12-19: S2 "Stretch up", fill and move together, no bounces, as cheap as possible).
+ */
 @Composable
-private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun NavBarTab(item: NavBarItem, selected: Boolean, fill: () -> Float, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -199,7 +209,17 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall, Alignment.CenterVertically),
     ) {
         Box {
-            Crossfade(selected) { Icon(if (it) item.selectedIcon else item.icon, contentDescription = null, tint = color, modifier = Modifier.size(NavBarDefaults.IconSize)) }
+            Box(
+                Modifier.size(NavBarDefaults.IconSize).graphicsLayer {
+                    val stretch = NavBarDefaults.Stretch * sin(PI.toFloat() * fill())
+                    scaleX = 1f - stretch * NavBarDefaults.StretchNarrow
+                    scaleY = 1f + stretch
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                },
+            ) {
+                Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = false))
+                Icon(item.selectedIcon, contentDescription = null, tint = color, modifier = Modifier.fillClip(fill, filled = true))
+            }
             // Beside the icon's top end, without a ring: behind it is blurred glass of no one colour (Shahin, 2026-11-08).
             if (item.hasBadge) NewIndicator(Modifier.align(Alignment.TopEnd).offset(x = NavBarDefaults.BadgeShiftX, y = -NavBarDefaults.BadgeShiftY), strokeWidth = 0.dp)
         }
@@ -213,6 +233,14 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, 
     }
 }
 
+/** Draws only the part below the fill line ([filled]) or the part above it; the fill line rises with [fill]. */
+private fun Modifier.fillClip(fill: () -> Float, filled: Boolean) = drawWithContent {
+    val line = size.height * (1f - fill())
+    clipRect(left = -size.width, right = 2 * size.width, top = if (filled) line else -size.height, bottom = if (filled) 2 * size.height else line) {
+        this@drawWithContent.drawContent()
+    }
+}
+
 private object NavBarDefaults {
     val Height = 80.dp
     val MaxWidth = 560.dp
@@ -223,6 +251,9 @@ private object NavBarDefaults {
     val Shape = RoundedCornerShape(32.dp)
     val PillShape = RoundedCornerShape(24.dp)
     const val DragScale = 1.08f
+    /** How much taller a tab icon gets halfway through its fill, and how much of that it narrows. */
+    const val Stretch = 0.12f
+    const val StretchNarrow = 0.6f
 }
 
 private val PreviewTabs = listOf(
