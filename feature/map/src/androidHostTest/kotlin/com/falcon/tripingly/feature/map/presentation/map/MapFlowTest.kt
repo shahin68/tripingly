@@ -136,12 +136,13 @@ class MapFlowTest {
         waitForIdle()
         onAllNodesWithContentDescription("Remove stop")[0].assertIsDisplayed()
 
-        // And by its handle, above the card and outside it (2026-12-19).
-        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeDown() }
+        // And by its handle, above the card and outside it (2026-12-19). The strip is only 24 dp high, so the finger goes on
+        // past it, as a real drag does: from one edge to the other alone stays under the sheet's threshold.
+        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeDown(startY = top, endY = top + HANDLE_DRAG) }
         waitForIdle()
         onAllNodesWithContentDescription("Remove stop")[0].assertIsNotDisplayed()
 
-        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeUp() }
+        onNodeWithContentDescription("Show or hide the whole plan").performTouchInput { swipeUp(startY = bottom, endY = bottom - HANDLE_DRAG) }
         waitForIdle()
         onAllNodesWithContentDescription("Remove stop")[0].assertIsDisplayed()
     }
@@ -264,3 +265,6 @@ class MapFlowTest {
         onNodeWithText("Dates").assertDoesNotExist()
     }
 }
+
+/** How far the finger goes on a drag that starts on the plan sheet's handle, in pixels: well past the sheet's threshold. */
+private const val HANDLE_DRAG = 400f
