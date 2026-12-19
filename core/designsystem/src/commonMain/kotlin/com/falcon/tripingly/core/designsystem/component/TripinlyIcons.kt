@@ -45,6 +45,7 @@ object TripinlyIcons {
     val Info: Painter = lineIcon(Parts.circle, Parts.insideI)
     val Error: Painter = lineIcon(Parts.circle, Parts.insideBang)
     val Flag: Painter = lineIcon(Parts.flag)
+    val Report: Painter = lineIcon(Parts.report)
     val Block: Painter = lineIcon(Parts.circle, Parts.blockBar)
     val Hidden: Painter = lineIcon(Parts.eyeClosed)
     val Lock: Painter = lineIcon(Parts.lock)
@@ -278,6 +279,7 @@ private object Parts {
     val pump = LinePart(body = listOf("M6.5 4h5.5a2 2 0 0 1 2 2v12.5a2 2 0 0 1-2 2h-5.5a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2z"), out = listOf("M14 9.5h1.6a1.6 1.6 0 0 1 1.6 1.6v5.4a1.4 1.4 0 0 0 2.8 0V8.2l-2.4-2.6"), fills = listOf("M8 6.6h2.5a1 1 0 0 1 1 1v1.8a1 1 0 0 1-1 1h-2.5a1 1 0 0 1-1-1v-1.8a1 1 0 0 1 1-1z"))
     val rails = LinePart(out = listOf("M8.8 19.5l-1.2 2", "M15.2 19.5l1.2 2", "M7.4 21.5h9.2"))
     val refresh = LinePart(body = listOf("M17.83 6.7L14.08 7.2L16.38 3.21Z"), out = listOf("M19.4 13.2A7.5 7.5 0 1 1 15.75 5.5"))
+    val report = LinePart(body = listOf("M7.85 19.19A8.3 8.3 0 1 0 4.81 16.15L3.9 20.1z"), inl = listOf("M12 7.9v4.3"), dots = listOf(LineCircle(12.0f, 15.5f, 1.05f)))
     val ring = LinePart(body = listOf("M4.5 12a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0z"), dots = listOf(LineCircle(12.0f, 12.0f, 2.6f)))
     val road = LinePart(out = listOf("M7 3.5v17", "M17 3.5v17", "M12 4.6v2.4", "M12 10.8v2.4", "M12 17v2.4"))
     val shapes = LinePart(body = listOf("M9 3h6a1 1 0 0 1 1 1v.6a1 1 0 0 1-1 1h-.6l.8 5.2c1.9.7 3.3 1.9 3.3 3.4H5.5c0-1.5 1.4-2.7 3.3-3.4L9.6 5.6H9a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"), out = listOf("M12 14.6V21"))
@@ -413,6 +415,7 @@ internal val LineParts: List<LinePart>
         Parts.pump,
         Parts.rails,
         Parts.refresh,
+        Parts.report,
         Parts.ring,
         Parts.road,
         Parts.shapes,

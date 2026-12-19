@@ -161,7 +161,7 @@ internal fun StopDetailsContent(card: StopCardState, onAction: (MapAction) -> Un
         // One report row (board 4 F): at someone else's custom spot it reports the spot, else a viewer reports the stop.
         val reportsSpot = card.place.isOthersSpot()
         GlidingIf(card.canReport && !reportsSpot) {
-            Fact(icon = TripinlyIcons.Flag, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
+            Fact(icon = TripinlyIcons.Report, text = stringResource(Res.string.map_stop_report), onClick = { onAction(MapAction.StopCard.Report) }, color = MaterialTheme.colorScheme.error)
         }
         ReportSpotFact(card.place, onAction)
         // My spot goes from everywhere, this stop too; the stop's own delete takes it only out of this trip (Shahin, 2026-12-06).
@@ -403,7 +403,7 @@ private fun ReportSpotFact(place: PlaceDetails?, onAction: (MapAction) -> Unit) 
 /** "Report spot", in the error colour. */
 @Composable
 internal fun ReportSpotFact(onReport: () -> Unit) {
-    Fact(TripinlyIcons.Flag, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
+    Fact(TripinlyIcons.Report, stringResource(Res.string.map_report_spot), onClick = onReport, color = MaterialTheme.colorScheme.error)
 }
 
 /** Why my spot is out of Spotlight: not approved in its days, or people said it isn't real. */

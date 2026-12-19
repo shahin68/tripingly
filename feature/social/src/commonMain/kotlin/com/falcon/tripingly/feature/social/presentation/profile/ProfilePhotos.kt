@@ -186,7 +186,7 @@ private fun ProfilePhotosViewerContent(viewModel: ProfilePhotosViewModel, onOpen
                         )
                     }
                 },
-                ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, stringResource(Res.string.social_report), shape, onClick = { onReport(photo) }) }
+                ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Report, stringResource(Res.string.social_report), shape, onClick = { onReport(photo) }) }
                     .takeUnless { state.isMine },
                 photo.hidden?.takeIf { state.isMine && it.appeal != AppealStatus.UPHELD }?.let { hidden ->
                     ViewerAction("appeal") { shape ->

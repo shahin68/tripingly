@@ -212,7 +212,7 @@ private fun ProfileMenu(onAction: (Action) -> Unit) {
             expanded = expanded,
             onDismissRequest = { expanded = false },
             actions = listOf(
-                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = TripinlyIcons.Flag) { onAction(Action.Person.Report) },
+                DropdownAction(stringResource(Res.string.social_report_user), isDestructive = true, icon = TripinlyIcons.Report) { onAction(Action.Person.Report) },
                 DropdownAction(stringResource(Res.string.social_block), isDestructive = true, icon = TripinlyIcons.Block) { onAction(Action.Person.Block) },
             ),
         )

@@ -203,7 +203,7 @@ internal fun publicTripActions(trip: PublicTrip, onToggleSave: () -> Unit, onAsk
             onToggleSave()
         },
         DropdownAction(stringResource(Res.string.social_ask_to_join), icon = TripinlyIcons.PersonAdd, onClick = onAskToJoin),
-        DropdownAction(stringResource(Res.string.social_report), isDestructive = true, icon = TripinlyIcons.Flag, onClick = onReport),
+        DropdownAction(stringResource(Res.string.social_report), isDestructive = true, icon = TripinlyIcons.Report, onClick = onReport),
     )
 }
 

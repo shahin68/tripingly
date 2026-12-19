@@ -300,7 +300,7 @@ private fun tripMenuActions(header: HeaderState, onAction: (MapAction) -> Unit):
                 }
                 JoinRequestStatus.DECLINED -> null
             },
-            DropdownAction(stringResource(Res.string.map_report_trip), isDestructive = true, icon = TripinlyIcons.Flag) { onAction(MapAction.Header.ReportTrip) },
+            DropdownAction(stringResource(Res.string.map_report_trip), isDestructive = true, icon = TripinlyIcons.Report) { onAction(MapAction.Header.ReportTrip) },
         )
     }.orEmpty()
     // My trip hidden after reports: Appeal, a checked Appealed once sent, nothing once upheld (Shahin, 2026-12-13).

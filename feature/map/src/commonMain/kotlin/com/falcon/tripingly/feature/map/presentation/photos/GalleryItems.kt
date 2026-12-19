@@ -234,7 +234,7 @@ private fun GalleryViewer(
                     },
                 )
             } else {
-                listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
+                listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Report, stringResource(Res.string.map_place_image_report), shape, onClick = { onReport(photo) }) })
             }
         },
         endActions = { photo ->

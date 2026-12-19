@@ -738,7 +738,7 @@ private fun PhotoViewerPreviewContent(openPhotoId: String) {
         isFinding = false,
         onToggleLike = {},
         onClosed = {},
-        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Flag, "Report", shape, onClick = {}) }) },
+        actions = { _ -> listOf(ViewerAction("report") { shape -> JoinedButton(TripinlyIcons.Report, "Report", shape, onClick = {}) }) },
     )
 }
 

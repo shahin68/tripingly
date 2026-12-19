@@ -16,7 +16,7 @@ const GROUPS = [
   ['Actions and navigation', ['Back', 'Close', 'Add', 'Check', 'CheckCircle', 'Search', 'Settings', 'MoreVert', 'MoreHoriz',
     'ChevronRight', 'ChevronDown', 'ChevronUp', 'ArrowUp', 'Swap', 'OpenInNew', 'Leave', 'Refresh', 'Filter', 'FilterOff', 'Edit',
     'Delete', 'ClearAll', 'Remove', 'Share', 'Link', 'Send', 'Grid']],
-  ['Status and safety', ['Info', 'Error', 'Flag', 'Block', 'Hidden', 'Lock', 'Public', 'Email', 'Username', 'Birthday',
+  ['Status and safety', ['Info', 'Error', 'Flag', 'Report', 'Block', 'Hidden', 'Lock', 'Public', 'Email', 'Username', 'Birthday',
     'Notifications', 'Sparkle', 'Verified', 'Star', 'Vote', 'CleanUp']],
   ['On and off: the solid one shows it is on', ['Flame', 'FlameOn', 'Heart', 'HeartOn', 'Bookmark', 'BookmarkOn', 'BookmarkRemove',
     'NearMe', 'NearMeOn', 'Layers', 'LayersOff', 'TripOn', 'ExploreOn', 'PersonOn']],
