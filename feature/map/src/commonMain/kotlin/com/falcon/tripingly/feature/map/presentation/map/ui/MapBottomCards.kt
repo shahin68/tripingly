@@ -185,10 +185,11 @@ internal fun BottomCards(
                     .fillMaxWidth(),
                 blur = false,
             ) {
+                // Without day tabs or a spot's sheet under it (Spotlight's map), the last row sits as far above the card's
+                // bottom as from its sides, open and pulled down (Shahin, 2026-12-19).
+                val isAlone = dayTabs.days.isEmpty() && spotSheet == null
                 val planCard: @Composable (PlanCardState) -> Unit = { shown ->
-                    // Without day tabs under it (Spotlight's map), the last row sits as far above the card's bottom as
-                    // from its sides (Shahin, 2026-12-19).
-                    val bottom = if (dayTabs.days.isEmpty() && spotSheet == null) Modifier.padding(bottom = MaterialTheme.spacing.small) else Modifier
+                    val bottom = if (isAlone) Modifier.padding(bottom = MaterialTheme.spacing.small) else Modifier
                     // A route from A to B takes the stops' place until it's closed.
                     when (shown) {
                         is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction, modifier = bottom)
@@ -267,7 +268,7 @@ internal fun BottomCards(
                 } else {
                     Column {
                         // The spot map's middle stop stays, so a sheet resting there always has it.
-                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), half = spotSheetHalf, content = planCard)
+                        PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), peek = { (if (isAlone) PlanSheetPeekAlone else PlanSheetPeek).roundToPx() }, half = spotSheetHalf, content = planCard)
                         // The day tabs stay at the bottom; the sheet opens above them.
                         Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
                             if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)

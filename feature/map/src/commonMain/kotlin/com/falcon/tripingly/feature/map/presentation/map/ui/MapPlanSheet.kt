@@ -66,6 +66,12 @@ internal val PlanSheetHandle = 24.dp
 /** How much of the plan sheet shows while it's pulled down: its handle and its title row. */
 internal val PlanSheetPeek = PlanSheetHandle + 48.dp
 
+/**
+ * Pulled down with nothing under it (Spotlight's map): the title row's 40 dp ✕ sits as far above the bottom as from
+ * the side, 16 dp. The extra 12 dp is the empty gap above the route or Around (Shahin, 2026-12-19).
+ */
+internal val PlanSheetPeekAlone = PlanSheetPeek + 12.dp
+
 /** Where the sheet rests: pulled down, halfway (the spot map only, see [PlanSheet]'s `half`) or all the way up. */
 internal enum class PlanSheetValue { Collapsed, Half, Expanded }
 
