@@ -186,10 +186,13 @@ internal fun BottomCards(
                 blur = false,
             ) {
                 val planCard: @Composable (PlanCardState) -> Unit = { shown ->
+                    // Without day tabs under it (Spotlight's map), the last row sits as far above the card's bottom as
+                    // from its sides (Shahin, 2026-12-19).
+                    val bottom = if (dayTabs.days.isEmpty() && spotSheet == null) Modifier.padding(bottom = MaterialTheme.spacing.small) else Modifier
                     // A route from A to B takes the stops' place until it's closed.
                     when (shown) {
-                        is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction)
-                        is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, isRouteOn = isDayRouteOn)
+                        is PointRouteCardState -> PointRouteCard(card = shown, onAction = onAction, modifier = bottom)
+                        is StopsCardState -> StopsCard(card = shown, dayNumber = dayNumber, editorMenu = editorMenu, onAction = onAction, modifier = bottom, isRouteOn = isDayRouteOn)
                     }
                 }
                 if (spotSheet != null) {
