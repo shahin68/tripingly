@@ -19,7 +19,7 @@ const GROUPS = [
   ['Status and safety', ['Info', 'Error', 'Flag', 'Block', 'Hidden', 'Lock', 'Public', 'Email', 'Username', 'Birthday',
     'Notifications', 'Sparkle', 'Verified', 'Star', 'Vote', 'CleanUp']],
   ['On and off: the solid one shows it is on', ['Flame', 'FlameOn', 'Heart', 'HeartOn', 'Bookmark', 'BookmarkOn', 'BookmarkRemove',
-    'NearMe', 'NearMeOn', 'Layers', 'LayersOff']],
+    'NearMe', 'NearMeOn', 'Layers', 'LayersOff', 'TripOn', 'ExploreOn', 'PersonOn']],
   ['People', ['Person', 'PersonAdd', 'PersonRemove', 'PersonCheck', 'Group', 'Community', 'PersonPin', 'Comment']],
   ['Trips, maps and routes', ['Trip', 'Explore', 'TravelExplore', 'Map', 'Spotlight', 'SpotlightOff', 'Place', 'PinDrop', 'MyLocation', 'FitView',
     'GpsOff', 'LocationOff', 'Directions', 'RouteStart', 'Website', 'Calendar', 'EditDates', 'Schedule']],

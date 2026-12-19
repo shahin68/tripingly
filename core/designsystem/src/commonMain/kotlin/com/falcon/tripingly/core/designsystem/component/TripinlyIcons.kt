@@ -71,6 +71,9 @@ object TripinlyIcons {
     val NearMeOn: Painter = lineIcon(Parts.arrowNav, isOn = true)
     val Layers: Painter = lineIcon(Parts.layers)
     val LayersOff: Painter = LineIcon(listOf(LineLayer(Parts.layers), LineLayer(Parts.slash, 0.0f, 0.0f, 1.0f, knock = 1.5f)))
+    val TripOn: Painter = lineIcon(Parts.backpack, isOn = true)
+    val ExploreOn: Painter = lineIcon(Parts.compass, isOn = true)
+    val PersonOn: Painter = lineIcon(Parts.person, isOn = true)
 
     // People
     val Person: Painter = lineIcon(Parts.person)
@@ -83,7 +86,7 @@ object TripinlyIcons {
     val Comment: Painter = lineIcon(Parts.bubble, isMirrored = true)
 
     // Trips, maps and routes
-    val Trip: Painter = lineIcon(Parts.suitcase)
+    val Trip: Painter = lineIcon(Parts.backpack)
     val Explore: Painter = lineIcon(Parts.compass)
     val TravelExplore: Painter = lineIcon(Parts.around)
     val Map: Painter = lineIcon(Parts.map)
@@ -181,6 +184,7 @@ private object Parts {
     val bMinus = LinePart(out = listOf("M15 19.2h7"))
     val bPlus = LinePart(out = listOf("M18.5 14.5v7", "M15 18h7"))
     val back = LinePart(out = listOf("M18.4 12H5.6", "M11 6.6 5.6 12l5.4 5.4"), weight = 1.2857f)
+    val backpack = LinePart(body = listOf("M10 6h4a5 5 0 0 1 5 5v7a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 18v-7a5 5 0 0 1 5-5z"), out = listOf("M9.6 6V4.8a2.4 2.4 0 0 1 4.8 0V6"), inl = listOf("M9.4 13.6h5.2a1 1 0 0 1 1 1v2.2a1 1 0 0 1-1 1H9.4a1 1 0 0 1-1-1v-2.2a1 1 0 0 1 1-1z"))
     val bag = LinePart(body = listOf("M5.2 8h13.6l-.9 11a1.6 1.6 0 0 1-1.6 1.5H7.7A1.6 1.6 0 0 1 6.1 19z"), offPaths = listOf("M5.2 8h13.6l-.9 11a1.6 1.6 0 0 1-1.6 1.5H7.7A1.6 1.6 0 0 1 6.1 19z", "M9 10.8a3 3 0 0 0 6 0"), out = listOf("M9 8V7a3 3 0 0 1 6 0v1"), cutFills = listOf("M15.875 10.8A3.875 3.875 0 0 1 8.125 10.8L9.875 10.8A2.125 2.125 0 0 0 14.125 10.8Z"))
     val ball = LinePart(body = listOf("M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z"), inl = listOf("M4.4 12h15.2", "M12 4.4v15.2", "M6.8 6.6a8 8 0 0 1 0 10.8", "M17.2 6.6a8 8 0 0 0 0 10.8"))
     val balloon = LinePart(body = listOf("M5 9.6a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z", "M6.2 14.4h2.8a3 3 0 0 1 3 3v0a3 3 0 0 1-3 3h-2.8a3 3 0 0 1-3-3v-0a3 3 0 0 1 3-3z", "M18 2.2a3 3 0 0 1 3 3.2c-.1 2.2-1.6 4-3 4s-2.9-1.8-3-4a3 3 0 0 1 3-3.2z"), out = listOf("M18 9.4v2.4c0 1.2-.7 2-1.8 2.6"))
@@ -287,7 +291,6 @@ private object Parts {
     val stall = LinePart(body = listOf("M3.5 8.6 5 4.5h14l1.5 4.1a2.1 2.1 0 0 1-4.2.4 2.1 2.1 0 0 1-4.3 0 2.1 2.1 0 0 1-4.3 0 2.1 2.1 0 0 1-4.2-.4z"), out = listOf("M5 12.2v8.3h14v-8.3", "M10 20.4v-4.4h4v4.4"))
     val star = LinePart(body = listOf("M11.38 5.06Q12 3.7 12.62 5.06L14.28 8.68Q14.53 9.22 15.12 9.29L19.07 9.75Q20.56 9.92 19.46 10.93L16.53 13.62Q16.09 14.03 16.21 14.62L16.99 18.51Q17.29 19.98 15.98 19.24L12.52 17.29Q12 17 11.48 17.29L8.02 19.24Q6.71 19.98 7.01 18.51L7.79 14.62Q7.91 14.03 7.47 13.62L4.54 10.93Q3.44 9.92 4.93 9.75L8.88 9.29Q9.47 9.22 9.72 8.68Z"))
     val stopSign = LinePart(body = listOf("M9.5 3.5h5a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-5a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3Z"), out = listOf("M12 13.5v7", "M9 20.5h6"), inl = listOf("M10.2 6.4v4.2", "M13.8 6.4v4.2", "M10.2 8.5h3.6"))
-    val suitcase = LinePart(body = listOf("M8 6.8h8a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4z"), out = listOf("M9.8 6.8V4.4a1.2 1.2 0 0 1 1.2-1.2h2a1.2 1.2 0 0 1 1.2 1.2v2.4", "M8.2 18.8v1.7", "M15.8 18.8v1.7"), inl = listOf("M9 9.9v5.6", "M15 9.9v5.6"))
     val swap = LinePart(out = listOf("M7.5 19.5V4.5", "M4 8l3.5-3.5L11 8", "M16.5 4.5v15", "M13 16l3.5 3.5L20 16"))
     val target = LinePart(body = listOf("M7.8 8.6a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0z"), out = listOf("M8.3 16.6c-2.8.4-4.6 1.2-4.6 2.1 0 1.4 3.7 2.5 8.3 2.5s8.3-1.1 8.3-2.5c0-.9-1.8-1.7-4.6-2.1", "M12 13.6v3.4"), dots = listOf(LineCircle(12.0f, 8.6f, 1.7f)))
     val tent = LinePart(body = listOf("M11.18 6.97Q12 5.6 12.82 6.97L19.74 18.5Q20.4 19.6 19.12 19.6L4.88 19.6Q3.6 19.6 4.26 18.5Z"), out = listOf("M10.6 3.2 12 5.6l1.4-2.4"), fills = listOf("M11.51 13.5Q12 12.4 12.49 13.5L15.2 19.6L8.8 19.6Z"), cutFills = listOf("M11.51 13.5Q12 12.4 12.49 13.5L16.18 21.8L7.82 21.8Z"))
@@ -316,6 +319,7 @@ internal val LineParts: List<LinePart>
         Parts.bMinus,
         Parts.bPlus,
         Parts.back,
+        Parts.backpack,
         Parts.bag,
         Parts.ball,
         Parts.balloon,
@@ -422,7 +426,6 @@ internal val LineParts: List<LinePart>
         Parts.stall,
         Parts.star,
         Parts.stopSign,
-        Parts.suitcase,
         Parts.swap,
         Parts.target,
         Parts.tent,

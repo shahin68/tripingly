@@ -1,5 +1,6 @@
 package com.falcon.tripingly.core.designsystem.component
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -63,8 +64,8 @@ import kotlinx.coroutines.launch
 
 /** One tab of a [FloatingNavigationBar]. */
 @Immutable
-/** One tab; [hasBadge] puts a red dot on its icon (something new waits there). */
-data class NavBarItem(val label: String, val icon: Painter, val hasBadge: Boolean = false)
+/** One tab; [selectedIcon] (the filled one) shows while it is selected; [hasBadge] puts a red dot on its icon (something new waits there). */
+data class NavBarItem(val label: String, val icon: Painter, val selectedIcon: Painter = icon, val hasBadge: Boolean = false)
 
 /**
  * The app's bottom bar: a floating rounded glass bar whose selected tab sits in a filled accent pill. The bar
@@ -198,7 +199,7 @@ private fun NavBarTab(item: NavBarItem, selected: Boolean, onClick: () -> Unit, 
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall, Alignment.CenterVertically),
     ) {
         Box {
-            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(NavBarDefaults.IconSize))
+            Crossfade(selected) { Icon(if (it) item.selectedIcon else item.icon, contentDescription = null, tint = color, modifier = Modifier.size(NavBarDefaults.IconSize)) }
             // Beside the icon's top end, without a ring: behind it is blurred glass of no one colour (Shahin, 2026-11-08).
             if (item.hasBadge) NewIndicator(Modifier.align(Alignment.TopEnd).offset(x = NavBarDefaults.BadgeShiftX, y = -NavBarDefaults.BadgeShiftY), strokeWidth = 0.dp)
         }
@@ -225,10 +226,10 @@ private object NavBarDefaults {
 }
 
 private val PreviewTabs = listOf(
-    NavBarItem("Trips", TripinlyIcons.Trip),
-    NavBarItem("Explore", TripinlyIcons.Explore),
+    NavBarItem("Trips", TripinlyIcons.Trip, TripinlyIcons.TripOn),
+    NavBarItem("Explore", TripinlyIcons.Explore, TripinlyIcons.ExploreOn),
     NavBarItem("Search", TripinlyIcons.Search),
-    NavBarItem("Profile", TripinlyIcons.Person, hasBadge = true),
+    NavBarItem("Profile", TripinlyIcons.Person, TripinlyIcons.PersonOn, hasBadge = true),
 )
 
 @Composable
