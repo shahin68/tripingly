@@ -57,6 +57,10 @@
             {
               "appearance": "dark",
               "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
           ]
         },
@@ -70,6 +74,10 @@
             {
               "appearance": "dark",
               "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
           ]
         }

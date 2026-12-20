@@ -212,8 +212,9 @@ writeFileSync(`${iconDir}/icon.json`, JSON.stringify({
     {
       name: 'glow',
       layers: [ // one shown per look
-        { name: 'glow light', 'image-name': 'glow-light.png', 'hidden-specializations': [{ value: false }, { appearance: 'dark', value: true }] },
-        { name: 'glow dark', 'image-name': 'glow.png', 'hidden-specializations': [{ value: true }, { appearance: 'dark', value: false }] },
+        // Tinted (coloured home screen): no shift at all, iOS colours the pins alone.
+        { name: 'glow light', 'image-name': 'glow-light.png', 'hidden-specializations': [{ value: false }, { appearance: 'dark', value: true }, { appearance: 'tinted', value: true }] },
+        { name: 'glow dark', 'image-name': 'glow.png', 'hidden-specializations': [{ value: true }, { appearance: 'dark', value: false }, { appearance: 'tinted', value: true }] },
       ],
       specular: false, shadow: { kind: 'none', opacity: 0 }, translucency: { enabled: false, value: 0 },
     },
