@@ -1,85 +1,60 @@
 {
   "fill": {
-    "automatic-gradient": "srgb:0.18,0.369,0.243,1"
+    "solid": "srgb:0,0,0,1"
   },
-  "fill-specializations": [
-    {
-      "appearance": "dark",
-      "value": {
-        "automatic-gradient": "srgb:0.125,0.141,0.133,1"
-      }
-    }
-  ],
   "groups": [
     {
-      "name": "route",
+      "name": "pins",
       "layers": [
         {
-          "name": "route",
-          "image-name": "route.svg",
-          "fill-specializations": [
-            {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.525,0.78,0.604,1"
-              }
-            }
-          ]
+          "name": "front pin",
+          "image-name": "front-pin.svg",
+          "glass": false
+        },
+        {
+          "name": "back pin",
+          "image-name": "back-pin.svg",
+          "glass": false,
+          "opacity": 0.44
         }
       ],
-      "specular": true,
+      "specular": false,
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "none",
+        "opacity": 0
       },
       "translucency": {
-        "enabled": true,
-        "value": 0.5
-      },
-      "translucency-specializations": [
-        {
-          "appearance": "tinted",
-          "value": {
-            "enabled": true,
-            "value": 0.8
-          }
-        }
-      ]
+        "enabled": false,
+        "value": 0
+      }
     },
     {
-      "name": "pin",
+      "name": "glow",
       "layers": [
         {
-          "name": "pin",
-          "image-name": "pin.svg",
-          "fill-specializations": [
+          "name": "glow",
+          "image-name": "glow.png",
+          "glass": false,
+          "hidden-specializations": [
             {
-              "appearance": "dark",
-              "value": {
-                "solid": "srgb:0.525,0.78,0.604,1"
-              }
+              "value": false
+            },
+            {
+              "appearance": "tinted",
+              "value": true
             }
           ]
         }
       ],
-      "specular": true,
+      "specular": false,
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "none",
+        "opacity": 0
       },
       "translucency": {
-        "enabled": true,
-        "value": 0.5
-      },
-      "translucency-specializations": [
-        {
-          "appearance": "tinted",
-          "value": {
-            "enabled": true,
-            "value": 0.8
-          }
-        }
-      ]
+        "enabled": false,
+        "value": 0
+      }
     }
   ],
   "supported-platforms": {

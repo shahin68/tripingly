@@ -48,6 +48,8 @@ data class ExtendedColors(
     val invite: Color,
     val onInvite: Color,
     val inviteEdge: Color,
+    /** The app's logo drawn bare (sign-in, the Pro row in Settings): green graphite in light, white in dark, as on the launcher icon. */
+    val logo: Color,
     /** Whether these are the dark theme's colours: picks the dark file of a picture that can't be tinted (`Illustration`). */
     val isDark: Boolean,
 )
@@ -71,6 +73,7 @@ internal val LightExtendedColors = ExtendedColors(
     invite = InviteLight,
     onInvite = OnInviteLight,
     inviteEdge = InviteEdgeLight,
+    logo = LogoLight,
     isDark = false,
 )
 internal val DarkExtendedColors = ExtendedColors(
@@ -91,6 +94,7 @@ internal val DarkExtendedColors = ExtendedColors(
     invite = InviteDark,
     onInvite = OnInviteDark,
     inviteEdge = InviteEdgeDark,
+    logo = LogoDark,
     isDark = true,
 )
 

@@ -119,4 +119,8 @@ internal val OnInviteLight = Color(0xFFFFFFFF)
 internal val InviteEdgeLight = Color(0x59FFFFFF)
 internal val InviteDark = Color(0xFFFFFFFF)
 internal val OnInviteDark = Color(0xFF000000)
+
+// The bare logo, as on the launcher icon (Shahin, 2026-12-20): green graphite in light, white in dark.
+internal val LogoLight = Color(0xFF24332C)
+internal val LogoDark = Color(0xFFFFFFFF)
 internal val InviteEdgeDark = Color(0x33000000)

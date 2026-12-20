@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinigle brand</title>
+<style>
+body{margin:0;background:#F4F6F2;color:#16201A;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0 0 4px;font-size:28px}h2{margin:32px 0 12px;font-size:18px}
+p{margin:0 0 12px;color:#5E6B62}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+figure{margin:0;background:#fff;border-radius:18px;padding:12px}
+figure img{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:repeating-conic-gradient(#e6e9e4 0 25%,#fff 0 50%) 0 0/16px 16px}
+figure img.dark{background:#000}
+figcaption{margin-top:8px;font-size:13px}
+a{color:#2F6B45;font-weight:700}
+.live{display:inline-block;margin-top:4px;padding:12px 18px;border-radius:14px;background:#2F6B45;color:#fff;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Pinigle brand</h1>
+<p>The final app icon and the living icon. Every file here opens on its own in a browser and imports into Figma (drag an SVG onto the canvas).</p>
+
+<h2>Living icon</h2>
+<p>The animated pin: eyes that look around, blink, wink and react, with colour hair that sways and bounces.</p>
+<a class="live" href="living-icon/living-icon.html">Open the living icon</a>
+<p style="margin-top:12px">Its layers for Figma or other tools, all in the same 380 × 380 box so they stack exactly:</p>
+<div class="grid">
+<figure><img class="dark" src="living-icon/layers/shift-1-red.svg" alt=""><figcaption><a href="living-icon/layers/shift-1-red.svg">shift-1-red.svg</a> (screen blend)</figcaption></figure>
+<figure><img class="dark" src="living-icon/layers/shift-2-green.svg" alt=""><figcaption><a href="living-icon/layers/shift-2-green.svg">shift-2-green.svg</a> (screen blend)</figcaption></figure>
+<figure><img class="dark" src="living-icon/layers/shift-3-blue.svg" alt=""><figcaption><a href="living-icon/layers/shift-3-blue.svg">shift-3-blue.svg</a> (screen blend)</figcaption></figure>
+<figure><img class="dark" src="living-icon/layers/pins.svg" alt=""><figcaption><a href="living-icon/layers/pins.svg">pins.svg</a></figcaption></figure>
+<figure><img src="living-icon/layers/eyes.svg" alt=""><figcaption><a href="living-icon/layers/eyes.svg">eyes.svg</a></figcaption></figure>
+</div>
+
+<h2>App icon</h2>
+<div class="grid" id="icons"></div>
+<p style="margin-top:12px">Design settings: <a href="icon/design-settings.json">design-settings.json</a>. The app's own icon files are built from <code>docs/logo/</code> with <code>build-logo.mjs</code>.</p>
+</main>
+<script>
+const ICONS=[['app-icon-1024','App icon, dark'],['app-icon-light-1024','App icon, light'],['layer-background','Layer: background'],['layer-foreground','Layer: pins'],['layer-monochrome','Layer: monochrome'],['splash-light','Splash, light'],['splash-dark','Splash, dark']];
+const g=document.getElementById('icons');
+for(const [f,t] of ICONS){const fig=document.createElement('figure'),img=document.createElement('img'),cap=document.createElement('figcaption');img.src='icon/'+f+'.svg';if(/foreground|monochrome|splash-dark/.test(f))img.className='dark';img.alt=t;cap.append(t+' · ');for(const ext of ['svg','png']){const a=document.createElement('a');a.href='icon/'+f+'.'+ext;a.textContent=ext.toUpperCase();cap.append(a,' ');}fig.append(img,cap);g.appendChild(fig);}
+</script>
+</body>
+</html>
