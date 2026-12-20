@@ -494,6 +494,7 @@ internal class LogoEyes {
 
     /** A spring, so a pull that changes every frame stays smooth and letting go bounces back a little. */
     suspend fun follow(direction: Offset) {
+        pullStart = null
         with(LivingLogoDefaults) {
             val x = direction.x.coerceIn(-1f, 1f).let { it * if (it > 0f) TabRight.x else -TabLeft.x }
             val y = direction.y.coerceIn(-1f, 1f).let { it * if (it > 0f) ScrollDown.y else -PullUp.y }
@@ -501,17 +502,25 @@ internal class LogoEyes {
         }
     }
 
+    /** Where the eyes were when a pull caught them looking elsewhere, and how far it was pulled then. */
+    private var pullStart: Offset? = null
+    private var pullStartFraction = 0f
+
     /**
-     * Exactly as far down as it's pulled, frame by frame, so it keeps up with the finger. Only when the eyes are still
-     * far from it (a scroll's look up ran into the pull) they swing over quickly instead of jumping, then follow again.
+     * Exactly as far down as it's pulled, frame by frame, so it keeps up with the finger. If the pull catches the eyes
+     * looking elsewhere (a scroll up ran into it), they travel from there to the pull's look as the pull grows, tied to
+     * the pull and not to time, so they never jump and never lag.
      */
     suspend fun lookDown(pulled: Float) {
         val target = Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y)
-        if ((glance.value - target).getDistance() > LivingLogoDefaults.CatchUp) {
-            glance.animateTo(target, LivingLogoDefaults.CatchUpSpring)
-        } else {
-            glance.snapTo(target)
+        if (pullStart == null && (glance.value - target).getDistance() > LivingLogoDefaults.CatchUp) {
+            pullStart = glance.value
+            pullStartFraction = pulled
         }
+        val start = pullStart ?: return glance.snapTo(target)
+        val travelled = ((pulled - pullStartFraction) / LivingLogoDefaults.CatchUpPull).coerceIn(0f, 1f)
+        glance.snapTo(start + (target - start) * travelled)
+        if (travelled == 1f) pullStart = null
     }
 
     private suspend fun CoroutineScope.blink() {
@@ -643,9 +652,11 @@ object LivingLogoDefaults {
     const val RestMillis = 200
     val FollowSpring = spring<Offset>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
 
-    /** How far off the pull's look the eyes may be before they swing over instead of following frame by frame. */
+    /** How far off the pull's look the eyes may be before they travel over to it instead of following it directly. */
     const val CatchUp = 2f
-    val CatchUpSpring = spring<Offset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
+
+    /** How much more pull it takes the eyes to travel from where they were to the pull's look. */
+    const val CatchUpPull = 0.25f
 
     /** "Faster" on the board, for every move (Shahin, 2026-12-20). */
     const val Speed = 0.8f
