@@ -39,6 +39,7 @@ import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.Skeleton
 import com.falcon.tripingly.core.designsystem.component.skeleton
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.DataExportStatus
 import com.falcon.tripingly.core.model.account.LegalDocument
@@ -175,9 +176,12 @@ internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** A row that opens something: a [label] with an optional [detail] under it and [icon] before it. */
+/**
+ * A row that opens something: a [label] with an optional [detail] under it and [icon] before it in a circle, or
+ * [bareIcon] (the logo) without one, as big as the circle so labels line up.
+ */
 @Composable
-internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, icon: Painter? = null) {
+internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null, icon: Painter? = null, bareIcon: Painter? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -191,6 +195,9 @@ internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null,
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                 Icon(it, contentDescription = null, modifier = Modifier.padding(MaterialTheme.spacing.small).size(20.dp))
             }
+        }
+        bareIcon?.let {
+            Icon(it, contentDescription = null, tint = MaterialTheme.extendedColors.logo, modifier = Modifier.size(20.dp + MaterialTheme.spacing.small * 2))
         }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

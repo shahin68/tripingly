@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -63,6 +62,7 @@ import com.falcon.tripingly.core.designsystem.component.ShowMessage
 import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
+import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.SignOutReason
 import com.falcon.tripingly.feature.auth.generated.resources.Res
@@ -163,10 +163,8 @@ private fun Words(isShown: Boolean, isLandscape: Boolean) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The logo mark (docs/logo), in the brand colour.
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Icon(TripinlyLogo, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
-                }
+                // The logo mark (docs/logo) bare, in the logo colour; as tall as the circle it once sat in, so nothing moves.
+                Icon(TripinlyLogo, contentDescription = null, tint = MaterialTheme.extendedColors.logo, modifier = Modifier.size(MarkSize))
                 Text(
                     text = stringResource(Res.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
@@ -268,8 +266,7 @@ private fun DeveloperSignIn(state: SignInViewModel.State, subject: TextFieldStat
 
 private val ContentMaxWidth = 480.dp
 private val ButtonsMaxWidth = 420.dp
-private val MarkIconSize = 18.dp
-private val MarkPadding = 6.dp
+private val MarkSize = 30.dp
 private val DeveloperButtonMinWidth = 104.dp
 
 private fun SignOutReason.message() = when (this) {
