@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -87,7 +88,8 @@ fun LivingLogo(
     val pins = rememberVectorPainter(TripinlyLogoPins)
     val eyes = state.eyes
     // Off from Railway (LOGO_ANIMATIONS_ENABLED) or the phone's reduce motion: always still (Shahin, 2026-12-20).
-    val held = still || !LocalLogoAnimations.current || isReduceMotionOn()
+    // Also still under the app's own sheets and dialogs (Shahin, 2026-12-20).
+    val held = still || logoCovers.intValue > 0 || !LocalLogoAnimations.current || isReduceMotionOn()
     val meter = if (isDebugBuild()) remember { LogoMeter() } else null
 
     LaunchedEffect(state, opening, blinks, held) {
@@ -320,6 +322,18 @@ class LivingLogoState {
     fun pull(fraction: Float) {
         if (fraction == 0f && pulled.value > 0f) following.value = Offset.Zero
         pulled.value = if (isClosed) 0f else fraction
+    }
+}
+
+/** How many of the app's sheets and dialogs are open; while any is, every living logo holds still. */
+private val logoCovers = mutableIntStateOf(0)
+
+/** Holds every [LivingLogo] still while it's in the composition: the app's sheets and dialogs call it. */
+@Composable
+internal fun CoversLogo() {
+    DisposableEffect(Unit) {
+        logoCovers.intValue++
+        onDispose { logoCovers.intValue-- }
     }
 }
 

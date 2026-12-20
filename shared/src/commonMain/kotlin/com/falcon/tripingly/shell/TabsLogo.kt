@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.falcon.tripingly.core.designsystem.component.LivingLogo
 import com.falcon.tripingly.core.designsystem.component.LivingLogoState
+import com.falcon.tripingly.core.designsystem.component.LocalScreenOnTop
 import com.falcon.tripingly.core.designsystem.component.LogoReaction
 import com.falcon.tripingly.core.network.ServerReach
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -60,7 +61,9 @@ internal fun TabsLogo(logo: LivingLogoState, modifier: Modifier = Modifier) {
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        LivingLogo(Modifier.size(TabsLogoDefaults.Size), state = logo, blinks = true, still = !lifecycle.isAtLeast(Lifecycle.State.RESUMED))
+        // Still in the background and under another screen; sheets and dialogs hold it still on their own.
+        val covered = !lifecycle.isAtLeast(Lifecycle.State.RESUMED) || !LocalScreenOnTop.current
+        LivingLogo(Modifier.size(TabsLogoDefaults.Size), state = logo, blinks = true, still = covered)
     }
 }
 

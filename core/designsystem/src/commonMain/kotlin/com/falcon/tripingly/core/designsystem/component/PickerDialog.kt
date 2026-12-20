@@ -83,6 +83,7 @@ fun PickerDialog(
             height = window.height.toDp() - safe.calculateTopPadding() - safe.calculateBottomPadding() - margin * 2,
         )
     }
+    CoversLogo()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             modifier = Modifier

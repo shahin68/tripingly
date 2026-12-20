@@ -102,6 +102,7 @@ fun <T : Any> AppBottomSheet(
     // This sheet, for a photo viewer that opens above it.
     val viewerSheet = remember { Any() }
     val visible = value.takeIf { LocalScreenOnTop.current && !isUnderViewer }
+    if (visible != null) CoversLogo()
     // A new sheet window, once, when the one opening never got its size (see below).
     var window by remember { mutableIntStateOf(0) }
     var reopened by remember { mutableStateOf(false) }
