@@ -14,11 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -26,11 +22,11 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.falcon.tripingly.core.designsystem.generated.resources.Res
@@ -42,6 +38,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.imageResource
+import kotlin.math.roundToInt
 
 /**
  * The logo alive: the pins with eyes that look around and the colour shift behind them, as on the Logo board's
@@ -49,7 +46,7 @@ import org.jetbrains.compose.resources.imageResource
  * reach past it.
  *
  * Cheap by design: three pre-blurred pictures (docs/logo/build-logo.mjs), one vector and two ovals, moved in the draw
- * phase only, so nothing recomposes. [opening] plays once per screen (not again after a rotation); [breeze] sways the
+ * phase only, so nothing recomposes. [opening] waits a moment, then plays and plays again after every pause; [breeze] sways the
  * colour copies for as long as the logo is shown, so use it only on short-lived screens like sign-in.
  */
 @Composable
@@ -60,10 +57,14 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
     val pins = rememberVectorPainter(TripinlyLogoPins)
     val eyes = remember { LogoEyes() }
 
-    var played by rememberSaveable { mutableStateOf(false) }
+    // A moment of rest first, then the look around again after every pause, for as long as the screen is shown.
     LaunchedEffect(opening) {
-        if (!played && opening == LogoOpening.LookAround) eyes.lookAround()
-        played = true
+        if (opening != LogoOpening.LookAround) return@LaunchedEffect
+        delay(LivingLogoDefaults.FirstLookMillis)
+        while (true) {
+            eyes.lookAround()
+            delay(LivingLogoDefaults.LookAgainMillis)
+        }
     }
 
     // Soft wind: each colour copy turns a little around the tip, out of step with the others.
@@ -80,40 +81,53 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
         null
     }
 
+    // The logo takes its own room, but draws in a bigger square around it so the colour shift is never cut.
     // Offscreen, so the colour copies blend with each other only: screen (light) on dark, multiply (ink) on light.
-    Canvas(modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
-        val k = size.minDimension / LivingLogoDefaults.CropSide
-        scale(k, k, pivot = Offset.Zero) {
-            translate(-LivingLogoDefaults.CropX, -LivingLogoDefaults.CropY) {
-                val tip = LivingLogoDefaults.Tip
-                shifts.forEachIndexed { i, picture ->
-                    val hair = eyes.hair[i]
-                    val wave = sway?.get(i)?.value ?: 0f
-                    withTransform({
-                        translate(hair.value.x + wave * LivingLogoDefaults.BreezeShift, hair.value.y - wave * LivingLogoDefaults.BreezeShift / 2)
-                        rotate(hair.value.x / LivingLogoDefaults.Unit * LivingLogoDefaults.HairTurn + wave * LivingLogoDefaults.BreezeDegrees, tip)
-                    }) {
-                        drawImage(
-                            picture,
-                            dstOffset = IntOffset.Zero,
-                            dstSize = IntSize(100, 100),
-                            colorFilter = ColorFilter.tint(if (dark) LivingLogoDefaults.DarkShift[i] else LivingLogoDefaults.LightShift[i]),
-                            blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply,
-                        )
-                    }
+    Canvas(
+        modifier
+            .layout { measurable, constraints ->
+                val side = minOf(constraints.maxWidth, constraints.maxHeight)
+                val extra = (side * LivingLogoDefaults.Overflow).roundToInt()
+                val canvas = measurable.measure(Constraints.fixed(side + 2 * extra, side + 2 * extra))
+                layout(side, side) { canvas.place(-extra, -extra) }
+            }
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+    ) {
+        val side = size.minDimension / (1 + 2 * LivingLogoDefaults.Overflow)
+        val k = side / LivingLogoDefaults.CropSide
+        withTransform({
+            translate(side * LivingLogoDefaults.Overflow, side * LivingLogoDefaults.Overflow)
+            scale(k, k, Offset.Zero)
+            translate(-LivingLogoDefaults.CropX, -LivingLogoDefaults.CropY)
+        }) {
+            val tip = LivingLogoDefaults.Tip
+            shifts.forEachIndexed { i, picture ->
+                val hair = eyes.hair[i]
+                val wave = sway?.get(i)?.value ?: 0f
+                withTransform({
+                    translate(hair.value.x + wave * LivingLogoDefaults.BreezeShift, hair.value.y - wave * LivingLogoDefaults.BreezeShift / 2)
+                    rotate(hair.value.x / LivingLogoDefaults.Unit * LivingLogoDefaults.HairTurn + wave * LivingLogoDefaults.BreezeDegrees, tip)
+                }) {
+                    drawImage(
+                        picture,
+                        dstOffset = IntOffset.Zero,
+                        dstSize = IntSize(100, 100),
+                        colorFilter = ColorFilter.tint(if (dark) LivingLogoDefaults.DarkShift[i] else LivingLogoDefaults.LightShift[i]),
+                        blendMode = if (dark) BlendMode.Screen else BlendMode.Multiply,
+                    )
                 }
-                with(pins) { draw(Size(100f, 100f), colorFilter = ColorFilter.tint(colors.logo)) }
-                val look = eyes.look.value
-                LivingLogoDefaults.Eyes.forEach { eye ->
-                    val w = LivingLogoDefaults.EyeWidth * eye.scale
-                    val h = LivingLogoDefaults.EyeHeight * eye.scale
-                    withTransform({
-                        translate(LivingLogoDefaults.Center.x + eye.x + look.x, LivingLogoDefaults.Center.y + look.y)
-                        rotate(eye.tilt, Offset.Zero)
-                        scale(eyes.size.value, eyes.size.value * eyes.open.value, Offset.Zero)
-                    }) {
-                        drawOval(colors.logoEye, topLeft = Offset(-w / 2, -h / 2), size = Size(w, h))
-                    }
+            }
+            with(pins) { draw(Size(100f, 100f), colorFilter = ColorFilter.tint(colors.logo)) }
+            val look = eyes.look.value
+            LivingLogoDefaults.Eyes.forEach { eye ->
+                val w = LivingLogoDefaults.EyeWidth * eye.scale
+                val h = LivingLogoDefaults.EyeHeight * eye.scale
+                withTransform({
+                    translate(LivingLogoDefaults.Center.x + eye.x + look.x, LivingLogoDefaults.Center.y + look.y)
+                    rotate(eye.tilt, Offset.Zero)
+                    scale(eyes.size.value, eyes.size.value * eyes.open.value, Offset.Zero)
+                }) {
+                    drawOval(colors.logoEye, topLeft = Offset(-w / 2, -h / 2), size = Size(w, h))
                 }
             }
         }
@@ -124,7 +138,7 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
 enum class LogoOpening {
     None,
 
-    /** Left, right, down at what's below, back, a blink, then still (sign-in). */
+    /** After a rest: left, right, down at what's below, back, a blink, then still until the next look (sign-in). */
     LookAround,
 }
 
@@ -187,6 +201,9 @@ object LivingLogoDefaults {
     const val CropY = 25.067f
     const val CropSide = 50.251f
 
+    /** How far past its room, on each side and as a share of its size, the logo may draw its colour shift. */
+    const val Overflow = 0.3f
+
     /** The front pin's middle, where the eyes sit, and one step of their movement. */
     val Center = Offset(50f, 42.732f)
     const val Unit = 0.589f
@@ -207,6 +224,10 @@ object LivingLogoDefaults {
     const val HairFollow = 0.55f
     const val HairTurn = 1.1f
     internal val HairDelays = listOf(50, 0, 25)
+
+    /** Rest before the first look around, and between one look around and the next (Shahin, 2026-12-20). */
+    const val FirstLookMillis = 2_000L
+    const val LookAgainMillis = 5_000L
 
     const val Speed = 0.8f
     const val Hold = 550
