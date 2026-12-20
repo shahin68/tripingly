@@ -8,7 +8,7 @@ The logo is a white map pin with two eyes, a see-through pin behind it, and a TV
 |---|---|
 | `logo.svg` | The mark: the back pin (see-through, cut where the front pin covers it) and the front pin with its two eyes as holes. |
 | `glow-dark.svg` | The colour shift on black: three blurred copies of the front pin (red, green, blue, blended as light), the front pin covered in black so the eyes show black. |
-| `glow-light.svg` | The same shift for light backgrounds: the dark logo's red, green and blue as plain colour at 60 % (Shahin picked C, 2026-12-20). |
+| `glow-light.svg` | The same shift for light backgrounds (cyan, magenta, yellow, blended as ink). |
 
 `node docs/logo/build-logo.mjs` (run from the repo root; it needs Node and Playwright with Chromium) makes everything from them:
 
