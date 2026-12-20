@@ -71,8 +71,8 @@ fun FloatingTopBar(
 }
 
 /**
- * The floating glass header shared by several pages (the tabs), showing what [page] asks for. When the page
- * changes it animates as on the design canvas: the old [title] slides up and fades while the new one comes in from
+ * The floating glass header shared by several pages (the tabs), showing what [page] asks for. Without a [title] the
+ * bar keeps only its room there. When the page changes it animates as on the design canvas: the old [title] slides up and fades while the new one comes in from
  * below, the page's own [pageActions] cross-fade (the shared [actions] stay put), and the [search] row (shown while
  * [isSearchOpen] says so, so a page can open and close it) grows out of the top end, where the search button is, and
  * shrinks back into it, or cross-fades to the new page's field. Like the trip card's content, a field coming in slides
@@ -81,7 +81,7 @@ fun FloatingTopBar(
 @Composable
 fun <T> AnimatedTopBar(
     page: T,
-    title: @Composable (T) -> String,
+    title: (@Composable (T) -> String)?,
     modifier: Modifier = Modifier,
     navigationIcon: (@Composable () -> Unit)? = null,
     pageActions: @Composable RowScope.(T) -> Unit = {},
@@ -106,19 +106,24 @@ fun <T> AnimatedTopBar(
                 // that space got centred and pushed the title's first letter out of the bar. No clip of its own: the
                 // titles roll out to the pill's edge and the pill's shape cuts them (Shahin's B, 2026-11-23); on a bar
                 // with search, the field below is drawn later, so a title coming up passes under it.
-                AnimatedContent(
-                    targetState = page,
-                    transitionSpec = { TitleIn togetherWith TitleOut using null },
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.weight(1f),
-                ) { shown ->
-                    Text(
-                        text = title(shown),
-                        style = MaterialTheme.typography.headlineSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                // No title (the tabs, Shahin 2026-12-20): only the room, so nothing animates there.
+                if (title == null) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = { TitleIn togetherWith TitleOut using null },
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = Modifier.weight(1f),
+                    ) { shown ->
+                        Text(
+                            text = title(shown),
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 AnimatedContent(
                     targetState = page,
