@@ -98,7 +98,7 @@ fun LivingLogo(
         }
         // A finger scrolling, swiping or pulling: the eyes follow it live, on top of the moves below; a pull wins.
         launch {
-            combine(state.following, state.pulled) { swipe, pull -> if (pull > 0f) Offset(0f, -pull) else swipe }
+            combine(state.following, state.pulled) { swipe, pull -> if (pull > 0f) Offset(0f, pull) else swipe }
                 .collectLatest { eyes.follow(it) }
         }
         merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { reaction ->
@@ -247,7 +247,10 @@ enum class LogoReaction {
     /** Boop: a surprised hop, then happy eyes. */
     Tap,
 
-    /** Let go of a pull: a little hop (the eyes spring back from [LivingLogoState.follow]), then a blink. */
+    /** Pulled far enough to refresh: the eyes, looking down at the pull, bounce. */
+    PullReady,
+
+    /** Let go of a pull: the eyes spring back to looking ahead ([LivingLogoState.pull]), then a blink. */
     Pull,
 
     /** A pleased blink with a tiny hop. */
@@ -313,7 +316,7 @@ class LivingLogoState {
     /** How far a pull to refresh is pulled, 0 (let go) to 1 (far enough) and past it. */
     internal val pulled = MutableStateFlow(0f)
 
-    /** The eyes look up as far as it's pulled, over a [follow]; at 0 they spring back. */
+    /** The eyes look down at the pull, further the further it's pulled, over a [follow]; at 0 they spring back. */
     fun pull(fraction: Float) {
         pulled.value = if (isClosed) 0f else fraction
     }
@@ -433,11 +436,13 @@ internal class LogoEyes {
                     wait(1000)
                     go(250, smile = 0f)
                 }
+                LogoReaction.PullReady -> {
+                    go(110, scale = 1.2f)
+                    wait(110)
+                    go(320, scale = 1f)
+                }
                 LogoReaction.Pull -> {
-                    go(120, scale = 1.12f, jump = -4f)
-                    wait(160)
-                    go(220, scale = 1f, jump = 0f)
-                    wait(240)
+                    wait(300)
                     blink()
                 }
                 LogoReaction.Loaded -> {
@@ -494,7 +499,9 @@ internal class LogoEyes {
     suspend fun follow(direction: Offset) {
         with(LivingLogoDefaults) {
             val x = direction.x.coerceIn(-1f, 1f).let { it * if (it > 0f) TabRight.x else -TabLeft.x }
-            val y = direction.y.coerceIn(-1f, 1f).let { it * if (it > 0f) ScrollDown.y else -PullUp.y }
+            // Down goes a little past 1, so pulling past the line looks further down.
+            val y = direction.y.coerceIn(-1f, Down.y / ScrollDown.y)
+                .let { it * if (it > 0f) ScrollDown.y else -PullUp.y }
             glance.animateTo(Offset(x, y), FollowSpring)
         }
     }
@@ -591,7 +598,7 @@ object LivingLogoDefaults {
     val Left = Offset(-14f * Unit, 0f)
     val Right = Offset(9.43f * Unit, 0f)
     val Down = Offset(0f, 17.56f * Unit)
-    // How far the eyes look while following a finger: sideways for tabs, down for a scroll, up for a scroll or a pull.
+    // How far the eyes look while following a finger: sideways for tabs, down for a scroll or a pull, up for a scroll.
     val TabLeft = Offset(-13.18f * Unit, 0f)
     val TabRight = Offset(8.88f * Unit, 0f)
     val ScrollDown = Offset(0f, 12.07f * Unit)
