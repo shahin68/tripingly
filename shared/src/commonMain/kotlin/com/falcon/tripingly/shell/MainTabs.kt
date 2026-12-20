@@ -9,6 +9,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,11 +21,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.falcon.tripingly.core.data.push.NotificationCenterRepository
 import com.falcon.tripingly.core.designsystem.component.AnimatedTopBar
 import com.falcon.tripingly.core.designsystem.component.FloatingNavigationBar
+import com.falcon.tripingly.core.designsystem.component.LivingLogoState
+import com.falcon.tripingly.core.designsystem.component.LocalLogoReactions
+import com.falcon.tripingly.core.designsystem.component.LogoReaction
 import com.falcon.tripingly.core.designsystem.component.NavBarItem
 import com.falcon.tripingly.core.designsystem.component.SearchSettingsPill
 import com.falcon.tripingly.core.designsystem.component.TabFab
@@ -109,73 +114,81 @@ internal fun MainTabs(
         searching += tab
         focusSearch = true
     }
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        contentWindowInsets = WindowInsets(0),
-        topBar = {
-            AnimatedTopBar(
-                page = shown,
-                title = { stringResource(it.title) },
-                actions = {
-                    val canSearch = shown.hasSearch && shown !in searching
-                    SearchSettingsPill(onSearch = if (canSearch) ({ openSearch(shown) }) else null, onSettings = onOpenSettings)
-                },
-                search = { tab ->
-                    val onClose = { searching -= tab }
+    // The living logo in the top bar, and where the tabs' screens send it what happens (loaded, failed, pulled...).
+    val logo = remember { LivingLogoState() }
+    val react = remember(logo) { { reaction: LogoReaction -> logo.react(reaction) } }
+    val scrollGlance = remember(logo) { LogoScrollGlance(logo) }
+    LaunchedEffect(pagerState, logo) { glanceAtTabs(pagerState, logo) }
+    CompositionLocalProvider(LocalLogoReactions provides react) {
+        Scaffold(
+            modifier = modifier.fillMaxSize(),
+            contentWindowInsets = WindowInsets(0),
+            topBar = {
+                AnimatedTopBar(
+                    page = shown,
+                    title = { stringResource(it.title) },
+                    navigationIcon = { TabsLogo(logo) },
+                    actions = {
+                        val canSearch = shown.hasSearch && shown !in searching
+                        SearchSettingsPill(onSearch = if (canSearch) ({ openSearch(shown) }) else null, onSettings = onOpenSettings)
+                    },
+                    search = { tab ->
+                        val onClose = { searching -= tab }
+                        when (tab) {
+                            MainTab.Trips -> { { TripsSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
+                            MainTab.Explore -> { { ExploreSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
+                            else -> null
+                        }
+                    },
+                    isSearchOpen = { it in searching },
+                )
+            },
+            bottomBar = {
+                FloatingNavigationBar(items = items, pagerState = pagerState)
+            },
+            // 8 dp closer to the bottom bar than the Scaffold's spacing (Shahin, 2026-11-08).
+            floatingActionButton = {
+                val action = when (shown) {
+                    MainTab.Trips -> rememberAddTripFab()
+                    MainTab.Explore -> rememberSpotlightFab(onOpenSpotlight)
+                    MainTab.Profile -> null
+                }
+                TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
+            },
+        ) { barsPadding ->
+            HorizontalPager(state = pagerState, modifier = Modifier.nestedScroll(scrollGlance), key = { tabs[it].name }) { page ->
+                val tab = tabs[page]
+                // Explore loads once the pager has settled on it, never while a swipe passes (Shahin, 2026-12-02).
+                val isSettled = pagerState.settledPage == page
+                tabStates.SaveableStateProvider(tab.name) {
                     when (tab) {
-                        MainTab.Trips -> { { TripsSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
-                        MainTab.Explore -> { { ExploreSearchField(onClose, Modifier.focusRequester(searchFocus)) } }
-                        else -> null
+                        MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, onOpenProfile = onOpenProfile, barsPadding = barsPadding)
+                        MainTab.Explore -> ExploreRoute(
+                            onOpenTrip = onOpenTrip,
+                            onOpenProfile = onOpenProfile,
+                            onOpenSpot = onOpenSpot,
+                            onOpenSearch = { openSearch(MainTab.Explore) },
+                            isShown = isSettled,
+                            barsPadding = barsPadding,
+                        )
+                        MainTab.Profile -> ProfileRoute(
+                            username = null,
+                            onBack = {},
+                            onOpenTrip = onOpenTrip,
+                            onOpenProfile = onOpenProfile,
+                            onOpenSpot = onOpenSpot,
+                            onOpenStop = onOpenStop,
+                            onOpenAppeal = onOpenAppeal,
+                            barsPadding = barsPadding,
+                            onOpenNotifications = onOpenNotifications,
+                            hasUnseenNotifications = hasUnseenNotifications,
+                            onOpenStar = onOpenStar,
+                            showFollowers = showFollowers,
+                            onFollowersShown = deepLinks::followersShown,
+                            showPhotoId = showPhotoId,
+                            onPhotoShown = deepLinks::photoShown,
+                        )
                     }
-                },
-                isSearchOpen = { it in searching },
-            )
-        },
-        bottomBar = {
-            FloatingNavigationBar(items = items, pagerState = pagerState)
-        },
-        // 8 dp closer to the bottom bar than the Scaffold's spacing (Shahin, 2026-11-08).
-        floatingActionButton = {
-            val action = when (shown) {
-                MainTab.Trips -> rememberAddTripFab()
-                MainTab.Explore -> rememberSpotlightFab(onOpenSpotlight)
-                MainTab.Profile -> null
-            }
-            TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
-        },
-    ) { barsPadding ->
-        HorizontalPager(state = pagerState, key = { tabs[it].name }) { page ->
-            val tab = tabs[page]
-            // Explore loads once the pager has settled on it, never while a swipe passes (Shahin, 2026-12-02).
-            val isSettled = pagerState.settledPage == page
-            tabStates.SaveableStateProvider(tab.name) {
-                when (tab) {
-                    MainTab.Trips -> HomeRoute(onNavigateToMap = onOpenTrip, onOpenProfile = onOpenProfile, barsPadding = barsPadding)
-                    MainTab.Explore -> ExploreRoute(
-                        onOpenTrip = onOpenTrip,
-                        onOpenProfile = onOpenProfile,
-                        onOpenSpot = onOpenSpot,
-                        onOpenSearch = { openSearch(MainTab.Explore) },
-                        isShown = isSettled,
-                        barsPadding = barsPadding,
-                    )
-                    MainTab.Profile -> ProfileRoute(
-                        username = null,
-                        onBack = {},
-                        onOpenTrip = onOpenTrip,
-                        onOpenProfile = onOpenProfile,
-                        onOpenSpot = onOpenSpot,
-                        onOpenStop = onOpenStop,
-                        onOpenAppeal = onOpenAppeal,
-                        barsPadding = barsPadding,
-                        onOpenNotifications = onOpenNotifications,
-                        hasUnseenNotifications = hasUnseenNotifications,
-                        onOpenStar = onOpenStar,
-                        showFollowers = showFollowers,
-                        onFollowersShown = deepLinks::followersShown,
-                        showPhotoId = showPhotoId,
-                        onPhotoShown = deepLinks::photoShown,
-                    )
                 }
             }
         }

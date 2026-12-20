@@ -2,19 +2,17 @@ package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.InfiniteRepeatableSpec
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -22,6 +20,11 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -34,53 +37,52 @@ import com.falcon.tripingly.core.designsystem.generated.resources.logo_shift_0
 import com.falcon.tripingly.core.designsystem.generated.resources.logo_shift_1
 import com.falcon.tripingly.core.designsystem.generated.resources.logo_shift_2
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.imageResource
 import kotlin.math.roundToInt
+import kotlin.random.Random
 
 /**
- * The logo alive: the pins with eyes that look around and the colour shift behind them, as on the Logo board's
- * "Logo on each screen" (Shahin, 2026-12-20). It takes the same room as [TripinlyLogo] at the same size; the shift may
- * reach past it.
+ * The logo alive: the pins with eyes and the colour shift behind them, as on the Logo board's "Logo on each screen"
+ * (Shahin, 2026-12-20). It takes the same room as [TripinlyLogo] at the same size; the shift may reach past it.
+ *
+ * Still by default. It plays one-time [LogoReaction]s sent to its [state] (newest wins, starting from wherever the eyes
+ * are), [opening] looks around after a rest and again after every pause, and [blinks] adds a blink now and then while
+ * nothing else plays. [still] stops all of it with the eyes at rest (the screen busy or covered).
  *
  * Cheap by design: three pre-blurred pictures (docs/logo/build-logo.mjs), one vector and two ovals, moved in the draw
- * phase only, so nothing recomposes. [opening] waits a moment, then plays and plays again after every pause; [still] stops all of it with the eyes at rest (sign-in busy or covered); [breeze] sways the
- * colour copies for as long as the logo is shown, so use it only on short-lived screens like sign-in.
+ * phase only, so neither the logo nor its screen recomposes while it moves, and nothing is drawn while it's still.
  */
 @Composable
-fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening.None, breeze: Boolean = false, still: Boolean = false) {
+fun LivingLogo(
+    modifier: Modifier = Modifier,
+    state: LivingLogoState = remember { LivingLogoState() },
+    opening: LogoOpening = LogoOpening.None,
+    blinks: Boolean = false,
+    still: Boolean = false,
+) {
     val colors = MaterialTheme.extendedColors
     val dark = colors.isDark
     val shifts = listOf(imageResource(Res.drawable.logo_shift_0), imageResource(Res.drawable.logo_shift_1), imageResource(Res.drawable.logo_shift_2))
     val pins = rememberVectorPainter(TripinlyLogoPins)
-    val eyes = remember { LogoEyes() }
+    val eyes = state.eyes
 
-    // A moment of rest first, then the look around again after every pause, for as long as the screen is shown. Held
-    // still, the eyes go back to rest and wait; let go, it starts over with the rest.
-    LaunchedEffect(opening, still) {
-        if (still) eyes.rest()
-        if (still || opening != LogoOpening.LookAround) return@LaunchedEffect
-        delay(LivingLogoDefaults.FirstLookMillis)
-        while (true) {
-            eyes.lookAround()
-            delay(LivingLogoDefaults.LookAgainMillis)
+    LaunchedEffect(state, opening, blinks, still) {
+        if (still) {
+            eyes.rest()
+            return@LaunchedEffect
         }
-    }
-
-    // Soft wind: each colour copy turns a little around the tip, out of step with the others.
-    val sway = if (breeze && !still) {
-        val wind = rememberInfiniteTransition()
-        LivingLogoDefaults.BreezePhases.map { phase ->
-            wind.animateFloat(
-                initialValue = -1f,
-                targetValue = 1f,
-                animationSpec = InfiniteRepeatableSpec(tween(LivingLogoDefaults.BreezeMillis, easing = FastOutSlowInEasing), RepeatMode.Reverse, StartOffset(phase)),
-            )
-        }
-    } else {
-        null
+        merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { eyes.play(it, state.isClosed) }
     }
 
     // The logo takes its own room, but draws in a bigger square around it so the colour shift is never cut.
@@ -102,13 +104,14 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
             scale(k, k, Offset.Zero)
             translate(-LivingLogoDefaults.CropX, -LivingLogoDefaults.CropY)
         }) {
-            val tip = LivingLogoDefaults.Tip
+            val jump = eyes.hop.value * LivingLogoDefaults.Hop
+            val lean = eyes.tilt.value
             shifts.forEachIndexed { i, picture ->
-                val hair = eyes.hair[i]
-                val wave = sway?.get(i)?.value ?: 0f
+                val hair = eyes.hair[i].value
                 withTransform({
-                    translate(hair.value.x + wave * LivingLogoDefaults.BreezeShift, hair.value.y - wave * LivingLogoDefaults.BreezeShift / 2)
-                    rotate(hair.value.x / LivingLogoDefaults.Unit * LivingLogoDefaults.HairTurn + wave * LivingLogoDefaults.BreezeDegrees, tip)
+                    // The copies fly a little higher than the pins when it hops, like hair.
+                    translate(hair.x, hair.y + jump * LivingLogoDefaults.HairHop)
+                    rotate(hair.x / LivingLogoDefaults.Unit * LivingLogoDefaults.HairTurn + lean * LivingLogoDefaults.HairFollow, LivingLogoDefaults.Tip)
                 }) {
                     drawImage(
                         picture,
@@ -119,20 +122,45 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
                     )
                 }
             }
-            with(pins) { draw(Size(100f, 100f), colorFilter = ColorFilter.tint(colors.logo)) }
-            val look = eyes.look.value
-            LivingLogoDefaults.Eyes.forEach { eye ->
-                val w = LivingLogoDefaults.EyeWidth * eye.scale
-                val h = LivingLogoDefaults.EyeHeight * eye.scale
-                withTransform({
-                    translate(LivingLogoDefaults.Center.x + eye.x + look.x, LivingLogoDefaults.Center.y + look.y)
-                    rotate(eye.tilt, Offset.Zero)
-                    scale(eyes.size.value, eyes.size.value * eyes.open.value, Offset.Zero)
-                }) {
-                    drawOval(colors.logoEye, topLeft = Offset(-w / 2, -h / 2), size = Size(w, h))
+            translate(top = jump) {
+                with(pins) { draw(Size(100f, 100f), colorFilter = ColorFilter.tint(colors.logo)) }
+                val look = eyes.look.value
+                // The cartoon ease overshoots a little: kept within 0..1 where it's an opacity.
+                val smile = eyes.happy.value.coerceIn(0f, 1f)
+                LivingLogoDefaults.Eyes.forEach { eye ->
+                    val w = LivingLogoDefaults.EyeWidth * eye.scale
+                    val h = LivingLogoDefaults.EyeHeight * eye.scale
+                    withTransform({
+                        translate(LivingLogoDefaults.Center.x + eye.x + look.x, LivingLogoDefaults.Center.y + look.y)
+                        rotate(eye.tilt + lean, Offset.Zero)
+                        scale(eyes.size.value, eyes.size.value, Offset.Zero)
+                    }) {
+                        // Happy eyes: the oval squashes away while an arch (∩) grows in its place.
+                        if (smile < 1f) {
+                            withTransform({ scale(1f, eyes.open.value + (LivingLogoDefaults.Squashed - eyes.open.value) * smile, Offset.Zero) }) {
+                                drawOval(colors.logoEye, topLeft = Offset(-w / 2, -h / 2), size = Size(w, h), alpha = 1f - smile)
+                            }
+                        }
+                        if (smile > 0f) drawHappyEye(h, smile, colors.logoEye)
+                    }
                 }
             }
         }
+    }
+}
+
+/** The arch of a happy eye, in the eye's own box (its middle at 0, 0), as the Logo board draws it. */
+private fun DrawScope.drawHappyEye(eyeHeight: Float, smile: Float, color: Color) {
+    val width = eyeHeight * 0.95f
+    val unit = width / 100f
+    val top = -eyeHeight * 0.45f
+    val arch = Path().apply {
+        moveTo(14f * unit - width / 2, top + 68f * unit)
+        quadraticTo(0f, top + 12f * unit, 86f * unit - width / 2, top + 68f * unit)
+    }
+    val grow = 0.6f + 0.4f * smile
+    withTransform({ scale(grow, grow, Offset(0f, top + 43f * unit)) }) {
+        drawPath(arch, color, alpha = smile, style = Stroke(width = LivingLogoDefaults.ArchStroke * unit, cap = StrokeCap.Round))
     }
 }
 
@@ -144,66 +172,298 @@ enum class LogoOpening {
     LookAround,
 }
 
+/** The one-time moves the logo plays when something happens (the Logo board, Shahin 2026-12-20). */
+enum class LogoReaction {
+    /** A glance toward the tab you're going to. */
+    TabLeft,
+    TabRight,
+
+    /** Two blinks, as if waking up. */
+    AppBack,
+
+    /** A quick look the way the list starts moving, then back. */
+    ScrollDown,
+    ScrollUp,
+
+    /** Boop: a surprised hop, then happy eyes. */
+    Tap,
+
+    /** Looks up at the pull, then a blink. */
+    Pull,
+
+    /** A pleased blink with a tiny hop. */
+    Loaded,
+
+    /** Startled, a small "no" shake, a bit sad, then back. */
+    Error,
+
+    /** The eyes close and stay closed until [Online]. */
+    Offline,
+    Online,
+
+    /** Looks around for it, then a little tilt. */
+    NothingFound,
+
+    /** One blink (the logo's own, between reactions). */
+    Blink,
+
+    /** The sign-in look around ([LogoOpening.LookAround]). */
+    LookAround,
+}
+
+/**
+ * What a [LivingLogo] plays. [react] only queues the move (it changes nothing that's drawn or composed), so anything can
+ * call it, any time. While the eyes are closed ([LogoReaction.Offline]) every move but [LogoReaction.Online] is skipped.
+ */
+@Stable
+class LivingLogoState {
+    internal val eyes = LogoEyes()
+
+    /** Only the newest waits: a move sent while another plays replaces it. */
+    internal val reactions = Channel<LogoReaction>(Channel.CONFLATED)
+
+    internal var isClosed = false
+        private set
+
+    fun react(reaction: LogoReaction) {
+        when (reaction) {
+            LogoReaction.Offline -> {
+                if (isClosed) return
+                isClosed = true
+            }
+            LogoReaction.Online -> {
+                if (!isClosed) return
+                isClosed = false
+            }
+            else -> if (isClosed) return
+        }
+        reactions.trySend(reaction)
+    }
+}
+
+/**
+ * Where screens send reactions for the logo shown over them (the tabs' top bar). Reading it never recomposes anything:
+ * the tab shell provides it once; elsewhere it does nothing.
+ */
+val LocalLogoReactions = staticCompositionLocalOf<(LogoReaction) -> Unit> { {} }
+
+/** The logo's own moves between reactions: the opening, then again after every pause, or a blink now and then. */
+private fun idle(state: LivingLogoState, opening: LogoOpening, blinks: Boolean): Flow<LogoReaction> = flow {
+    val eyes = state.eyes
+    if (opening == LogoOpening.LookAround) {
+        delay(LivingLogoDefaults.FirstLookMillis)
+        while (true) {
+            val before = eyes.played.intValue
+            emit(LogoReaction.LookAround)
+            snapshotFlow { eyes.played.intValue }.first { it != before }
+            delay(LivingLogoDefaults.LookAgainMillis)
+        }
+    }
+    while (blinks) {
+        delay(Random.nextLong(LivingLogoDefaults.BlinkMinMillis, LivingLogoDefaults.BlinkMaxMillis))
+        if (!eyes.isBusy && !state.isClosed) emit(LogoReaction.Blink)
+    }
+}
+
 /** The moving parts, all in the logo's 100 box. */
-private class LogoEyes {
+internal class LogoEyes {
     val look = Animatable(Offset.Zero, Offset.VectorConverter)
     val size = Animatable(1f)
     val open = Animatable(1f)
+    val happy = Animatable(0f)
+    val hop = Animatable(0f)
+    val tilt = Animatable(0f)
 
     /** The colour copies trail the eyes the other way, each a moment later, overshooting like hair. */
     val hair = List(3) { Animatable(Offset.Zero, Offset.VectorConverter) }
 
-    suspend fun lookAround(): Unit = with(LivingLogoDefaults) {
-        turn(Left, 300)
-        pause(80 + Hold)
-        turn(Right, 380)
-        pause(40 + Hold)
-        turn(Down, 340)
-        pause(360 + Hold)
-        turn(Offset.Zero, 320, toEdge = false)
-        pause(160)
-        blink()
+    /** Counts finished (or replaced) moves, so the opening can wait for its own to end. */
+    val played = mutableIntStateOf(0)
+    var isBusy = false
+        private set
+
+    /** The eyes are drawn closed (no internet). */
+    private var isShut = false
+
+    /** The next wait also has the look at an edge ([LivingLogoDefaults.Hold]). */
+    private var holdNext = false
+
+    suspend fun play(reaction: LogoReaction, closed: Boolean) {
+        isBusy = true
+        try {
+            coroutineScope { moves(reaction, closed) }
+        } finally {
+            isBusy = false
+            played.intValue++
+        }
+    }
+
+    /** Back to looking ahead at full size, quickly; closed eyes stay closed. */
+    suspend fun rest() = coroutineScope {
+        go(LivingLogoDefaults.RestMillis, at = Offset.Zero, scale = 1f, lid = if (isShut) LivingLogoDefaults.Shut else 1f, smile = 0f, jump = 0f, lean = 0f)
+    }
+
+    private suspend fun CoroutineScope.moves(reaction: LogoReaction, closed: Boolean) {
+        val unit = LivingLogoDefaults.Unit
+        with(LivingLogoDefaults) {
+            if (reaction == LogoReaction.Offline) {
+                isShut = true
+                go(400, lid = 0.45f, at = Offset(0f, 1.5f * unit), scale = 1f, smile = 0f, jump = 0f, lean = 0f)
+                wait(600)
+                go(500, lid = Shut)
+                return
+            }
+            if (isShut && !closed) {
+                // Back online (also when another move took its place): wide awake for a moment.
+                isShut = false
+                go(200, lid = 1f, at = Offset.Zero, scale = 1.12f, smile = 0f, jump = 0f, lean = 0f)
+                wait(260)
+                go(260, scale = 1f)
+                if (reaction == LogoReaction.Online) return
+                wait(260)
+            }
+            if (closed || reaction == LogoReaction.Online) return
+            // From wherever the last move was cut, everything heads home; the move's own first steps take over.
+            go(RestMillis, at = Offset.Zero, scale = 1f, lid = 1f, smile = 0f, jump = 0f, lean = 0f)
+            when (reaction) {
+                LogoReaction.TabLeft, LogoReaction.TabRight -> {
+                    go(180, at = if (reaction == LogoReaction.TabLeft) TabLeft else TabRight, edge = true)
+                    wait(200)
+                    go(260, at = Offset.Zero)
+                }
+                LogoReaction.AppBack -> {
+                    blink()
+                    wait(260)
+                    blink()
+                }
+                LogoReaction.ScrollDown, LogoReaction.ScrollUp -> {
+                    go(200, at = if (reaction == LogoReaction.ScrollDown) ScrollDown else ScrollUp)
+                    wait(500)
+                    go(300, at = Offset.Zero)
+                }
+                LogoReaction.Tap -> {
+                    go(120, scale = 1.25f, jump = -6f)
+                    wait(200)
+                    go(200, jump = 0f)
+                    wait(300)
+                    go(200, smile = 1f, scale = 1f)
+                    wait(1000)
+                    go(250, smile = 0f)
+                }
+                LogoReaction.Pull -> {
+                    go(300, at = PullUp, edge = true)
+                    wait(800)
+                    go(200, at = Offset.Zero)
+                    wait(200)
+                    blink()
+                }
+                LogoReaction.Loaded -> {
+                    go(80, lid = Shut)
+                    wait(130)
+                    go(140, lid = 1f, jump = -3f)
+                    wait(160)
+                    go(200, jump = 0f)
+                }
+                LogoReaction.Error -> {
+                    go(110, scale = 1.25f, jump = -4f)
+                    wait(200)
+                    go(160, jump = 0f, scale = 1f)
+                    wait(160)
+                    go(90, at = Offset(-3f * unit, 0f))
+                    wait(100)
+                    go(90, at = Offset(3f * unit, 0f))
+                    wait(100)
+                    go(90, at = Offset(-3f * unit, 0f))
+                    wait(100)
+                    go(200, at = Offset(0f, 2f * unit), lid = 0.55f)
+                    wait(1300)
+                    go(300, at = Offset.Zero, lid = 1f)
+                }
+                LogoReaction.NothingFound -> {
+                    go(280, at = UpLeft, edge = true)
+                    wait(420)
+                    go(380, at = UpRight, edge = true)
+                    wait(480)
+                    go(260, at = Offset.Zero, lean = -8f)
+                    wait(900)
+                    go(260, lean = 0f)
+                }
+                LogoReaction.Blink -> blink()
+                LogoReaction.LookAround -> {
+                    go(300, at = Left, edge = true)
+                    wait(380)
+                    go(380, at = Right, edge = true)
+                    wait(420)
+                    go(340, at = Down, edge = true)
+                    wait(700)
+                    go(320, at = Offset.Zero)
+                    wait(480)
+                    go(90, lid = Shut)
+                    wait(150)
+                    go(140, lid = 1f)
+                }
+                LogoReaction.Offline, LogoReaction.Online -> {}
+            }
+        }
+    }
+
+    private suspend fun CoroutineScope.blink() {
+        go(80, lid = LivingLogoDefaults.Shut)
+        wait(130)
+        go(120, lid = 1f)
     }
 
     /**
-     * A cartoon head turn: slow, fast, slow with a small overshoot. Turning to an edge, the eyes shrink through the
-     * fast middle and bounce back to full size as they arrive.
+     * Starts one step and returns at once: each given value moves in [millis] with a cartoon head turn (slow, fast,
+     * slow, a small overshoot). Looking to an [edge], the eyes shrink through the fast middle and bounce back to full
+     * size as they arrive, and the next [wait] adds a look pause. A newer step on the same value takes over from it.
      */
-    private suspend fun turn(to: Offset, millis: Int, toEdge: Boolean = true) = coroutineScope {
-        val time = millis.speed
-        launch { look.animateTo(to, tween(time, easing = LivingLogoDefaults.HeadTurn)) }
-        hair.forEachIndexed { i, h ->
-            launch {
-                delay(LivingLogoDefaults.HairDelays[i].toLong())
-                h.animateTo(to * -LivingLogoDefaults.HairFollow, tween(time + 60, easing = LivingLogoDefaults.HairEasing))
+    private fun CoroutineScope.go(
+        millis: Int,
+        at: Offset? = null,
+        scale: Float? = null,
+        lid: Float? = null,
+        smile: Float? = null,
+        jump: Float? = null,
+        lean: Float? = null,
+        edge: Boolean = false,
+    ) {
+        with(LivingLogoDefaults) {
+            val time = millis.speed
+            val turn = tween<Float>(time, easing = HeadTurn)
+            if (at != null) {
+                launch { look.animateTo(at, tween(time, easing = HeadTurn)) }
+                hair.forEachIndexed { i, h ->
+                    launch {
+                        delay(HairDelays[i].toLong())
+                        h.animateTo(at * -HairFollow, tween(time + 60, easing = HairEasing))
+                    }
+                }
             }
+            if (edge) {
+                launch {
+                    size.animateTo(Shrink, tween(time / 2, easing = ShrinkEasing))
+                    size.animateTo(1f, tween(time / 2 + 260, easing = Bounce))
+                }
+            } else if (scale != null) {
+                launch { size.animateTo(scale, turn) }
+            }
+            lid?.let { launch { open.animateTo(it, turn) } }
+            smile?.let { launch { happy.animateTo(it, turn) } }
+            jump?.let { launch { hop.animateTo(it, turn) } }
+            lean?.let { launch { tilt.animateTo(it, turn) } }
         }
-        if (toEdge) {
-            size.animateTo(LivingLogoDefaults.Shrink, tween(time / 2, easing = LivingLogoDefaults.ShrinkEasing))
-            size.animateTo(1f, tween(time / 2 + 260, easing = LivingLogoDefaults.Bounce))
-        }
+        holdNext = edge
     }
 
-    /** Back to looking ahead at full size, quickly and all at once. */
-    suspend fun rest() = coroutineScope {
-        val back = tween<Float>(LivingLogoDefaults.RestMillis)
-        val home = tween<Offset>(LivingLogoDefaults.RestMillis)
-        launch { look.animateTo(Offset.Zero, home) }
-        launch { size.animateTo(1f, back) }
-        launch { open.animateTo(1f, back) }
-        hair.forEach { launch { it.animateTo(Offset.Zero, home) } }
-    }
-
-    private suspend fun blink() {
-        open.animateTo(0.08f, tween(90.speed))
-        pause(60)
-        open.animateTo(1f, tween(140.speed))
+    /** Waits before the next step, longer after a look to an edge. */
+    private suspend fun wait(millis: Int) {
+        delay((millis + if (holdNext) LivingLogoDefaults.Hold else 0).speed.toLong())
+        holdNext = false
     }
 
     /** Every time is stretched or squeezed by [LivingLogoDefaults.Speed]. */
     private val Int.speed get() = (this * LivingLogoDefaults.Speed).toInt()
-
-    private suspend fun pause(millis: Int) = delay(millis.speed.toLong())
 }
 
 /** Numbers from the Logo board (Shahin's picks, 2026-12-20) and docs/logo, in the logo's 100 box. */
@@ -226,10 +486,28 @@ object LivingLogoDefaults {
 
     internal val Eyes = listOf(Eye(-5.5f * Unit, 0.95f, 5f), Eye(10.5f * Unit, 1.05f, -5f))
 
-    /** As far as both eyes can go and stay inside the pin. */
-    val Left = Offset(-14f * Unit, 0f)
-    val Right = Offset(9.43f * Unit, 0f)
+    /** Where the eyes look in each move; edges are as far as both eyes can go and stay inside the pin (the board's numbers). */
+    val Left = Offset(-14f * unit, 0f)
+    val Right = Offset(9.43f * unit, 0f)
     val Down = Offset(0f, 17.56f * Unit)
+    val TabLeft = Offset(-13.18f * unit, 0f)
+    val TabRight = Offset(8.88f * unit, 0f)
+    val ScrollDown = Offset(0f, 12.07f * Unit)
+    val ScrollUp = Offset(0f, -9.52f * Unit)
+    val PullUp = Offset(0f, -13.85f * Unit)
+    val UpLeft = Offset(-12.81f * Unit, -12.81f * Unit)
+    val UpRight = Offset(9.65f * Unit, -9.65f * Unit)
+
+    /** A closed eye's height, as a share of an open one; a happy eye's oval squashes to [Squashed] as it fades. */
+    const val Shut = 0.08f
+    const val Squashed = 0.05f
+
+    /** The happy eye's arch line, in its 100-wide box. */
+    const val ArchStroke = 9f / 16.5f * 40f
+
+    /** One step of a hop, in the 100 box; the colour copies go [HairHop] times as high. */
+    const val Hop = 0.45f
+    const val HairHop = 1.45f
 
     /** The front pin's tip: the colour copies turn around it. */
     val Tip = Offset(49.341f, 75.698f)
@@ -241,9 +519,14 @@ object LivingLogoDefaults {
     const val FirstLookMillis = 2_000L
     const val LookAgainMillis = 5_000L
 
-    /** How fast the eyes go back to rest when the logo is held [still][LivingLogo]. */
+    /** Between reactions, a blink every so often (the board's "Still + blink"). */
+    const val BlinkMinMillis = 8_000L
+    const val BlinkMaxMillis = 15_000L
+
+    /** How fast everything heads home before a move, or when the logo is held still. */
     const val RestMillis = 200
 
+    /** "Faster" on the board, for every move (Shahin, 2026-12-20). */
     const val Speed = 0.8f
     const val Hold = 550
     const val Shrink = 0.74f
@@ -251,11 +534,6 @@ object LivingLogoDefaults {
     val Bounce = CubicBezierEasing(0.3f, 1.9f, 0.45f, 1f)
     val ShrinkEasing = CubicBezierEasing(0.45f, 0f, 0.55f, 1f)
     val HairEasing = CubicBezierEasing(0.3f, 1.9f, 0.5f, 1f)
-
-    const val BreezeMillis = 1900
-    const val BreezeDegrees = 1.6f
-    const val BreezeShift = 0.26f
-    internal val BreezePhases = listOf(600, 0, 1250)
 
     /** The colour copies: red, green, blue screened on dark; cyan, pink, yellow multiplied on light. */
     internal val DarkShift = listOf(Color(0xFFFF1E3C), Color(0xFF1EFF6E), Color(0xFF2E6BFF))

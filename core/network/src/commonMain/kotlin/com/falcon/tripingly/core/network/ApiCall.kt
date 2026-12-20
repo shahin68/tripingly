@@ -18,6 +18,9 @@ import io.ktor.util.reflect.TypeInfo
 import io.ktor.util.reflect.typeInfo
 import io.ktor.utils.io.readLine
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.io.IOException
@@ -55,8 +58,9 @@ internal suspend fun <T> executeApiCall(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        return@withContext AppResult.Error(e.toNetworkError())
+        return@withContext AppResult.Error(e.toNetworkError().also { ServerReach.report(it) })
     }
+    ServerReach.report(reached = true)
     if (!response.status.isSuccess()) return@withContext AppResult.Error(response.toNetworkError())
     if (type.type == Unit::class) return@withContext AppResult.Success(Unit as T)
     try {
@@ -82,6 +86,7 @@ inline fun <reified T> apiStream(
 ): Flow<AppResult<T, DataError.Network>> = channelFlow {
     try {
         request().execute { response ->
+            ServerReach.report(reached = true)
             if (!response.status.isSuccess()) {
                 send(AppResult.Error(response.toNetworkError()))
                 return@execute
@@ -97,9 +102,30 @@ inline fun <reified T> apiStream(
     } catch (e: SerializationException) {
         send(AppResult.Error(DataError.Network.Serialization))
     } catch (e: Exception) {
-        send(AppResult.Error(e.toNetworkError()))
+        send(AppResult.Error(e.toNetworkError().also { ServerReach.report(it) }))
     }
 }.flowOn(Dispatchers.Default)
+
+/**
+ * Whether the server answered the last request: false once one fails for no connection, true again with the next
+ * answer of any kind. Read from the app's own requests only, nothing watches the network; the tabs' living logo closes
+ * its eyes while it's false (Shahin, 2026-12-20).
+ */
+object ServerReach {
+    private val reachable = MutableStateFlow(true)
+    val isReachable: StateFlow<Boolean> = reachable.asStateFlow()
+
+    @PublishedApi
+    internal fun report(reached: Boolean) {
+        reachable.value = reached
+    }
+
+    /** A failed request: no connection means unreachable; any other failure says nothing. */
+    @PublishedApi
+    internal fun report(error: DataError.Network) {
+        if (error == DataError.Network.NoInternet) report(reached = false)
+    }
+}
 
 @PublishedApi
 internal fun Exception.toNetworkError(): DataError.Network = when (this) {

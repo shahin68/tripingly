@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
@@ -43,6 +47,18 @@ fun LoadStateContent(
         errorMessage != null -> LoadFace.Error
         isLoading || (openedLoading && !settled) -> LoadFace.Loading
         else -> LoadFace.Content
+    }
+    // The logo over the screen (the tabs' bar) reacts as the face changes: pleased when it loaded, startled when it failed.
+    val react = LocalLogoReactions.current
+    var previous by remember { mutableStateOf(face) }
+    LaunchedEffect(face) {
+        if (face == previous) return@LaunchedEffect
+        when (face) {
+            LoadFace.Error -> react(LogoReaction.Error)
+            LoadFace.Content -> if (previous == LoadFace.Loading) react(LogoReaction.Loaded)
+            LoadFace.Loading -> {}
+        }
+        previous = face
     }
     Crossfade(targetState = face, modifier = modifier) {
         when (it) {

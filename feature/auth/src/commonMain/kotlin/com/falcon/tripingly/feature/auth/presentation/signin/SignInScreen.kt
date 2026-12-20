@@ -169,8 +169,8 @@ private fun Words(isShown: Boolean, isLandscape: Boolean, isBusy: Boolean) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // The living logo (Logo board, Shahin 2026-12-20): looks around after a rest and again every few seconds,
-                // the colour shift sways in a soft wind while sign-in shows. Same room as the plain mark had, so nothing moves.
-                LivingLogo(Modifier.size(MarkSize), opening = LogoOpening.LookAround, breeze = true, still = isStill)
+                // no wind. Same room as the plain mark had, so nothing moves.
+                LivingLogo(Modifier.size(MarkSize), opening = LogoOpening.LookAround, still = isStill)
                 Text(
                     text = stringResource(Res.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
