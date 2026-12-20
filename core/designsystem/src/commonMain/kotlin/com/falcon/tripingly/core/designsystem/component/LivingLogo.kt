@@ -487,11 +487,11 @@ object LivingLogoDefaults {
     internal val Eyes = listOf(Eye(-5.5f * Unit, 0.95f, 5f), Eye(10.5f * Unit, 1.05f, -5f))
 
     /** Where the eyes look in each move; edges are as far as both eyes can go and stay inside the pin (the board's numbers). */
-    val Left = Offset(-14f * unit, 0f)
-    val Right = Offset(9.43f * unit, 0f)
+    val Left = Offset(-14f * Unit, 0f)
+    val Right = Offset(9.43f * Unit, 0f)
     val Down = Offset(0f, 17.56f * Unit)
-    val TabLeft = Offset(-13.18f * unit, 0f)
-    val TabRight = Offset(8.88f * unit, 0f)
+    val TabLeft = Offset(-13.18f * Unit, 0f)
+    val TabRight = Offset(8.88f * Unit, 0f)
     val ScrollDown = Offset(0f, 12.07f * Unit)
     val ScrollUp = Offset(0f, -9.52f * Unit)
     val PullUp = Offset(0f, -13.85f * Unit)
