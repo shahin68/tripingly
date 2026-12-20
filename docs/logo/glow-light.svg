@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- The colour shift behind the logo: three blurred copies of the front pin in red, green and blue at 60 %, their tips aimed at one spot.
+  <!-- The colour shift for light backgrounds: glow-dark.svg exactly (same colours, screen blend, blur) at 80 % (Shahin, 2026-12-20).
+       The colour shift behind the logo: three blurred copies of the front pin, their tips aimed at one spot.
        The rect is the background colour; the front pin is covered in it, so the eyes show the background. -->
   <defs><filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.8"/></filter></defs>
   <rect width="100" height="100" fill="#FFFFFF"/>
-  <g filter="url(#blur)" opacity="0.6">
-    <path d="M56.72 25.63C46.99 24.66 38.35 31.72 37.38 41.44C36.2 53.16 48.22 64.31 51.09 75.13Q51.65 76.08 52.38 75.26C57.36 65.23 71.35 56.69 72.53 44.98C73.51 35.25 66.44 26.61 56.72 25.63Z" fill="#FF1E3C"/>
-    <path d="M47.98 26C38.21 26.35 30.61 34.53 30.97 44.29C31.39 56.06 44.82 65.47 49.14 75.8Q49.82 76.66 50.43 75.76C54 65.14 66.7 54.78 66.27 43.01C65.92 33.24 57.75 25.65 47.98 26Z" fill="#1EFF6E"/>
-    <path d="M39.17 26.71C29.55 28.43 23.18 37.59 24.9 47.21C26.98 58.8 41.59 66.23 47.32 75.85Q48.12 76.61 48.6 75.62C50.63 64.61 61.75 52.57 59.67 40.98C57.95 31.36 48.79 24.98 39.17 26.71Z" fill="#2E6BFF"/>
+  <g filter="url(#blur)" opacity="0.8">
+    <path d="M56.72 25.63C46.99 24.66 38.35 31.72 37.38 41.44C36.2 53.16 48.22 64.31 51.09 75.13Q51.65 76.08 52.38 75.26C57.36 65.23 71.35 56.69 72.53 44.98C73.51 35.25 66.44 26.61 56.72 25.63Z" fill="#FF1E3C" style="mix-blend-mode:screen"/>
+    <path d="M47.98 26C38.21 26.35 30.61 34.53 30.97 44.29C31.39 56.06 44.82 65.47 49.14 75.8Q49.82 76.66 50.43 75.76C54 65.14 66.7 54.78 66.27 43.01C65.92 33.24 57.75 25.65 47.98 26Z" fill="#1EFF6E" style="mix-blend-mode:screen"/>
+    <path d="M39.17 26.71C29.55 28.43 23.18 37.59 24.9 47.21C26.98 58.8 41.59 66.23 47.32 75.85Q48.12 76.61 48.6 75.62C50.63 64.61 61.75 52.57 59.67 40.98C57.95 31.36 48.79 24.98 39.17 26.71Z" fill="#2E6BFF" style="mix-blend-mode:screen"/>
   </g>
   <path d="M50.35 25.07C40.58 24.88 32.53 32.61 32.34 42.38C32.1 54.15 44.98 64.3 48.71 74.86Q49.34 75.76 50 74.89C54.16 64.49 67.42 54.86 67.66 43.09C67.86 33.31 60.13 25.27 50.35 25.07Z" fill="#FFFFFF"/>
 </svg>

@@ -1,14 +1,37 @@
 {
-  "fill": {
-    "solid": "srgb:0,0,0,1"
-  },
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:1,1,1,1"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0,0,0,1"
+      }
+    }
+  ],
   "groups": [
     {
       "name": "pins",
       "layers": [
         {
           "name": "pins",
-          "image-name": "pins.svg"
+          "image-name": "pins.svg",
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.141,0.2,0.173,1"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:1,1,1,1"
+              }
+            }
+          ]
         }
       ],
       "specular": true,
@@ -25,8 +48,30 @@
       "name": "glow",
       "layers": [
         {
-          "name": "glow",
-          "image-name": "glow.png"
+          "name": "glow light",
+          "image-name": "glow-light.png",
+          "hidden-specializations": [
+            {
+              "value": false
+            },
+            {
+              "appearance": "dark",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "glow dark",
+          "image-name": "glow.png",
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            }
+          ]
         }
       ],
       "specular": false,
