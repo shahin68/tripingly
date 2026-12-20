@@ -3,6 +3,7 @@ package com.falcon.tripingly.core.designsystem.component
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -37,6 +38,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
@@ -72,8 +80,8 @@ fun FloatingTopBar(
 
 /**
  * The floating glass header shared by several pages (the tabs), showing what [page] asks for. When the page
- * changes it animates as on the design canvas: the old [title] slides up and fades while the new one comes in from
- * below, the page's own [pageActions] cross-fade (the shared [actions] stay put), and the [search] row (shown while
+ * changes it animates: the old [title] fades out and the new one fades in rising a little ([titleStyle], smaller on
+ * the tabs), the page's own [pageActions] cross-fade (the shared [actions] stay put), and the [search] row (shown while
  * [isSearchOpen] says so, so a page can open and close it) grows out of the top end, where the search button is, and
  * shrinks back into it, or cross-fades to the new page's field. Like the trip card's content, a field coming in slides
  * down a little while it fades in, and one going away only fades, while the row grows or shrinks with one easing.
@@ -88,6 +96,7 @@ fun <T> AnimatedTopBar(
     actions: @Composable RowScope.() -> Unit = {},
     search: (T) -> (@Composable () -> Unit)? = { null },
     isSearchOpen: (T) -> Boolean = { true },
+    titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
 ) {
     GlassSurface(
         modifier = modifier
@@ -102,24 +111,28 @@ fun <T> AnimatedTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (navigationIcon != null) navigationIcon() else Spacer(Modifier.width(MaterialTheme.spacing.small))
-                // Always the full width the row leaves it, so its size never animates: an animated width larger than
-                // that space got centred and pushed the title's first letter out of the bar. No clip of its own: the
-                // titles roll out to the pill's edge and the pill's shape cuts them (Shahin's B, 2026-11-23); on a bar
-                // with search, the field below is drawn later, so a title coming up passes under it.
-                AnimatedContent(
-                    targetState = page,
-                    transitionSpec = { TitleIn togetherWith TitleOut using null },
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier.weight(1f),
-                ) { shown ->
-                    Text(
-                        text = title(shown),
-                        style = MaterialTheme.typography.headlineSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                // Always the full width the row leaves it, so its size never animates.
+                // One title with a quick dip (Shahin, 2026-12-20: the roll was too expensive): the old one fades out,
+                // the text swaps once, the new one fades in rising a little. Moved only in graphicsLayer, so nothing is
+                // measured again while it moves; a change mid-way cancels the last, so fast swipes show only the end.
+                var shownTitle by remember { mutableStateOf(page) }
+                val dip = remember { Animatable(1f) }
+                LaunchedEffect(page) {
+                    if (page == shownTitle) return@LaunchedEffect
+                    dip.animateTo(0f, tween(TopBarDefaults.TITLE_OUT_MILLIS))
+                    shownTitle = page
+                    dip.animateTo(1f, tween(TopBarDefaults.TITLE_IN_MILLIS))
                 }
+                Text(
+                    text = title(shownTitle),
+                    style = titleStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).graphicsLayer {
+                        alpha = dip.value
+                        translationY = (1f - dip.value) * TopBarDefaults.TitleRise.toPx()
+                    },
+                )
                 AnimatedContent(
                     targetState = page,
                     transitionSpec = { fadeIn(TopBarDefaults.Fade) togetherWith fadeOut(TopBarDefaults.Fade) using SizeTransform(clip = false) },
@@ -185,12 +198,15 @@ private object TopBarDefaults {
     val InnerPadding = 8.dp
     val RowHeight = 48.dp
     val Fade = tween<Float>(durationMillis = 220)
+    /** The title's dip on a page change: out, then in rising [TitleRise]. */
+    const val TITLE_OUT_MILLIS = 100
+    const val TITLE_IN_MILLIS = 150
+    val TitleRise = 4.dp
 }
 
 /**
- * The new title rolls up from below while the old one rolls out upwards, together, as one strip. They travel one and a
- * half title heights: from the middle of the row past the pill's edge (half the pill plus half the title), so the pill
- * cuts them, not a line inside it. The tab shell's floating button rolls its icon and text the same way ([TabFab]).
+ * The tab shell's floating button ([TabFab]) rolls its icon and text with these: the new one up from below while the old
+ * one rolls out upwards, together, one and a half heights.
  */
 private val TitleRoll = tween<IntOffset>(durationMillis = 300, easing = CubicBezierEasing(0.2f, 0f, 0f, 1f))
 internal val TitleIn = slideInVertically(TitleRoll) { it * 3 / 2 } + fadeIn(tween(300))

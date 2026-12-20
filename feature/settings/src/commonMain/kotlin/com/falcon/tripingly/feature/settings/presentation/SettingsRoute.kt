@@ -118,7 +118,7 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                     LinkRow(
                         label = stringResource(Res.string.settings_pro),
                         detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
-                        icon = rememberVectorPainter(TripinlyLogo),
+                        bareIcon = rememberVectorPainter(TripinlyLogo),
                         onClick = onOpenPro,
                     )
                 }

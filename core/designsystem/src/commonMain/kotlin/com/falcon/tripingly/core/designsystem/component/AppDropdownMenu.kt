@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +69,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
+import kotlinx.coroutines.flow.first
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -124,20 +126,26 @@ fun AppDropdownMenu(
     val motion = remember(rows.size) { MenuMotion(rows.size) }
     var isShown by remember { mutableStateOf(expanded) }
     val isOpen by rememberUpdatedState(expanded)
+    // Where the card went: which corner it blooms from, and the card size it was placed for. Written while placing the
+    // popup, read only while drawing (and once by the opening, below).
+    val placement = remember { mutableStateOf(MenuPlacement()) }
     LaunchedEffect(expanded) {
         val from = motion.turn(isClosing = !expanded, progress.value)
         progress.snapTo(from)
         if (expanded) {
             isShown = true
+            // On iOS the popup is now and then placed once before it knows its real size, so the bloom waits until it
+            // has been placed, and the card stays hidden while placed for another size (Shahin, 2026-12-20: a half-grown
+            // card flashed at the wrong spot for a frame).
+            snapshotFlow { placement.value.size }.first { it.width > 0 && it.height > 0 }
             progress.animateTo(1f, tween(((1f - from) * OPEN_MILLIS).roundToInt(), easing = LinearEasing))
         } else {
             progress.animateTo(0f, tween((from * CLOSE_MILLIS).roundToInt(), easing = LinearEasing))
             isShown = false
+            placement.value = MenuPlacement()
         }
     }
     if (!isShown) return
-    // Where the card went: which corner it blooms from. Written while placing the popup, read only while drawing.
-    val placement = remember { mutableStateOf(MenuPlacement()) }
     val density = LocalDensity.current
     // The keyboard's top in window pixels. Android already gives the popup a window that ends there, iOS the whole
     // screen, so the provider takes whichever ends higher and never counts the keyboard twice.
@@ -161,10 +169,13 @@ fun AppDropdownMenu(
                     modifier = modifier
                         .graphicsLayer {
                             val card = motion.card(progress.value)
-                            shape = bloomShape(card, placement.value)
+                            val place = placement.value
+                            shape = bloomShape(card, place)
                             clip = true
-                            // A quick fade at the very start, so the small corner doesn't pop in.
-                            alpha = (card * 4f).coerceAtMost(1f)
+                            // A quick fade at the very start, so the small corner doesn't pop in. Hidden while placed for
+                            // another size: that place is wrong (see the opening).
+                            val isPlaced = place.size == IntSize(size.width.roundToInt(), size.height.roundToInt())
+                            alpha = if (isPlaced) (card * 4f).coerceAtMost(1f) else 0f
                             shadowElevation = MenuElevation.toPx()
                             ambientShadowColor = GlassDefaults.Shadow
                             spotShadowColor = GlassDefaults.Shadow
@@ -325,9 +336,12 @@ private class MenuMotion(private val rows: Int) {
     }
 }
 
-/** Which corner the card grew from: the button's side (right or left) and whether it opened upwards. */
+/**
+ * Which corner the card grew from: the button's side (right or left) and whether it opened upwards; and the card
+ * [size] it was placed for (zero before it's placed).
+ */
 @Immutable
-private data class MenuPlacement(val isRight: Boolean = true, val isAbove: Boolean = false)
+private data class MenuPlacement(val isRight: Boolean = true, val isAbove: Boolean = false, val size: IntSize = IntSize.Zero)
 
 /**
  * Below the anchor, or above it when it doesn't fit below; its right edge on the anchor's right on the screen's right
@@ -370,7 +384,7 @@ private class MenuPositionProvider(
         val roomAbove = anchorBounds.top - margin
         val isAbove = below + height > bottom - margin && roomAbove > roomBelow
         val top = if (isAbove) anchorBounds.top - gap - height else below
-        placement.value = MenuPlacement(isRight, isAbove)
+        placement.value = MenuPlacement(isRight, isAbove, IntSize(width, height))
         return IntOffset(
             x = left.coerceIn(margin, max(margin, windowSize.width - margin - width)) - room,
             y = top.coerceIn(margin, max(margin, bottom - margin - height)) - room,

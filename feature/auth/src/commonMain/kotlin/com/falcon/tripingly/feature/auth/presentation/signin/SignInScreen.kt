@@ -25,12 +25,10 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,13 +52,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.currentStateAsState
 import com.falcon.tripingly.core.designsystem.component.AppTextField
 import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
+import com.falcon.tripingly.core.designsystem.component.LivingLogo
+import com.falcon.tripingly.core.designsystem.component.LogoOpening
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
 import com.falcon.tripingly.core.designsystem.theme.spacing
@@ -132,7 +134,7 @@ internal fun SignInScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.weight(1f)) {
-                            Words(isShown = !isKeyboardUp, isLandscape = true)
+                            Words(isShown = !isKeyboardUp, isLandscape = true, isBusy = state.isLoading)
                         }
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             Buttons(state, developerSubject, isKeyboardUp, onAction, Modifier.widthIn(max = ButtonsMaxWidth))
@@ -142,7 +144,7 @@ internal fun SignInScreen(
                     // A tablet keeps the phone's width, centred.
                     Column(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth().then(screen)) {
                         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                            Words(isShown = !isKeyboardUp, isLandscape = false)
+                            Words(isShown = !isKeyboardUp, isLandscape = false, isBusy = state.isLoading)
                         }
                         Buttons(state, developerSubject, isKeyboardUp = false, onAction, Modifier.padding(top = MaterialTheme.spacing.large))
                     }
@@ -154,7 +156,10 @@ internal fun SignInScreen(
 
 /** The mark and name, the big words with their last line in the brand colour, and the tagline. */
 @Composable
-private fun Words(isShown: Boolean, isLandscape: Boolean) {
+private fun Words(isShown: Boolean, isLandscape: Boolean, isBusy: Boolean) {
+    // Held still while signing in (Apple, Google or the test box) or while anything covers the screen.
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isStill = isBusy || !lifecycle.isAtLeast(Lifecycle.State.RESUMED)
     AnimatedVisibility(
         visible = isShown,
         // Folding as they fade, so the buttons glide to their new place instead of jumping once the words are gone.
@@ -163,10 +168,9 @@ private fun Words(isShown: Boolean, isLandscape: Boolean) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The logo mark (docs/logo), in the brand colour.
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                    Icon(TripinlyLogo, contentDescription = null, modifier = Modifier.padding(MarkPadding).size(MarkIconSize))
-                }
+                // The living logo (Logo board, Shahin 2026-12-20): looks around after a rest and again every few seconds,
+                // no wind. Same room as the plain mark had, so nothing moves.
+                LivingLogo(Modifier.size(MarkSize), opening = LogoOpening.LookAround, still = isStill)
                 Text(
                     text = stringResource(Res.string.app_name),
                     style = MaterialTheme.typography.titleMedium,
@@ -268,8 +272,7 @@ private fun DeveloperSignIn(state: SignInViewModel.State, subject: TextFieldStat
 
 private val ContentMaxWidth = 480.dp
 private val ButtonsMaxWidth = 420.dp
-private val MarkIconSize = 18.dp
-private val MarkPadding = 6.dp
+private val MarkSize = 30.dp
 private val DeveloperButtonMinWidth = 104.dp
 
 private fun SignOutReason.message() = when (this) {

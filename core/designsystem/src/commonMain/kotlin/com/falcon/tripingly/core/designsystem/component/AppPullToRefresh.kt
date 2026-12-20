@@ -67,6 +67,7 @@ fun AppPullToRefresh(
     val state = rememberPullToRefreshState()
     val haptics = rememberHaptics()
     val bounce = remember { Animatable(1f) }
+    val logo = LocalLivingLogo.current
     // Only the finger's pull clicks and bounces: while refreshing, the state also eases to the line on its own.
     val refreshing by rememberUpdatedState(isRefreshing)
     LaunchedEffect(state, haptics) {
@@ -76,10 +77,21 @@ fun AppPullToRefresh(
             bounce.animateTo(1f, spring(dampingRatio = BOUNCE_DAMPING, stiffness = Spring.StiffnessMedium))
         }
     }
+    // The logo over the screen looks down with the pull, all the way at the line, and hops back ahead when let go.
+    LaunchedEffect(state, logo) {
+        if (logo == null) return@LaunchedEffect
+        // Only the finger's pull: after a refresh the indicator slides back up on its own, which isn't a pull.
+        var refreshed = false
+        snapshotFlow { refreshing to state.distanceFraction }.collect { (busy, pulled) ->
+            if (busy) refreshed = true else if (pulled == 0f) refreshed = false
+            logo.pull(if (refreshed) 0f else pulled)
+        }
+    }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
             haptics.refresh()
+            logo?.react(LogoReaction.Pull)
             onRefresh()
         },
         modifier = modifier.fillMaxSize(),

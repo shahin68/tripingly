@@ -42,6 +42,7 @@ fun AppDialog(
     dismissLabel: String = stringResource(Res.string.common_cancel),
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
+    CoversLogo()
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,

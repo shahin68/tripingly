@@ -34,6 +34,8 @@ data class AppConfig(
     val pinGrowAllFromZoom: Float = 18f,
     /** Whether the server lists OpenStreetMap places; off, the OSM credit shows only with a route. */
     val osmPinsEnabled: Boolean = true,
+    /** Whether the living logo moves (LOGO_ANIMATIONS_ENABLED); off, it stays still everywhere (Shahin, 2026-12-20). */
+    val logoAnimationsEnabled: Boolean = true,
     /** Cities with public transport routes; none until the server says so (switched off). */
     val transitAreas: List<TransitArea> = emptyList(),
     /**
