@@ -186,8 +186,8 @@ private class LogoEyes {
 
     /** Back to looking ahead at full size, quickly and all at once. */
     suspend fun rest() = coroutineScope {
-        val back = tween<Float>(RestMillis)
-        val home = tween<Offset>(RestMillis)
+        val back = tween<Float>(LivingLogoDefaults.RestMillis)
+        val home = tween<Offset>(LivingLogoDefaults.RestMillis)
         launch { look.animateTo(Offset.Zero, home) }
         launch { size.animateTo(1f, back) }
         launch { open.animateTo(1f, back) }
