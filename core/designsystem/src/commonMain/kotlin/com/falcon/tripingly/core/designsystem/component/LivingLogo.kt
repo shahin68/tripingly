@@ -46,20 +46,22 @@ import kotlin.math.roundToInt
  * reach past it.
  *
  * Cheap by design: three pre-blurred pictures (docs/logo/build-logo.mjs), one vector and two ovals, moved in the draw
- * phase only, so nothing recomposes. [opening] waits a moment, then plays and plays again after every pause; [breeze] sways the
+ * phase only, so nothing recomposes. [opening] waits a moment, then plays and plays again after every pause; [still] stops all of it with the eyes at rest (sign-in busy or covered); [breeze] sways the
  * colour copies for as long as the logo is shown, so use it only on short-lived screens like sign-in.
  */
 @Composable
-fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening.None, breeze: Boolean = false) {
+fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening.None, breeze: Boolean = false, still: Boolean = false) {
     val colors = MaterialTheme.extendedColors
     val dark = colors.isDark
     val shifts = listOf(imageResource(Res.drawable.logo_shift_0), imageResource(Res.drawable.logo_shift_1), imageResource(Res.drawable.logo_shift_2))
     val pins = rememberVectorPainter(TripinlyLogoPins)
     val eyes = remember { LogoEyes() }
 
-    // A moment of rest first, then the look around again after every pause, for as long as the screen is shown.
-    LaunchedEffect(opening) {
-        if (opening != LogoOpening.LookAround) return@LaunchedEffect
+    // A moment of rest first, then the look around again after every pause, for as long as the screen is shown. Held
+    // still, the eyes go back to rest and wait; let go, it starts over with the rest.
+    LaunchedEffect(opening, still) {
+        if (still) eyes.rest()
+        if (still || opening != LogoOpening.LookAround) return@LaunchedEffect
         delay(LivingLogoDefaults.FirstLookMillis)
         while (true) {
             eyes.lookAround()
@@ -68,7 +70,7 @@ fun LivingLogo(modifier: Modifier = Modifier, opening: LogoOpening = LogoOpening
     }
 
     // Soft wind: each colour copy turns a little around the tip, out of step with the others.
-    val sway = if (breeze) {
+    val sway = if (breeze && !still) {
         val wind = rememberInfiniteTransition()
         LivingLogoDefaults.BreezePhases.map { phase ->
             wind.animateFloat(
@@ -182,6 +184,16 @@ private class LogoEyes {
         }
     }
 
+    /** Back to looking ahead at full size, quickly and all at once. */
+    suspend fun rest() = coroutineScope {
+        val back = tween<Float>(RestMillis)
+        val home = tween<Offset>(RestMillis)
+        launch { look.animateTo(Offset.Zero, home) }
+        launch { size.animateTo(1f, back) }
+        launch { open.animateTo(1f, back) }
+        hair.forEach { launch { it.animateTo(Offset.Zero, home) } }
+    }
+
     private suspend fun blink() {
         open.animateTo(0.08f, tween(90.speed))
         pause(60)
@@ -228,6 +240,9 @@ object LivingLogoDefaults {
     /** Rest before the first look around, and between one look around and the next (Shahin, 2026-12-20). */
     const val FirstLookMillis = 2_000L
     const val LookAgainMillis = 5_000L
+
+    /** How fast the eyes go back to rest when the logo is held [still][LivingLogo]. */
+    const val RestMillis = 200
 
     const val Speed = 0.8f
     const val Hold = 550
