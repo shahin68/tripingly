@@ -71,11 +71,12 @@ ${androidPaths(color, which, '        ')}
 }
 // Adaptive icons: a 108 dp layer, 72 dp of it visible; the logo's 100 box is the visible part, as on the iPhone.
 const res = 'androidApp/src/main/res';
-// Android: always the dark icon. Launchers can't switch an icon live with dark mode (they keep their copy until they
-// reload), so one fixed icon; the themed icon follows the phone's colours (Shahin, 2026-12-20).
-rmSync(`${res}/drawable-night-v24`, { recursive: true, force: true });
-writeFileSync(`${res}/drawable-v24/ic_launcher_foreground.xml`,
-  vector({ size: 108, viewport: 108, scale: 0.72, offsetX: 18, color: MARK, comment: 'Launcher icon: the pins over the colour shift (mipmap ic_launcher_background).' }));
+// Light by default, dark when the phone is in dark mode (-night). Launchers only pick up a switch when they reload icons.
+mkdirSync(`${res}/drawable-night-v24`, { recursive: true });
+for (const [dir, color] of [['drawable-v24', LIGHT_MARK], ['drawable-night-v24', MARK]]) {
+  writeFileSync(`${res}/${dir}/ic_launcher_foreground.xml`,
+    vector({ size: 108, viewport: 108, scale: 0.72, offsetX: 18, color, comment: 'Launcher icon: the pins over the colour shift (mipmap ic_launcher_background).' }));
+}
 writeFileSync(`${res}/drawable/ic_launcher_monochrome.xml`,
   vector({ size: 108, viewport: 108, scale: 0.72, offsetX: 18, color: '#FF000000', comment: 'Themed launcher icon (Android 13+): the pins alone, the system colours them.' }));
 // Status bar: the front pin alone in white (the eyes stay open), as tall as the 24 dp icon allows.
@@ -130,15 +131,18 @@ async function png(path, size, layers, { radius = 0, background = 'transparent',
   await page.screenshot({ path, omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
 }
 const densities = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-const icon = [glowDark, mark(MARK)];
-for (const [d, k] of Object.entries(densities)) {
-  rmSync(`${res}/mipmap-night-${d}`, { recursive: true, force: true });
-  // Adaptive icon background: the colour shift, its 100 box on the visible 72 of 108 dp.
-  await png(`${res}/mipmap-${d}/ic_launcher_background.png`, 108 * k, [glowDark], { background: BACKGROUND, box: 72 / 108 });
-  // Older Android launchers (before adaptive icons): the whole icon. Never in a -night folder: that would beat
-  // mipmap-anydpi-v26 (night ranks above version).
-  await png(`${res}/mipmap-${d}/ic_launcher.png`, 48 * k, icon, { radius: '18%', background: BACKGROUND });
-  await png(`${res}/mipmap-${d}/ic_launcher_round.png`, 48 * k, icon, { radius: '50%', background: BACKGROUND });
+for (const [night, glowSvg, bg, color] of [['', glowLight, LIGHT_BACKGROUND, LIGHT_MARK], ['-night', glowDark, BACKGROUND, MARK]]) {
+  for (const [d, k] of Object.entries(densities)) {
+    const dir = `${res}/mipmap${night}-${d}`;
+    mkdirSync(dir, { recursive: true });
+    // Adaptive icon background: the colour shift, its 100 box on the visible 72 of 108 dp.
+    await png(`${dir}/ic_launcher_background.png`, 108 * k, [glowSvg], { background: bg, box: 72 / 108 });
+    // Older Android launchers (before adaptive icons): the whole icon, light only. A -night copy would beat
+    // mipmap-anydpi-v26 (night ranks above version), so dark phones got this flat picture in a white circle.
+    if (night) continue;
+    await png(`${dir}/ic_launcher.png`, 48 * k, [glowSvg, mark(color)], { radius: '18%', background: bg });
+    await png(`${dir}/ic_launcher_round.png`, 48 * k, [glowSvg, mark(color)], { radius: '50%', background: bg });
+  }
 }
 
 // Launch screens: the logo with its colour shift, no circle and no animation, on the app's background colour. The
