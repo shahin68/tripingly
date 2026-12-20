@@ -27,6 +27,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = AppNativePush.shared
+        // TEMPORARY test push (Shahin 2026-12-20): one notification 10 s after start, to see how it looks. Revert.
+        let content = UNMutableNotificationContent()
+        content.title = "Test push"
+        content.body = "This is how a Pinigle push looks."
+        content.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(
+            identifier: "test-push",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
+        ))
         return true
     }
 
