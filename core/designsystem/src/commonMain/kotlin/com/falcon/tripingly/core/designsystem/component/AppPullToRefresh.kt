@@ -77,7 +77,7 @@ fun AppPullToRefresh(
             bounce.animateTo(1f, spring(dampingRatio = BOUNCE_DAMPING, stiffness = Spring.StiffnessMedium))
         }
     }
-    // The logo over the screen looks down with the pull, all the way at the line, and springs back ahead when let go.
+    // The logo over the screen looks down with the pull, all the way at the line, and hops back ahead when let go.
     LaunchedEffect(state, logo) {
         if (logo == null) return@LaunchedEffect
         // Only the finger's pull: after a refresh the indicator slides back up on its own, which isn't a pull.
@@ -91,6 +91,7 @@ fun AppPullToRefresh(
         isRefreshing = isRefreshing,
         onRefresh = {
             haptics.refresh()
+            logo?.react(LogoReaction.Pull)
             onRefresh()
         },
         modifier = modifier.fillMaxSize(),

@@ -92,7 +92,7 @@ fun LivingLogo(
 
     LaunchedEffect(state, opening, blinks, held) {
         if (held) {
-            launch { eyes.glance.animateTo(Offset.Zero, LivingLogoDefaults.FollowSpring) }
+            eyes.glance.snapTo(Offset.Zero)
             eyes.rest()
             return@LaunchedEffect
         }
@@ -247,6 +247,9 @@ enum class LogoReaction {
     /** Boop: a surprised hop, then happy eyes. */
     Tap,
 
+    /** Let go of a pull: a boop-like hop while the eyes spring back ahead. */
+    Pull,
+
     /** A pleased blink with a tiny hop. */
     Loaded,
 
@@ -312,7 +315,7 @@ class LivingLogoState {
 
     /**
      * While it's pulled the eyes look down with it, all the way down at the line, whatever the finger's drag said
-     * ([follow]); let go, they spring back ahead with a bounce and that drag's look is dropped too, so they never stay off.
+     * ([follow]); let go, they spring back ahead and that drag's look is dropped too, so the eyes never stay off.
      */
     fun pull(fraction: Float) {
         if (fraction == 0f && pulled.value > 0f) following.value = Offset.Zero
@@ -434,6 +437,11 @@ internal class LogoEyes {
                     wait(1000)
                     go(250, smile = 0f)
                 }
+                LogoReaction.Pull -> {
+                    go(120, scale = 1.25f, jump = -6f)
+                    wait(200)
+                    go(220, scale = 1f, jump = 0f)
+                }
                 LogoReaction.Loaded -> {
                     go(80, lid = Shut)
                     wait(130)
@@ -493,12 +501,9 @@ internal class LogoEyes {
         }
     }
 
-    /**
-     * As far down as it's pulled, on a stiff spring: it keeps up with the finger, but coming from a scroll's look up
-     * (scrolled to the top, then pulled) the eyes swing down instead of jumping.
-     */
+    /** Exactly as far down as it's pulled, frame by frame, so it keeps up with the finger. */
     suspend fun lookDown(pulled: Float) {
-        glance.animateTo(Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y), LivingLogoDefaults.PullSpring)
+        glance.snapTo(Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y))
     }
 
     private suspend fun CoroutineScope.blink() {
@@ -629,7 +634,6 @@ object LivingLogoDefaults {
     /** How fast everything heads home before a move, or when the logo is held still. */
     const val RestMillis = 200
     val FollowSpring = spring<Offset>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
-    val PullSpring = spring<Offset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
 
     /** "Faster" on the board, for every move (Shahin, 2026-12-20). */
     const val Speed = 0.8f
