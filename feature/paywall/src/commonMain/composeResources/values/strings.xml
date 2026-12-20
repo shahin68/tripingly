@@ -1,12 +1,12 @@
 <resources>
-    <string name="paywall_title">Tripinly Pro</string>
+    <string name="paywall_title">Pindover Pro</string>
     <string name="paywall_offers_failed">Couldn’t load the prices. Check your connection and try again.</string>
     <string name="paywall_retry">Try again</string>
     <string name="paywall_unavailable">Purchases aren’t available in this version of the app.</string>
-    <string name="paywall_welcome">Welcome to Tripinly Pro!</string>
+    <string name="paywall_welcome">Welcome to Pindover Pro!</string>
     <string name="paywall_confirming">Thanks! We’re confirming your purchase. Pro turns on in a moment.</string>
     <string name="paywall_pending">Your payment is waiting for approval. Pro turns on once it’s paid.</string>
-    <string name="paywall_nothing_to_restore">No earlier Tripinly Pro purchase was found on this store account.</string>
+    <string name="paywall_nothing_to_restore">No earlier Pindover Pro purchase was found on this store account.</string>
     <string name="paywall_error_purchase">Couldn’t complete the purchase.</string>
     <string name="paywall_error_restore">Couldn’t restore your purchases.</string>
     <string name="paywall_error_not_allowed">Purchases aren’t allowed on this device or store account.</string>

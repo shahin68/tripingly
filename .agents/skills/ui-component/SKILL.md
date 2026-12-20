@@ -1,11 +1,11 @@
 ---
 name: ui-component
-description: Use when adding or changing a reusable Tripinly design-system component in core:designsystem — tokens, slot APIs, stateless parameters, previews, strings and screenshot tests.
+description: Use when adding or changing a reusable Pindover design-system component in core:designsystem — tokens, slot APIs, stateless parameters, previews, strings and screenshot tests.
 ---
 
 # Design-system component
 
-Lives in `core/designsystem/src/commonMain/kotlin/com/falcon/tripingly/core/designsystem/component/`. Read `styling-and-theming` for tokens.
+Lives in `core/designsystem/src/commonMain/kotlin/com/pindover/core/designsystem/component/`. Read `styling-and-theming` for tokens.
 
 ## When something belongs here
 
@@ -21,11 +21,11 @@ Lives in `core/designsystem/src/commonMain/kotlin/com/falcon/tripingly/core/desi
 - Text shown by the component itself (e.g. "Dismiss") comes from `core:designsystem` string resources; text the caller provides is a `String` parameter already resolved by the caller.
 - Stable parameters only (primitives, `ImmutableList`, stable models); hoist any internal UI state with a `rememberXState()` holder when callers need control.
 - Accessibility: `contentDescription` for icons that carry meaning, minimum 48dp touch targets, `Role` on clickable custom shapes.
-- Name by what it is (`TripCard`, `EmptyState`), prefixed with `Tripinly` only where it would clash with Material (`TripinlyButton`).
+- Name by what it is (`TripCard`, `EmptyState`), prefixed with `Pindover` only where it would clash with Material (`PindoverButton`).
 
 ## Previews and tests
 
-- Previews at the bottom of the file, in `TripinglyTheme`, light and dark, and every visual state (enabled, disabled, loading, error, long text).
+- Previews at the bottom of the file, in `PindoverTheme`, light and dark, and every visual state (enabled, disabled, loading, error, long text).
 - Screenshot test per component once Roborazzi is added to the project (planned; confirm the dependency first).
 - If a component has logic (formatting, state holder), unit-test it in `commonTest`.
 

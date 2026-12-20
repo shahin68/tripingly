@@ -79,9 +79,9 @@ final class AppNativePush: NSObject, NativePush, UNUserNotificationCenterDelegat
         completionHandler()
     }
 
-    /// "Tripinly notification settings" on the phone's notification page for the app opens the app's own switches.
+    /// "Pindover notification settings" on the phone's notification page for the app opens the app's own switches.
     func userNotificationCenter(_ center: UNUserNotificationCenter, openSettingsFor notification: UNNotification?) {
-        open(deepLink: "tripinly://settings", notificationId: nil)
+        open(deepLink: "pindover://settings", notificationId: nil)
     }
 
     private func open(deepLink: String, notificationId: String?) {

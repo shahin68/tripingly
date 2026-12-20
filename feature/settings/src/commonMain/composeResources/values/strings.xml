@@ -6,7 +6,7 @@
     <string name="settings_new_trips">New trips</string>
     <string name="settings_visibility_public">Public</string>
     <string name="settings_visibility_private">Private</string>
-    <string name="settings_new_trips_public_hint">New trips start public. Anyone on Tripinly can see them and their plans. You can still change each trip. Ongoing trips won’t show in Explore. People can still find them on your profile.</string>
+    <string name="settings_new_trips_public_hint">New trips start public. Anyone on Pindover can see them and their plans. You can still change each trip. Ongoing trips won’t show in Explore. People can still find them on your profile.</string>
     <string name="settings_new_trips_private_hint">New trips start private. Only you and the people you add can see them. They don’t show anywhere else. You can still change each trip.</string>
     <string name="settings_notifications">Push notifications</string>
     <string name="settings_notification_comments">Comments on my stops</string>
@@ -18,7 +18,7 @@
     <string name="settings_notification_off_in_phone">Off in phone settings, tap to change</string>
     <string name="settings_notifications_hint">When one is off, it still shows in the app, just without a push.</string>
     <string name="settings_data">My data</string>
-    <string name="settings_export_intro">Get a copy of everything you’ve added to Tripinly, as a ZIP file. It can take a few minutes to prepare.</string>
+    <string name="settings_export_intro">Get a copy of everything you’ve added to Pindover, as a ZIP file. It can take a few minutes to prepare.</string>
     <string name="settings_export_pending">Your copy is being prepared. Come back here in a few minutes to download it.</string>
     <string name="settings_export_ready">Your copy is ready.</string>
     <string name="settings_export_ready_until">Your copy is ready to download until %1$s.</string>
@@ -40,7 +40,7 @@
     <string name="settings_delete_message">This can’t be undone.</string>
     <string name="settings_delete_confirm">Delete</string>
     <string name="settings_reauth_title">Confirm it’s you</string>
-    <string name="settings_reauth_message">Deleting your account can’t be undone. To make sure it’s really you, sign in with the account you use for Tripinly.</string>
+    <string name="settings_reauth_message">Deleting your account can’t be undone. To make sure it’s really you, sign in with the account you use for Pindover.</string>
     <string name="settings_reauth_google">Continue with Google</string>
     <string name="settings_reauth_apple">Continue with Apple</string>
     <string name="settings_error_visibility">Couldn’t change the default for new trips.</string>
@@ -48,7 +48,7 @@
     <string name="settings_error_export">Couldn’t request a copy of your data.</string>
     <string name="settings_error_reauth">Couldn’t confirm it’s you. Please try again.</string>
     <string name="settings_error_delete">Couldn’t delete your account.</string>
-    <string name="settings_pro">Tripinly Pro</string>
+    <string name="settings_pro">Pindover Pro</string>
     <string name="settings_pro_active">Active</string>
     <string name="settings_pro_free">Not active. Routes along streets, travel times and more.</string>
 

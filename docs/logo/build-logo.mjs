@@ -92,14 +92,14 @@ for (const f of ['ic_launcher', 'ic_launcher_round']) {
 `);
 }
 
-// Compose: TripinlyLogo, cropped to a square around the pins so it sizes like a Material icon.
+// Compose: PindoverLogo, cropped to a square around the pins so it sizes like a Material icon.
 const side = Math.max(mw, mh);
 const [cx, cy] = [mx + mw / 2 - side / 2, my + mh / 2 - side / 2];
 // The front pin's outline alone: its first subpath (the rest are the eye holes).
 const solidPins = [backPin, { ...frontPin, d: frontPin.d.slice(0, frontPin.d.search(/Z/i) + 1), evenOdd: false }].map((p) =>
   `        .addPath(addPathNodes("${p.d}"), fill = SolidColor(Color.Black)${p.alpha < 1 ? `, fillAlpha = ${p.alpha}f` : ''})`).join('\n');
 const kt = paths.map((p) => `        .addPath(addPathNodes("${p.d}"), fill = SolidColor(Color.Black)${p.alpha < 1 ? `, fillAlpha = ${p.alpha}f` : ''}${p.evenOdd ? ', pathFillType = PathFillType.EvenOdd' : ''})`).join('\n');
-writeFileSync('core/designsystem/src/commonMain/kotlin/com/falcon/tripingly/core/designsystem/component/TripinlyLogo.kt', `package com.falcon.tripingly.core.designsystem.component
+writeFileSync('core/designsystem/src/commonMain/kotlin/com/pindover/core/designsystem/component/PindoverLogo.kt', `package com.pindover.core.designsystem.component
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
@@ -110,11 +110,11 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The app's logo (the two pins, the front one with its eyes) in one colour, tinted by whoever draws it (sign-in,
- * Tripinly Pro). Made by docs/logo/build-logo.mjs from docs/logo/logo.svg, like every launcher and push icon: don't
+ * Pindover Pro). Made by docs/logo/build-logo.mjs from docs/logo/logo.svg, like every launcher and push icon: don't
  * edit by hand.
  */
-val TripinlyLogo: ImageVector by lazy {
-    ImageVector.Builder(name = "TripinlyLogo", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = ${round(side)}f, viewportHeight = ${round(side)}f)
+val PindoverLogo: ImageVector by lazy {
+    ImageVector.Builder(name = "PindoverLogo", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = ${round(side)}f, viewportHeight = ${round(side)}f)
         .addGroup(translationX = ${round(-cx)}f, translationY = ${round(-cy)}f)
 ${kt}
         .clearGroup()
@@ -124,8 +124,8 @@ ${kt}
 /**
  * The same two pins without the eye holes, in the logo's whole 100 box, for [LivingLogo], which draws the eyes itself.
  */
-val TripinlyLogoPins: ImageVector by lazy {
-    ImageVector.Builder(name = "TripinlyLogoPins", defaultWidth = 100.dp, defaultHeight = 100.dp, viewportWidth = 100f, viewportHeight = 100f)
+val PindoverLogoPins: ImageVector by lazy {
+    ImageVector.Builder(name = "PindoverLogoPins", defaultWidth = 100.dp, defaultHeight = 100.dp, viewportWidth = 100f, viewportHeight = 100f)
 ${solidPins}
         .build()
 }
@@ -165,7 +165,7 @@ for (const [i, d] of shiftCopies.entries()) {
 // Launch screens: the launcher icon's logo, colour shift included, no circle and no animation, on black in light and
 // dark mode (Shahin 2026-12-20). The picture's own background is black too, so its edges never show.
 const launch = [glowDark, mark(MARK)];
-// Android 12+ splash (Theme.Tripinly.Starting): a 288 dp icon with no background, of which the middle 192 dp circle
+// Android 12+ splash (Theme.Pindover.Starting): a 288 dp icon with no background, of which the middle 192 dp circle
 // shows. One xxxhdpi picture; Android scales it for smaller screens.
 mkdirSync(`${res}/drawable-xxxhdpi`, { recursive: true });
 await png(`${res}/drawable-xxxhdpi/splash_logo.png`, 288 * 4, launch, { background: BACKGROUND, box: LAUNCH_SIZE / 288 });

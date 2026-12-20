@@ -1,6 +1,6 @@
 ---
 name: photos
-description: Use for Tripinly photo features in the KMP app — picking images, compressing, direct upload to pre-signed URLs, upload progress and retries, gallery, cover selection, deletion and image loading.
+description: Use for Pindover photo features in the KMP app — picking images, compressing, direct upload to pre-signed URLs, upload progress and retries, gallery, cover selection, deletion and image loading.
 ---
 
 # Photos

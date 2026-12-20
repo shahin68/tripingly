@@ -8,7 +8,7 @@ description: >-
 
 # Compose Multiplatform Styling & Theming Foundation
 
-This guide establishes the UI styling and theming system for `tripingly`.
+This guide establishes the UI styling and theming system for `pindover`.
 
 ---
 
@@ -32,7 +32,7 @@ core/designsystem/.../theme/
 Avoid hardcoded dp values in screens. Define standard spacing tokens:
 
 ```kotlin
-package com.falcon.tripingly.core.designsystem.theme
+package com.pindover.core.designsystem.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -63,7 +63,7 @@ val MaterialTheme.spacing: Spacing
 ## 3. Brand Colors & Palette (`Color.kt`)
 
 ```kotlin
-package com.falcon.tripingly.core.designsystem.theme
+package com.pindover.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 
@@ -97,7 +97,7 @@ val OnErrorDark = Color(0xFF690005)
 Use Material 3 typography hierarchy:
 
 ```kotlin
-package com.falcon.tripingly.core.designsystem.theme
+package com.pindover.core.designsystem.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
@@ -147,7 +147,7 @@ val AppTypography = Typography(
 ## 5. Main Theme Provider (`Theme.kt`)
 
 ```kotlin
-package com.falcon.tripingly.core.designsystem.theme
+package com.pindover.core.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -179,7 +179,7 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 @Composable
-fun TripinglyTheme(
+fun PindoverTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
@@ -204,4 +204,4 @@ fun TripinglyTheme(
 1. **Never hardcode hex values directly in screens**: Always use `MaterialTheme.colorScheme.*`.
 2. **Never hardcode raw margin/padding numbers**: Use `MaterialTheme.spacing.medium` (or equivalent standard dp values).
 3. **Use TextStyles from `MaterialTheme.typography`**: Ensure proper scaling with system font accessibility settings.
-4. **Previews**: Always wrap `@Preview` composables with `TripinglyTheme` and place preview sample data in a package-internal `<Component>PreviewData.kt` file.
+4. **Previews**: Always wrap `@Preview` composables with `PindoverTheme` and place preview sample data in a package-internal `<Component>PreviewData.kt` file.

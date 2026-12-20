@@ -1,4 +1,4 @@
-// Tripinly icon kit, style 3 Regular line (Shahin 2026-12-14 22:55).
+// Pindover icon kit, style 3 Regular line (Shahin 2026-12-14 22:55).
 // One 24 grid, one 1.75 line with round ends. On = the body fills in solid, inside lines cut out.
 // A PART is drawn once: body = closed outlines (fill when on), out = open lines, inl = lines inside the body
 // (cut out when on), holes = circles inside (cut out when on), dots = small solid dots.

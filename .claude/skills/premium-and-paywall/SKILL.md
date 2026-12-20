@@ -1,6 +1,6 @@
 ---
 name: premium-and-paywall
-description: Use for Tripinly premium features in the app — reading entitlements, showing premium vs free behaviour (routes along streets), the paywall, purchases and restore through RevenueCat.
+description: Use for Pindover premium features in the app — reading entitlements, showing premium vs free behaviour (routes along streets), the paywall, purchases and restore through RevenueCat.
 ---
 
 # Premium and paywall

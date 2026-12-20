@@ -5,7 +5,7 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 import java.util.Properties
 
 plugins {
-    id("tripinly.kmp.library")
+    id("pindover.kmp.library")
     alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.buildkonfig)
     alias(libs.plugins.openapiGenerator)
@@ -68,8 +68,8 @@ val generateApiModels = tasks.named<GenerateTask>("openApiGenerate") {
     library.set("multiplatform")
     inputSpec.set(layout.projectDirectory.file("openapi.json").asFile.path)
     outputDir.set(generatedApiDir.get().asFile.path)
-    packageName.set("com.falcon.tripingly.core.network")
-    modelPackage.set("com.falcon.tripingly.core.network.model")
+    packageName.set("com.pindover.core.network")
+    modelPackage.set("com.pindover.core.network.model")
     globalProperties.set(mapOf("models" to "", "modelDocs" to "false", "modelTests" to "false"))
     configOptions.set(
         mapOf(
@@ -93,20 +93,20 @@ tasks.matching { it.name.startsWith("ksp") || it.name.endsWith("SourcesJar", ign
 // Base URL per environment: -Pbuildkonfig.flavor=local|staging|production (default staging).
 // Production has no domain yet (docs/knowledge/09-open-questions.md).
 buildkonfig {
-    packageName = "com.falcon.tripingly.core.network"
+    packageName = "com.pindover.core.network"
     objectName = "NetworkBuildConfig"
 
     defaultConfigs {
         buildConfigField(STRING, "ENVIRONMENT", "staging")
         buildConfigField(STRING, "BASE_URL", "https://api-staging-4ade.up.railway.app/v1")
-        buildConfigField(STRING, "APP_VERSION", providers.gradleProperty("tripinly.appVersion").getOrElse("1.0"))
+        buildConfigField(STRING, "APP_VERSION", providers.gradleProperty("pindover.appVersion").getOrElse("1.0"))
         // POST /auth/dev for testing before the Google/Apple keys exist. Staging needs its secret:
-        // put tripinly.devAuthSecret in local.properties, never in a tracked file.
+        // put pindover.devAuthSecret in local.properties, never in a tracked file.
         buildConfigField(BOOLEAN, "DEVELOPER_SIGN_IN", "true")
-        buildConfigField(STRING, "DEV_AUTH_SECRET", localConfig("tripinly.devAuthSecret"))
+        buildConfigField(STRING, "DEV_AUTH_SECRET", localConfig("pindover.devAuthSecret"))
         // The backend's Google Web client ID (Android asks Google for a token with this audience).
-        // Not a secret; set tripinly.googleWebClientId in local.properties once it exists.
-        buildConfigField(STRING, "GOOGLE_WEB_CLIENT_ID", localConfig("tripinly.googleWebClientId"))
+        // Not a secret; set pindover.googleWebClientId in local.properties once it exists.
+        buildConfigField(STRING, "GOOGLE_WEB_CLIENT_ID", localConfig("pindover.googleWebClientId"))
     }
     defaultConfigs("local") {
         buildConfigField(STRING, "ENVIRONMENT", "local")

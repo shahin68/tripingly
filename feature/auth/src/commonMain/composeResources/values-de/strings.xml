@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name">Tripinly</string>
+    <string name="app_name">Pindover</string>
     <string name="common_cancel">Abbrechen</string>
     <string name="common_ok">OK</string>
     <string name="common_continue">Weiter</string>
     <string name="error_no_internet">Keine Internetverbindung. Prüfe deine Verbindung und versuche es erneut.</string>
-    <string name="error_timeout">Tripinly antwortet nicht rechtzeitig. Versuche es erneut.</string>
-    <string name="error_server">Tripinly hat gerade Probleme. Versuche es gleich noch einmal.</string>
+    <string name="error_timeout">Pindover antwortet nicht rechtzeitig. Versuche es erneut.</string>
+    <string name="error_server">Pindover hat gerade Probleme. Versuche es gleich noch einmal.</string>
     <string name="error_unknown">Etwas ist schiefgelaufen. Versuche es erneut.</string>
     <string name="signin_title">Reisen gemeinsam\nplanen.</string>
     <string name="signin_tagline">Entdecke Orte, die andere Reisende lieben.</string>
@@ -16,16 +16,16 @@
     <string name="signin_developer_button">Anmelden</string>
     <string name="signin_reason_session_expired">Du wurdest abgemeldet. Melde dich erneut an, um fortzufahren.</string>
     <string name="signin_reason_account_suspended">Dieses Konto wurde gesperrt.</string>
-    <string name="signin_reason_under_age">Tripinly ist ab 16 Jahren verfügbar. Deine Angaben wurden nicht gespeichert.</string>
+    <string name="signin_reason_under_age">Pindover ist ab 16 Jahren verfügbar. Deine Angaben wurden nicht gespeichert.</string>
     <string name="signin_reason_account_deleted">Dein Konto und alles, was du erstellt hast, werden gelöscht.</string>
     <string name="signin_error_not_configured">Diese Anmeldeoption ist in dieser Version noch nicht eingerichtet.</string>
     <string name="signin_error_failed">Die Anmeldung hat nicht funktioniert. Versuche es erneut.</string>
     <string name="signin_error_account_suspended">Dieses Konto wurde gesperrt.</string>
-    <string name="signin_error_developer_refused">Der Server hat die Entwickler-Anmeldung abgelehnt. Prüfe, ob tripinly.devAuthSecret in local.properties zu Staging passt, und baue die App neu.</string>
+    <string name="signin_error_developer_refused">Der Server hat die Entwickler-Anmeldung abgelehnt. Prüfe, ob pindover.devAuthSecret in local.properties zu Staging passt, und baue die App neu.</string>
     <string name="onboarding_profile_title">Dein Profil</string>
     <string name="onboarding_consent_title">Bedingungen und Datenschutz</string>
     <string name="onboarding_sign_out">Abmelden</string>
-    <string name="reconsent_message">Wir haben unsere Bedingungen aktualisiert. Bitte akzeptiere sie, um Tripinly weiter zu nutzen.</string>
+    <string name="reconsent_message">Wir haben unsere Bedingungen aktualisiert. Bitte akzeptiere sie, um Pindover weiter zu nutzen.</string>
     <string name="onboarding_display_name">Name</string>
     <string name="onboarding_username">Benutzername</string>
     <string name="onboarding_username_checking">Wird geprüft…</string>
@@ -36,7 +36,7 @@
     <string name="onboarding_birth_date_type">Datum eintippen</string>
     <string name="onboarding_birth_date_calendar">Im Kalender wählen</string>
     <string name="onboarding_birth_date_private">Dein Geburtsdatum wird niemandem angezeigt.</string>
-    <string name="onboarding_under_age">Tripinly ist ab 16 Jahren verfügbar.</string>
+    <string name="onboarding_under_age">Pindover ist ab 16 Jahren verfügbar.</string>
     <string name="onboarding_consent_terms">Ich akzeptiere die Nutzungsbedingungen</string>
     <string name="onboarding_consent_privacy">Ich akzeptiere die Datenschutzerklärung</string>
     <string name="onboarding_consent_marketing">Ich möchte Neuigkeiten und Angebote erhalten</string>

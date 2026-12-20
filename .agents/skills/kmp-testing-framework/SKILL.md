@@ -8,7 +8,7 @@ description: >-
 
 # Kotlin Multiplatform Testing Framework & Guidelines
 
-This guide sets the testing standards and practices for `tripingly`.
+This guide sets the testing standards and practices for `pindover`.
 
 ---
 
@@ -38,14 +38,14 @@ Follow the **Given - When - Then** / Arrange - Act - Assert pattern:
 ## 3. Testing ViewModels with Turbine & Test Coroutines
 
 ```kotlin
-package com.falcon.tripingly.feature.trips.presentation
+package com.pindover.feature.trips.presentation
 
 import app.cash.turbine.test
-import com.falcon.tripingly.core.common.result.asSuccess
-import com.falcon.tripingly.domain.model.Trip
-import com.falcon.tripingly.domain.usecase.GetTripsStreamUseCase
-import com.falcon.tripingly.domain.usecase.SyncTripsUseCase
-import com.falcon.tripingly.test.fake.FakeTripRepository
+import com.pindover.core.common.result.asSuccess
+import com.pindover.domain.model.Trip
+import com.pindover.domain.usecase.GetTripsStreamUseCase
+import com.pindover.domain.usecase.SyncTripsUseCase
+import com.pindover.test.fake.FakeTripRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -127,13 +127,13 @@ class TripsViewModelTest {
 Prefer in-memory test fakes over mocks for KMP repositories and data sources. Fakes are reliable, fast, and multiplatform-native:
 
 ```kotlin
-package com.falcon.tripingly.test.fake
+package com.pindover.test.fake
 
-import com.falcon.tripingly.core.common.error.DataError
-import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.common.result.asSuccess
-import com.falcon.tripingly.domain.model.Trip
-import com.falcon.tripingly.domain.repository.TripRepository
+import com.pindover.core.common.error.DataError
+import com.pindover.core.common.result.AppResult
+import com.pindover.core.common.result.asSuccess
+import com.pindover.domain.model.Trip
+import com.pindover.domain.repository.TripRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

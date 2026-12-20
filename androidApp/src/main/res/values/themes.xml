@@ -2,7 +2,7 @@
 <resources>
     <!-- The splash while the app starts: the still logo with its colour shift, no circle and no animation, on the
          app's background colour, light and dark (Shahin, 2026-12-19). Pictures and colours come from docs/logo/build-logo.mjs. -->
-    <style name="Theme.Tripinly.Starting" parent="Theme.SplashScreen">
+    <style name="Theme.Pindover.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item>

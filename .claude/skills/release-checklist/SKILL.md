@@ -1,6 +1,6 @@
 ---
 name: release-checklist
-description: Use before producing any TestFlight, App Store, internal testing or Google Play build of Tripinly — verifies store requirements, privacy, configuration, attribution and build settings.
+description: Use before producing any TestFlight, App Store, internal testing or Google Play build of Pindover — verifies store requirements, privacy, configuration, attribution and build settings.
 ---
 
 # Release checklist
@@ -34,9 +34,9 @@ Everything set up so far is staging. Production gets its own database, Redis and
 
 ## Invite links and app links (Shahin, 2026-11-17: built here, once the domain and store accounts exist)
 
-Today `APP_LINK_BASE_URL` (api) is still its default `tripinly://app`, so invite links only open for people who already have the app, and chat apps often don't make them tappable. Before release:
+Today `APP_LINK_BASE_URL` (api) is still its default `pindover://app`, so invite links only open for people who already have the app, and chat apps often don't make them tappable. Before release:
 
-- [ ] **Domain** for app links (e.g. `tripinly.app`) pointed at the api; `APP_LINK_BASE_URL=https://<domain>` on Railway api (staging and production).
+- [ ] **Domain** for app links (e.g. `pindover.com`) pointed at the api; `APP_LINK_BASE_URL=https://<domain>` on Railway api (staging and production).
 - [ ] **Android App Links**: release signing SHA-256 in `/.well-known/assetlinks.json`, `autoVerify` intent filter for `https://<domain>/invite/…`; verified on a device.
 - [ ] **iOS Universal Links**: Apple team ID + bundle ID in `/.well-known/apple-app-site-association`, Associated Domains entitlement `applinks:<domain>`; verified on a device.
 - [ ] **Invite landing page** served by the api at `https://<domain>/invite/{token}` for people without the app: trip name, owner and dates from the invite preview, App Store and Google Play buttons, localized; expired or revoked links say so; no private data beyond what the preview shows.

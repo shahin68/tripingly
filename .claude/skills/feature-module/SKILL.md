@@ -1,6 +1,6 @@
 ---
 name: feature-module
-description: Use when creating a new Tripinly feature module (feature:<name>) or core module (core:<name>) end to end — Gradle registration, convention plugin, packages, Koin module, Route/Screen/ViewModel, fakes and tests.
+description: Use when creating a new Pindover feature module (feature:<name>) or core module (core:<name>) end to end — Gradle registration, convention plugin, packages, Koin module, Route/Screen/ViewModel, fakes and tests.
 ---
 
 # New module
@@ -17,7 +17,7 @@ include(":feature:places")
 `feature/places/build.gradle.kts` (feature = library + compose + core:common/model/designsystem + Koin + lifecycle):
 ```kotlin
 plugins {
-    id("tripinly.kmp.feature")
+    id("pindover.kmp.feature")
 }
 
 kotlin {
@@ -29,13 +29,13 @@ kotlin {
 }
 ```
 
-Core modules use `tripinly.kmp.library` (add `tripinly.kmp.compose` only for UI). Keep build files under ~15 lines; anything every module needs goes into a convention plugin in `build-logic`, not copy-pasted. Namespace and `Res` package come from the module path automatically (`com.falcon.tripingly.feature.places`).
+Core modules use `pindover.kmp.library` (add `pindover.kmp.compose` only for UI). Keep build files under ~15 lines; anything every module needs goes into a convention plugin in `build-logic`, not copy-pasted. Namespace and `Res` package come from the module path automatically (`com.pindover.feature.places`).
 
 ## 2. Packages
 
 ```
 feature/places/src/
-├── commonMain/kotlin/com/falcon/tripingly/feature/places/
+├── commonMain/kotlin/com/pindover/feature/places/
 │   ├── data/{remote,mapper,repository}/
 │   ├── domain/{model,repository,usecase}/
 │   ├── presentation/<screen>/            XRoute, XScreen, XViewModel, XUiState, XAction, XEffect, XPreviewData

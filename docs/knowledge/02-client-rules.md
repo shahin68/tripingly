@@ -1,4 +1,4 @@
-# Tripinly — Rules the Client Must Reflect
+# Pindover — Rules the Client Must Reflect
 
 The backend enforces these rules. The client must show them correctly and never work around them.
 
@@ -50,8 +50,8 @@ The backend enforces these rules. The client must show them correctly and never 
 
 ## Places, map and routes
 
-- The map shows Tripinly places (liked by users) prominently and OpenStreetMap places as smaller dots when zoomed in. See `05-maps-places-routing.md`.
-- **Routes** (route lines along streets, A→B, places along the way) are Tripinly Pro (`routes` entitlement). **Best order** by real travel times with "N min shorter" is free for everyone. The map shows one line style: the app's straight direction lines with arrows, or a real route.
+- The map shows Pindover places (liked by users) prominently and OpenStreetMap places as smaller dots when zoomed in. See `05-maps-places-routing.md`.
+- **Routes** (route lines along streets, A→B, places along the way) are Pindover Pro (`routes` entitlement). **Best order** by real travel times with "N min shorter" is free for everyone. The map shows one line style: the app's straight direction lines with arrows, or a real route.
 
 ## Server-controlled settings
 

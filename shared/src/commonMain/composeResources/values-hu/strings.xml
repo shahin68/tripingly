@@ -8,7 +8,7 @@
     <!-- Shared top bar -->
     <string name="tab_trips_title">Utazásaim</string>
     <!-- The server refused this build (APP_UPDATE_REQUIRED, 2026-12-03) -->
-    <string name="update_required_title">Frissítsd a Tripinlyt</string>
+    <string name="update_required_title">Frissítsd a Pindovert</string>
     <string name="update_required_message">Ez a verzió ezt már nem tudja betölteni. Frissíts a folytatáshoz.</string>
     <string name="update_required_button">Frissítés</string>
 </resources>

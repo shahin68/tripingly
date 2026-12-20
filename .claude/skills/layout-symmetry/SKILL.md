@@ -1,6 +1,6 @@
 ---
 name: layout-symmetry
-description: Use for any composable or canvas design that places content in rows, cards, sheets, pills or bars: Tripinly's symmetry rules for paddings, insets, equal heights and alignment, with a checklist to run before calling UI done.
+description: Use for any composable or canvas design that places content in rows, cards, sheets, pills or bars: Pindover's symmetry rules for paddings, insets, equal heights and alignment, with a checklist to run before calling UI done.
 ---
 
 # Layout symmetry

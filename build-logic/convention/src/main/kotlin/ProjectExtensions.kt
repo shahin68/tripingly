@@ -16,6 +16,6 @@ internal fun VersionCatalog.versionInt(alias: String): Int =
         .requiredVersion
         .toInt()
 
-/** `:feature:map` becomes `com.falcon.tripingly.feature.map`, used for the Android namespace and the Res class package. */
+/** `:feature:map` becomes `com.pindover.feature.map`, used for the Android namespace and the Res class package. */
 internal val Project.moduleNamespace: String
-    get() = "com.falcon.tripingly." + path.removePrefix(":").replace(':', '.').replace('-', '_')
+    get() = "com.pindover." + path.removePrefix(":").replace(':', '.').replace('-', '_')

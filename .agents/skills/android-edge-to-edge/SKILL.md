@@ -8,7 +8,7 @@ description: >-
 
 # Android Edge-to-Edge & Window Insets Guide
 
-This skill governs edge-to-edge display and insets management in `tripingly` across Android versions, especially Android 15+ (API 35+ / API 36) where edge-to-edge is strictly enforced by the system.
+This skill governs edge-to-edge display and insets management in `pindover` across Android versions, especially Android 15+ (API 35+ / API 36) where edge-to-edge is strictly enforced by the system.
 
 ---
 
@@ -17,7 +17,7 @@ This skill governs edge-to-edge display and insets management in `tripingly` acr
 Call `enableEdgeToEdge()` inside `onCreate` before `setContent`:
 
 ```kotlin
-package com.falcon.tripingly
+package com.pindover
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

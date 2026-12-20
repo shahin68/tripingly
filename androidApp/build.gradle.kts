@@ -43,15 +43,15 @@ dependencies {
 }
 
 android {
-    namespace = "com.falcon.tripingly"
+    namespace = "com.pindover"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "com.falcon.tripingly"
+        applicationId = "com.pindover.app"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
-        versionName = providers.gradleProperty("tripinly.appVersion").get()
+        versionName = providers.gradleProperty("pindover.appVersion").get()
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseValue("projectId"))
         buildConfigField("String", "FIREBASE_SENDER_ID", firebaseValue("senderId"))

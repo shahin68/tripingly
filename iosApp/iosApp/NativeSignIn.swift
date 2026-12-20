@@ -6,7 +6,7 @@ import GoogleSignIn
 #endif
 
 /// The iOS sign-in SDKs for the shared code: they only return the provider's
-/// token; the app exchanges it with the Tripinly backend.
+/// token; the app exchanges it with the Pindover backend.
 final class AppNativeSignIn: NSObject, NativeSignIn {
 
     static let shared = AppNativeSignIn()

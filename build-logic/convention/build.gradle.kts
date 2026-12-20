@@ -4,7 +4,7 @@ plugins {
     `kotlin-dsl`
 }
 
-group = "com.falcon.tripingly.buildlogic"
+group = "com.pindover.buildlogic"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
@@ -27,15 +27,15 @@ dependencies {
 gradlePlugin {
     plugins {
         register("kmpLibrary") {
-            id = "tripinly.kmp.library"
+            id = "pindover.kmp.library"
             implementationClass = "KmpLibraryConventionPlugin"
         }
         register("kmpCompose") {
-            id = "tripinly.kmp.compose"
+            id = "pindover.kmp.compose"
             implementationClass = "KmpComposeConventionPlugin"
         }
         register("kmpFeature") {
-            id = "tripinly.kmp.feature"
+            id = "pindover.kmp.feature"
             implementationClass = "KmpFeatureConventionPlugin"
         }
     }

@@ -5,7 +5,7 @@ description: Use this skill when managing string resources and localization in C
 
 # String Resource Management Skill
 
-This skill defines the standard procedure for extracting, naming, and using string resources in the Tripingly project to facilitate future localization and maintain code hygiene.
+This skill defines the standard procedure for extracting, naming, and using string resources in the Pindover project to facilitate future localization and maintain code hygiene.
 
 ## Core Rules
 
@@ -33,10 +33,10 @@ Add the string to the owning module's `composeResources/values/strings.xml` (and
 
 ### 3. Replace in Code
 Replace the literal with the generated resource accessor. Ensure the necessary imports are present:
-`import com.falcon.tripingly.feature.trips.generated.resources.Res`
-`import com.falcon.tripingly.feature.trips.generated.resources.*`
+`import com.pindover.feature.trips.generated.resources.Res`
+`import com.pindover.feature.trips.generated.resources.*`
 
-The `Res` package is `<module namespace>.generated.resources`, set by the `tripinly.kmp.compose` convention plugin, and the class is internal to the module.
+The `Res` package is `<module namespace>.generated.resources`, set by the `pindover.kmp.compose` convention plugin, and the class is internal to the module.
 
 ViewModels don't resolve strings with `getString`; they put a `UiText` (resource + args, or the server's localized message) in state and the composable resolves it.
 

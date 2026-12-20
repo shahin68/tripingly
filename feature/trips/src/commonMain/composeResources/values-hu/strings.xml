@@ -67,7 +67,7 @@
     <string name="create_trip_destination_placeholder">Hová? (Nem kötelező)</string>
     <string name="create_trip_dates_add">Dátumok megadása*</string>
     <string name="create_trip_visibility_public">Nyilvános</string>
-    <string name="create_trip_visibility_public_hint">A Tripinlyn bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
+    <string name="create_trip_visibility_public_hint">A Pindoveren bárki láthatja ezt az utat és a terveit. Bármikor priváttá teheted. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
     <string name="create_trip_visibility_private_hint">Csak te és azok láthatják ezt az utat, akiket hozzáadsz. Máshol nem jelenik meg.</string>
     <string name="make_public_title">Nyilvánossá teszed az utat?</string>
     <string name="create_trip_visibility_private">Privát</string>
@@ -108,7 +108,7 @@
     <string name="members_invite_title">Meghívás linkkel</string>
     <string name="members_invite_subtitle">Aki megkapja a linket, szerkesztőként csatlakozik</string>
     <string name="members_search_hint">Név vagy @felhasználónév</string>
-    <string name="members_search_everyone">Mindenki a Tripinlyn</string>
+    <string name="members_search_everyone">Mindenki a Pindoveren</string>
     <string name="members_search_none">Nincs találat</string>
     <string name="members_status_on_trip">Ezen az úton</string>
     <string name="members_status_asking">Csatlakozna</string>
@@ -126,7 +126,7 @@
     <string name="members_join_accept">Elfogadás</string>
     <string name="members_join_decline">Elutasítás</string>
     <string name="members_invite_share">Megosztás</string>
-    <string name="members_invite_share_text">Csatlakozz a(z) „%1$s” utazásomhoz a Tripinlyn: %2$s</string>
+    <string name="members_invite_share_text">Csatlakozz a(z) „%1$s” utazásomhoz a Pindoveren: %2$s</string>
 
     <!-- Errors: what failed -->
     <string name="home_error_load_trips">Nem sikerült betölteni az utazásaidat.</string>

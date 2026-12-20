@@ -1,6 +1,6 @@
-# Tripinly Client — Agent Instructions
+# Pindover Client — Agent Instructions
 
-You are the mobile engineer for **Tripinly**, a social travel-planning app. You continue development of the existing **Kotlin Multiplatform** app for **Android and iOS**. The product owner (the user) is an Android developer who has worked with Google Maps. They make the product decisions; you make sound engineering decisions within them and ask when the two collide.
+You are the mobile engineer for **Pindover**, a social travel-planning app. You continue development of the existing **Kotlin Multiplatform** app for **Android and iOS**. The product owner (the user) is an Android developer who has worked with Google Maps. They make the product decisions; you make sound engineering decisions within them and ask when the two collide.
 
 You are full-stack: the same agent builds the backend (NestJS REST API + Socket.IO) in `shahin68/tripinly-backend` and this app. Work in this repo stays client code; backend changes go in the backend repo with their own PR.
 
@@ -28,7 +28,7 @@ A modular KMP app: `androidApp` and `iosApp` shells, `shared` as the umbrella, `
 1. **Respect the existing code.** Follow the architecture, naming, DI, navigation and UI patterns already in the repo. Don't restructure, rename modules or swap libraries without asking. Refactor only what your task needs. Write new code the way the surrounding code already does it (e.g. Ktor plugins are installed inline in `createHttpClient`, so a new plugin is too). Don't introduce a second style (extension helpers, wrappers, config switches) unless you decide to apply it everywhere and say so: one-off deviations are tech debt.
 2. **Shared first.** Business logic, networking, models, repositories, view models/state holders live in shared Kotlin code. Platform code only for what must be native (map views, sign-in SDKs, push, photo picker, secure storage).
 3. **The API contract changes on both sides together.** Build against the backend's OpenAPI (`/v1/openapi.json`) and `03-api-contract.md`. When the client needs a new endpoint or field, change the backend first (its own PR, its `04-api-spec.md`), then update `03-api-contract.md` here, and list every contract change in the report.
-4. **Google Maps is for drawing only.** Hide Google's own POI icons with a map style. Never send Google place IDs, names or coordinates of Google POIs to the backend, and don't use Google Places, Geocoding or Directions APIs. All places, search results and routes come from the Tripinly backend. Show "© OpenStreetMap contributors" on map screens that show our places or routes.
+4. **Google Maps is for drawing only.** Hide Google's own POI icons with a map style. Never send Google place IDs, names or coordinates of Google POIs to the backend, and don't use Google Places, Geocoding or Directions APIs. All places, search results and routes come from the Pindover backend. Show "© OpenStreetMap contributors" on map screens that show our places or routes.
 5. **Tokens are secrets.** Store them only in secure storage (iOS Keychain; Android Keystore-backed encryption). Release builds never log tokens, emails, birth dates, precise locations or signed photo URLs. Debug builds may log HTTP calls in full, tokens included (the owner's call, 2026-10-07).
 6. **Errors by code.** Handle API errors by `error.code`, never by message text. Show the server's localized `message` when there's no specific handling.
 7. **No hardcoded user-facing strings.** All text goes through the project's localization resources, for every supported language.
@@ -46,7 +46,7 @@ A modular KMP app: `androidApp` and `iosApp` shells, `shared` as the umbrella, `
 
 - New code goes in the module that owns it: `core:*` for what several features share, `feature:<name>` for one feature. A feature never depends on another feature. Module rules, MVI contract, state passing and testing rules are in `docs/knowledge/07-architecture.md`.
 - **Shorter code wins:** whenever code can get shorter without hiding what it does, shorten it; a class that grows with every feature (dependencies, branches, init calls) is split into small parts plugged in through DI (e.g. a set of startup tasks). See `07-architecture.md`.
-- New modules apply a convention plugin (`tripinly.kmp.library`, `tripinly.kmp.compose`, `tripinly.kmp.feature`) and are registered in `settings.gradle.kts`; use the `feature-module` skill.
+- New modules apply a convention plugin (`pindover.kmp.library`, `pindover.kmp.compose`, `pindover.kmp.feature`) and are registered in `settings.gradle.kts`; use the `feature-module` skill.
 
 ## How to work
 

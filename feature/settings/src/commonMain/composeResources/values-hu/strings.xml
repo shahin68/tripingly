@@ -6,7 +6,7 @@
     <string name="settings_new_trips">Új utazások</string>
     <string name="settings_visibility_public">Nyilvános</string>
     <string name="settings_visibility_private">Privát</string>
-    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak. A Tripinlyn bárki láthatja őket és a terveiket. Minden utat külön is módosíthatsz. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
+    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak. A Pindoveren bárki láthatja őket és a terveiket. Minden utat külön is módosíthatsz. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
     <string name="settings_new_trips_private_hint">Az új utak privátan indulnak. Csak te és azok láthatják őket, akiket hozzáadsz. Máshol nem jelennek meg. Minden utat külön is módosíthatsz.</string>
     <string name="settings_notifications">Push-értesítések</string>
     <string name="settings_notification_comments">Hozzászólások a megállóimhoz</string>
@@ -18,7 +18,7 @@
     <string name="settings_notification_off_in_phone">A telefon beállításaiban kikapcsolva, koppints a módosításhoz</string>
     <string name="settings_notifications_hint">Kikapcsolva is megjelennek az alkalmazásban, csak push nélkül.</string>
     <string name="settings_data">Az adataim</string>
-    <string name="settings_export_intro">Kérj másolatot mindenről, amit a Tripinlyhez hozzáadtál, ZIP-fájlként. Az elkészítése néhány percig tarthat.</string>
+    <string name="settings_export_intro">Kérj másolatot mindenről, amit a Pindoverhez hozzáadtál, ZIP-fájlként. Az elkészítése néhány percig tarthat.</string>
     <string name="settings_export_pending">A másolatod készül. Néhány perc múlva gyere vissza ide, és töltsd le.</string>
     <string name="settings_export_ready">A másolatod elkészült.</string>
     <string name="settings_export_ready_until">A másolatod eddig tölthető le: %1$s.</string>
@@ -40,7 +40,7 @@
     <string name="settings_delete_message">Ez nem vonható vissza.</string>
     <string name="settings_delete_confirm">Törlés</string>
     <string name="settings_reauth_title">Erősítsd meg, hogy te vagy az</string>
-    <string name="settings_reauth_message">A fiók törlése nem vonható vissza. Hogy biztosak legyünk benne, hogy te vagy az, jelentkezz be azzal a fiókkal, amelyet a Tripinlyhez használsz.</string>
+    <string name="settings_reauth_message">A fiók törlése nem vonható vissza. Hogy biztosak legyünk benne, hogy te vagy az, jelentkezz be azzal a fiókkal, amelyet a Pindoverhez használsz.</string>
     <string name="settings_reauth_google">Folytatás Google-fiókkal</string>
     <string name="settings_reauth_apple">Folytatás Apple-fiókkal</string>
     <string name="settings_error_visibility">Nem sikerült módosítani az új utazások alapbeállítását.</string>
@@ -48,7 +48,7 @@
     <string name="settings_error_export">Nem sikerült másolatot kérni az adataidról.</string>
     <string name="settings_error_reauth">Nem sikerült megerősíteni, hogy te vagy az. Próbáld újra.</string>
     <string name="settings_error_delete">Nem sikerült törölni a fiókodat.</string>
-    <string name="settings_pro">Tripinly Pro</string>
+    <string name="settings_pro">Pindover Pro</string>
     <string name="settings_pro_active">Aktív</string>
     <string name="settings_pro_free">Nem aktív. Utcákon vezető útvonalak, menetidők és még több.</string>
 

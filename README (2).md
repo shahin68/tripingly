@@ -1,11 +1,11 @@
-# Tripinly client agent package
+# Pindover client agent package
 
-Instructions, knowledge and skills for the agent that continues the Tripinly Kotlin Multiplatform app (Android + iOS).
+Instructions, knowledge and skills for the agent that continues the Pindover Kotlin Multiplatform app (Android + iOS).
 
 ```
 CLAUDE.md                          Agent instructions: role, rules, workflow, build order, skill index
 docs/knowledge/
-  01-product-brief.md              What Tripinly is (shared with the backend agent)
+  01-product-brief.md              What Pindover is (shared with the backend agent)
   02-client-rules.md               Product rules the app must reflect
   03-api-contract.md               Copy of the backend API spec (OpenAPI wins once the backend runs)
   04-realtime-and-push.md          Socket.IO events, push, deep links

@@ -8,7 +8,7 @@ description: >-
 
 # Dependency Injection in Kotlin Multiplatform (Koin)
 
-This guide defines the standards for Dependency Injection (DI) using Koin within the `tripingly` mobile codebase.
+This guide defines the standards for Dependency Injection (DI) using Koin within the `pindover` mobile codebase.
 
 ---
 
@@ -44,7 +44,7 @@ shared/src/commonMain/.../di/InitKoin.kt                               initKoin(
 Constructor injection DSL (`singleOf`, `factoryOf`, `viewModelOf`) with explicit interface binding:
 
 ```kotlin
-package com.falcon.tripingly.feature.map.di
+package com.pindover.feature.map.di
 
 val mapModule = module {
     includes(mapPlatformModule)
@@ -75,7 +75,7 @@ internal actual val mapPlatformModule: Module = module {
 ## 4. Bootstrapping
 
 ```kotlin
-package com.falcon.tripingly.di
+package com.pindover.di
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
     startKoin {
@@ -85,7 +85,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
 }
 ```
 
-- Android calls `initKoin { androidContext(this@TripinglyApplication) }` in `TripinglyApplication`.
+- Android calls `initKoin { androidContext(this@PindoverApplication) }` in `PindoverApplication`.
 - iOS calls `initKoin()` once from `MainViewController()` in `shared/src/iosMain`.
 - Adding a module means adding its Koin module to this list in the same PR.
 
@@ -96,18 +96,18 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) {
 
 ### Android Native Application Binding
 ```kotlin
-package com.falcon.tripingly
+package com.pindover
 
 import android.app.Application
-import com.falcon.tripingly.di.initKoin
+import com.pindover.di.initKoin
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 
-class TripinglyApplication : Application() {
+class PindoverApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         initKoin {
-            androidContext(this@TripinglyApplication)
+            androidContext(this@PindoverApplication)
             androidLogger()
         }
     }
