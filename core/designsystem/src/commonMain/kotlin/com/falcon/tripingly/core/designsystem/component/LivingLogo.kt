@@ -1,6 +1,8 @@
 package com.falcon.tripingly.core.designsystem.component
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -14,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -52,6 +55,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.imageResource
 import kotlin.math.roundToInt
 import kotlin.random.Random
+import kotlin.time.TimeSource
 
 /**
  * The logo alive: the pins with eyes and the colour shift behind them, as on the Logo board's "Logo on each screen"
@@ -80,13 +84,16 @@ fun LivingLogo(
     val eyes = state.eyes
     // Off from Railway (LOGO_ANIMATIONS_ENABLED) or the phone's reduce motion: always still (Shahin, 2026-12-20).
     val held = still || !LocalLogoAnimations.current || isReduceMotionOn()
+    val meter = if (isDebugBuild()) remember { LogoMeter() } else null
 
     LaunchedEffect(state, opening, blinks, held) {
         if (held) {
             eyes.rest()
             return@LaunchedEffect
         }
-        merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { eyes.play(it, state.isClosed) }
+        merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { reaction ->
+            if (meter == null) eyes.play(reaction, state.isClosed) else meter.watch(reaction) { eyes.play(reaction, state.isClosed) }
+        }
     }
 
     // The logo takes its own room, but draws in a bigger square around it so the colour shift is never cut.
@@ -101,6 +108,7 @@ fun LivingLogo(
             }
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
     ) {
+        val started = meter?.let { TimeSource.Monotonic.markNow() }
         val side = size.minDimension / (1 + 2 * LivingLogoDefaults.Overflow)
         val k = side / LivingLogoDefaults.CropSide
         withTransform({
@@ -150,7 +158,51 @@ fun LivingLogo(
                 }
             }
         }
+        started?.let { meter?.drew(it.elapsedNow().inWholeNanoseconds) }
     }
+}
+
+/**
+ * Debug builds only: after every move, one "LivingLogo" line in Logcat or the Xcode console with how long it played,
+ * the app's frames while it played and how many came late (over 1.5 frames), and the logo's own drawing time per frame.
+ * Late frames with tiny draw times mean something else is slow, not the logo.
+ */
+private class LogoMeter {
+    private var draws = 0
+    private var drawNanos = 0L
+    private var longestDraw = 0L
+
+    fun drew(nanos: Long) {
+        draws++
+        drawNanos += nanos
+        longestDraw = maxOf(longestDraw, nanos)
+    }
+
+    suspend fun watch(reaction: LogoReaction, play: suspend () -> Unit) = coroutineScope {
+        draws = 0
+        drawNanos = 0L
+        longestDraw = 0L
+        val gaps = mutableListOf<Long>()
+        val frames = launch {
+            var last = withFrameNanos { it }
+            while (true) withFrameNanos { gaps += it - last; last = it }
+        }
+        val started = TimeSource.Monotonic.markNow()
+        try {
+            play()
+        } finally {
+            frames.cancel()
+            val frame = gaps.minOrNull() ?: 0L
+            val late = gaps.count { it > frame * 3 / 2 }
+            val average = if (draws == 0) 0L else drawNanos / draws
+            println(
+                "LivingLogo $reaction: ${started.elapsedNow().inWholeMilliseconds} ms, ${gaps.size} frames, $late late, " +
+                    "$draws draws, draw avg ${average.ms} ms, max ${longestDraw.ms} ms",
+            )
+        }
+    }
+
+    private val Long.ms get() = (this / 1_000) / 1_000.0
 }
 
 /** The arch of a happy eye, in the eye's own box (its middle at 0, 0), as the Logo board draws it. */
@@ -252,6 +304,10 @@ val LocalLogoAnimations = compositionLocalOf { true }
 @Composable
 internal expect fun isReduceMotionOn(): Boolean
 
+/** A debug build of the app, for [LogoMeter]. */
+@Composable
+internal expect fun isDebugBuild(): Boolean
+
 /**
  * Where screens send reactions for the logo shown over them (the tabs' top bar). Reading it never recomposes anything:
  * the tab shell provides it once; elsewhere it does nothing.
@@ -311,7 +367,8 @@ internal class LogoEyes {
 
     /** Back to looking ahead at full size, quickly; closed eyes stay closed. */
     suspend fun rest() = coroutineScope {
-        go(LivingLogoDefaults.RestMillis, at = Offset.Zero, scale = 1f, lid = if (isShut) LivingLogoDefaults.Shut else 1f, smile = 0f, jump = 0f, lean = 0f)
+        val lid = if (isShut) LivingLogoDefaults.Shut else 1f
+        go(LivingLogoDefaults.RestMillis, at = Offset.Zero, scale = 1f, lid = lid, smile = 0f, jump = 0f, lean = 0f, home = true)
     }
 
     private suspend fun CoroutineScope.moves(reaction: LogoReaction, closed: Boolean) {
@@ -335,7 +392,7 @@ internal class LogoEyes {
             }
             if (closed || reaction == LogoReaction.Online) return
             // From wherever the last move was cut, everything heads home; the move's own first steps take over.
-            go(RestMillis, at = Offset.Zero, scale = 1f, lid = 1f, smile = 0f, jump = 0f, lean = 0f)
+            go(RestMillis, at = Offset.Zero, scale = 1f, lid = 1f, smile = 0f, jump = 0f, lean = 0f, home = true)
             when (reaction) {
                 LogoReaction.TabLeft, LogoReaction.TabRight -> {
                     go(180, at = if (reaction == LogoReaction.TabLeft) TabLeft else TabRight, edge = true)
@@ -438,16 +495,20 @@ internal class LogoEyes {
         jump: Float? = null,
         lean: Float? = null,
         edge: Boolean = false,
+        home: Boolean = false,
     ) {
         with(LivingLogoDefaults) {
             val time = millis.speed
             val turn = tween<Float>(time, easing = HeadTurn)
             if (at != null) {
-                launch { look.animateTo(at, tween(time, easing = HeadTurn)) }
+                move(look, at, tween(time, easing = HeadTurn), home)
                 hair.forEachIndexed { i, h ->
-                    launch {
-                        delay(HairDelays[i].toLong())
-                        h.animateTo(at * -HairFollow, tween(time + 60, easing = HairEasing))
+                    val to = at * -HairFollow
+                    if (!home || h.value != to) {
+                        launch {
+                            delay(HairDelays[i].toLong())
+                            h.animateTo(to, tween(time + 60, easing = HairEasing))
+                        }
                     }
                 }
             }
@@ -457,14 +518,19 @@ internal class LogoEyes {
                     size.animateTo(1f, tween(time / 2 + 260, easing = Bounce))
                 }
             } else if (scale != null) {
-                launch { size.animateTo(scale, turn) }
+                move(size, scale, turn, home)
             }
-            lid?.let { launch { open.animateTo(it, turn) } }
-            smile?.let { launch { happy.animateTo(it, turn) } }
-            jump?.let { launch { hop.animateTo(it, turn) } }
-            lean?.let { launch { tilt.animateTo(it, turn) } }
+            lid?.let { move(open, it, turn, home) }
+            smile?.let { move(happy, it, turn, home) }
+            jump?.let { move(hop, it, turn, home) }
+            lean?.let { move(tilt, it, turn, home) }
         }
         holdNext = edge
+    }
+
+    /** Going [home], a value that's already there is left alone, so the step asks for no frames for it. */
+    private fun <T, V : AnimationVector> CoroutineScope.move(value: Animatable<T, V>, to: T, spec: AnimationSpec<T>, home: Boolean) {
+        if (!home || value.value != to) launch { value.animateTo(to, spec) }
     }
 
     /** Waits before the next step, longer after a look to an edge. */
