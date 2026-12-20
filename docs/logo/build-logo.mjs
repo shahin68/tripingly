@@ -95,6 +95,9 @@ for (const f of ['ic_launcher', 'ic_launcher_round']) {
 // Compose: TripinlyLogo, cropped to a square around the pins so it sizes like a Material icon.
 const side = Math.max(mw, mh);
 const [cx, cy] = [mx + mw / 2 - side / 2, my + mh / 2 - side / 2];
+// The front pin's outline alone: its first subpath (the rest are the eye holes).
+const solidPins = [backPin, { ...frontPin, d: frontPin.d.slice(0, frontPin.d.search(/Z/i) + 1), evenOdd: false }].map((p) =>
+  `        .addPath(addPathNodes("${p.d}"), fill = SolidColor(Color.Black)${p.alpha < 1 ? `, fillAlpha = ${p.alpha}f` : ''})`).join('\n');
 const kt = paths.map((p) => `        .addPath(addPathNodes("${p.d}"), fill = SolidColor(Color.Black)${p.alpha < 1 ? `, fillAlpha = ${p.alpha}f` : ''}${p.evenOdd ? ', pathFillType = PathFillType.EvenOdd' : ''})`).join('\n');
 writeFileSync('core/designsystem/src/commonMain/kotlin/com/falcon/tripingly/core/designsystem/component/TripinlyLogo.kt', `package com.falcon.tripingly.core.designsystem.component
 
@@ -117,6 +120,15 @@ ${kt}
         .clearGroup()
         .build()
 }
+
+/**
+ * The same two pins without the eye holes, in the logo's whole 100 box, for [LivingLogo], which draws the eyes itself.
+ */
+val TripinlyLogoPins: ImageVector by lazy {
+    ImageVector.Builder(name = "TripinlyLogoPins", defaultWidth = 100.dp, defaultHeight = 100.dp, viewportWidth = 100f, viewportHeight = 100f)
+${solidPins}
+        .build()
+}
 `);
 
 // PNGs ------------------------------------------------------------------------------------------------
@@ -137,6 +149,17 @@ for (const [d, k] of Object.entries(densities)) {
   // Older Android launchers (before adaptive icons): the whole icon.
   await png(`${dir}/ic_launcher.png`, 48 * k, [glowDark, mark(MARK)], { radius: '18%', background: BACKGROUND });
   await png(`${dir}/ic_launcher_round.png`, 48 * k, [glowDark, mark(MARK)], { radius: '50%', background: BACKGROUND });
+}
+
+// The living logo's colour shift (LivingLogo): each blurred copy of the front pin from glow-dark.svg as a white
+// picture on transparent, in the 100 box; the app tints and blends them (light and dark) and moves them on their own.
+const shiftCopies = [...glowDark.matchAll(/<path d="([^"]+)" fill="#[0-9A-F]{6}" style="mix-blend-mode:screen"\/>/gi)].map(([, d]) => d);
+if (shiftCopies.length !== 3) throw new Error('glow-dark.svg must hold three blurred copies');
+const blur = glowDark.match(/stdDeviation="([\d.]+)"/)[1];
+const drawables = 'core/designsystem/src/commonMain/composeResources/drawable';
+mkdirSync(drawables, { recursive: true });
+for (const [i, d] of shiftCopies.entries()) {
+  await png(`${drawables}/logo_shift_${i}.png`, 320, [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${blur}"/></filter></defs><path d="${d}" fill="#FFFFFF" filter="url(#b)"/></svg>`]);
 }
 
 // Launch screens: the launcher icon's logo, colour shift included, no circle and no animation, on black in light and

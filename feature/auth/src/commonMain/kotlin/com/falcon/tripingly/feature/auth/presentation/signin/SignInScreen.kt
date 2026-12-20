@@ -29,7 +29,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,10 +58,10 @@ import com.falcon.tripingly.core.designsystem.component.ButtonSize
 import com.falcon.tripingly.core.designsystem.component.SecondaryButton
 import com.falcon.tripingly.core.designsystem.component.SectionLabel
 import com.falcon.tripingly.core.designsystem.component.ShowMessage
-import com.falcon.tripingly.core.designsystem.component.TripinlyLogo
+import com.falcon.tripingly.core.designsystem.component.LivingLogo
+import com.falcon.tripingly.core.designsystem.component.LogoOpening
 import com.falcon.tripingly.core.designsystem.component.safeSides
 import com.falcon.tripingly.core.designsystem.theme.TripinglyTheme
-import com.falcon.tripingly.core.designsystem.theme.extendedColors
 import com.falcon.tripingly.core.designsystem.theme.spacing
 import com.falcon.tripingly.core.model.account.SignOutReason
 import com.falcon.tripingly.feature.auth.generated.resources.Res
@@ -163,8 +162,9 @@ private fun Words(isShown: Boolean, isLandscape: Boolean) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                // The logo mark (docs/logo) bare, in the logo colour; as tall as the circle it once sat in, so nothing moves.
-                Icon(TripinlyLogo, contentDescription = null, tint = MaterialTheme.extendedColors.logo, modifier = Modifier.size(MarkSize))
+                // The living logo (Logo board, Shahin 2026-12-20): looks around once as the screen opens, the colour shift
+                // sways in a soft wind while sign-in shows. Same room as the plain mark had, so nothing moves.
+                LivingLogo(Modifier.size(MarkSize), opening = LogoOpening.LookAround, breeze = true)
                 Text(
                     text = stringResource(Res.string.app_name),
                     style = MaterialTheme.typography.titleMedium,

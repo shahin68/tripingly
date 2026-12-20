@@ -20,3 +20,13 @@ val TripinlyLogo: ImageVector by lazy {
         .clearGroup()
         .build()
 }
+
+/**
+ * The same two pins without the eye holes, in the logo's whole 100 box, for [LivingLogo], which draws the eyes itself.
+ */
+val TripinlyLogoPins: ImageVector by lazy {
+    ImageVector.Builder(name = "TripinlyLogoPins", defaultWidth = 100.dp, defaultHeight = 100.dp, viewportWidth = 100f, viewportHeight = 100f)
+        .addPath(addPathNodes("M48.08,73.49c-0.33,0.57 -0.72,0.61 -1.17,0.12c-4.54,-9.08 -17.25,-16.76 -18.35,-27.38c-0.73,-6.97 3.1,-13.34 9.1,-16.15c-3.2,3.12 -5.22,7.46 -5.32,12.3c-0.23,11.21 11.44,20.95 15.78,30.97c-0.01,0.05 -0.02,0.09 -0.04,0.14z"), fill = SolidColor(Color.Black), fillAlpha = 0.44f)
+        .addPath(addPathNodes("M50.35 25.07C40.58 24.88 32.53 32.61 32.34 42.38C32.1 54.15 44.98 64.3 48.71 74.86Q49.34 75.76 50 74.89C54.16 64.49 67.42 54.86 67.66 43.09C67.86 33.31 60.13 25.27 50.35 25.07Z"), fill = SolidColor(Color.Black))
+        .build()
+}
