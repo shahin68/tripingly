@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -58,7 +59,8 @@ import kotlin.random.Random
  *
  * Still by default. It plays one-time [LogoReaction]s sent to its [state] (newest wins, starting from wherever the eyes
  * are), [opening] looks around after a rest and again after every pause, and [blinks] adds a blink now and then while
- * nothing else plays. [still] stops all of it with the eyes at rest (the screen busy or covered).
+ * nothing else plays. [still] stops all of it with the eyes at rest (the screen busy or covered), as do the server's
+ * switch ([LocalLogoAnimations]) and the phone's reduce motion setting.
  *
  * Cheap by design: three pre-blurred pictures (docs/logo/build-logo.mjs), one vector and two ovals, moved in the draw
  * phase only, so neither the logo nor its screen recomposes while it moves, and nothing is drawn while it's still.
@@ -76,9 +78,11 @@ fun LivingLogo(
     val shifts = listOf(imageResource(Res.drawable.logo_shift_0), imageResource(Res.drawable.logo_shift_1), imageResource(Res.drawable.logo_shift_2))
     val pins = rememberVectorPainter(TripinlyLogoPins)
     val eyes = state.eyes
+    // Off from Railway (LOGO_ANIMATIONS_ENABLED) or the phone's reduce motion: always still (Shahin, 2026-12-20).
+    val held = still || !LocalLogoAnimations.current || isReduceMotionOn()
 
-    LaunchedEffect(state, opening, blinks, still) {
-        if (still) {
+    LaunchedEffect(state, opening, blinks, held) {
+        if (held) {
             eyes.rest()
             return@LaunchedEffect
         }
@@ -240,6 +244,13 @@ class LivingLogoState {
         reactions.trySend(reaction)
     }
 }
+
+/** Whether the living logo may move at all: the server's LOGO_ANIMATIONS_ENABLED, provided once at the app's root. */
+val LocalLogoAnimations = compositionLocalOf { true }
+
+/** Whether the phone asks apps for less motion; the logo then stays still. */
+@Composable
+internal expect fun isReduceMotionOn(): Boolean
 
 /**
  * Where screens send reactions for the logo shown over them (the tabs' top bar). Reading it never recomposes anything:

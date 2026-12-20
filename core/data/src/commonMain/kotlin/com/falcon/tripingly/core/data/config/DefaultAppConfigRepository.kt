@@ -97,6 +97,7 @@ internal class DefaultAppConfigRepository(
         pinGrowAllFromZoom = pinGrowAllFromZoom?.toFloat() ?: 18f,
         // Optional, so a server from before the switch still sends a config the app reads.
         osmPinsEnabled = osmPinsEnabled ?: true,
+        logoAnimationsEnabled = logoAnimationsEnabled ?: true,
         transitAreas = transitAreas.map { area -> TransitArea(area.id, area.name, area.south, area.west, area.north, area.east) },
         placeKinds = PlaceKinds(placeKinds.map { PlaceKind(PlaceCategory(it.key), it.label, it.icon, it.forSpots, it.forFilters) }),
         explorePeriods = explorePeriods.map { ConfigItem(it.key, it.label, it.icon, it.isDefault) },

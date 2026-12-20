@@ -2,6 +2,7 @@ package com.falcon.tripingly
 
 import com.falcon.tripingly.core.data.account.SessionRepository
 import com.falcon.tripingly.core.model.account.SessionState
+import com.falcon.tripingly.core.designsystem.component.LocalLogoAnimations
 import com.falcon.tripingly.core.designsystem.component.LocalMyUserId
 import com.falcon.tripingly.core.designsystem.component.LocalOpenPaywall
 import androidx.compose.foundation.background
@@ -131,6 +132,7 @@ fun App(onStarted: () -> Unit = {}) {
             LocalReportNoteMaxChars provides config.reportNoteMaxChars,
             LocalAppealMaxChars provides config.appealMaxChars,
             LocalTripMaxDays provides tripMaxDays,
+            LocalLogoAnimations provides config.logoAnimationsEnabled,
             LocalPhotoViewerLayer provides photoViewerLayer,
         ) {
             // Every screen's errors and notes show in one floating banner (see MessageBanner).
