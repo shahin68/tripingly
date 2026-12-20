@@ -48,13 +48,14 @@ import com.falcon.tripingly.shared.generated.resources.Res
 import com.falcon.tripingly.shared.generated.resources.tab_explore
 import com.falcon.tripingly.shared.generated.resources.tab_profile
 import com.falcon.tripingly.shared.generated.resources.tab_trips
+import com.falcon.tripingly.shared.generated.resources.tab_trips_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /** The three tabs, in the bottom bar's order, with the title each shows in the top bar. */
-internal enum class MainTab(val label: StringResource, val icon: Painter, val selectedIcon: Painter, val hasSearch: Boolean = false) {
-    Trips(Res.string.tab_trips, TripinlyIcons.Trip, TripinlyIcons.TripOn, hasSearch = true),
+internal enum class MainTab(val label: StringResource, val icon: Painter, val selectedIcon: Painter, val title: StringResource = label, val hasSearch: Boolean = false) {
+    Trips(Res.string.tab_trips, TripinlyIcons.Trip, TripinlyIcons.TripOn, Res.string.tab_trips_title, hasSearch = true),
     Explore(Res.string.tab_explore, TripinlyIcons.Explore, TripinlyIcons.ExploreOn, hasSearch = true),
     Profile(Res.string.tab_profile, TripinlyIcons.Person, TripinlyIcons.PersonOn),
 }
@@ -123,8 +124,9 @@ internal fun MainTabs(
             topBar = {
                 AnimatedTopBar(
                     page = shown,
-                    // No title on the tabs (Shahin, 2026-12-20): one thing less moving on every swipe.
-                    title = null,
+                    title = { stringResource(it.title) },
+                    // A step smaller than other bars (Shahin, 2026-12-20).
+                    titleStyle = MaterialTheme.typography.titleLarge,
                     navigationIcon = { TabsLogo(logo) },
                     actions = {
                         val canSearch = shown.hasSearch && shown !in searching
