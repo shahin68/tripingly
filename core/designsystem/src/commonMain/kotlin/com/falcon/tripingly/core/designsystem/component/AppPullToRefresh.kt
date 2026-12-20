@@ -77,7 +77,7 @@ fun AppPullToRefresh(
             bounce.animateTo(1f, spring(dampingRatio = BOUNCE_DAMPING, stiffness = Spring.StiffnessMedium))
         }
     }
-    // The logo over the screen looks ahead while it's pulled (not where the finger drags), and hops when let go.
+    // The logo over the screen looks down with the pull, all the way at the line, and hops back ahead when let go.
     LaunchedEffect(state, logo) {
         if (logo == null) return@LaunchedEffect
         snapshotFlow { if (refreshing) 0f else state.distanceFraction }.distinctUntilChanged().collect { logo.pull(it) }

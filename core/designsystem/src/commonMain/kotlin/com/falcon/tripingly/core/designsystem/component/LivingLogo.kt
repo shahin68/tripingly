@@ -96,10 +96,10 @@ fun LivingLogo(
             eyes.rest()
             return@LaunchedEffect
         }
-        // A finger scrolling or swiping: the eyes follow it live, on top of the moves below. A pull keeps them ahead.
+        // A finger scrolling, swiping or pulling: the eyes follow it live, on top of the moves below; a pull wins.
         launch {
-            combine(state.following, state.pulled) { swipe, pull -> if (pull > 0f) Offset.Zero else swipe }
-                .collectLatest { eyes.follow(it) }
+            combine(state.following, state.pulled) { swipe, pull -> swipe to pull }
+                .collectLatest { (swipe, pull) -> if (pull > 0f) eyes.lookDown(pull) else eyes.follow(swipe) }
         }
         merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { reaction ->
             if (meter == null) eyes.play(reaction, state.isClosed) else meter.watch(reaction) { eyes.play(reaction, state.isClosed) }
@@ -247,7 +247,7 @@ enum class LogoReaction {
     /** Boop: a surprised hop, then happy eyes. */
     Tap,
 
-    /** Let go of a pull: a boop-like hop, eyes ahead. */
+    /** Let go of a pull: a boop-like hop while the eyes spring back ahead. */
     Pull,
 
     /** A pleased blink with a tiny hop. */
@@ -314,8 +314,8 @@ class LivingLogoState {
     internal val pulled = MutableStateFlow(0f)
 
     /**
-     * A pull isn't followed: while it's pulled the eyes look ahead, whatever the finger's drag said ([follow]), and
-     * when it's let go that drag's look is dropped too, so the eyes never stay up.
+     * While it's pulled the eyes look down with it, all the way down at the line, whatever the finger's drag said
+     * ([follow]); let go, they spring back ahead and that drag's look is dropped too, so the eyes never stay off.
      */
     fun pull(fraction: Float) {
         if (fraction == 0f && pulled.value > 0f) following.value = Offset.Zero
@@ -499,6 +499,11 @@ internal class LogoEyes {
             val y = direction.y.coerceIn(-1f, 1f).let { it * if (it > 0f) ScrollDown.y else -PullUp.y }
             glance.animateTo(Offset(x, y), FollowSpring)
         }
+    }
+
+    /** Exactly as far down as it's pulled, frame by frame, so it keeps up with the finger. */
+    suspend fun lookDown(pulled: Float) {
+        glance.snapTo(Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y))
     }
 
     private suspend fun CoroutineScope.blink() {
