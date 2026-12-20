@@ -67,7 +67,7 @@ fun AppPullToRefresh(
     val state = rememberPullToRefreshState()
     val haptics = rememberHaptics()
     val bounce = remember { Animatable(1f) }
-    val react = LocalLogoReactions.current
+    val logo = LocalLivingLogo.current
     // Only the finger's pull clicks and bounces: while refreshing, the state also eases to the line on its own.
     val refreshing by rememberUpdatedState(isRefreshing)
     LaunchedEffect(state, haptics) {
@@ -77,11 +77,16 @@ fun AppPullToRefresh(
             bounce.animateTo(1f, spring(dampingRatio = BOUNCE_DAMPING, stiffness = Spring.StiffnessMedium))
         }
     }
+    // The logo over the screen looks up further the further it's pulled, and springs back when it's let go.
+    LaunchedEffect(state, logo) {
+        if (logo == null) return@LaunchedEffect
+        snapshotFlow { if (refreshing) 0f else state.distanceFraction }.distinctUntilChanged().collect { logo.pull(it) }
+    }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
             haptics.refresh()
-            react(LogoReaction.Pull)
+            logo?.react(LogoReaction.Pull)
             onRefresh()
         },
         modifier = modifier.fillMaxSize(),

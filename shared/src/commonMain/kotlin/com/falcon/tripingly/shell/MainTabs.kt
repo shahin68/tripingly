@@ -28,8 +28,7 @@ import com.falcon.tripingly.core.data.push.NotificationCenterRepository
 import com.falcon.tripingly.core.designsystem.component.AnimatedTopBar
 import com.falcon.tripingly.core.designsystem.component.FloatingNavigationBar
 import com.falcon.tripingly.core.designsystem.component.LivingLogoState
-import com.falcon.tripingly.core.designsystem.component.LocalLogoReactions
-import com.falcon.tripingly.core.designsystem.component.LogoReaction
+import com.falcon.tripingly.core.designsystem.component.LocalLivingLogo
 import com.falcon.tripingly.core.designsystem.component.NavBarItem
 import com.falcon.tripingly.core.designsystem.component.SearchSettingsPill
 import com.falcon.tripingly.core.designsystem.component.TabFab
@@ -116,10 +115,9 @@ internal fun MainTabs(
     }
     // The living logo in the top bar, and where the tabs' screens send it what happens (loaded, failed, pulled...).
     val logo = remember { LivingLogoState() }
-    val react = remember(logo) { { reaction: LogoReaction -> logo.react(reaction) } }
-    val scrollGlance = remember(logo) { LogoScrollGlance(logo) }
-    LaunchedEffect(pagerState, logo) { glanceAtTabs(pagerState, logo) }
-    CompositionLocalProvider(LocalLogoReactions provides react) {
+    val fingerFollow = remember(logo) { LogoFingerFollow(logo) }
+    LaunchedEffect(pagerState, logo) { followTabs(pagerState, logo) }
+    CompositionLocalProvider(LocalLivingLogo provides logo) {
         Scaffold(
             modifier = modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0),
@@ -156,7 +154,7 @@ internal fun MainTabs(
                 TabFab(action, Modifier.windowInsetsPadding(WindowInsets.safeSides).offset(y = MaterialTheme.spacing.small))
             },
         ) { barsPadding ->
-            HorizontalPager(state = pagerState, modifier = Modifier.nestedScroll(scrollGlance), key = { tabs[it].name }) { page ->
+            HorizontalPager(state = pagerState, modifier = Modifier.nestedScroll(fingerFollow), key = { tabs[it].name }) { page ->
                 val tab = tabs[page]
                 // Explore loads once the pager has settled on it, never while a swipe passes (Shahin, 2026-12-02).
                 val isSettled = pagerState.settledPage == page

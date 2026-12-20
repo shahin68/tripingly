@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -22,7 +23,9 @@ import com.falcon.tripingly.core.designsystem.component.LivingLogo
 import com.falcon.tripingly.core.designsystem.component.LivingLogoState
 import com.falcon.tripingly.core.designsystem.component.LogoReaction
 import com.falcon.tripingly.core.network.ServerReach
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * The living logo at the start of the tabs' top bar (Shahin, 2026-12-20): still with a blink now and then, a boop when
@@ -61,31 +64,32 @@ internal fun TabsLogo(logo: LivingLogoState, modifier: Modifier = Modifier) {
     }
 }
 
-/** The tabs glance: the logo looks toward the tab the pager settles on. */
-internal suspend fun glanceAtTabs(pagerState: PagerState, logo: LivingLogoState) {
-    var last = pagerState.settledPage
-    snapshotFlow { pagerState.settledPage }.collect { page ->
-        if (page != last) logo.react(if (page > last) LogoReaction.TabRight else LogoReaction.TabLeft)
-        last = page
-    }
+/**
+ * A tapped tab (no finger on the pager): the logo looks toward it until the pager settles. Swipes are
+ * [LogoFingerFollow]'s; this only adds the look once the swipe heads for a tab, and ends it with the swipe.
+ */
+internal suspend fun followTabs(pagerState: PagerState, logo: LivingLogoState) {
+    snapshotFlow { if (pagerState.isScrollInProgress) (pagerState.targetPage - pagerState.settledPage).sign else 0 }
+        .distinctUntilChanged()
+        .collect { logo.follow(Offset(it.toFloat(), 0f)) }
 }
 
 /**
- * Watches the tabs' lists scroll without taking any of it: when the finger turns the scroll the other way, the logo
- * glances that way once. Holds no state that's drawn, so scrolling recomposes nothing.
+ * Watches the tabs' lists and the pager move under a finger without taking any of it: the logo looks the way things
+ * move (a list scrolling down, the next tab on the right) and keeps looking until the finger lets go and the scroll or
+ * the swipe has settled. Holds no state that's drawn, so scrolling recomposes nothing.
  */
-internal class LogoScrollGlance(private val logo: LivingLogoState) : NestedScrollConnection {
-    private var isDown: Boolean? = null
-
+internal class LogoFingerFollow(private val logo: LivingLogoState) : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (source == NestedScrollSource.UserInput && available.y != 0f && abs(available.y) > abs(available.x)) {
-            val down = available.y < 0f
-            if (down != isDown) {
-                isDown = down
-                logo.react(if (down) LogoReaction.ScrollDown else LogoReaction.ScrollUp)
-            }
+        if (source == NestedScrollSource.UserInput && (available.x != 0f || available.y != 0f)) {
+            logo.follow(if (abs(available.x) > abs(available.y)) Offset(-available.x.sign, 0f) else Offset(0f, -available.y.sign))
         }
         return Offset.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        logo.follow(Offset.Zero)
+        return Velocity.Zero
     }
 }
 

@@ -4,7 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
@@ -46,7 +48,9 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
@@ -88,8 +92,14 @@ fun LivingLogo(
 
     LaunchedEffect(state, opening, blinks, held) {
         if (held) {
+            eyes.glance.snapTo(Offset.Zero)
             eyes.rest()
             return@LaunchedEffect
+        }
+        // A finger scrolling, swiping or pulling: the eyes follow it live, on top of the moves below; a pull wins.
+        launch {
+            combine(state.following, state.pulled) { swipe, pull -> if (pull > 0f) Offset(0f, -pull) else swipe }
+                .collectLatest { eyes.follow(it) }
         }
         merge(state.reactions.receiveAsFlow(), idle(state, opening, blinks)).collectLatest { reaction ->
             if (meter == null) eyes.play(reaction, state.isClosed) else meter.watch(reaction) { eyes.play(reaction, state.isClosed) }
@@ -118,8 +128,9 @@ fun LivingLogo(
         }) {
             val jump = eyes.hop.value * LivingLogoDefaults.Hop
             val lean = eyes.tilt.value
+            val glance = eyes.glance.value
             shifts.forEachIndexed { i, picture ->
-                val hair = eyes.hair[i].value
+                val hair = eyes.hair[i].value - glance * LivingLogoDefaults.HairFollow
                 withTransform({
                     // The copies fly a little higher than the pins when it hops, like hair.
                     translate(hair.x, hair.y + jump * LivingLogoDefaults.HairHop)
@@ -136,7 +147,7 @@ fun LivingLogo(
             }
             translate(top = jump) {
                 with(pins) { draw(Size(100f, 100f), colorFilter = ColorFilter.tint(colors.logo)) }
-                val look = eyes.look.value
+                val look = eyes.look.value + glance
                 // The cartoon ease overshoots a little: kept within 0..1 where it's an opacity.
                 val smile = eyes.happy.value.coerceIn(0f, 1f)
                 LivingLogoDefaults.Eyes.forEach { eye ->
@@ -230,21 +241,13 @@ enum class LogoOpening {
 
 /** The one-time moves the logo plays when something happens (the Logo board, Shahin 2026-12-20). */
 enum class LogoReaction {
-    /** A glance toward the tab you're going to. */
-    TabLeft,
-    TabRight,
-
     /** Two blinks, as if waking up. */
     AppBack,
-
-    /** A quick look the way the list starts moving, then back. */
-    ScrollDown,
-    ScrollUp,
 
     /** Boop: a surprised hop, then happy eyes. */
     Tap,
 
-    /** Looks up at the pull, then a blink. */
+    /** Let go of a pull: a little hop (the eyes spring back from [LivingLogoState.follow]), then a blink. */
     Pull,
 
     /** A pleased blink with a tiny hop. */
@@ -295,6 +298,25 @@ class LivingLogoState {
         }
         reactions.trySend(reaction)
     }
+
+    /** Where a finger is moving things, each way -1..1 (right and down are plus), [Offset.Zero] once it's done. */
+    internal val following = MutableStateFlow(Offset.Zero)
+
+    /**
+     * The eyes look the way a finger scrolls, swipes or pulls, as far as [direction] says, and stay there until it's
+     * done ([Offset.Zero]), springing back: live, on top of whatever move plays. Closed eyes don't look.
+     */
+    fun follow(direction: Offset) {
+        following.value = if (isClosed) Offset.Zero else direction
+    }
+
+    /** How far a pull to refresh is pulled, 0 (let go) to 1 (far enough) and past it. */
+    internal val pulled = MutableStateFlow(0f)
+
+    /** The eyes look up as far as it's pulled, over a [follow]; at 0 they spring back. */
+    fun pull(fraction: Float) {
+        pulled.value = if (isClosed) 0f else fraction
+    }
 }
 
 /** Whether the living logo may move at all: the server's LOGO_ANIMATIONS_ENABLED, provided once at the app's root. */
@@ -309,10 +331,10 @@ internal expect fun isReduceMotionOn(): Boolean
 internal expect fun isDebugBuild(): Boolean
 
 /**
- * Where screens send reactions for the logo shown over them (the tabs' top bar). Reading it never recomposes anything:
- * the tab shell provides it once; elsewhere it does nothing.
+ * The logo shown over the screen (the tabs' top bar), for screens to send it reactions and a pull to follow. Reading it
+ * never recomposes anything: the tab shell provides it once; elsewhere it's null.
  */
-val LocalLogoReactions = staticCompositionLocalOf<(LogoReaction) -> Unit> { {} }
+val LocalLivingLogo = staticCompositionLocalOf<LivingLogoState?> { null }
 
 /** The logo's own moves between reactions: the opening, then again after every pause, or a blink now and then. */
 private fun idle(state: LivingLogoState, opening: LogoOpening, blinks: Boolean): Flow<LogoReaction> = flow {
@@ -340,6 +362,9 @@ internal class LogoEyes {
     val happy = Animatable(0f)
     val hop = Animatable(0f)
     val tilt = Animatable(0f)
+
+    /** The live look that follows a finger ([LivingLogoState.follow]), added to [look]. */
+    val glance = Animatable(Offset.Zero, Offset.VectorConverter)
 
     /** The colour copies trail the eyes the other way, each a moment later, overshooting like hair. */
     val hair = List(3) { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -394,20 +419,10 @@ internal class LogoEyes {
             // From wherever the last move was cut, everything heads home; the move's own first steps take over.
             go(RestMillis, at = Offset.Zero, scale = 1f, lid = 1f, smile = 0f, jump = 0f, lean = 0f, home = true)
             when (reaction) {
-                LogoReaction.TabLeft, LogoReaction.TabRight -> {
-                    go(180, at = if (reaction == LogoReaction.TabLeft) TabLeft else TabRight, edge = true)
-                    wait(200)
-                    go(260, at = Offset.Zero)
-                }
                 LogoReaction.AppBack -> {
                     blink()
                     wait(260)
                     blink()
-                }
-                LogoReaction.ScrollDown, LogoReaction.ScrollUp -> {
-                    go(200, at = if (reaction == LogoReaction.ScrollDown) ScrollDown else ScrollUp)
-                    wait(500)
-                    go(300, at = Offset.Zero)
                 }
                 LogoReaction.Tap -> {
                     go(120, scale = 1.25f, jump = -6f)
@@ -419,10 +434,10 @@ internal class LogoEyes {
                     go(250, smile = 0f)
                 }
                 LogoReaction.Pull -> {
-                    go(300, at = PullUp, edge = true)
-                    wait(800)
-                    go(200, at = Offset.Zero)
-                    wait(200)
+                    go(120, scale = 1.12f, jump = -4f)
+                    wait(160)
+                    go(220, scale = 1f, jump = 0f)
+                    wait(240)
                     blink()
                 }
                 LogoReaction.Loaded -> {
@@ -472,6 +487,15 @@ internal class LogoEyes {
                 }
                 LogoReaction.Offline, LogoReaction.Online -> {}
             }
+        }
+    }
+
+    /** A spring, so a pull that changes every frame stays smooth and letting go bounces back a little. */
+    suspend fun follow(direction: Offset) {
+        with(LivingLogoDefaults) {
+            val x = direction.x.coerceIn(-1f, 1f).let { it * if (it > 0f) TabRight.x else -TabLeft.x }
+            val y = direction.y.coerceIn(-1f, 1f).let { it * if (it > 0f) ScrollDown.y else -PullUp.y }
+            glance.animateTo(Offset(x, y), FollowSpring)
         }
     }
 
@@ -567,10 +591,10 @@ object LivingLogoDefaults {
     val Left = Offset(-14f * Unit, 0f)
     val Right = Offset(9.43f * Unit, 0f)
     val Down = Offset(0f, 17.56f * Unit)
+    // How far the eyes look while following a finger: sideways for tabs, down for a scroll, up for a scroll or a pull.
     val TabLeft = Offset(-13.18f * Unit, 0f)
     val TabRight = Offset(8.88f * Unit, 0f)
     val ScrollDown = Offset(0f, 12.07f * Unit)
-    val ScrollUp = Offset(0f, -9.52f * Unit)
     val PullUp = Offset(0f, -13.85f * Unit)
     val UpLeft = Offset(-12.81f * Unit, -12.81f * Unit)
     val UpRight = Offset(9.65f * Unit, -9.65f * Unit)
@@ -602,6 +626,7 @@ object LivingLogoDefaults {
 
     /** How fast everything heads home before a move, or when the logo is held still. */
     const val RestMillis = 200
+    val FollowSpring = spring<Offset>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
 
     /** "Faster" on the board, for every move (Shahin, 2026-12-20). */
     const val Speed = 0.8f

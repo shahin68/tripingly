@@ -63,8 +63,8 @@ fun Illustration(illustration: Illustration, modifier: Modifier = Modifier) {
 @Composable
 fun EmptyState(illustration: Illustration, title: String, modifier: Modifier = Modifier, message: String? = null) {
     // A search that found nothing: the logo over the screen looks around for it.
-    val react = LocalLogoReactions.current
-    LaunchedEffect(illustration) { if (illustration == Illustration.SearchEmpty) react(LogoReaction.NothingFound) }
+    val logo = LocalLivingLogo.current
+    LaunchedEffect(illustration) { if (illustration == Illustration.SearchEmpty) logo?.react(LogoReaction.NothingFound) }
     BoxWithConstraints(modifier.padding(horizontal = MaterialTheme.spacing.extraLarge), contentAlignment = Alignment.Center) {
         if (constraints.hasBoundedHeight && maxWidth > maxHeight) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.large)) {

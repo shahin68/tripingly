@@ -49,13 +49,13 @@ fun LoadStateContent(
         else -> LoadFace.Content
     }
     // The logo over the screen (the tabs' bar) reacts as the face changes: pleased when it loaded, startled when it failed.
-    val react = LocalLogoReactions.current
+    val logo = LocalLivingLogo.current
     var previous by remember { mutableStateOf(face) }
     LaunchedEffect(face) {
         if (face == previous) return@LaunchedEffect
         when (face) {
-            LoadFace.Error -> react(LogoReaction.Error)
-            LoadFace.Content -> if (previous == LoadFace.Loading) react(LogoReaction.Loaded)
+            LoadFace.Error -> logo?.react(LogoReaction.Error)
+            LoadFace.Content -> if (previous == LoadFace.Loading) logo?.react(LogoReaction.Loaded)
             LoadFace.Loading -> {}
         }
         previous = face
