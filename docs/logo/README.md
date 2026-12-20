@@ -20,7 +20,7 @@ The logo is a white map pin with two eyes, a see-through pin behind it, and a TV
 | Android push | `drawable/ic_notification.xml` (the front pin in white) |
 | Android splash | `drawable-xxxhdpi/splash_logo.png` and `drawable-night-xxxhdpi/` on `values(-night)/splash.xml` `splash_background`, used by `Theme.Tripinly.Starting` |
 | iPhone home screen | `iosApp/iosApp/AppIcon.icon` (Icon Composer file: black fill, the shift as a flat picture at the back, the pins as one solid glass piece in front) |
-| iPhone launch screen | `Assets.xcassets/LaunchLogo.imageset` (light and dark) on `LaunchBackground.colorset`, named in `Info.plist` `UILaunchScreen` |
+| iPhone launch screen | `Assets.xcassets/SplashEyes.imageset` (new name so iPhones drop their cached old splash) (light and dark) on `LaunchBackground.colorset`, named in `Info.plist` `UILaunchScreen` |
 | In the app (sign-in, the Pro row in Settings) | `core:designsystem` `TripinlyLogo` (an `ImageVector`, tinted by the theme) |
 
 Never edit those files by hand: change the sources (and the colours at the top of the script) and run the script again. The splash pictures have the window colour as their own background, so their edges never show; the splash has no animation.

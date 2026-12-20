@@ -156,19 +156,19 @@ for (const [dir, color] of [['values', LAUNCH_BACKGROUND], ['values-night', DARK
 }
 // iPhone launch screen: the same picture, light and dark, on LaunchBackground, named in Info.plist UILaunchScreen.
 const assets = 'iosApp/iosApp/Assets.xcassets';
-rmSync(`${assets}/LaunchLogo.imageset`, { recursive: true, force: true });
-mkdirSync(`${assets}/LaunchLogo.imageset`, { recursive: true });
+rmSync(`${assets}/SplashEyes.imageset`, { recursive: true, force: true });
+mkdirSync(`${assets}/SplashEyes.imageset`, { recursive: true });
 const launchImages = [];
 for (const [name, layers, bg, dark] of [['launch-logo', launchLight, LAUNCH_BACKGROUND, false], ['launch-logo-dark', launchDark, DARK_LAUNCH_BACKGROUND, true]]) {
   for (const scale of [1, 2, 3]) {
-    await png(`${assets}/LaunchLogo.imageset/${name}@${scale}x.png`, LAUNCH_SIZE * scale, layers, { background: bg });
+    await png(`${assets}/SplashEyes.imageset/${name}@${scale}x.png`, LAUNCH_SIZE * scale, layers, { background: bg });
     launchImages.push({
       ...(dark ? { appearances: [{ appearance: 'luminosity', value: 'dark' }] } : {}),
       filename: `${name}@${scale}x.png`, idiom: 'universal', scale: `${scale}x`,
     });
   }
 }
-writeFileSync(`${assets}/LaunchLogo.imageset/Contents.json`, JSON.stringify({ images: launchImages, info: { author: 'xcode', version: 1 } }, null, 2) + '\n');
+writeFileSync(`${assets}/SplashEyes.imageset/Contents.json`, JSON.stringify({ images: launchImages, info: { author: 'xcode', version: 1 } }, null, 2) + '\n');
 mkdirSync(`${assets}/LaunchBackground.colorset`, { recursive: true });
 const colorEntry = (hex, dark) => ({
   ...(dark ? { appearances: [{ appearance: 'luminosity', value: 'dark' }] } : {}),
