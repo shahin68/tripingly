@@ -80,7 +80,12 @@ fun AppPullToRefresh(
     // The logo over the screen looks down with the pull, all the way at the line, and springs back ahead when let go.
     LaunchedEffect(state, logo) {
         if (logo == null) return@LaunchedEffect
-        snapshotFlow { if (refreshing) 0f else state.distanceFraction }.distinctUntilChanged().collect { logo.pull(it) }
+        // Only the finger's pull: after a refresh the indicator slides back up on its own, which isn't a pull.
+        var refreshed = false
+        snapshotFlow { refreshing to state.distanceFraction }.collect { (busy, pulled) ->
+            if (busy) refreshed = true else if (pulled == 0f) refreshed = false
+            logo.pull(if (refreshed) 0f else pulled)
+        }
     }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
