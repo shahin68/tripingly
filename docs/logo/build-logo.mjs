@@ -137,7 +137,9 @@ for (const [night, glowSvg, bg, color] of [['', glowLight, LIGHT_BACKGROUND, LIG
     mkdirSync(dir, { recursive: true });
     // Adaptive icon background: the colour shift, its 100 box on the visible 72 of 108 dp.
     await png(`${dir}/ic_launcher_background.png`, 108 * k, [glowSvg], { background: bg, box: 72 / 108 });
-    // Older Android launchers (before adaptive icons): the whole icon.
+    // Older Android launchers (before adaptive icons): the whole icon, light only. A -night copy would beat
+    // mipmap-anydpi-v26 (night ranks above version), so dark phones got this flat picture in a white circle.
+    if (night) continue;
     await png(`${dir}/ic_launcher.png`, 48 * k, [glowSvg, mark(color)], { radius: '18%', background: bg });
     await png(`${dir}/ic_launcher_round.png`, 48 * k, [glowSvg, mark(color)], { radius: '50%', background: bg });
   }
