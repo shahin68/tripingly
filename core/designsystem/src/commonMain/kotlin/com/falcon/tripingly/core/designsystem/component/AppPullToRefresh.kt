@@ -73,12 +73,11 @@ fun AppPullToRefresh(
     LaunchedEffect(state, haptics) {
         snapshotFlow { state.distanceFraction >= 1f }.distinctUntilChanged().drop(1).filter { it && !refreshing }.collectLatest {
             haptics.threshold()
-            logo?.react(LogoReaction.PullReady)
             bounce.animateTo(BOUNCE_SCALE, tween(BOUNCE_UP_MILLIS))
             bounce.animateTo(1f, spring(dampingRatio = BOUNCE_DAMPING, stiffness = Spring.StiffnessMedium))
         }
     }
-    // The logo over the screen looks down at the pull, further the further it's pulled, and springs back when let go.
+    // The logo over the screen looks ahead while it's pulled (not where the finger drags), and hops when let go.
     LaunchedEffect(state, logo) {
         if (logo == null) return@LaunchedEffect
         snapshotFlow { if (refreshing) 0f else state.distanceFraction }.distinctUntilChanged().collect { logo.pull(it) }
