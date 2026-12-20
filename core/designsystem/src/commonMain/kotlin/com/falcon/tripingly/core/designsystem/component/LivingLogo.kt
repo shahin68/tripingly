@@ -92,7 +92,7 @@ fun LivingLogo(
 
     LaunchedEffect(state, opening, blinks, held) {
         if (held) {
-            eyes.glance.snapTo(Offset.Zero)
+            launch { eyes.glance.animateTo(Offset.Zero, LivingLogoDefaults.FollowSpring) }
             eyes.rest()
             return@LaunchedEffect
         }
