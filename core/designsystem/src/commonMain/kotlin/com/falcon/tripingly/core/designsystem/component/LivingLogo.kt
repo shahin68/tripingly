@@ -493,9 +493,12 @@ internal class LogoEyes {
         }
     }
 
-    /** Exactly as far down as it's pulled, frame by frame, so it keeps up with the finger. */
+    /**
+     * As far down as it's pulled, on a stiff spring: it keeps up with the finger, but coming from a scroll's look up
+     * (scrolled to the top, then pulled) the eyes swing down instead of jumping.
+     */
     suspend fun lookDown(pulled: Float) {
-        glance.snapTo(Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y))
+        glance.animateTo(Offset(0f, pulled.coerceIn(0f, 1f) * LivingLogoDefaults.Down.y), LivingLogoDefaults.PullSpring)
     }
 
     private suspend fun CoroutineScope.blink() {
@@ -626,6 +629,7 @@ object LivingLogoDefaults {
     /** How fast everything heads home before a move, or when the logo is held still. */
     const val RestMillis = 200
     val FollowSpring = spring<Offset>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
+    val PullSpring = spring<Offset>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessHigh)
 
     /** "Faster" on the board, for every move (Shahin, 2026-12-20). */
     const val Speed = 0.8f
