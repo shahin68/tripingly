@@ -196,7 +196,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# Sends the dSYM to Crashlytics so crash stacks are readable. Builds without firebase.ios.appId in\n# local.properties (CI, a fresh checkout) have no Crashlytics and skip it.\nAPP_ID=$(grep '^firebase.ios.appId=' \"$SRCROOT/../local.properties\" 2>/dev/null | cut -d= -f2)\n[ -z \"$APP_ID\" ] && exit 0\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" -ai \"$APP_ID\" -p ios \"$DWARF_DSYM_FOLDER_PATH/$DWARF_DSYM_FILE_NAME\"\n";
+			shellScript = "# Sends the dSYM to Crashlytics so crash stacks are readable. Builds without firebase.ios.appId in\n# local.properties (CI, a fresh checkout) have no Crashlytics and skip it.\nAPP_ID=$(grep '^firebase.ios.appId=' \"$SRCROOT/../local.properties\" 2>/dev/null | cut -d= -f2)\n[ -z \"$APP_ID\" ] && exit 0\nTOOL=\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\"\nDSYM=\"$DWARF_DSYM_FOLDER_PATH/$DWARF_DSYM_FILE_NAME\"\n# Never fails the build: a missing tool, dSYM or network only means this build's crashes are harder to read.\n[ -x \"$TOOL\" ] || { echo \"warning: Crashlytics upload-symbols not found at $TOOL\"; exit 0; }\n[ -e \"$DSYM\" ] || { echo \"warning: no dSYM at $DSYM\"; exit 0; }\n\"$TOOL\" -ai \"$APP_ID\" -p ios \"$DSYM\" || echo \"warning: Crashlytics symbol upload failed\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
