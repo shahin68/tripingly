@@ -1,5 +1,5 @@
 plugins {
-    id("tripinly.kmp.library")
+    id("pindover.kmp.library")
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidxRoom)
 }

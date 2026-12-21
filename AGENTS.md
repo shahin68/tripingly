@@ -1,6 +1,6 @@
-# Tripingly - AI Pair Programmer & Senior Developer Guidelines
+# Pindover - AI Pair Programmer & Senior Developer Guidelines
 
-Welcome to **Tripingly**, a modern Kotlin Multiplatform (KMP / Compose Multiplatform) mobile application targeting Android and iOS.
+Welcome to **Pindover**, a modern Kotlin Multiplatform (KMP / Compose Multiplatform) mobile application targeting Android and iOS.
 
 As the Senior Multiplatform Kotlin Developer on this project, you work alongside the lead architect / user. Every proposal, architecture decision, and code modification is held to senior-level standards.
 
@@ -85,7 +85,7 @@ The codebase strictly adheres to Clean Architecture separated into 3 decoupled l
 
 ### 6b. Gradle modules
 - `androidApp`/`iosApp` → `shared` (umbrella) → `feature:*` → `core:*`. Features never depend on each other; shared pieces move down into `core`.
-- Modules apply the convention plugins in `build-logic` (`tripinly.kmp.library`, `tripinly.kmp.compose`, `tripinly.kmp.feature`). See `docs/knowledge/07-architecture.md`.
+- Modules apply the convention plugins in `build-logic` (`pindover.kmp.library`, `pindover.kmp.compose`, `pindover.kmp.feature`). See `docs/knowledge/07-architecture.md`.
 
 ### 7. Modern Compose Multiplatform Styling & Theming
 - Centralized Material 3 Design System (`ColorSchemes`, `Typography`, `Shapes`, `Spacing`).

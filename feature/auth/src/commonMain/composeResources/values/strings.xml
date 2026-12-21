@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name">Tripinly</string>
+    <string name="app_name">Pindover</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
     <string name="common_continue">Continue</string>
     <string name="error_no_internet">No internet connection. Check your connection and try again.</string>
-    <string name="error_timeout">Tripinly is taking too long to respond. Try again.</string>
-    <string name="error_server">Tripinly is having trouble right now. Try again shortly.</string>
+    <string name="error_timeout">Pindover is taking too long to respond. Try again.</string>
+    <string name="error_server">Pindover is having trouble right now. Try again shortly.</string>
     <string name="error_unknown">Something went wrong. Try again.</string>
     <string name="signin_title">Plan trips\ntogether.</string>
     <string name="signin_tagline">Discover places other travellers love.</string>
@@ -16,16 +16,16 @@
     <string name="signin_developer_button">Sign in</string>
     <string name="signin_reason_session_expired">You have been signed out. Sign in again to continue.</string>
     <string name="signin_reason_account_suspended">This account has been suspended.</string>
-    <string name="signin_reason_under_age">Tripinly is available from age 16. Your details have not been kept.</string>
+    <string name="signin_reason_under_age">Pindover is available from age 16. Your details have not been kept.</string>
     <string name="signin_reason_account_deleted">Your account and everything you made are being deleted.</string>
     <string name="signin_error_not_configured">This sign-in option is not set up in this build yet.</string>
     <string name="signin_error_failed">Sign-in did not work. Try again.</string>
     <string name="signin_error_account_suspended">This account has been suspended.</string>
-    <string name="signin_error_developer_refused">The server refused developer sign-in. Check tripinly.devAuthSecret in local.properties matches staging, then rebuild the app.</string>
+    <string name="signin_error_developer_refused">The server refused developer sign-in. Check pindover.devAuthSecret in local.properties matches staging, then rebuild the app.</string>
     <string name="onboarding_profile_title">Your profile</string>
     <string name="onboarding_consent_title">Terms and privacy</string>
     <string name="onboarding_sign_out">Sign out</string>
-    <string name="reconsent_message">We’ve updated our terms. Please accept them to keep using Tripinly.</string>
+    <string name="reconsent_message">We’ve updated our terms. Please accept them to keep using Pindover.</string>
     <string name="onboarding_display_name">Name</string>
     <string name="onboarding_username">Username</string>
     <string name="onboarding_username_checking">Checking…</string>
@@ -36,7 +36,7 @@
     <string name="onboarding_birth_date_type">Type the date</string>
     <string name="onboarding_birth_date_calendar">Pick from the calendar</string>
     <string name="onboarding_birth_date_private">Your birth date is never shown to anyone.</string>
-    <string name="onboarding_under_age">Tripinly is available from age 16.</string>
+    <string name="onboarding_under_age">Pindover is available from age 16.</string>
     <string name="onboarding_consent_terms">I accept the Terms of Service</string>
     <string name="onboarding_consent_privacy">I accept the Privacy Policy</string>
     <string name="onboarding_consent_marketing">I agree to receive news and offers</string>

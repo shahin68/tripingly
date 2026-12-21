@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tripinly</string>
+    <string name="app_name">Pindover</string>
     <string name="notification_group_activity">Activity</string>
     <string name="notification_channel_comments">Comments on my stops</string>
     <string name="notification_channel_added">Being added to a trip</string>

@@ -17,10 +17,10 @@ The logo is a white map pin with two eyes, a see-through pin behind it, and a TV
 | Android 13+ themed icons | `drawable/ic_launcher_monochrome.xml` (the pins; the system colours them) |
 | Android before 8.0 | `mipmap-*/ic_launcher.png`, `ic_launcher_round.png` |
 | Android push | `drawable/ic_notification.xml` (the front pin in white) |
-| Android splash | `drawable-xxxhdpi/splash_logo.png` on `values/splash.xml` `splash_background` (black in light and dark mode), used by `Theme.Tripinly.Starting` |
+| Android splash | `drawable-xxxhdpi/splash_logo.png` on `values/splash.xml` `splash_background` (black in light and dark mode), used by `Theme.Pindover.Starting` |
 | iPhone home screen | `iosApp/iosApp/AppIcon.icon` (Icon Composer file: black fill in every look, the shift as a flat picture at the back, then the back pin at its opacity and the front pin, all flat with no glass shine or shadow; Tinted hides the shift) |
 | iPhone launch screen | `Assets.xcassets/SplashBlack.imageset` (renamed whenever the picture changes, so iPhones drop their cached old splash) on `LaunchBackground.colorset` (black), named in `Info.plist` `UILaunchScreen` |
-| In the app (sign-in, the Pro row in Settings) | `core:designsystem` `TripinlyLogo` (an `ImageVector`, tinted by the theme) |
+| In the app (sign-in, the Pro row in Settings) | `core:designsystem` `PindoverLogo` (an `ImageVector`, tinted by the theme) |
 
 Never edit those files by hand: change the sources (and the colours at the top of the script) and run the script again. The splash pictures have the window colour as their own background, so their edges never show; the splash has no animation.
 

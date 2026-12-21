@@ -1,6 +1,6 @@
 ---
 name: realtime-and-push
-description: Use for Tripinly live updates (Socket.IO connection, trip subscriptions, applying events to state), push notifications (FCM on Android, Firebase/APNs on iOS, permission, device registration) and deep links / app links.
+description: Use for Pindover live updates (Socket.IO connection, trip subscriptions, applying events to state), push notifications (FCM on Android, Firebase/APNs on iOS, permission, device registration) and deep links / app links.
 ---
 
 # Real time and push
@@ -27,7 +27,7 @@ Event catalogue and deep links: `docs/knowledge/04-realtime-and-push.md`.
 
 ## Deep links
 
-- Custom scheme `tripinly://` plus https app links / universal links on the app-link domain (ask the user for it; see open questions).
+- Custom scheme `pindover://` plus https app links / universal links on the app-link domain (ask the user for it; see open questions).
 - Invite links: if signed out, keep the pending invite, sign in / onboard, then show the invite preview (`GET /invites/{token}`) and accept.
 - Unknown or unavailable targets (`NOT_FOUND`) → a friendly "not available" screen.
 

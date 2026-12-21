@@ -1,6 +1,6 @@
 plugins {
-    id("tripinly.kmp.library")
-    id("tripinly.kmp.compose")
+    id("pindover.kmp.library")
+    id("pindover.kmp.compose")
 }
 
 kotlin {

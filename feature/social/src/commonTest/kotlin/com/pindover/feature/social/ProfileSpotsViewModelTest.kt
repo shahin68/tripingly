@@ -1,0 +1,137 @@
+package com.pindover.feature.social
+
+import com.pindover.core.common.error.DataError
+import com.pindover.core.common.result.AppResult
+import com.pindover.core.data.places.FakeSpotRepository
+import com.pindover.core.model.Page
+import com.pindover.core.model.place.MapPlace
+import com.pindover.core.model.place.MySpot
+import com.pindover.core.model.place.PlaceCategory
+import com.pindover.core.model.place.ProfileSpot
+import com.pindover.core.model.place.SpotState
+import com.pindover.core.model.trip.GeoPoint
+import com.pindover.feature.social.presentation.profile.ProfileSpotsViewModel
+import com.pindover.feature.social.presentation.profile.ProfileSpotsViewModel.Action
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ProfileSpotsViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val spots = FakeSpotRepository()
+
+    @BeforeTest
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @AfterTest
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun mySpot(state: SpotState) = MySpot(
+        state = state,
+        isPublic = state != SpotState.OUT,
+        canPublish = false,
+        editable = emptySet(),
+        hiddenReason = null,
+        appeal = null,
+        daysLeft = null,
+        madeAt = null,
+        tripTitle = "Me3",
+    )
+
+    private fun spot(id: String, mine: MySpot?) =
+        ProfileSpot(MapPlace(id, "Spot $id", PlaceCategory("viewpoint"), GeoPoint(48.2, 16.37), isPindover = true, hotCount = 2, prominence = 0), mine)
+
+    @Test
+    fun `my profile lists my spots and someone else's lists theirs`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = null))
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots", "spotsOf:anna"), spots.calls)
+        assertEquals("s1", mine.uiState.value.spots.single().place.id)
+        assertTrue(theirs.uiState.value.hasLoaded)
+    }
+
+    @Test
+    fun `a change to my spot made elsewhere loads my list again`() = runTest(dispatcher) {
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+
+        spots.changesFlow.emit("s1")
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots", "mySpots"), spots.calls)
+        assertTrue(viewModel.uiState.value.hasLoaded)
+    }
+
+    @Test
+    fun `a burst of changes refreshes my list once quietly and keeps the rows loaded after the first page`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT))), nextCursor = "c1"))
+        val viewModel = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        advanceUntilIdle()
+        spots.spots = AppResult.Success(Page(listOf(spot("s2", mySpot(SpotState.NEW))), nextCursor = null))
+        viewModel.onAction(ProfileSpotsViewModel.Action.LoadMore)
+        advanceUntilIdle()
+        // Flames on s1, three in a row: the first page again, once.
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", mySpot(SpotState.HOT)).let { it.copy(place = it.place.copy(hotCount = 5)) }), nextCursor = "c1"))
+        spots.calls.clear()
+
+        repeat(3) { spots.changesFlow.emit("s1") }
+        runCurrent()
+        assertFalse(viewModel.uiState.value.isLoading)
+        advanceUntilIdle()
+
+        assertEquals(listOf("mySpots"), spots.calls)
+        assertEquals(listOf("s1" to 5, "s2" to 2), viewModel.uiState.value.spots.map { it.place.id to it.place.hotCount })
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `someone else's spots refresh when their profile shows again and mine only by changes`() = runTest(dispatcher) {
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", null)), nextCursor = null))
+        val theirs = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        val mine = ProfileSpotsViewModel(username = null, spotRepository = spots)
+        // Shown before the first page is in: the first load answers it.
+        theirs.onAction(ProfileSpotsViewModel.Action.Shown)
+        advanceUntilIdle()
+        assertEquals(listOf("spotsOf:anna", "mySpots"), spots.calls)
+        spots.spots = AppResult.Success(Page(listOf(spot("s1", null), spot("s3", null)), nextCursor = null))
+
+        theirs.onAction(ProfileSpotsViewModel.Action.Shown)
+        mine.onAction(ProfileSpotsViewModel.Action.Shown)
+        advanceUntilIdle()
+
+        assertEquals(listOf("spotsOf:anna", "mySpots", "spotsOf:anna"), spots.calls)
+        assertEquals(listOf("s1", "s3"), theirs.uiState.value.spots.map { it.place.id })
+    }
+
+    @Test
+    fun `a failed first load says why and a reload tries again`() = runTest(dispatcher) {
+        spots.spots = AppResult.Error(DataError.Network.NoInternet)
+        val viewModel = ProfileSpotsViewModel(username = "anna", spotRepository = spots)
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.loadError)
+
+        spots.spots = AppResult.Success(Page(listOf(spot("s2", null)), nextCursor = null))
+        viewModel.onAction(Action.Reload)
+        advanceUntilIdle()
+
+        assertEquals(null, viewModel.uiState.value.loadError)
+        assertEquals("s2", viewModel.uiState.value.spots.single().place.id)
+    }
+}

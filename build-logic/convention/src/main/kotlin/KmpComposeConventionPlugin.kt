@@ -10,7 +10,7 @@ import org.jetbrains.kotlin.compose.compiler.gradle.ComposeCompilerGradlePluginE
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 
 /**
- * Compose Multiplatform on top of `tripinly.kmp.library`: compiler plugin, UI libraries,
+ * Compose Multiplatform on top of `pindover.kmp.library`: compiler plugin, UI libraries,
  * the shared stability config, and a module-specific package for the generated `Res` class.
  */
 class KmpComposeConventionPlugin : Plugin<Project> {

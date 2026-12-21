@@ -1,6 +1,6 @@
 ---
 name: api-integration
-description: Use for any Tripinly client network work — Ktor client setup, DTOs, repositories, auth header and token refresh, error codes, pagination, fakes while the backend isn't ready, and contract changes made together with the backend.
+description: Use for any Pindover client network work — Ktor client setup, DTOs, repositories, auth header and token refresh, error codes, pagination, fakes while the backend isn't ready, and contract changes made together with the backend.
 ---
 
 # API integration
@@ -44,7 +44,7 @@ Contract: the backend's `/v1/openapi.json` (staging: `https://api-staging-4ade.u
 
 ### Regenerating the API models
 
-Copy the backend's `openapi.json` to `core/network/openapi.json` (from the merged backend repo or `https://<api>/v1/openapi.json`). The build regenerates `com.falcon.tripingly.core.network.model.*` into `core/network/build/generated/openapi`; never edit generated code. A field that doesn't fit the generator (a new free-form type, a date format) gets a type mapping in `core/network/build.gradle.kts`.
+Copy the backend's `openapi.json` to `core/network/openapi.json` (from the merged backend repo or `https://<api>/v1/openapi.json`). The build regenerates `com.pindover.core.network.model.*` into `core/network/build/generated/openapi`; never edit generated code. A field that doesn't fit the generator (a new free-form type, a date format) gets a type mapping in `core/network/build.gradle.kts`.
 
 ## Values the server controls
 

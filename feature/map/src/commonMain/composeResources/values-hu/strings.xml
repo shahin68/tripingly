@@ -29,10 +29,10 @@
     <string name="map_change_not_saved">A megállók módosítása nem lett mentve. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
     <string name="map_retry">Újra</string>
     <string name="map_location_explain_title">A helyzeted megjelenítése</string>
-    <string name="map_location_explain_message">A Tripinly a helyzetedet arra használja, hogy megmutassa a térképen, hol vagy.</string>
+    <string name="map_location_explain_message">A Pindover a helyzetedet arra használja, hogy megmutassa a térképen, hol vagy.</string>
     <string name="map_location_continue">Tovább</string>
-    <string name="map_location_settings_title">A Tripinly nem éri el a helyzetedet</string>
-    <string name="map_location_settings_message">Ahhoz, hogy a térkép megmutassa, hol vagy, engedélyezd a helymeghatározást a Tripinly számára a Beállításokban.</string>
+    <string name="map_location_settings_title">A Pindover nem éri el a helyzetedet</string>
+    <string name="map_location_settings_message">Ahhoz, hogy a térkép megmutassa, hol vagy, engedélyezd a helymeghatározást a Pindover számára a Beállításokban.</string>
     <string name="map_location_open_settings">Beállítások megnyitása</string>
     <string name="map_place_add_to_day">Hozzáadás a(z) %1$d. naphoz</string>
     <string name="map_place_opening_hours">Nyitvatartás</string>
@@ -64,9 +64,9 @@
     <string name="map_photo_remove">Eltávolítás</string>
     <string name="map_close">Bezárás</string>
     <string name="map_camera_take_photo">Fotó készítése</string>
-    <string name="map_camera_permission_message">Engedélyezd a Tripinly számára a kamerát, hogy fotókat készíthess a megállóidhoz.</string>
+    <string name="map_camera_permission_message">Engedélyezd a Pindover számára a kamerát, hogy fotókat készíthess a megállóidhoz.</string>
     <string name="map_camera_allow">Kamera engedélyezése</string>
-    <string name="map_camera_settings_message">A Tripinly nem éri el a kamerát. Engedélyezd a Beállításokban, hogy fotókat készíthess a megállóidhoz.</string>
+    <string name="map_camera_settings_message">A Pindover nem éri el a kamerát. Engedélyezd a Beállításokban, hogy fotókat készíthess a megállóidhoz.</string>
     <string name="map_camera_open_settings">Beállítások megnyitása</string>
     <string name="map_camera_unavailable">Ezen az eszközön nincs kamera.</string>
     <string name="map_camera_failed">Nem sikerült elkészíteni a fotót. Próbáld újra.</string>

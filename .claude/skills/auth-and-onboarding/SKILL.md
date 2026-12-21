@@ -1,6 +1,6 @@
 ---
 name: auth-and-onboarding
-description: Use for Tripinly sign-in (Google on Android/iOS, Apple on iOS), token storage and refresh, onboarding (name, username, birth date, 16+ check), consent screens, sign-out and session-expiry handling.
+description: Use for Pindover sign-in (Google on Android/iOS, Apple on iOS), token storage and refresh, onboarding (name, username, birth date, 16+ check), consent screens, sign-out and session-expiry handling.
 ---
 
 # Auth and onboarding
@@ -12,7 +12,7 @@ Rules: `docs/knowledge/02-client-rules.md` → Sign-in and onboarding.
 - `core:data` `SessionRepository` (session state, restore, sign-in/out) and `AccountRepository` (onboarding calls); `FakeAccountBackend` (`core:testing`) for tests.
 - `feature:auth`: `AuthGate` wraps the app in `App.kt`; `SignIn` and `Onboarding` screens; `SocialSignIn` (in `core:data` `account`, also used by Settings to confirm account deletion) is the platform seam (`CredentialManagerSignIn` on Android, `NativeSocialSignIn` over the Swift `AppNativeSignIn` on iOS).
 - `core:storage` `SecureStore` + `core:network` `SecureTokenStore` hold the tokens.
-- Developer sign-in (`POST /auth/dev`) shows in local/staging builds; staging's secret is `tripinly.devAuthSecret` in the root `local.properties`, never committed. `tripinly.googleWebClientId` goes there too.
+- Developer sign-in (`POST /auth/dev`) shows in local/staging builds; staging's secret is `pindover.devAuthSecret` in the root `local.properties`, never committed. `pindover.googleWebClientId` goes there too.
 
 ## Sign-in
 

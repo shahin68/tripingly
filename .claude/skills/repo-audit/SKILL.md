@@ -1,6 +1,6 @@
 ---
 name: repo-audit
-description: Use at the start of work on the Tripinly KMP repo (first session, or when 06-current-state.md is empty or outdated) to map the existing code, stack and screens before making changes.
+description: Use at the start of work on the Pindover KMP repo (first session, or when 06-current-state.md is empty or outdated) to map the existing code, stack and screens before making changes.
 ---
 
 # Repo audit

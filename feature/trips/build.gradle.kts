@@ -1,5 +1,5 @@
 plugins {
-    id("tripinly.kmp.feature")
+    id("pindover.kmp.feature")
 }
 
 kotlin {

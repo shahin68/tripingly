@@ -1,4 +1,4 @@
-# Tripinly Client — Open Questions
+# Pindover Client — Open Questions
 
 Ask the user before building anything that depends on these. When answered, move the answer into the right knowledge file, add it to `08-decision-log.md`, and delete it here.
 

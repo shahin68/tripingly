@@ -8,7 +8,7 @@ description: >-
 
 # MVI Presentation Layer in Compose Multiplatform
 
-How screens are built in `tripingly`. The short version lives in `docs/knowledge/07-architecture.md`; this skill has the templates.
+How screens are built in `pindover`. The short version lives in `docs/knowledge/07-architecture.md`; this skill has the templates.
 
 ---
 
@@ -32,9 +32,9 @@ How screens are built in `tripingly`. The short version lives in `docs/knowledge
 Put each in its own file next to the screen (`TripDetailUiState.kt`, `TripDetailAction.kt`, `TripDetailEffect.kt`).
 
 ```kotlin
-package com.falcon.tripingly.feature.trips.presentation.detail
+package com.pindover.feature.trips.presentation.detail
 
-import com.falcon.tripingly.core.ui.UiText
+import com.pindover.core.ui.UiText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -168,7 +168,7 @@ fun <T> ObserveAsEvents(flow: Flow<T>, key1: Any? = null, onEvent: (T) -> Unit) 
 
 ## 6. Previews
 
-- Previews sit at the bottom of the file, wrapped in `TripinglyTheme`.
+- Previews sit at the bottom of the file, wrapped in `PindoverTheme`.
 - Drive them with a `PreviewParameterProvider` of sample states that covers **content, loading, empty and error**:
 
 ```kotlin
@@ -186,7 +186,7 @@ internal class TripDetailStateProvider : PreviewParameterProvider<TripDetailUiSt
 private fun TripDetailScreenPreview(
     @PreviewParameter(TripDetailStateProvider::class) state: TripDetailUiState,
 ) {
-    TripinglyTheme { TripDetailScreen(state = state, onAction = {}) }
+    PindoverTheme { TripDetailScreen(state = state, onAction = {}) }
 }
 ```
 

@@ -8,7 +8,7 @@ description: >-
 
 # KMP Clean Architecture, SOLID, & Feature-Based Modularization
 
-This guide governs how the `tripingly` project structures its code across architectural boundaries, enforces SOLID principles, implements feature-based self-containment, and maintains code hygiene.
+This guide governs how the `pindover` project structures its code across architectural boundaries, enforces SOLID principles, implements feature-based self-containment, and maintains code hygiene.
 
 ---
 
@@ -32,14 +32,14 @@ androidApp / iosApp  ->  shared (umbrella: App(), initKoin(), iOS framework)
                                 ->  core:*      (common, model, data, database, designsystem, navigation, network, ...)
 ```
 
-- New modules apply a convention plugin from `build-logic`: `tripinly.kmp.library` (plain shared code), `+ tripinly.kmp.compose` (UI), or `tripinly.kmp.feature` (feature = library + compose + core modules + Koin + lifecycle). Use the `feature-module` skill.
+- New modules apply a convention plugin from `build-logic`: `pindover.kmp.library` (plain shared code), `+ pindover.kmp.compose` (UI), or `pindover.kmp.feature` (feature = library + compose + core modules + Koin + lifecycle). Use the `feature-module` skill.
 - Something two features need moves **down** into a core module; a feature never imports another feature. Cross-feature navigation uses keys in `core:navigation`, wired in `shared/App.kt`.
 - Classes are `internal` by default; a module's public surface is its contract (Koin module, routes, repository interfaces, public composables).
 
 Inside a feature module, package by layer:
 
 ```
-feature/map/src/commonMain/kotlin/com/falcon/tripingly/feature/map/
+feature/map/src/commonMain/kotlin/com/pindover/feature/map/
 ├── data/
 │   ├── remote/                 # Ktor calls via core:network (generated API models stay here)
 │   ├── local/                  # Feature-only cache access, if any
@@ -83,11 +83,11 @@ The server is the source of truth. Room caches what the user needs offline (thei
 
 ### Repository Interface (Domain Layer)
 ```kotlin
-package com.falcon.tripingly.feature.trips.domain.repository
+package com.pindover.feature.trips.domain.repository
 
-import com.falcon.tripingly.core.common.error.DataError
-import com.falcon.tripingly.core.common.result.AppResult
-import com.falcon.tripingly.core.model.Trip
+import com.pindover.core.common.error.DataError
+import com.pindover.core.common.result.AppResult
+import com.pindover.core.model.Trip
 import kotlinx.coroutines.flow.Flow
 
 interface TripRepository {
@@ -127,9 +127,9 @@ internal class OfflineFirstTripRepository(
 - Use cases are pure Kotlin and unit-tested in `commonTest`.
 
 ```kotlin
-package com.falcon.tripingly.feature.trips.domain.usecase
+package com.pindover.feature.trips.domain.usecase
 
-import com.falcon.tripingly.core.model.Trip
+import com.pindover.core.model.Trip
 import kotlinx.datetime.LocalDate
 
 class ValidateTripDatesUseCase {

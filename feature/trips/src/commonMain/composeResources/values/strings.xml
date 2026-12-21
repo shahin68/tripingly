@@ -67,7 +67,7 @@
     <string name="create_trip_destination_placeholder">Where? (Optional)</string>
     <string name="create_trip_dates_add">Add dates*</string>
     <string name="create_trip_visibility_public">Public</string>
-    <string name="create_trip_visibility_public_hint">Anyone on Tripinly can see this trip and its plans. You can make it private anytime. Ongoing trips won’t show in Explore. People can still find them on your profile.</string>
+    <string name="create_trip_visibility_public_hint">Anyone on Pindover can see this trip and its plans. You can make it private anytime. Ongoing trips won’t show in Explore. People can still find them on your profile.</string>
     <string name="create_trip_visibility_private_hint">Only you and the people you add can see this trip. It doesn’t show anywhere else.</string>
     <string name="make_public_title">Make this trip public?</string>
     <string name="create_trip_visibility_private">Private</string>
@@ -108,7 +108,7 @@
     <string name="members_invite_title">Invite with a link</string>
     <string name="members_invite_subtitle">Anyone with the link joins as an editor</string>
     <string name="members_search_hint">Name or @username</string>
-    <string name="members_search_everyone">Everyone on Tripinly</string>
+    <string name="members_search_everyone">Everyone on Pindover</string>
     <string name="members_search_none">No one found</string>
     <string name="members_status_on_trip">On this trip</string>
     <string name="members_status_asking">Asking to join</string>
@@ -126,7 +126,7 @@
     <string name="members_join_accept">Accept</string>
     <string name="members_join_decline">Decline</string>
     <string name="members_invite_share">Share</string>
-    <string name="members_invite_share_text">Join my trip “%1$s” on Tripinly: %2$s</string>
+    <string name="members_invite_share_text">Join my trip “%1$s” on Pindover: %2$s</string>
 
     <!-- Errors: what failed -->
     <string name="home_error_load_trips">Couldn’t load your trips.</string>

@@ -1,6 +1,6 @@
 ---
 name: localization
-description: Use when adding or changing any user-facing text, supporting a new language, or formatting dates, times, distances, durations and counts in the Tripinly app.
+description: Use when adding or changing any user-facing text, supporting a new language, or formatting dates, times, distances, durations and counts in the Pindover app.
 ---
 
 # Localization

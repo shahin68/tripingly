@@ -1,0 +1,277 @@
+package com.pindover.feature.map.presentation.map.ui
+
+import androidx.compose.foundation.layout.heightIn
+import com.pindover.feature.map.generated.resources.map_delete_my_stop_goes
+import com.pindover.feature.map.generated.resources.map_delete_my_stop_kept
+import com.pindover.feature.map.generated.resources.map_delete_my_stop_public
+import com.pindover.feature.map.generated.resources.map_delete_my_stop_title
+import com.pindover.feature.map.generated.resources.map_leave_trip_message_public
+import com.pindover.feature.map.generated.resources.map_my_spots_stay
+import com.pindover.core.designsystem.component.rememberHaptics
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
+import com.pindover.core.designsystem.component.AppDialog
+import com.pindover.core.designsystem.component.ReportSheet
+import com.pindover.core.designsystem.theme.PindoverTheme
+import com.pindover.core.designsystem.theme.spacing
+import com.pindover.feature.map.generated.resources.Res
+import com.pindover.feature.map.generated.resources.map_best_order_apply
+import com.pindover.feature.map.generated.resources.map_best_order_hint
+import com.pindover.feature.map.generated.resources.map_best_order_saved
+import com.pindover.feature.map.generated.resources.map_best_order_title
+import com.pindover.feature.map.generated.resources.map_clear_day_message
+import com.pindover.feature.map.generated.resources.map_clear_day_title
+import com.pindover.feature.map.generated.resources.map_confirm_delete
+import com.pindover.feature.map.generated.resources.map_delete_spot_text
+import com.pindover.feature.map.generated.resources.map_delete_spot_text_locked
+import com.pindover.feature.map.generated.resources.map_delete_spot_text_trips
+import com.pindover.feature.map.generated.resources.map_delete_spot_title
+import com.pindover.feature.map.generated.resources.map_edit_spot_save
+import com.pindover.feature.map.generated.resources.map_leave_spot_confirm
+import com.pindover.feature.map.generated.resources.map_leave_spot_text
+import com.pindover.feature.map.generated.resources.map_leave_spot_title
+import com.pindover.feature.map.generated.resources.map_put_on_spotlight
+import com.pindover.feature.map.generated.resources.map_put_on_spotlight_text
+import com.pindover.feature.map.generated.resources.map_put_on_spotlight_text_private
+import com.pindover.feature.map.generated.resources.map_put_on_spotlight_title
+import com.pindover.feature.map.generated.resources.map_save_spot_text
+import com.pindover.feature.map.generated.resources.map_save_spot_title
+import com.pindover.feature.map.generated.resources.map_delete_day_message
+import com.pindover.feature.map.generated.resources.map_delete_day_title
+import com.pindover.feature.map.generated.resources.map_delete_others_content_title
+import com.pindover.feature.map.generated.resources.map_delete_others_stop_message
+import com.pindover.feature.map.generated.resources.map_delete_others_stop_title
+import com.pindover.feature.map.generated.resources.map_location_continue
+import com.pindover.feature.map.generated.resources.map_leave_trip_button
+import com.pindover.feature.map.generated.resources.map_leave_trip_message
+import com.pindover.feature.map.generated.resources.map_leave_trip_title
+import com.pindover.feature.map.generated.resources.map_location_explain_message
+import com.pindover.feature.map.generated.resources.map_location_explain_title
+import com.pindover.feature.map.generated.resources.map_location_open_settings
+import com.pindover.feature.map.generated.resources.map_location_settings_message
+import com.pindover.feature.map.generated.resources.map_location_settings_title
+import com.pindover.feature.map.presentation.map.BestOrderPreview
+import com.pindover.feature.map.presentation.map.LocationPrompt
+import com.pindover.feature.map.presentation.map.MapAction
+import com.pindover.feature.map.presentation.map.MapDialog
+import com.pindover.feature.map.presentation.map.preview.MapDialogPreviewStates
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The map screen's dialogs, one at a time; the report is a sheet, always composed so it can slide up and away. */
+@Composable
+internal fun MapDialogs(dialog: MapDialog?, onAction: (MapAction) -> Unit) {
+    val report = dialog as? MapDialog.Report
+    ReportSheet(
+        target = report?.target,
+        details = report?.details,
+        onReport = { reason -> onAction(MapAction.Dialog.SendReport(reason)) },
+        onDismiss = { onAction(MapAction.Dialog.DismissReport) },
+        isSending = report?.isSending == true,
+        name = report?.name,
+    )
+    when (dialog) {
+        null, is MapDialog.Report -> Unit
+        is MapDialog.LeaveTrip -> ConfirmDialog(
+            title = stringResource(Res.string.map_leave_trip_title),
+            // A public trip still shows to everyone, so "won't see it" would not be true (Shahin, 2026-12-05).
+            text = stringResource(if (dialog.isPublic) Res.string.map_leave_trip_message_public else Res.string.map_leave_trip_message, dialog.tripName),
+            confirm = Res.string.map_leave_trip_button,
+            onAction = onAction,
+        )
+        is MapDialog.ClearDay -> ConfirmDialog(
+            title = stringResource(Res.string.map_clear_day_title, dialog.dayNumber),
+            text = withMySpotsLine(stringResource(Res.string.map_clear_day_message, dialog.stopCount), dialog.hasMySpots),
+            confirm = Res.string.map_confirm_delete,
+            onAction = onAction,
+        )
+        is MapDialog.DeleteDay -> ConfirmDialog(
+            title = stringResource(Res.string.map_delete_day_title, dialog.dayNumber),
+            text = withMySpotsLine(stringResource(Res.string.map_delete_day_message, dialog.stopCount), dialog.hasMySpots),
+            confirm = Res.string.map_confirm_delete,
+            onAction = onAction,
+        )
+        is MapDialog.DeleteOthersStop -> ConfirmDialog(
+            title = stringResource(Res.string.map_delete_others_stop_title),
+            text = stringResource(Res.string.map_delete_others_stop_message, dialog.stopName.asString()),
+            confirm = Res.string.map_confirm_delete,
+            onAction = onAction,
+        )
+        is MapDialog.DeleteMyStop -> DeleteMyStopDialog(dialog, onAction)
+        is MapDialog.DeleteOthersContent -> AppDialog(
+            title = stringResource(Res.string.map_delete_others_content_title),
+            message = dialog.message.asString(),
+            confirmLabel = stringResource(Res.string.map_confirm_delete),
+            isDestructive = true,
+            onConfirm = { onAction(MapAction.Dialog.DeleteAnyway) },
+            onDismiss = { onAction(MapAction.Dialog.DismissDeleteAnyway) },
+        )
+        is MapDialog.PutOnSpotlight -> AppDialog(
+            title = stringResource(Res.string.map_put_on_spotlight_title, dialog.name),
+            // A private trip's stays private: said in the same line as its photos (Shahin, 2026-12-17).
+            message = stringResource(
+                if (dialog.isPrivateTrip) Res.string.map_put_on_spotlight_text_private else Res.string.map_put_on_spotlight_text,
+                dialog.days,
+            ),
+            confirmLabel = stringResource(Res.string.map_put_on_spotlight),
+            isBusy = dialog.isBusy,
+            onConfirm = { onAction(MapAction.Spot.ConfirmPutOnSpotlight) },
+            onDismiss = { onAction(MapAction.Spot.DismissPutOnSpotlight) },
+        )
+        // What goes with me is said, so leaving is never a surprise (truthful messages, Two worlds 2026-12-13).
+        is MapDialog.LeaveSpot -> AppDialog(
+            title = stringResource(Res.string.map_leave_spot_title, dialog.name),
+            message = stringResource(Res.string.map_leave_spot_text),
+            confirmLabel = stringResource(Res.string.map_leave_spot_confirm),
+            isDestructive = true,
+            isBusy = dialog.isBusy,
+            onConfirm = { onAction(MapAction.Spot.ConfirmLeave) },
+            onDismiss = { onAction(MapAction.Spot.DismissLeave) },
+        )
+        MapDialog.SaveSpotChanges -> AppDialog(
+            title = stringResource(Res.string.map_save_spot_title),
+            message = stringResource(Res.string.map_save_spot_text),
+            confirmLabel = stringResource(Res.string.map_edit_spot_save),
+            onConfirm = { onAction(MapAction.Spot.ConfirmSave) },
+            onDismiss = { onAction(MapAction.Spot.DismissSave) },
+        )
+        is MapDialog.DeleteSpot -> AppDialog(
+            title = stringResource(Res.string.map_delete_spot_title, dialog.name),
+            // True in every case (Shahin, 2026-12-17): my trips keep it only when I have a stop on it.
+            message = stringResource(
+                when {
+                    !dialog.keepsStops -> Res.string.map_delete_spot_text
+                    dialog.isLocked -> Res.string.map_delete_spot_text_locked
+                    else -> Res.string.map_delete_spot_text_trips
+                },
+            ),
+            confirmLabel = stringResource(Res.string.map_confirm_delete),
+            isDestructive = true,
+            isBusy = dialog.isBusy,
+            onConfirm = { onAction(MapAction.Spot.ConfirmDelete) },
+            onDismiss = { onAction(MapAction.Spot.DismissDelete) },
+        )
+        is MapDialog.Location -> AppDialog(
+            title = stringResource(
+                when (dialog.prompt) {
+                    LocationPrompt.Explain -> Res.string.map_location_explain_title
+                    LocationPrompt.OpenSettings -> Res.string.map_location_settings_title
+                },
+            ),
+            message = stringResource(
+                when (dialog.prompt) {
+                    LocationPrompt.Explain -> Res.string.map_location_explain_message
+                    LocationPrompt.OpenSettings -> Res.string.map_location_settings_message
+                },
+            ),
+            confirmLabel = stringResource(
+                when (dialog.prompt) {
+                    LocationPrompt.Explain -> Res.string.map_location_continue
+                    LocationPrompt.OpenSettings -> Res.string.map_location_open_settings
+                },
+            ),
+            onConfirm = { onAction(MapAction.Location.ConfirmPrompt) },
+            onDismiss = { onAction(MapAction.Location.DismissPrompt) },
+        )
+        is MapDialog.BestOrder -> BestOrderDialog(dialog.preview, onAction)
+        is MapDialog.LeaveAt -> LeaveAtDialog(dialog, onAction)
+    }
+}
+
+/** Clearing or deleting a day, or removing my content from a stop. */
+@Composable
+private fun ConfirmDialog(title: String, text: String, confirm: StringResource, onAction: (MapAction) -> Unit) = AppDialog(
+    title = title,
+    message = text,
+    confirmLabel = stringResource(confirm),
+    isDestructive = true,
+    onConfirm = { onAction(MapAction.Dialog.Confirm) },
+    onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
+)
+
+/** A day's dialog text, with "Spots you made stay in your Spots." when the day has a stop at one of my spots. */
+@Composable
+private fun withMySpotsLine(text: String, hasMySpots: Boolean): String =
+    if (hasMySpots) "$text ${stringResource(Res.string.map_my_spots_stay)}" else text
+
+/**
+ * Deleting my own stop at a spot I made: what happens to the spot. A public one stays on the map, said in one line with
+ * no photo talk (Shahin, 2026-12-09); one out of Spotlight or hidden stays in my Spots (Shahin, 2026-12-05); a trip spot
+ * goes with its last stop, and my photos of it with it (Shahin, 2026-12-13).
+ */
+@Composable
+private fun DeleteMyStopDialog(dialog: MapDialog.DeleteMyStop, onAction: (MapAction) -> Unit) = AppDialog(
+    title = stringResource(Res.string.map_delete_my_stop_title),
+    message = when {
+        dialog.isPublic -> stringResource(Res.string.map_delete_my_stop_public, dialog.spotName)
+        dialog.spotGoes -> stringResource(Res.string.map_delete_my_stop_goes, dialog.spotName)
+        else -> stringResource(Res.string.map_delete_my_stop_kept, dialog.spotName)
+    },
+    confirmLabel = stringResource(Res.string.map_confirm_delete),
+    isDestructive = true,
+    onConfirm = { onAction(MapAction.Dialog.Confirm) },
+    onDismiss = { onAction(MapAction.Dialog.DismissConfirm) },
+)
+
+/** The best order, for the user to look at before it's saved. */
+@Composable
+private fun BestOrderDialog(order: BestOrderPreview, onAction: (MapAction) -> Unit) {
+    // Free: by distance, with what Pindover Pro does instead. Pro: the minutes it saves.
+    val savedMinutes = order.savedMinutes?.takeIf { it > 0 }
+    val note = when {
+        !order.byTravelTime -> stringResource(Res.string.map_best_order_hint)
+        savedMinutes != null -> stringResource(Res.string.map_best_order_saved, savedMinutes)
+        else -> null
+    }
+    val haptics = rememberHaptics()
+    AppDialog(
+        title = stringResource(Res.string.map_best_order_title),
+        confirmLabel = stringResource(Res.string.map_best_order_apply),
+        // Saved like any reorder: shown at once, so it worked.
+        onConfirm = {
+            haptics.success()
+            onAction(MapAction.Dialog.ApplyBestOrder)
+        },
+        onDismiss = { onAction(MapAction.Dialog.DismissBestOrder) },
+    ) {
+        // AppDialog's column gives its children unbounded height; a non-filling weight bounds the scroll to what's left,
+        // and a height limit of its own covers iOS measuring the dialog now and then with no height limit at all.
+        Column(Modifier.weight(1f, fill = false).heightIn(max = BestOrderMaxHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+            order.stops.forEachIndexed { index, stop ->
+                Text("${index + 1}. ${stop.title.asString()}", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Preview
+@Composable
+private fun MapDialogsPreview(@PreviewParameter(MapDialogPreviewStates::class) dialog: MapDialog) {
+    PindoverTheme { MapDialogs(dialog = dialog, onAction = {}) }
+}
+
+@Preview
+@Composable
+private fun MapDialogsDarkPreview() {
+    PindoverTheme(darkTheme = true) { MapDialogs(dialog = MapDialogPreviewStates().values.first(), onAction = {}) }
+}
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun BestOrderDialogLandscapePreview() {
+    PindoverTheme(darkTheme = true) { MapDialogs(dialog = MapDialogPreviewStates().values.elementAt(7), onAction = {}) }
+}
+
+private val BestOrderMaxHeight = 480.dp

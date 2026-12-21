@@ -2,8 +2,8 @@ import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import java.util.Properties
 
 plugins {
-    id("tripinly.kmp.library")
-    id("tripinly.kmp.compose")
+    id("pindover.kmp.library")
+    id("pindover.kmp.compose")
     alias(libs.plugins.buildkonfig)
 }
 
@@ -54,7 +54,7 @@ kotlin {
 }
 
 buildkonfig {
-    packageName = "com.falcon.tripingly"
+    packageName = "com.pindover"
     objectName = "AppBuildConfig"
 
     defaultConfigs {

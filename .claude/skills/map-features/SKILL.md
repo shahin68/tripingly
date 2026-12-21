@@ -1,6 +1,6 @@
 ---
 name: map-features
-description: Use for any Tripinly map work on Android or iOS — Google Maps setup and style, hiding Google POIs, trip marker pins with photo thumbnails, in-view places from the backend, clustering, search, custom pins, route lines, places along the way, best route preview and OSM attribution.
+description: Use for any Pindover map work on Android or iOS — Google Maps setup and style, hiding Google POIs, trip marker pins with photo thumbnails, in-view places from the backend, clustering, search, custom pins, route lines, places along the way, best route preview and OSM attribution.
 ---
 
 # Map features
@@ -26,7 +26,7 @@ Read `docs/knowledge/05-maps-places-routing.md` first. Check `06-current-state.m
 
 **Thumbnail pins:** load the cover image with the image loader at the target pixel size, crop to a circle, draw border and order number, cache the result by (url, size, number, selected). Do this off the main thread. Placeholder pin until loaded.
 
-**Z-order:** trip markers > selected place > Tripinly places > along-the-way > OSM dots.
+**Z-order:** trip markers > selected place > Pindover places > along-the-way > OSM dots.
 
 **Clusters:** server clusters (`cluster: true`) → tap zooms in by 2 levels centered on it.
 

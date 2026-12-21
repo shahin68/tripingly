@@ -15,7 +15,7 @@ Every icon in the app is our own drawing, made from `kit.js` (the icon kit, appr
 `kit.js` holds:
 
 - `PARTS`: each part drawn once (`body` closed shapes, `out` lines, `inl` lines inside, `holes`, `dots`, `fills`, `cuts`, `cutFills`, `offPaths`, `w`). A part looks the same in every icon that has it.
-- `ICONS`: each icon as layers `[part, x, y, scale, knock]`. Names without `k_` are the screens' icons (`TripinlyIcons`); `k_` names are the kinds of places (`KindIcons`, used by `appIcon(id)`).
+- `ICONS`: each icon as layers `[part, x, y, scale, knock]`. Names without `k_` are the screens' icons (`PindoverIcons`); `k_` names are the kinds of places (`KindIcons`, used by `appIcon(id)`).
 
 Run from the repo root:
 
@@ -23,7 +23,7 @@ Run from the repo root:
 node docs/icons/build-icons.mjs
 ```
 
-It writes `core/designsystem/.../component/TripinlyIcons.kt`. `LineIcon.kt` beside it draws them (a `Painter`), the same way the canvas does. Never edit `TripinlyIcons.kt` by hand.
+It writes `core/designsystem/.../component/PindoverIcons.kt`. `LineIcon.kt` beside it draws them (a `Painter`), the same way the canvas does. Never edit `PindoverIcons.kt` by hand.
 
 ## Changing or adding an icon
 

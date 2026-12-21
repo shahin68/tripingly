@@ -29,10 +29,10 @@
     <string name="map_change_not_saved">Deine Änderung an den Stopps wurde nicht gespeichert. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="map_retry">Erneut versuchen</string>
     <string name="map_location_explain_title">Deinen Standort zeigen</string>
-    <string name="map_location_explain_message">Tripinly nutzt deinen Standort, um dir auf der Karte zu zeigen, wo du bist.</string>
+    <string name="map_location_explain_message">Pindover nutzt deinen Standort, um dir auf der Karte zu zeigen, wo du bist.</string>
     <string name="map_location_continue">Weiter</string>
-    <string name="map_location_settings_title">Standort für Tripinly ist aus</string>
-    <string name="map_location_settings_message">Damit die Karte zeigt, wo du bist, erlaube Tripinly den Standortzugriff in den Einstellungen.</string>
+    <string name="map_location_settings_title">Standort für Pindover ist aus</string>
+    <string name="map_location_settings_message">Damit die Karte zeigt, wo du bist, erlaube Pindover den Standortzugriff in den Einstellungen.</string>
     <string name="map_location_open_settings">Einstellungen öffnen</string>
     <string name="map_place_add_to_day">Zu Tag %1$d hinzufügen</string>
     <string name="map_place_opening_hours">Öffnungszeiten</string>
@@ -64,9 +64,9 @@
     <string name="map_photo_remove">Entfernen</string>
     <string name="map_close">Schließen</string>
     <string name="map_camera_take_photo">Foto aufnehmen</string>
-    <string name="map_camera_permission_message">Erlaube Tripinly die Kamera, um Fotos für deine Stopps aufzunehmen.</string>
+    <string name="map_camera_permission_message">Erlaube Pindover die Kamera, um Fotos für deine Stopps aufzunehmen.</string>
     <string name="map_camera_allow">Kamera erlauben</string>
-    <string name="map_camera_settings_message">Die Kamera ist für Tripinly aus. Erlaube sie in den Einstellungen, um Fotos für deine Stopps aufzunehmen.</string>
+    <string name="map_camera_settings_message">Die Kamera ist für Pindover aus. Erlaube sie in den Einstellungen, um Fotos für deine Stopps aufzunehmen.</string>
     <string name="map_camera_open_settings">Einstellungen öffnen</string>
     <string name="map_camera_unavailable">Dieses Gerät hat keine Kamera.</string>
     <string name="map_camera_failed">Das Foto konnte nicht aufgenommen werden. Versuche es erneut.</string>

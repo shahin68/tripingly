@@ -1,12 +1,12 @@
 <resources>
-    <string name="paywall_title">Tripinly Pro</string>
+    <string name="paywall_title">Pindover Pro</string>
     <string name="paywall_offers_failed">Nem sikerült betölteni az árakat. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
     <string name="paywall_retry">Újra</string>
     <string name="paywall_unavailable">Az alkalmazás ezen verziójában nem lehet vásárolni.</string>
-    <string name="paywall_welcome">Üdv a Tripinly Pro-ban!</string>
+    <string name="paywall_welcome">Üdv a Pindover Pro-ban!</string>
     <string name="paywall_confirming">Köszönjük! Megerősítjük a vásárlásod. A Pro hamarosan bekapcsol.</string>
     <string name="paywall_pending">A fizetésed jóváhagyásra vár. A Pro a fizetés után kapcsol be.</string>
-    <string name="paywall_nothing_to_restore">Ezen az áruházi fiókon nem található korábbi Tripinly Pro vásárlás.</string>
+    <string name="paywall_nothing_to_restore">Ezen az áruházi fiókon nem található korábbi Pindover Pro vásárlás.</string>
     <string name="paywall_error_purchase">Nem sikerült befejezni a vásárlást.</string>
     <string name="paywall_error_restore">Nem sikerült visszaállítani a vásárlásaidat.</string>
     <string name="paywall_error_not_allowed">Ezen az eszközön vagy áruházi fiókon nem engedélyezett a vásárlás.</string>

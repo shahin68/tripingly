@@ -29,10 +29,10 @@
     <string name="map_change_not_saved">Your change to the stops was not saved. Check your connection and try again.</string>
     <string name="map_retry">Retry</string>
     <string name="map_location_explain_title">Show where you are</string>
-    <string name="map_location_explain_message">Tripinly uses your location to show where you are on the map.</string>
+    <string name="map_location_explain_message">Pindover uses your location to show where you are on the map.</string>
     <string name="map_location_continue">Continue</string>
-    <string name="map_location_settings_title">Location is off for Tripinly</string>
-    <string name="map_location_settings_message">To show where you are on the map, allow location for Tripinly in Settings.</string>
+    <string name="map_location_settings_title">Location is off for Pindover</string>
+    <string name="map_location_settings_message">To show where you are on the map, allow location for Pindover in Settings.</string>
     <string name="map_location_open_settings">Open settings</string>
     <string name="map_place_add_to_day">Add to day %1$d</string>
     <string name="map_place_opening_hours">Opening hours</string>
@@ -64,9 +64,9 @@
     <string name="map_photo_remove">Remove</string>
     <string name="map_close">Close</string>
     <string name="map_camera_take_photo">Take photo</string>
-    <string name="map_camera_permission_message">Allow Tripinly to use the camera to take photos for your stops.</string>
+    <string name="map_camera_permission_message">Allow Pindover to use the camera to take photos for your stops.</string>
     <string name="map_camera_allow">Allow camera</string>
-    <string name="map_camera_settings_message">The camera is off for Tripinly. Allow it in Settings to take photos for your stops.</string>
+    <string name="map_camera_settings_message">The camera is off for Pindover. Allow it in Settings to take photos for your stops.</string>
     <string name="map_camera_open_settings">Open settings</string>
     <string name="map_camera_unavailable">This device has no camera.</string>
     <string name="map_camera_failed">The photo couldn’t be taken. Try again.</string>

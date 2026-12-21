@@ -1,4 +1,4 @@
-# Pinigle brand
+# Pindover brand
 
 Open `index.html` in any browser. Nothing else is needed: no build, no server, no internet.
 
