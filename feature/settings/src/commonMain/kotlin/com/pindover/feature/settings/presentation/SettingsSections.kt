@@ -214,7 +214,7 @@ internal fun LinkRow(label: String, onClick: () -> Unit, detail: String? = null,
 
 /** The whole row toggles, so the target is large enough and screen readers read it as one switch. */
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, detail: String? = null) {
+internal fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, detail: String? = null) {
     val haptics = rememberHaptics()
     Row(
         modifier = Modifier

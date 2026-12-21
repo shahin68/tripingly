@@ -8,7 +8,8 @@ struct ComposeView: UIViewControllerRepresentable {
             nativeSignIn: AppNativeSignIn.shared,
             googleMaps: AppGoogleMapsSdk.shared,
             push: AppNativePush.shared,
-            purchases: AppNativePurchases.shared
+            purchases: AppNativePurchases.shared,
+            crashReports: AppNativeCrashReports.shared
         )
     }
 

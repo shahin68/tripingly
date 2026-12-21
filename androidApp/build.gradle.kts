@@ -4,6 +4,7 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.firebaseCrashlytics)
 }
 
 val localProperties = Properties().apply {
@@ -14,8 +15,8 @@ val localProperties = Properties().apply {
 }
 val mapsApiKey = localProperties.getProperty("MAPS_API_KEY") ?: ""
 
-// Firebase (push) from the values in google-services.json, which stays out of the repo. Without them
-// (CI, a fresh checkout) the app runs without push.
+// Firebase (push, Crashlytics) from the values in google-services.json, which stays out of the repo. Without them
+// (CI, a fresh checkout) the app runs without push and crash reports.
 fun firebaseValue(name: String) = "\"" + (localProperties.getProperty("firebase.$name") ?: "") + "\""
 
 // RevenueCat's public Android key (Test Store key until the Play Store app exists). Without it the app
@@ -36,6 +37,7 @@ dependencies {
     implementation(libs.koin.android)
     implementation(project.dependencies.platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    implementation(libs.firebase.crashlytics)
     implementation(libs.revenuecat.purchases)
 
     implementation(libs.compose.uiToolingPreview)

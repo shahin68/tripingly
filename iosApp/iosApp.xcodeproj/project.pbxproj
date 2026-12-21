@@ -10,6 +10,7 @@
 		44B129E7A140D9B57DC518AF /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 4CE9E47718D8932803B69B5F /* GoogleSignIn */; };
 		5A1C0E2B9D4F7A3E8B6C1D20 /* GoogleMaps in Frameworks */ = {isa = PBXBuildFile; productRef = 6B2D1F3CAE5084F9C7D2E31A /* GoogleMaps */; };
 		8D3F1A2C4B5E6F7081929AB0 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = AF5B3C4E6D7081A2B3C4D5E2 /* FirebaseMessaging */; };
+		1C7E2A3B4D5F60718293A4B5 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 2D8F3B4C5E6071829304B5C6 /* FirebaseCrashlytics */; };
 		F3E4D5C6B7A89980A7C6D5E4 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = E2D3C4B5A69788796B5C4D3E /* RevenueCat */; };
 /* End PBXBuildFile section */
 
@@ -51,6 +52,7 @@
 				44B129E7A140D9B57DC518AF /* GoogleSignIn in Frameworks */,
 				5A1C0E2B9D4F7A3E8B6C1D20 /* GoogleMaps in Frameworks */,
 				8D3F1A2C4B5E6F7081929AB0 /* FirebaseMessaging in Frameworks */,
+				1C7E2A3B4D5F60718293A4B5 /* FirebaseCrashlytics in Frameworks */,
 				F3E4D5C6B7A89980A7C6D5E4 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -86,6 +88,7 @@
 				DC00EB67F29A124E5DB4084D /* Sources */,
 				A3FBB68F33F72597CFA073AD /* Frameworks */,
 				AE76B87C81E8EB20FE61F7B0 /* Resources */,
+				3E904C5D6F718293A415C6D7 /* Upload Crashlytics Symbols */,
 			);
 			buildRules = (
 			);
@@ -99,6 +102,7 @@
 				4CE9E47718D8932803B69B5F /* GoogleSignIn */,
 				6B2D1F3CAE5084F9C7D2E31A /* GoogleMaps */,
 				AF5B3C4E6D7081A2B3C4D5E2 /* FirebaseMessaging */,
+				2D8F3B4C5E6071829304B5C6 /* FirebaseCrashlytics */,
 				E2D3C4B5A69788796B5C4D3E /* RevenueCat */,
 			);
 			productName = iosApp;
@@ -175,6 +179,25 @@
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
 		};
+		3E904C5D6F718293A415C6D7 /* Upload Crashlytics Symbols */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
+			);
+			name = "Upload Crashlytics Symbols";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Sends the dSYM to Crashlytics so crash stacks are readable. Builds without firebase.ios.appId in\n# local.properties (CI, a fresh checkout) have no Crashlytics and skip it.\nAPP_ID=$(grep '^firebase.ios.appId=' \"$SRCROOT/../local.properties\" 2>/dev/null | cut -d= -f2)\n[ -z \"$APP_ID\" ] && exit 0\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/upload-symbols\" -ai \"$APP_ID\" -p ios \"$DWARF_DSYM_FOLDER_PATH/$DWARF_DSYM_FILE_NAME\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -224,7 +247,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -443,6 +466,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D1C2B3A4958677685A4B3C2D /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
+		};
+		2D8F3B4C5E6071829304B5C6 /* FirebaseCrashlytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9E4A2B3D5C6F708192A3B4C1 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCrashlytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

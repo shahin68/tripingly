@@ -45,6 +45,8 @@ import com.pindover.core.ui.UiText
 import com.pindover.feature.settings.generated.resources.Res
 import com.pindover.feature.settings.generated.resources.settings_about
 import com.pindover.feature.settings.generated.resources.settings_blocked
+import com.pindover.feature.settings.generated.resources.settings_crash_reports
+import com.pindover.feature.settings.generated.resources.settings_crash_reports_detail
 import com.pindover.feature.settings.generated.resources.settings_data
 import com.pindover.feature.settings.generated.resources.settings_delete_account
 import com.pindover.feature.settings.generated.resources.settings_new_trips
@@ -156,6 +158,17 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                 SettingsSection(stringResource(Res.string.settings_privacy))
                 SettingsCard {
                     LinkRow(stringResource(Res.string.settings_blocked), icon = PindoverIcons.Block, onClick = onOpenBlocked)
+                }
+                // Its own card, since its label has no icon to line up with the row above.
+                state.crashReports?.let { enabled ->
+                    SettingsCard {
+                        SwitchRow(
+                            label = stringResource(Res.string.settings_crash_reports),
+                            detail = stringResource(Res.string.settings_crash_reports_detail),
+                            checked = enabled,
+                            onCheckedChange = { onAction(Action.CrashReportsChanged(it)) },
+                        )
+                    }
                 }
 
                 SettingsSection(stringResource(Res.string.settings_data))

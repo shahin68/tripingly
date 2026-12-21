@@ -22,6 +22,7 @@ not measured yet.
 | [RevenueCat](https://www.revenuecat.com/pricing) | Checks store receipts, tells us who is Pro | app, api, worker | Free | 1% of tracked revenue past $2,500 a month | $2,500 monthly revenue | No |
 | [Resend](https://resend.com/pricing) | Transactional email | worker | Not set up (needs our domain) | Free; Pro $20 a month | 3,000 emails a month, 100 a day | Set up at release |
 | Firebase Cloud Messaging | Push on Android and iOS | worker, app | Free | $0 | None for us | No |
+| Firebase Crashlytics | Crash reports on Android and iOS (off switch in Settings) | app | Free | $0 | None for us | No |
 | Google Maps SDK + Cloud map styles | Draws the map (Map IDs) | app | Google Cloud project pindover-ceb37 (keys "Pindover Android maps" / "Pindover iOS maps", only the two Maps SDKs enabled) | Mobile SDK maps are free (check the billing page) | None known | No |
 | Google and Apple sign-in | Sign-in | app, api | Free | $0 | None | No |
 | Apple Developer Program | iOS release, push keys, Sign in with Apple | release | Not yet | $99 a year | | At release |

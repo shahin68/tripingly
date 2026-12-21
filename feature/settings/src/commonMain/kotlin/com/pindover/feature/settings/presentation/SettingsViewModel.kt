@@ -10,6 +10,7 @@ import com.pindover.core.data.account.SessionRepository
 import com.pindover.core.data.billing.ProRepository
 import com.pindover.core.data.account.SocialSignIn
 import com.pindover.core.data.account.SocialSignInResult
+import com.pindover.core.data.crash.CrashReports
 import com.pindover.core.data.push.SystemNotificationChannels
 import com.pindover.core.model.account.DataExport
 import com.pindover.core.model.account.IdentityProof
@@ -40,8 +41,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings: Pindover Pro, default trip visibility, which pushes arrive, a copy of my data, legal documents,
- * sign-out and account deletion. The server holds every setting; nothing is kept on the device.
+ * Settings: Pindover Pro, default trip visibility, which pushes arrive, crash reports, a copy of my data,
+ * legal documents, sign-out and account deletion. The server holds every setting except crash reports,
+ * which Crashlytics keeps on the device.
  */
 class SettingsViewModel(
     private val sessionRepository: SessionRepository,
@@ -55,9 +57,13 @@ class SettingsViewModel(
     private val languageTag: () -> String,
     /** The phone's own switch per kind (Android channels); null where the phone has none (iOS). */
     private val systemChannels: SystemNotificationChannels? = null,
+    /** Null in builds without Firebase: no switch. */
+    private val crashReports: CrashReports? = null,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(State(appVersion = appVersion, appleAvailable = socialSignIn.appleAvailable))
+    private val _uiState = MutableStateFlow(
+        State(appVersion = appVersion, appleAvailable = socialSignIn.appleAvailable, crashReports = crashReports?.isEnabled),
+    )
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
     /** The default the server last confirmed; the toggle falls back to it when a change fails. */
@@ -100,6 +106,10 @@ class SettingsViewModel(
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
             Action.OpenCredits -> _uiState.update { it.copy(isCreditsOpen = true) }
             Action.CloseCredits -> _uiState.update { it.copy(isCreditsOpen = false) }
+            is Action.CrashReportsChanged -> crashReports?.let { reports ->
+                reports.setEnabled(action.enabled)
+                _uiState.update { it.copy(crashReports = action.enabled) }
+            }
             is Action.Notifications -> onNotificationsAction(action)
             is Action.Account -> onAccountAction(action)
         }
@@ -264,6 +274,8 @@ class SettingsViewModel(
         val appleAvailable: Boolean = false,
         /** The credits and licences sheet. */
         val isCreditsOpen: Boolean = false,
+        /** The crash reports switch; null hides it (the build has no Crashlytics). */
+        val crashReports: Boolean? = null,
         val message: UiText? = null,
     )
 
@@ -296,6 +308,7 @@ class SettingsViewModel(
         data object DismissMessage : Action
         data object OpenCredits : Action
         data object CloseCredits : Action
+        data class CrashReportsChanged(val enabled: Boolean) : Action
 
         sealed interface Notifications : Action {
             data class Changed(val type: NotificationType, val enabled: Boolean) : Notifications
