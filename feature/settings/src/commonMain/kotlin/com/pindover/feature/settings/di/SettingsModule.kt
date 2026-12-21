@@ -20,6 +20,7 @@ val settingsModule = module {
             appVersion = get<ApiConfig>().client.substringAfter('/'),
             languageTag = { Locale.current.toLanguageTag() },
             systemChannels = getOrNull(),
+            crashReports = getOrNull(),
         )
     }
 }

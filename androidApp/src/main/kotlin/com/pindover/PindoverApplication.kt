@@ -3,8 +3,10 @@ package com.pindover
 import android.app.Application
 import com.pindover.billing.RevenueCatPurchases
 import com.pindover.core.data.billing.StorePurchases
+import com.pindover.core.data.crash.CrashReports
 import com.pindover.core.data.push.PushMessaging
 import com.pindover.core.data.push.SystemNotificationChannels
+import com.pindover.crash.FirebaseCrashReports
 import com.pindover.di.initKoin
 import com.pindover.push.AndroidNotificationChannels
 import com.pindover.push.FcmPushMessaging
@@ -26,6 +28,8 @@ class PindoverApplication : Application() {
                     module {
                         single<PushMessaging> { FcmPushMessaging() }
                         single<SystemNotificationChannels> { AndroidNotificationChannels(this@PindoverApplication) }
+                        // Crashlytics starts with Firebase.
+                        single<CrashReports> { FirebaseCrashReports() }
                     },
                 )
             }

@@ -58,6 +58,8 @@
     <!-- Blocked people -->
     <string name="settings_privacy">Adatvédelem</string>
     <string name="settings_blocked">Letiltott emberek</string>
+    <string name="settings_crash_reports">Hibajelentések küldése</string>
+    <string name="settings_crash_reports_detail">Segít kijavítani az összeomlásokat. Rólad és az utazásaidról semmit nem küldünk.</string>
     <string name="settings_blocked_hint">Nem látják az utazásaidat, hozzászólásaidat és a profilodat, és te sem az övéiket.</string>
     <string name="settings_blocked_empty">Még senkit sem tiltottál le.</string>
     <string name="settings_unblock">Feloldás</string>

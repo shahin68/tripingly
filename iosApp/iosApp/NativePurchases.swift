@@ -111,7 +111,7 @@ final class AppNativePurchases: NativePurchases {
 
     #if canImport(RevenueCat)
     /// RevenueCat's entitlement that is Pindover Pro.
-    private static let proEntitlement = "tripinly_pro"
+    private static let proEntitlement = "pindover_pro"
 
     private static func name(of error: Error) -> String {
         switch error as? RevenueCat.ErrorCode {

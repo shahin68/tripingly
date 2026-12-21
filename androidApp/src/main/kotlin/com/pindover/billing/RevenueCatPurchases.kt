@@ -97,7 +97,7 @@ internal class RevenueCatPurchases(private val currentActivity: () -> Activity?)
 
     companion object {
         /** RevenueCat's entitlement that is Pindover Pro. */
-        private const val PRO_ENTITLEMENT = "tripinly_pro"
+        private const val PRO_ENTITLEMENT = "pindover_pro"
 
         /**
          * Starts RevenueCat with the key from `local.properties` and keeps track of the activity on screen.

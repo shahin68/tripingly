@@ -7,6 +7,7 @@ import com.pindover.core.data.account.FakeAccountBackend
 import com.pindover.core.data.account.SocialSignIn
 import com.pindover.core.data.account.SocialSignInResult
 import com.pindover.core.data.billing.FakeProRepository
+import com.pindover.core.data.crash.CrashReports
 import com.pindover.core.data.push.SystemNotificationChannels
 import com.pindover.core.model.account.DataExportStatus
 import com.pindover.core.model.account.IdentityProof
@@ -76,11 +77,21 @@ class SettingsViewModelTest {
         }
     }
 
+    /** [sent] is what the SDK keeps (not `enabled`: its setter would clash with setEnabled on the JVM). */
+    private class FakeCrashReports(var sent: Boolean = true) : CrashReports {
+        override val isEnabled get() = sent
+
+        override fun setEnabled(enabled: Boolean) {
+            sent = enabled
+        }
+    }
+
     private fun TestScope.viewModel(
         account: FakeAccountBackend,
         repository: AccountRepository = account,
         socialSignIn: SocialSignIn = FakeSocialSignIn(),
         systemChannels: SystemNotificationChannels? = null,
+        crashReports: CrashReports? = null,
     ) = SettingsViewModel(
         sessionRepository = account,
         proRepository = FakeProRepository(account, backgroundScope),
@@ -89,7 +100,24 @@ class SettingsViewModelTest {
         appVersion = "1.0",
         languageTag = { "en" },
         systemChannels = systemChannels,
+        crashReports = crashReports,
     )
+
+    @Test
+    fun crashReportsSwitch_showsTheSdksChoiceAndTurnsItOff() = runTest {
+        val reports = FakeCrashReports()
+        val viewModel = viewModel(signedIn(), crashReports = reports)
+        assertEquals(true, viewModel.uiState.value.crashReports)
+
+        viewModel.onAction(Action.CrashReportsChanged(false))
+        assertEquals(false, reports.sent)
+        assertEquals(false, viewModel.uiState.value.crashReports)
+    }
+
+    @Test
+    fun withoutCrashlytics_theSwitchIsHidden() = runTest {
+        assertNull(viewModel(signedIn()).uiState.value.crashReports)
+    }
 
     @Test
     fun aKindTurnedOffInThePhone_showsOffAndOpensThePhonesPage() = runTest {

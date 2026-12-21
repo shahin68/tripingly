@@ -58,6 +58,8 @@
     <!-- Blocked people -->
     <string name="settings_privacy">Privacy</string>
     <string name="settings_blocked">Blocked people</string>
+    <string name="settings_crash_reports">Send crash reports</string>
+    <string name="settings_crash_reports_detail">Helps us fix crashes. Nothing about you or your trips is sent.</string>
     <string name="settings_blocked_hint">They can’t see your trips, comments or profile, and you don’t see theirs.</string>
     <string name="settings_blocked_empty">You haven’t blocked anyone.</string>
     <string name="settings_unblock">Unblock</string>
