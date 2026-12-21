@@ -77,11 +77,12 @@ class SettingsViewModelTest {
         }
     }
 
-    private class FakeCrashReports(var enabled: Boolean = true) : CrashReports {
-        override val isEnabled get() = enabled
+    /** [sent] is what the SDK keeps (not `enabled`: its setter would clash with setEnabled on the JVM). */
+    private class FakeCrashReports(var sent: Boolean = true) : CrashReports {
+        override val isEnabled get() = sent
 
         override fun setEnabled(enabled: Boolean) {
-            this.enabled = enabled
+            sent = enabled
         }
     }
 
@@ -109,7 +110,7 @@ class SettingsViewModelTest {
         assertEquals(true, viewModel.uiState.value.crashReports)
 
         viewModel.onAction(Action.CrashReportsChanged(false))
-        assertEquals(false, reports.enabled)
+        assertEquals(false, reports.sent)
         assertEquals(false, viewModel.uiState.value.crashReports)
     }
 
