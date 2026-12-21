@@ -5,13 +5,13 @@
 	<key>CFBundleDisplayName</key>
 	<string>Pindover</string>
 	<key>GIDClientID</key>
-	<string>701382723942-5qhganccf2gdk1fh69t0p9vpi3rs4fd6.apps.googleusercontent.com</string>
+	<string>794910583395-scv2qhv626v0b99ur5ni1ajghd1a2gtg.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.701382723942-5qhganccf2gdk1fh69t0p9vpi3rs4fd6</string>
+				<string>com.googleusercontent.apps.794910583395-scv2qhv626v0b99ur5ni1ajghd1a2gtg</string>
 			</array>
 		</dict>
 	</array>
