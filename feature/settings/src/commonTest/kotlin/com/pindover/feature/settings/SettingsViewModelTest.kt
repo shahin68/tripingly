@@ -77,9 +77,11 @@ class SettingsViewModelTest {
         }
     }
 
-    private class FakeCrashReports(override var isEnabled: Boolean = true) : CrashReports {
+    private class FakeCrashReports(var enabled: Boolean = true) : CrashReports {
+        override val isEnabled get() = enabled
+
         override fun setEnabled(enabled: Boolean) {
-            isEnabled = enabled
+            this.enabled = enabled
         }
     }
 
@@ -107,7 +109,7 @@ class SettingsViewModelTest {
         assertEquals(true, viewModel.uiState.value.crashReports)
 
         viewModel.onAction(Action.CrashReportsChanged(false))
-        assertEquals(false, reports.isEnabled)
+        assertEquals(false, reports.enabled)
         assertEquals(false, viewModel.uiState.value.crashReports)
     }
 
