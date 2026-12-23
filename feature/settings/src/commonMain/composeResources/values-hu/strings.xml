@@ -69,9 +69,10 @@
     <string name="settings_delete_gone_profile">A profilod</string>
     <string name="settings_delete_gone_trips">Az utazásaid, mindenkinek, aki benne van</string>
     <string name="settings_delete_gone_content">A fotóid, hozzászólásaid és kedveléseid</string>
-    <string name="settings_delete_gone_spots">A helyeid, a térképről</string>
+    <string name="settings_delete_gone_spots">A helyeid, kivéve ha mások is hozzájuk adtak</string>
     <string name="settings_delete_stays_title">Ezek megmaradnak másoknak</string>
     <string name="settings_delete_stays_stops">A megállók, amiket az ő utazásaikhoz adtál, a neved nélkül</string>
+    <string name="settings_delete_stays_spots">Helyek, amelyekhez mások is hozzáadtak, a neved nélkül</string>
     <string name="settings_delete_stays_theirs">Az ő megállóik a helyeidnél</string>
     <string name="settings_credits_open">Az összes forrás</string>
     <string name="settings_credits_data">Adatok és szolgáltatások</string>

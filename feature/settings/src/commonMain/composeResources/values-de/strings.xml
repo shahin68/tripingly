@@ -69,9 +69,10 @@
     <string name="settings_delete_gone_profile">Dein Profil</string>
     <string name="settings_delete_gone_trips">Deine Reisen, für alle darin</string>
     <string name="settings_delete_gone_content">Deine Fotos, Kommentare und Likes</string>
-    <string name="settings_delete_gone_spots">Deine Spots, von der Karte</string>
+    <string name="settings_delete_gone_spots">Deine Spots, außer andere haben etwas hinzugefügt</string>
     <string name="settings_delete_stays_title">Das bleibt für andere</string>
     <string name="settings_delete_stays_stops">Stopps, die du zu ihren Reisen hinzugefügt hast, ohne deinen Namen</string>
+    <string name="settings_delete_stays_spots">Spots, zu denen andere etwas hinzugefügt haben, ohne deinen Namen</string>
     <string name="settings_delete_stays_theirs">Ihre Stopps an deinen Spots</string>
     <string name="settings_credits_open">Alle Quellen ansehen</string>
     <string name="settings_credits_data">Daten und Dienste</string>
