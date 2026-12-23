@@ -192,9 +192,11 @@ internal fun <T : Any> PlanSheet(
                 .then(if (fadesCut) Modifier.bottomFadingEdge(amount = { state.pulledDownFraction() }) else Modifier)
                 .pulledDown(state, peek, half),
         ) {
-            Spacer(Modifier.height(PlanSheetTop))
-            // In a short window (landscape) the expanded plan scrolls.
-            Box(modifier = Modifier.verticalScroll(scroll)) { content(shown) }
+            // In a short window (landscape) the expanded plan scrolls, its top gap with it, so nothing is cut below the card's top edge.
+            Column(modifier = Modifier.verticalScroll(scroll)) {
+                Spacer(Modifier.height(PlanSheetTop))
+                content(shown)
+            }
         }
     }
 }

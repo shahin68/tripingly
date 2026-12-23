@@ -24,6 +24,7 @@ import com.pindover.feature.settings.generated.resources.settings_delete_gone_co
 import com.pindover.feature.settings.generated.resources.settings_delete_gone_spots
 import com.pindover.feature.settings.generated.resources.settings_delete_stays_title
 import com.pindover.feature.settings.generated.resources.settings_delete_stays_stops
+import com.pindover.feature.settings.generated.resources.settings_delete_stays_spots
 import com.pindover.feature.settings.generated.resources.settings_delete_stays_theirs
 import com.pindover.feature.settings.generated.resources.settings_delete_message
 import com.pindover.feature.settings.generated.resources.settings_delete_title
@@ -71,7 +72,11 @@ internal fun AccountConfirmation(state: AccountDialogState, appleAvailable: Bool
             )
             BulletList(
                 stringResource(Res.string.settings_delete_stays_title),
-                listOf(stringResource(Res.string.settings_delete_stays_stops), stringResource(Res.string.settings_delete_stays_theirs)),
+                listOf(
+                    stringResource(Res.string.settings_delete_stays_stops),
+                    stringResource(Res.string.settings_delete_stays_spots),
+                    stringResource(Res.string.settings_delete_stays_theirs),
+                ),
             )
             Text(stringResource(Res.string.settings_delete_message), style = MaterialTheme.typography.bodyMedium)
         }
