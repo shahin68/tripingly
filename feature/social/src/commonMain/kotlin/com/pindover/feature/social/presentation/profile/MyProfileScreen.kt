@@ -86,6 +86,14 @@ internal fun MyProfileScreen(
         },
         isError = message !is UiText.Note,
     )
+    photo.rename?.let {
+        ChangeNameDialog(
+            rename = it,
+            currentName = photo.name,
+            onDismiss = { onPhotoAction(MyProfilePhotoViewModel.Action.Rename.Dismiss) },
+            onConfirm = { onPhotoAction(MyProfilePhotoViewModel.Action.Rename.Save) },
+        )
+    }
     // Around everything, so the error screen pulls too, like Try again (Shahin, 2026-11-23); its spinner shows for a
     // reload of a profile or an error already on screen, not the first load's skeleton.
     AppPullToRefresh(
@@ -128,6 +136,7 @@ internal fun MyProfileScreen(
                             onOpenList = onOpenList,
                             modifier = Modifier.animateItem(),
                             onOpenStar = onOpenStar,
+                            onChangeName = { onPhotoAction(MyProfilePhotoViewModel.Action.Rename.Open) },
                         ) {
                             NotificationsButton(hasBadge = hasUnseenNotifications, onClick = onOpenNotifications)
                         }

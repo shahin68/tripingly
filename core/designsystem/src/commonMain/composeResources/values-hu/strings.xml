@@ -55,6 +55,7 @@
 
     <!-- Profile photo -->
     <string name="profile_photo_edit">Profilkép módosítása</string>
+    <string name="profile_change_name">Név módosítása</string>
     <string name="profile_photo_choose">Fotó kiválasztása</string>
     <string name="profile_photo_remove">Fotó eltávolítása</string>
     <!-- Trust star on an avatar -->

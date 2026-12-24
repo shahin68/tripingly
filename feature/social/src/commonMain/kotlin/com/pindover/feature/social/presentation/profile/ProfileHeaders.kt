@@ -48,22 +48,26 @@ internal fun MyProfileHeader(
     onOpenList: (PeopleList) -> Unit,
     modifier: Modifier = Modifier,
     onOpenStar: () -> Unit = {},
+    onChangeName: (() -> Unit)? = null,
     action: @Composable () -> Unit = {},
 ) {
+    // The session's name when it has one, so a change shows before the profile reloads.
+    val name = photo.name ?: profile.user.displayName
     Surface(modifier = modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Column(Modifier.padding(HeaderPadding), verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small + MaterialTheme.spacing.extraSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
                 EditableAvatar(
-                    name = profile.user.displayName,
+                    name = name,
                     photo = photo.photo,
                     isSaving = photo.isSaving,
                     onChoose = onChoosePhoto,
                     onRemove = onRemovePhoto,
                     trusted = profile.user.trusted,
                     onStarClick = onOpenStar,
+                    onChangeName = onChangeName,
                 )
                 Column(Modifier.weight(1f)) {
-                    Text(profile.user.displayName, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
+                    Text(name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.skeletonText())
                     Text("@${profile.user.username}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.skeletonText())
                 }
                 action()
