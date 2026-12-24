@@ -67,6 +67,10 @@
     <string name="social_join_requested">Request sent. The owner decides.</string>
     <string name="social_join_declined">The owner declined your request to join.</string>
     <string name="social_error_join">Couldn’t send your request to join.</string>
+    <string name="social_change_name_title">Change name</string>
+    <string name="social_change_name_save">Save</string>
+    <string name="social_change_name_hint">How others see you</string>
+    <string name="social_error_change_name">Couldn’t change your name.</string>
     <string name="social_error_profile_photo">Couldn’t save your profile photo.</string>
     <string name="social_error_profile_photo_remove">Couldn’t remove your profile photo.</string>
     <string name="social_trip_private">Private</string>

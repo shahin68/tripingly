@@ -67,6 +67,10 @@
     <string name="social_join_requested">Kérés elküldve. A tulajdonos dönt.</string>
     <string name="social_join_declined">A tulajdonos elutasította a csatlakozási kérésedet.</string>
     <string name="social_error_join">Nem sikerült elküldeni a csatlakozási kérést.</string>
+    <string name="social_change_name_title">Név módosítása</string>
+    <string name="social_change_name_save">Mentés</string>
+    <string name="social_change_name_hint">Így látnak mások</string>
+    <string name="social_error_change_name">Nem sikerült módosítani a nevedet.</string>
     <string name="social_error_profile_photo">Nem sikerült menteni a profilképedet.</string>
     <string name="social_error_profile_photo_remove">Nem sikerült eltávolítani a profilképedet.</string>
     <string name="social_trip_private">Privát</string>

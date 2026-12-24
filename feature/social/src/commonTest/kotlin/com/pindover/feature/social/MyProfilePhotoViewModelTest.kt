@@ -77,4 +77,68 @@ class MyProfilePhotoViewModelTest {
         assertFalse(viewModel.uiState.value.isSaving)
         assertNotNull(viewModel.uiState.value.message)
     }
+
+    @Test
+    fun changingMyName_showsItAndClosesTheDialog() = runTest {
+        val backend = signedIn()
+        val viewModel = MyProfilePhotoViewModel(backend, backend)
+        advanceUntilIdle()
+        assertEquals("Me", viewModel.uiState.value.name)
+
+        viewModel.onAction(Action.Rename.Open)
+        val rename = assertNotNull(viewModel.uiState.value.rename)
+        assertEquals("Me", rename.field.text.toString())
+        rename.field.edit { replace(0, length, "  New me ") }
+        viewModel.onAction(Action.Rename.Save)
+        assertTrue(viewModel.uiState.value.rename?.isSaving == true)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.rename)
+        assertEquals("New me", viewModel.uiState.value.name)
+    }
+
+    @Test
+    fun theSameOrAnEmptyName_savesNothing() = runTest {
+        val backend = signedIn()
+        var calls = 0
+        val counting = object : AccountRepository by backend {
+            override suspend fun updateProfile(update: ProfileUpdate): AppResult<Account, DataError.Network> {
+                calls++
+                return backend.updateProfile(update)
+            }
+        }
+        val viewModel = MyProfilePhotoViewModel(counting, backend)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.Rename.Open)
+        viewModel.onAction(Action.Rename.Save)
+        viewModel.uiState.value.rename!!.field.edit { replace(0, length, "   ") }
+        viewModel.onAction(Action.Rename.Save)
+        advanceUntilIdle()
+
+        assertEquals(0, calls)
+        assertNotNull(viewModel.uiState.value.rename)
+    }
+
+    @Test
+    fun aFailedNameChange_keepsTheDialogWithAnError() = runTest {
+        val backend = signedIn()
+        val failing = object : AccountRepository by backend {
+            override suspend fun updateProfile(update: ProfileUpdate): AppResult<Account, DataError.Network> =
+                AppResult.Error(DataError.Network.NoInternet)
+        }
+        val viewModel = MyProfilePhotoViewModel(failing, backend)
+        advanceUntilIdle()
+
+        viewModel.onAction(Action.Rename.Open)
+        viewModel.uiState.value.rename!!.field.edit { replace(0, length, "New me") }
+        viewModel.onAction(Action.Rename.Save)
+        advanceUntilIdle()
+
+        val rename = assertNotNull(viewModel.uiState.value.rename)
+        assertFalse(rename.isSaving)
+        assertNotNull(rename.error)
+        assertEquals("New me", rename.field.text.toString())
+        assertEquals("Me", viewModel.uiState.value.name)
+    }
 }

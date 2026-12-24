@@ -24,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pindover.core.designsystem.generated.resources.Res
+import com.pindover.core.designsystem.generated.resources.profile_change_name
 import com.pindover.core.designsystem.generated.resources.profile_photo_choose
 import com.pindover.core.designsystem.generated.resources.profile_photo_edit
 import com.pindover.core.designsystem.generated.resources.profile_photo_remove
@@ -35,8 +36,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * My own avatar with a small pen at its bottom right (like Telegram), and my trust star at its top right when I'm
  * [trusted]; a tap on the star alone calls [onStarClick]. Tapping the avatar opens the photo picker
- * ([onChoose]); with a [photo] it first offers Choose and Remove ([onRemove]). [isSaving] dims it under a
- * progress ring while a new photo goes up.
+ * ([onChoose]); with a [photo] it first offers Choose and Remove ([onRemove]). With [onChangeName] (my profile) the
+ * menu always opens, with Change name on top (Shahin, 2026-12-24). [isSaving] dims it under a progress ring while a
+ * new photo goes up.
  */
 @Composable
 fun EditableAvatar(
@@ -49,6 +51,7 @@ fun EditableAvatar(
     size: Dp = AvatarSize.Medium,
     trusted: Boolean = false,
     onStarClick: (() -> Unit)? = null,
+    onChangeName: (() -> Unit)? = null,
 ) {
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val edit = stringResource(Res.string.profile_photo_edit)
@@ -59,7 +62,7 @@ fun EditableAvatar(
             photo = photo,
             size = size,
             trusted = trusted,
-            onClick = if (isSaving) null else ({ if (photo == null) onChoose() else menuOpen = true }),
+            onClick = if (isSaving) null else ({ if (photo == null && onChangeName == null) onChoose() else menuOpen = true }),
             onClickLabel = edit,
             badgeSize = PenSize,
             onStarClick = onStarClick,
@@ -91,14 +94,22 @@ fun EditableAvatar(
         AppDropdownMenu(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
-            actions = listOf(
+            actions = listOfNotNull(
+                onChangeName?.let {
+                    DropdownAction(stringResource(Res.string.profile_change_name), icon = PindoverIcons.Edit) {
+                        menuOpen = false
+                        it()
+                    }
+                },
                 DropdownAction(stringResource(Res.string.profile_photo_choose), icon = PindoverIcons.Photos) {
                     menuOpen = false
                     onChoose()
                 },
-                DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = PindoverIcons.Delete) {
-                    menuOpen = false
-                    onRemove()
+                photo?.let {
+                    DropdownAction(stringResource(Res.string.profile_photo_remove), isDestructive = true, icon = PindoverIcons.Delete) {
+                        menuOpen = false
+                        onRemove()
+                    }
                 },
             ),
         )
