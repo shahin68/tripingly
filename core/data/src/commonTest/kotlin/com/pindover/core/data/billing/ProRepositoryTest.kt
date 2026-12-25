@@ -9,7 +9,6 @@ import com.pindover.core.model.account.ProOffer
 import com.pindover.core.model.account.ProPeriod
 import com.pindover.core.model.account.SessionState
 import com.pindover.core.model.account.SignOutReason
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.network.realtime.FakeRealtimeClient
 import com.pindover.core.network.realtime.RealtimeEvent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,7 +74,6 @@ class ProRepositoryTest {
             displayName = null,
             birthDate = null,
             locale = "en",
-            defaultTripVisibility = TripVisibility.PUBLIC,
             isAdmin = false,
             onboarding = OnboardingState(completed = true, missingProfileFields = emptySet(), missingConsents = emptySet()),
             entitlements = emptySet(),

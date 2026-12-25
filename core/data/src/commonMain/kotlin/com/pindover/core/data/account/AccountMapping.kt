@@ -17,7 +17,6 @@ import com.pindover.core.model.account.ProPlanTexts
 import com.pindover.core.model.account.ProScreen
 import com.pindover.core.model.account.ProfileField
 import com.pindover.core.model.account.SessionState
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.account.UsernameAvailability
 import com.pindover.core.network.model.DataExportDto
 import com.pindover.core.network.model.LegalDocumentDto
@@ -37,10 +36,6 @@ internal fun MeDto.toAccount() = Account(
     photo = profilePhotoOf(avatarPhotoId, avatarThumbUrl),
     birthDate = birthDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
     locale = locale,
-    defaultTripVisibility = when (defaultTripVisibility) {
-        MeDto.DefaultTripVisibility.PUBLIC -> TripVisibility.PUBLIC
-        MeDto.DefaultTripVisibility.PRIVATE -> TripVisibility.PRIVATE
-    },
     isAdmin = role == MeDto.Role.ADMIN,
     onboarding = onboarding.toOnboardingState(),
     entitlements = entitlements.toSet(),

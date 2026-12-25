@@ -15,8 +15,8 @@ The backend enforces these rules. The client must show them correctly and never 
 
 ## Trips
 
-- Owner, editors (collaborators), title, dates, ordered days, visibility `public`/`private`. New trips default to the user's `defaultTripVisibility`.
-- Every place that picks public or private says what it means, in full (New trip sheet, Settings' New trips toggle); "Make public" asks first with the same words. Public shows the trip, with where and when, to anyone, also before it ends; private shows it only to its members, never to friends or followers.
+- Owner, editors (collaborators), title, dates, ordered days, visibility `public`/`private`. New trips always start private; going public is a choice per trip (Shahin, 2026-12-25: the Settings default is gone).
+- Every place that picks public or private says what it means, in full (New trip sheet); "Make public" asks first with the same words. Public shows the trip, with where and when, to anyone, also before it ends; private shows it only to its members, never to friends or followers.
 - Adding photos to a public trip says what public means too (Shahin, 2026-12-03): a public trip's photos sheet tells whoever can add photos that anyone can see them ("This trip is public. Anyone can see its photos.", 2026-12-13). No note beside Ask to join (removed, Shahin 2026-12-06). These notes never use ":" (Shahin). Members are told by the server when their trip goes public (`trip_made_public`, push and center); the app just shows its text.
 - An optional destination (e.g. "Paris"), picked from our place search when creating the trip; never required. The map opens there while the trip has no stops, and never jumps to the device location then.
 - **Owner only:** rename, change dates, change visibility, delete trip, add/remove members, create/revoke invite links.

@@ -16,7 +16,6 @@ import com.pindover.core.model.account.NotificationType
 import com.pindover.core.model.account.ProfileUpdate
 import com.pindover.core.model.account.SessionState
 import com.pindover.core.model.account.SignOutReason
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.feature.settings.presentation.SettingsViewModel
 import com.pindover.feature.settings.presentation.SettingsViewModel.AccountDialog
 import com.pindover.feature.settings.presentation.SettingsViewModel.AccountDialogState
@@ -24,12 +23,8 @@ import com.pindover.feature.settings.presentation.SettingsViewModel.Action
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
@@ -158,7 +153,6 @@ class SettingsViewModelTest {
         val state = viewModel.uiState.value
         assertEquals("me", state.username)
         assertFalse(state.hasPro)
-        assertEquals(TripVisibility.PUBLIC, state.defaultVisibility)
         assertEquals(NotificationType.entries.toSet(), state.notifications.settings?.enabled)
         assertNull(state.export.export)
         assertTrue(state.export.hasLoaded)
@@ -181,62 +175,6 @@ class SettingsViewModelTest {
         account.updatePro(emptySet(), proExpiresAt = null)
         runCurrent()
         assertFalse(viewModel.uiState.value.hasPro)
-    }
-
-    @Test
-    fun changingTheDefaultVisibility_updatesTheAccount() = runTest {
-        val account = signedIn()
-        val viewModel = viewModel(account)
-        advanceUntilIdle()
-
-        viewModel.onAction(Action.VisibilityChanged(TripVisibility.PRIVATE))
-        assertEquals(TripVisibility.PRIVATE, viewModel.uiState.value.defaultVisibility)
-        advanceUntilIdle()
-
-        val session = account.session.value as SessionState.SignedIn
-        assertEquals(TripVisibility.PRIVATE, session.account.defaultTripVisibility)
-    }
-
-    @Test
-    fun aRefusedVisibilityChange_goesBack() = runTest {
-        val account = signedIn()
-        val refusing = object : AccountRepository by account {
-            override suspend fun setDefaultTripVisibility(visibility: TripVisibility) =
-                AppResult.Error(DataError.Network.NoInternet)
-        }
-        val viewModel = viewModel(account, refusing)
-        advanceUntilIdle()
-
-        viewModel.onAction(Action.VisibilityChanged(TripVisibility.PRIVATE))
-        advanceUntilIdle()
-
-        assertEquals(TripVisibility.PUBLIC, viewModel.uiState.value.defaultVisibility)
-        assertNotNull(viewModel.uiState.value.message)
-    }
-
-    @Test
-    fun tappingAgainWhileTheServerIsSlow_keepsTheLatestChoice() = runTest {
-        val account = signedIn()
-        val slow = object : AccountRepository by account {
-            override suspend fun setDefaultTripVisibility(visibility: TripVisibility) =
-                delay(1_000).let { account.setDefaultTripVisibility(visibility) }
-        }
-        val viewModel = viewModel(account, slow)
-        advanceUntilIdle()
-        val shown = mutableListOf<TripVisibility>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.collect { shown += it.defaultVisibility }
-        }
-
-        viewModel.onAction(Action.VisibilityChanged(TripVisibility.PRIVATE))
-        advanceTimeBy(500)
-        viewModel.onAction(Action.VisibilityChanged(TripVisibility.PUBLIC))
-        advanceUntilIdle()
-
-        // Each tap moves the toggle once; the server's answers never move it again.
-        assertEquals(listOf(TripVisibility.PUBLIC, TripVisibility.PRIVATE, TripVisibility.PUBLIC), shown.distinctUntilChanged())
-        val session = account.session.value as SessionState.SignedIn
-        assertEquals(TripVisibility.PUBLIC, session.account.defaultTripVisibility)
     }
 
     @Test

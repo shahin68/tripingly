@@ -10,7 +10,6 @@ import com.pindover.core.model.account.ProScreen
 import com.pindover.core.model.account.NotificationSettings
 import com.pindover.core.model.account.NotificationType
 import com.pindover.core.model.account.ProfileUpdate
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.account.UsernameAvailability
 import com.pindover.core.model.photo.PickedImage
 
@@ -47,8 +46,6 @@ interface AccountRepository {
     /** Grants each document at the version shown, then updates the session. */
     suspend fun accept(documents: List<LegalDocument>): AppResult<Account, DataError.Network>
 
-    /** The visibility new trips start with; updates the session. */
-    suspend fun setDefaultTripVisibility(visibility: TripVisibility): AppResult<Account, DataError.Network>
 
     suspend fun notificationSettings(): AppResult<NotificationSettings, DataError.Network>
 

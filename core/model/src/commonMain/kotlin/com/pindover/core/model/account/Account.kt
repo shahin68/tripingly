@@ -14,7 +14,6 @@ data class Account(
     /** Never shown to other users. */
     val birthDate: LocalDate?,
     val locale: String,
-    val defaultTripVisibility: TripVisibility,
     val isAdmin: Boolean,
     val onboarding: OnboardingState,
     /** Premium features; paid UI follows this, never a local flag. */

@@ -3,11 +3,6 @@
     <string name="settings_cancel">Mégse</string>
     <string name="settings_retry">Nem sikerült betölteni. Koppints az újrapróbáláshoz</string>
     <string name="settings_signed_in_as">Bejelentkezve: @%1$s</string>
-    <string name="settings_new_trips">Új utazások</string>
-    <string name="settings_visibility_public">Nyilvános</string>
-    <string name="settings_visibility_private">Privát</string>
-    <string name="settings_new_trips_public_hint">Az új utak nyilvánosan indulnak. A Pindoveren bárki láthatja őket és a terveiket. Minden utat külön is módosíthatsz. A folyamatban lévő utak nem jelennek meg a Felfedezésben. A profilodon viszont megtalálják őket.</string>
-    <string name="settings_new_trips_private_hint">Az új utak privátan indulnak. Csak te és azok láthatják őket, akiket hozzáadsz. Máshol nem jelennek meg. Minden utat külön is módosíthatsz.</string>
     <string name="settings_notifications">Push-értesítések</string>
     <string name="settings_notification_comments">Hozzászólások a megállóimhoz</string>
     <string name="settings_notification_added">Ha hozzáadnak egy utazáshoz</string>
@@ -43,7 +38,6 @@
     <string name="settings_reauth_message">A fiók törlése nem vonható vissza. Hogy biztosak legyünk benne, hogy te vagy az, jelentkezz be azzal a fiókkal, amelyet a Pindoverhez használsz.</string>
     <string name="settings_reauth_google">Folytatás Google-fiókkal</string>
     <string name="settings_reauth_apple">Folytatás Apple-fiókkal</string>
-    <string name="settings_error_visibility">Nem sikerült módosítani az új utazások alapbeállítását.</string>
     <string name="settings_error_notifications">Nem sikerült módosítani ezt az értesítést.</string>
     <string name="settings_error_export">Nem sikerült másolatot kérni az adataidról.</string>
     <string name="settings_error_reauth">Nem sikerült megerősíteni, hogy te vagy az. Próbáld újra.</string>

@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pindover.core.common.error.DataError
 import com.pindover.core.common.result.AppResult
-import com.pindover.core.data.account.SessionRepository
 import com.pindover.core.data.places.PlaceRepository
 import com.pindover.core.data.trips.TripErrorCodes
 import com.pindover.core.data.trips.TripRepository
@@ -54,7 +53,6 @@ class HomeViewModel(
     private val tripRepository: TripRepository,
     placeRepository: PlaceRepository,
     userRepository: UserRepository,
-    sessionRepository: SessionRepository,
     private val today: () -> LocalDate,
 ) : ViewModel() {
 
@@ -85,7 +83,7 @@ class HomeViewModel(
     /** The refresh from the server on its way, the quiet one or a pull's. */
     private var refreshing: Job? = null
 
-    private val createTrip = HomeCreateTrip(viewModelScope, ui, tripRepository, placeRepository, userRepository, sessionRepository, ::save)
+    private val createTrip = HomeCreateTrip(viewModelScope, ui, tripRepository, placeRepository, userRepository, ::save)
 
     init {
         refresh(isPull = false)

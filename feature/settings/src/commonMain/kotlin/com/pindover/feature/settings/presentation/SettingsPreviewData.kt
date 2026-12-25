@@ -7,7 +7,6 @@ import com.pindover.core.model.account.LegalDocument
 import com.pindover.core.model.account.LegalDocumentType
 import com.pindover.core.model.account.NotificationSettings
 import com.pindover.core.model.account.NotificationType
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.ui.UiText
 import com.pindover.feature.settings.generated.resources.Res
 import com.pindover.feature.settings.generated.resources.settings_error_export
@@ -38,7 +37,7 @@ internal class SettingsPreviewStates : PreviewParameterProvider<State> {
     override val values = sequenceOf(
         loaded,
         State(appVersion = "1.0"),
-        loaded.copy(hasPro = true, defaultVisibility = TripVisibility.PRIVATE, export = ExportState(hasLoaded = true)),
+        loaded.copy(hasPro = true, export = ExportState(hasLoaded = true)),
         loaded.copy(export = ExportState(hasLoaded = true), message = UiText.Resource(Res.string.settings_error_export)),
     )
 }

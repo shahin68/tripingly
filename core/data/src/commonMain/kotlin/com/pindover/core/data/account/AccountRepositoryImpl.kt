@@ -15,7 +15,6 @@ import com.pindover.core.model.account.NotificationSettings
 import com.pindover.core.model.account.NotificationType
 import com.pindover.core.model.account.ProfileUpdate
 import com.pindover.core.model.account.SignOutReason
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.account.UsernameAvailability
 import com.pindover.core.model.photo.PickedImage
 import com.pindover.core.network.account.AccountApi
@@ -116,21 +115,10 @@ internal class AccountRepositoryImpl(
     }
 
     /** Per switch: the last tap wins, one request at a time (see [LatestToggles]). */
-    private val visibilityToggles = LatestToggles<Account> { it.defaultTripVisibility == TripVisibility.PUBLIC }
     private val notificationToggles = NotificationType.entries.associateWith { type -> LatestToggles<NotificationSettings> { type in it.enabled } }
 
     // Settings' switches are sent to their end even when Settings closes on the way, like a like (see setLiked):
     // what the switch showed is what the server keeps.
-    override suspend fun setDefaultTripVisibility(visibility: TripVisibility): AppResult<Account, DataError.Network> = withContext(NonCancellable) {
-        visibilityToggles.set(VISIBILITY, on = visibility == TripVisibility.PUBLIC) { public ->
-            api.updateMe(
-                UpdateMeDto(defaultTripVisibility = if (public) UpdateMeDto.DefaultTripVisibility.PUBLIC else UpdateMeDto.DefaultTripVisibility.PRIVATE),
-            ).also { result ->
-                if (result is AppResult.Success) session.onAccountChanged(result.data)
-            }.map { it.toAccount() }
-        }
-    }
-
     override suspend fun notificationSettings(): AppResult<NotificationSettings, DataError.Network> =
         api.notificationSettings().map { it.toNotificationSettings() }
 
@@ -180,7 +168,6 @@ internal class AccountRepositoryImpl(
 
     private companion object {
         const val AGE_REQUIREMENT_NOT_MET = "AGE_REQUIREMENT_NOT_MET"
-        const val VISIBILITY = "visibility"
 
         /** Waits between checks for a new profile photo; after them it shows on the next refresh. */
         val PROFILE_PHOTO_CHECKS = listOf(1.seconds, 1.seconds, 2.seconds, 3.seconds)

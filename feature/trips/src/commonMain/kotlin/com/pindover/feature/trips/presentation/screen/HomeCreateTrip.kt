@@ -3,14 +3,11 @@ package com.pindover.feature.trips.presentation.screen
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.pindover.core.common.error.DataError
 import com.pindover.core.common.result.AppResult
-import com.pindover.core.data.account.SessionRepository
 import com.pindover.core.data.places.PlaceRepository
 import com.pindover.core.data.trips.TripErrorCodes
 import com.pindover.core.data.trips.TripRepository
 import com.pindover.core.data.trips.hasFieldError
 import com.pindover.core.data.users.UserRepository
-import com.pindover.core.model.account.SessionState
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.place.PlaceSearchResult
 import com.pindover.core.model.trip.Destination
 import com.pindover.core.model.trip.NewTrip
@@ -42,7 +39,6 @@ internal class HomeCreateTrip(
     private val tripRepository: TripRepository,
     private val placeRepository: PlaceRepository,
     private val userRepository: UserRepository,
-    private val sessionRepository: SessionRepository,
     /** The view model's dialog save: [refused] shapes the dialog when the server says no. */
     private val save: (refused: (DialogState, DataError.Network) -> DialogState, change: suspend () -> AppResult<*, DataError.Network>) -> Unit,
 ) {
@@ -62,22 +58,16 @@ internal class HomeCreateTrip(
         }
     }
 
-    /** A fresh sheet with the user's default visibility; the friends row fills in when they arrive. */
+    /** A fresh sheet, private to start with; the friends row fills in when they arrive. */
     fun open() {
         clearSearches()
-        ui.update { it.copy(dialog = DialogState(Dialog.Create(CreateTripForm(visibility = defaultVisibility())))) }
+        ui.update { it.copy(dialog = DialogState(Dialog.Create(CreateTripForm()))) }
         friendsLoad?.cancel()
         friendsLoad = scope.launch {
             // A failed load shows the same hint as having no friends; adding people is optional here.
             val friends = (userRepository.friends() as? AppResult.Success)?.data.orEmpty()
             update { it.copy(friends = friends.toImmutableList()) }
         }
-    }
-
-    private fun defaultVisibility(): TripVisibility = when (val session = sessionRepository.session.value) {
-        is SessionState.SignedIn -> session.account.defaultTripVisibility
-        is SessionState.Onboarding -> session.account.defaultTripVisibility
-        else -> TripVisibility.PUBLIC
     }
 
     /** Changes the open sheet's form; nothing once it's closed. */

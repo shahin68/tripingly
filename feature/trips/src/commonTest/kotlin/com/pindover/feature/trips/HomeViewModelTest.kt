@@ -4,15 +4,10 @@ import kotlinx.coroutines.flow.Flow
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.pindover.core.common.error.DataError
 import com.pindover.core.common.result.AppResult
-import com.pindover.core.data.account.FakeAccountBackend
-import com.pindover.core.data.account.SessionRepository
 import com.pindover.core.data.places.FakePlaceRepository
 import com.pindover.core.data.places.PlaceRepository
 import com.pindover.core.data.trips.FakeTripBackend
 import com.pindover.core.data.users.FakeUserRepository
-import com.pindover.core.model.account.Account
-import com.pindover.core.model.account.OnboardingState
-import com.pindover.core.model.account.SessionState
 import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.place.PlaceSearchResult
 import com.pindover.core.model.trip.Destination
@@ -37,8 +32,6 @@ import com.pindover.feature.trips.presentation.screen.HomeViewModel.Dialog
 import com.pindover.feature.trips.presentation.screen.HomeViewModel.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -75,27 +68,6 @@ class HomeViewModelTest {
 
     private val users = FakeUserRepository()
 
-    /** Signed in; [defaultVisibility] is the account's `defaultTripVisibility`. */
-    private var defaultVisibility = TripVisibility.PUBLIC
-    private val session = object : SessionRepository by FakeAccountBackend(today = { LocalDate(2026, 10, 11) }) {
-        override val session: StateFlow<SessionState>
-            get() = MutableStateFlow(
-                SessionState.SignedIn(
-                    Account(
-                        id = "me",
-                        username = "me",
-                        displayName = "Me",
-                        birthDate = null,
-                        locale = "en",
-                        defaultTripVisibility = defaultVisibility,
-                        isAdmin = false,
-                        onboarding = OnboardingState(completed = true, missingProfileFields = emptySet(), missingConsents = emptySet()),
-                        entitlements = emptySet(),
-                    ),
-                ),
-            )
-    }
-
     private val anna = UserSummary("00000000-0000-4000-8000-000000000101", "anna", "Anna")
     private val jonas = UserSummary("00000000-0000-4000-8000-000000000102", "jonas.k", "Jonas")
 
@@ -106,7 +78,7 @@ class HomeViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     /** A view model whose state is collected, as the screen does. */
-    private fun TestScope.viewModel(): HomeViewModel = HomeViewModel(backend, places, users, session, today = { LocalDate(2026, 10, 26) }).also { viewModel ->
+    private fun TestScope.viewModel(): HomeViewModel = HomeViewModel(backend, places, users, today = { LocalDate(2026, 10, 26) }).also { viewModel ->
         backgroundScope.launch { viewModel.uiState.collect {} }
     }
 
@@ -459,8 +431,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun openingTheSheet_startsWithTheAccountsDefaultVisibility() = runTest {
-        defaultVisibility = TripVisibility.PRIVATE
+    fun openingTheSheet_startsPrivate() = runTest {
         val viewModel = viewModel()
         advanceUntilIdle()
 
@@ -480,7 +451,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
         viewModel.uiState.value.form.name.setTextAndPlaceCursorAtEnd("Rome")
         viewModel.onAction(Action.CreateTrip.DatesChanged(LocalDate(2026, 7, 1), LocalDate(2026, 7, 2)))
-        viewModel.onAction(Action.CreateTrip.VisibilityChanged(TripVisibility.PRIVATE))
+        viewModel.onAction(Action.CreateTrip.VisibilityChanged(TripVisibility.PUBLIC))
         viewModel.onAction(Action.CreateTrip.FriendToggled(anna))
         viewModel.onAction(Action.CreateTrip.FriendToggled(jonas))
         viewModel.onAction(Action.CreateTrip.Confirm)
@@ -488,7 +459,7 @@ class HomeViewModelTest {
 
         val trip = viewModel.uiState.value.trips.single()
         assertNull(viewModel.uiState.value.dialog)
-        assertEquals(TripVisibility.PRIVATE, trip.visibility)
+        assertEquals(TripVisibility.PUBLIC, trip.visibility)
         val details = (backend.refreshTrip(trip.id) as AppResult.Success).data
         assertEquals(listOf("me", "anna", "jonas.k"), details.members.map { it.user.username })
         assertEquals(listOf(TripRole.OWNER, TripRole.EDITOR, TripRole.EDITOR), details.members.map { it.role })

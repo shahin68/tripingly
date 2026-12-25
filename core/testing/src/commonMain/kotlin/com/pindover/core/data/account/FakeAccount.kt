@@ -20,7 +20,6 @@ import com.pindover.core.model.account.ProfileField
 import com.pindover.core.model.account.ProfileUpdate
 import com.pindover.core.model.account.SessionState
 import com.pindover.core.model.account.SignOutReason
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.account.UsernameAvailability
 import com.pindover.core.model.account.isAtLeast
 import com.pindover.core.model.account.isUsernameFormatValid
@@ -154,11 +153,6 @@ class FakeAccountBackend(
         account?.let { publish(it) }
     }
 
-    override suspend fun setDefaultTripVisibility(visibility: TripVisibility): AppResult<Account, DataError.Network> {
-        val current = account ?: return AppResult.Error(DataError.Network.Unauthorized)
-        return AppResult.Success(publish(current.copy(defaultTripVisibility = visibility)))
-    }
-
     override suspend fun notificationSettings(): AppResult<NotificationSettings, DataError.Network> =
         AppResult.Success(notifications)
 
@@ -195,7 +189,6 @@ class FakeAccountBackend(
                 displayName = name,
                 birthDate = null,
                 locale = "en",
-                defaultTripVisibility = TripVisibility.PUBLIC,
                 isAdmin = false,
                 onboarding = OnboardingState(false, emptySet(), emptySet()),
                 entitlements = entitlements,
