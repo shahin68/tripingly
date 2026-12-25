@@ -7634,8 +7634,7 @@
           "saveCount",
           "savedByMe",
           "createdAt",
-          "updatedAt",
-          "daysLocked"
+          "updatedAt"
         ]
       },
       "ProfileDto": {
@@ -8157,8 +8156,7 @@
           "pendingJoinRequestCount",
           "days",
           "createdAt",
-          "updatedAt",
-          "daysLocked"
+          "updatedAt"
         ]
       },
       "UpdateTripDto": {

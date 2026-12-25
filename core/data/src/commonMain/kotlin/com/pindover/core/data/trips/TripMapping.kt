@@ -36,7 +36,7 @@ internal fun TripSummaryDto.toTrip() = Trip(
     name = title,
     startDate = startDate.toLocalDateOrNull(),
     endDate = endDate.toLocalDateOrNull(),
-    daysLocked = daysLocked,
+    daysLocked = daysLocked == true,
     visibility = visibility.toVisibility(),
     role = when (role) {
         TripSummaryDto.Role.OWNER -> TripRole.OWNER
@@ -70,7 +70,7 @@ internal fun TripDto.toDetails(): TripDetails {
             name = title,
             startDate = startDate.toLocalDateOrNull(),
             endDate = endDate.toLocalDateOrNull(),
-            daysLocked = daysLocked,
+            daysLocked = daysLocked == true,
             visibility = when (visibility) {
                 TripDto.Visibility.PUBLIC -> TripVisibility.PUBLIC
                 TripDto.Visibility.PRIVATE -> TripVisibility.PRIVATE
