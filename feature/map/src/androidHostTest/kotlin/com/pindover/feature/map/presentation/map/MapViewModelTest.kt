@@ -1599,6 +1599,18 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `an ended trip locks its days, so no day is added or deleted`() = runTest(testDispatcher) {
+        val mine = backend.observeTrip(trip.trip.id).first()!!
+        backend.seed(mine.copy(trip = mine.trip.copy(daysLocked = true)))
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(EditorMenu(canAddDay = false, canDeleteDay = false), state.header.editorMenu)
+        assertTrue(state.dayTabs.days.none { it.canDelete })
+    }
+
+    @Test
     fun `my trip hidden after reports says so and its menu opens the appeal for it`() = runTest(testDispatcher) {
         val mine = backend.observeTrip(trip.trip.id).first()!!
         backend.seed(mine.copy(trip = mine.trip.copy(hidden = HiddenInfo(reason = "spam", appeal = null))))

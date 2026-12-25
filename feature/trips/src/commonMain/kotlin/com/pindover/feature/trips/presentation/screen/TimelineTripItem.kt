@@ -314,7 +314,12 @@ private fun tripActions(trip: Trip, onAction: (Action) -> Unit): List<DropdownAc
 private fun tripAction(item: TripMenuItem, trip: Trip, haptics: Haptics, onAction: (Action) -> Unit): DropdownAction =
     when (item) {
         TripMenuItem.Rename -> DropdownAction(stringResource(Res.string.trip_action_rename), icon = PindoverIcons.Edit) { onAction(Action.Trips.Rename(trip.id)) }
-        TripMenuItem.Reschedule -> DropdownAction(stringResource(Res.string.trip_action_reschedule), icon = PindoverIcons.EditDates) { onAction(Action.Trips.Reschedule(trip.id)) }
+        TripMenuItem.Reschedule ->
+            if (trip.daysLocked) {
+                DropdownAction(stringResource(Res.string.trip_action_finished), icon = PindoverIcons.DatesLocked, enabled = false) {}
+            } else {
+                DropdownAction(stringResource(Res.string.trip_action_reschedule), icon = PindoverIcons.EditDates) { onAction(Action.Trips.Reschedule(trip.id)) }
+            }
         TripMenuItem.MakePrivate -> DropdownAction(stringResource(Res.string.trip_action_make_private), icon = PindoverIcons.Lock) {
             haptics.toggle(on = false)
             onAction(Action.Trips.ToggleVisibility(trip.id))

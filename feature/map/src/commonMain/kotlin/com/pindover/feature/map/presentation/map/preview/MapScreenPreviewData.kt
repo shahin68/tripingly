@@ -86,7 +86,7 @@ private val withStops = MapUiState(
             hasNewJoinRequests = true,
         ),
         members = MembersEntry(count = 4, requestCount = 1),
-        editorMenu = EditorMenu(canDeleteDay = true),
+        editorMenu = EditorMenu(canAddDay = true, canDeleteDay = true),
     ),
     joinRequests = JoinRequestsState(persistentListOf(UserSummary(id = "u2", username = "anna", displayName = "Anna Kovács")), othersCount = 0),
     dayTabs = previewDays,

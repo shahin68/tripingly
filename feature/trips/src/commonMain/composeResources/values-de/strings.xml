@@ -46,6 +46,7 @@
     <!-- Trip actions -->
     <string name="trip_action_rename">Reise umbenennen</string>
     <string name="trip_action_reschedule">Reisedaten ändern</string>
+    <string name="trip_action_finished">Abgeschlossene Reise</string>
     <string name="trip_action_make_private">Privat machen</string>
     <string name="trip_action_make_public">Öffentlich machen</string>
     <string name="trip_action_members">Mitglieder</string>

@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -77,7 +78,8 @@ import kotlin.math.roundToInt
 /**
  * One entry of an [AppDropdownMenu]. An optional [icon] leads it and an optional [subtitle] (a place's address) goes
  * under its label; a [badge] (e.g. how many join requests wait) sits at the end in the accent color, and a [selected]
- * entry (the filter in use) ends with a check mark.
+ * entry (the filter in use) ends with a check mark. A row that isn't [enabled] shows greyed out and does nothing on a
+ * tap (e.g. "Finished trip" in place of Reschedule).
  */
 @Immutable
 data class DropdownAction(
@@ -87,6 +89,7 @@ data class DropdownAction(
     val icon: Painter? = null,
     val badge: String? = null,
     val selected: Boolean = false,
+    val enabled: Boolean = true,
     val onClick: () -> Unit,
 )
 
@@ -246,7 +249,8 @@ private fun MenuRow(action: DropdownAction, edgeInset: PaddingValues, onClick: (
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = action.enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (action.enabled) 1f else DISABLED_ALPHA)
             .padding(edgeInset)
             .heightIn(min = MenuRowHeight)
             .padding(horizontal = RowSidePadding),

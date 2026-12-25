@@ -46,6 +46,7 @@
     <!-- Trip actions -->
     <string name="trip_action_rename">Rename trip</string>
     <string name="trip_action_reschedule">Reschedule trip</string>
+    <string name="trip_action_finished">Finished trip</string>
     <string name="trip_action_make_private">Make private</string>
     <string name="trip_action_make_public">Make public</string>
     <string name="trip_action_members">Members</string>
