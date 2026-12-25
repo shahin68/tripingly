@@ -208,7 +208,7 @@ internal class MapStateMapper(
                     isSending = model.isSendingJoin,
                 )
             },
-            editorMenu = EditorMenu(canDeleteDay = days.size > 1 && canDeleteDay()).takeIf { canEdit },
+            editorMenu = EditorMenu(canAddDay = trip?.daysLocked != true, canDeleteDay = days.size > 1 && canDeleteDay()).takeIf { canEdit },
         )
     }
 
@@ -220,9 +220,10 @@ internal class MapStateMapper(
         return JoinRequestsState(people.toImmutableList(), othersCount = count - 1, isCompact = !model.isJoinRequestsShownAgain && people.all { it.id in seen })
     }
 
-    /** Like the server: an editor only when every stop on the day is theirs. */
+    /** Like the server: not once the trip has ended, and an editor only when every stop on the day is theirs. */
     private fun canDeleteDay(markers: List<TripMarker> = days.getOrNull(activeIndex)?.markers.orEmpty()) =
-        role == TripRole.OWNER || (canEdit && myUserId != null && markers.all { it.createdById == myUserId })
+        details?.trip?.daysLocked != true &&
+            (role == TripRole.OWNER || (canEdit && myUserId != null && markers.all { it.createdById == myUserId }))
 
     private fun stopsCard(): StopsCardState? {
         val around = model.aroundState(addToDayNumber = dayNumber?.takeIf { canEdit })

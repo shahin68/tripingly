@@ -437,7 +437,7 @@ internal fun PlanPreviewSheet(content: @Composable () -> Unit) =
 @Composable
 private fun StopsCardPreview(@PreviewParameter(StopsCardPreviewStates::class) card: StopsCardState) {
     PindoverTheme {
-        PlanPreviewSheet { StopsCard(card = card, dayNumber = 1, editorMenu = EditorMenu(canDeleteDay = true), onAction = {}) }
+        PlanPreviewSheet { StopsCard(card = card, dayNumber = 1, editorMenu = EditorMenu(canAddDay = true, canDeleteDay = true), onAction = {}) }
     }
 }
 

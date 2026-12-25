@@ -236,17 +236,9 @@
         "operationId": "Auth_dev",
         "parameters": [
           {
-            "name": "x-dev-auth-secret",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "X-Dev-Auth-Secret",
-            "in": "header",
             "required": false,
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -1138,7 +1130,7 @@
     },
     "/v1/trips": {
       "post": {
-        "description": "One day per date, or one \"Day 1\" without dates.",
+        "description": "One day per date, or one \"Day 1\" without dates. A free person owns at most APP_TRIPS_PER_USER trips (Pro: no limit) → 422 LIMIT_REACHED resource=trips with details.upgrade.",
         "operationId": "Trips_create",
         "parameters": [
           {
@@ -3681,6 +3673,7 @@
     },
     "/v1/trips/{id}/invites": {
       "post": {
+        "description": "A free owner's trip holds at most APP_TRIP_MAX_INVITES open links (Pro owner: no limit) → 422 LIMIT_REACHED resource=invites with details.upgrade.",
         "operationId": "Invites_create",
         "parameters": [
           {
@@ -3721,7 +3714,7 @@
             "bearer": []
           }
         ],
-        "summary": "Owner creates an invite link (valid 7 days, reusable)",
+        "summary": "Owner creates an invite link (valid APP_INVITE_TTL_DAYS, reusable)",
         "tags": [
           "invites"
         ]
@@ -3876,7 +3869,7 @@
     },
     "/v1/markers/{id}/photos/upload-url": {
       "post": {
-        "description": "Creates the photo (pending_upload) and returns a pre-signed PUT URL valid 10 minutes. PUT the file with the given headers, then call POST /photos/{id}/complete. JPEG, PNG or WebP (convert HEIC to JPEG first), at most 15 MB, 30 photos per marker. 503 while storage is not configured.",
+        "description": "Creates the photo (pending_upload) and returns a pre-signed PUT URL valid 10 minutes. PUT the file with the given headers, then call POST /photos/{id}/complete. JPEG, PNG or WebP (convert HEIC to JPEG first), at most 15 MB, APP_PHOTOS_PER_STOP photos per stop (APP_PRO_PHOTOS_PER_STOP for Pro); over it 422 PHOTO_LIMIT_REACHED (details.max, details.upgrade for a free person). 503 while storage is not configured.",
         "operationId": "Photos_uploadUrl",
         "parameters": [
           {
@@ -4033,7 +4026,7 @@
     },
     "/v1/places/{id}/photos": {
       "get": {
-        "description": "Ready photos added to the place (never trip photos), most liked, then first uploaded; then its Commons images; at most 100. Empty for a trip spot (not on the map) and a hidden spot. Your own place photos still processing or failed are included. A photo by someone you blocked (or who blocked you) shows without its uploader.",
+        "description": "Ready photos added to the place (never trip photos), most liked, then first uploaded; then its Commons images. No total cap: pages by offset (photos already loaded) and limit (1-100, default 100); a page shorter than limit is the last. Empty for a trip spot (not on the map) and a hidden spot. Your own place photos still processing or failed are included. A photo by someone you blocked (or who blocked you) shows without its uploader.",
         "operationId": "Photos_placeGallery",
         "parameters": [
           {
@@ -4043,6 +4036,28 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "Photos to skip: the count already loaded",
+            "schema": {
+              "minimum": 0,
+              "default": 0,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
             }
           }
         ],
@@ -5224,7 +5239,7 @@
     },
     "/v1/days/{id}/optimize": {
       "post": {
-        "description": "Free for everyone. The first marker stays first. By real travel times for mode, with savedMinutes; by straight-line distance with degraded=true when travel times are unavailable. Up to 25 markers. apply=true saves the order (owner or editor) and emits markers.reordered.",
+        "description": "Free for everyone. The first marker stays first. By real travel times for mode, with savedMinutes; by straight-line distance with degraded=true when travel times are unavailable. Works on the whole day (at most APP_TRIP_MAX_STOPS_PER_DAY stops). apply=true saves the order (owner or editor) and emits markers.reordered.",
         "operationId": "Routing_optimize",
         "parameters": [
           {
@@ -5655,17 +5670,9 @@
             }
           },
           {
-            "name": "x-dev-auth-secret",
-            "required": true,
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "X-Dev-Auth-Secret",
-            "in": "header",
             "required": false,
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -5722,6 +5729,182 @@
         "summary": "Delete my suspended account (signed out)",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/admin/deleted-accounts": {
+      "get": {
+        "description": "Accounts deleted in the last APP_DELETED_ACCOUNTS_KEEP_DAYS, newest first: only the id and the time, kept outside the database. After restoring the whole database from a backup, state \"back\" shows the ones it brought back.",
+        "operationId": "AdminBackups_deletedAccounts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedAccountsDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin (FORBIDDEN)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deleted accounts (admins)",
+        "tags": [
+          "moderation"
+        ]
+      }
+    },
+    "/v1/admin/deleted-accounts/delete-again": {
+      "post": {
+        "description": "Every account in the deleted list whose state is \"back\" is signed out and deleted again, as on the first deletion, but with no email and nothing sent to Apple or RevenueCat. Each is written to the audit log. Safe to repeat.",
+        "operationId": "AdminBackups_deleteAgain",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteAgainDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin (FORBIDDEN)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete again the deleted accounts a backup brought back (admins)",
+        "tags": [
+          "moderation"
+        ]
+      }
+    },
+    "/v1/admin/restore/trips/{id}": {
+      "post": {
+        "description": "Reads the trip from RESTORE_DATABASE_URL and copies it back with its days, stops, the places they use, members, comments, likes and saves. Photos stay gone (their files are removed at once on deletion). Nothing else changes. A trip that is still here is left as it is. People who deleted their account are always left out. dryRun defaults to true: send {\"dryRun\": false} to copy. Written to the audit log.",
+        "operationId": "AdminBackups_restoreTrip",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripRestoresDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin (FORBIDDEN)"
+          },
+          "404": {
+            "description": "The copy has no such trip"
+          },
+          "503": {
+            "description": "RESTORE_DATABASE_URL is not set, the restored copy cannot be reached, or its tables are older than this version (SERVICE_UNAVAILABLE, details.service restore_copy, details.reason)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Copy one trip back from a restored copy (admins)",
+        "tags": [
+          "moderation"
+        ]
+      }
+    },
+    "/v1/admin/restore/users/{id}/trips": {
+      "post": {
+        "description": "Every trip the person owned in the copy, as POST /admin/restore/trips/{id} does for one; trips still here are left as they are. dryRun defaults to true.",
+        "operationId": "AdminBackups_restoreUserTrips",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripRestoresDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not an admin (FORBIDDEN)"
+          },
+          "404": {
+            "description": "The person is not here, is being deleted, or deleted their account"
+          },
+          "503": {
+            "description": "RESTORE_DATABASE_URL is not set, the restored copy cannot be reached, or its tables are older than this version (SERVICE_UNAVAILABLE, details.service restore_copy, details.reason)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Copy a person's trips back from a restored copy (admins)",
+        "tags": [
+          "moderation"
         ]
       }
     },
@@ -6289,7 +6472,6 @@
               "USER_BLOCKED",
               "INVITE_EXPIRED",
               "PHOTO_LIMIT_REACHED",
-              "DAILY_PHOTO_LIMIT_REACHED",
               "STOP_HAS_OTHERS_CONTENT",
               "LIMIT_REACHED",
               "UPLOAD_TOO_LARGE",
@@ -6320,6 +6502,7 @@
               "NOTIFICATION_KEPT",
               "APPEAL_TOKEN_INVALID",
               "APP_UPDATE_REQUIRED",
+              "TRIP_DAYS_LOCKED",
               "SERVICE_UNAVAILABLE",
               "INTERNAL_ERROR"
             ],
@@ -6477,7 +6660,8 @@
         },
         "required": [
           "key",
-          "label"
+          "label",
+          "targets"
         ]
       },
       "AppConfigDto": {
@@ -6613,7 +6797,15 @@
           "photoPinMinProminence",
           "mapMaxPhotoPins",
           "pinDotBelowZoom",
+          "pinGrowAllFromZoom",
           "transitAreas",
+          "osmPinsEnabled",
+          "logoAnimationsEnabled",
+          "spotDescriptionMaxChars",
+          "spotPromotedDays",
+          "appealMaxChars",
+          "reportNoteMaxChars",
+          "tripMaxDays",
           "placeKinds",
           "explorePeriods",
           "reportReasons"
@@ -7133,12 +7325,16 @@
           "displayName",
           "avatarPhotoId",
           "avatarThumbUrl",
+          "trusted",
           "birthDate",
           "locale",
           "defaultTripVisibility",
           "role",
           "onboarding",
-          "entitlements"
+          "entitlements",
+          "spotShareWaitDays",
+          "tripMaxDays",
+          "welcomeBack"
         ]
       },
       "StarPerkDto": {
@@ -7427,8 +7623,10 @@
           "displayName",
           "avatarPhotoId",
           "avatarThumbUrl",
+          "trusted",
           "isFriend",
-          "isFollowing"
+          "isFollowing",
+          "followsMe"
         ]
       },
       "UserSearchPageDto": {
@@ -7492,7 +7690,8 @@
           "username",
           "displayName",
           "avatarPhotoId",
-          "avatarThumbUrl"
+          "avatarThumbUrl",
+          "trusted"
         ]
       },
       "HiddenInfoDto": {
@@ -7536,6 +7735,10 @@
           "endDate": {
             "type": "string",
             "nullable": true
+          },
+          "daysLocked": {
+            "type": "boolean",
+            "description": "The trip has ended (from two days after its last day, as Explore counts finished trips): its dates can't change and days can't be added or deleted (409 TRIP_DAYS_LOCKED). Stops, photos, comments, title and privacy stay open. Never true for a trip without dates (Shahin, 2026-12-25)"
           },
           "visibility": {
             "type": "string",
@@ -7617,6 +7820,7 @@
           "title",
           "startDate",
           "endDate",
+          "daysLocked",
           "visibility",
           "owner",
           "role",
@@ -7625,10 +7829,12 @@
           "dayCount",
           "markerCount",
           "editorCount",
+          "hasMySpots",
           "likeCount",
           "likedByMe",
           "saveCount",
           "savedByMe",
+          "hidden",
           "createdAt",
           "updatedAt"
         ]
@@ -7688,10 +7894,12 @@
           "user",
           "followerCount",
           "followingCount",
+          "friendCount",
           "isFollowing",
           "followsMe",
           "isFriend",
           "publicTripCount",
+          "spotCount",
           "trips",
           "nextCursor"
         ]
@@ -7818,7 +8026,8 @@
           }
         },
         "required": [
-          "title"
+          "title",
+          "startDate"
         ]
       },
       "TripMemberDto": {
@@ -7969,6 +8178,7 @@
           "dayId",
           "placeId",
           "name",
+          "category",
           "location",
           "time",
           "position",
@@ -7977,7 +8187,15 @@
           "photoCount",
           "hotCount",
           "hotByMe",
+          "showsHot",
           "canMarkHot",
+          "spotOnMap",
+          "spotHidden",
+          "spotPrivate",
+          "canBecomeSpot",
+          "hidden",
+          "spotMadeById",
+          "spotPhotoCount",
           "commentCount",
           "createdBy",
           "createdAt",
@@ -8034,6 +8252,10 @@
             "type": "string",
             "nullable": true,
             "example": "2026-10-11"
+          },
+          "daysLocked": {
+            "type": "boolean",
+            "description": "The trip has ended (from two days after its last day, as Explore counts finished trips): its dates can't change and days can't be added or deleted (409 TRIP_DAYS_LOCKED). Stops, photos, comments, title and privacy stay open. Never true for a trip without dates (Shahin, 2026-12-25)"
           },
           "destination": {
             "nullable": true,
@@ -8133,6 +8355,7 @@
           "title",
           "startDate",
           "endDate",
+          "daysLocked",
           "destination",
           "visibility",
           "owner",
@@ -8146,6 +8369,7 @@
           "savedByMe",
           "myJoinRequest",
           "pendingJoinRequestCount",
+          "hidden",
           "days",
           "createdAt",
           "updatedAt"
@@ -8162,8 +8386,7 @@
           "startDate": {
             "type": "string",
             "example": "2026-10-09",
-            "description": "Moves the trip. Dates can no longer be removed (null gives 400, Shahin 2026-12-03)",
-            "nullable": true
+            "description": "Moves the trip. Dates can no longer be removed (null gives 400, Shahin 2026-12-03)"
           },
           "endDate": {
             "type": "string",
@@ -8453,13 +8676,18 @@
           "category",
           "location",
           "isPindover",
+          "isNew",
           "hotCount",
           "prominence",
           "coverPhotoId",
           "coverImageId",
           "coverSource",
           "coverThumbUrl",
-          "hotByMe"
+          "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "isMine",
+          "brand"
         ]
       },
       "PlaceClusterDto": {
@@ -8691,7 +8919,10 @@
           "type",
           "address",
           "osmType",
-          "osmId"
+          "osmId",
+          "brand",
+          "bounds",
+          "countryCode"
         ]
       },
       "SearchResponseDto": {
@@ -8825,6 +9056,7 @@
           "category",
           "location",
           "isPindover",
+          "isNew",
           "hotCount",
           "prominence",
           "coverPhotoId",
@@ -8832,6 +9064,10 @@
           "coverSource",
           "coverThumbUrl",
           "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "isMine",
+          "brand",
           "distanceMeters"
         ]
       },
@@ -9033,6 +9269,7 @@
           "displayUrl",
           "width",
           "height",
+          "thumbCrop",
           "credit",
           "uploader"
         ]
@@ -9134,12 +9371,17 @@
           "state",
           "isPublic",
           "canPublish",
+          "canDelete",
+          "canLeave",
+          "outReason",
+          "sharedBefore",
           "editableFields",
           "hiddenReason",
           "appealStatus",
           "daysLeft",
           "madeAt",
-          "tripTitle"
+          "tripTitle",
+          "myTripCount"
         ]
       },
       "RealQuestionDto": {
@@ -9384,6 +9626,7 @@
           "category",
           "location",
           "isPindover",
+          "isNew",
           "hotCount",
           "prominence",
           "coverPhotoId",
@@ -9391,6 +9634,9 @@
           "coverSource",
           "coverThumbUrl",
           "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "brand",
           "source",
           "isActive",
           "osmType",
@@ -9400,7 +9646,19 @@
           "images",
           "address",
           "tripCount",
+          "tripCovers",
           "addedBy",
+          "description",
+          "isSpot",
+          "isMine",
+          "mySpot",
+          "spotDeleted",
+          "realQuestion",
+          "approved",
+          "hot",
+          "community",
+          "canAddPhotos",
+          "commentCount",
           "attribution"
         ]
       },
@@ -9647,6 +9905,7 @@
           "category",
           "location",
           "isPindover",
+          "isNew",
           "hotCount",
           "prominence",
           "coverPhotoId",
@@ -9654,7 +9913,13 @@
           "coverSource",
           "coverThumbUrl",
           "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "isMine",
+          "brand",
           "description",
+          "isSpot",
+          "addedBy",
           "photoThumbUrls",
           "tripCount"
         ]
@@ -9894,8 +10159,14 @@
           "coverSource",
           "coverThumbUrl",
           "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "isMine",
           "brand",
           "mySpot",
+          "madeAt",
+          "tripTitle",
+          "moreTrips",
           "isHot"
         ]
       },
@@ -10350,13 +10621,15 @@
           "displayUrl",
           "width",
           "height",
+          "thumbCrop",
           "position",
           "likeCount",
           "likedByMe",
           "uploader",
           "createdAt",
           "source",
-          "credit"
+          "credit",
+          "hidden"
         ]
       },
       "UploadUrlResponseDto": {
@@ -10591,6 +10864,7 @@
           "displayUrl",
           "width",
           "height",
+          "thumbCrop",
           "position",
           "likeCount",
           "likedByMe",
@@ -10598,6 +10872,7 @@
           "createdAt",
           "source",
           "credit",
+          "hidden",
           "shownIn"
         ]
       },
@@ -10724,8 +10999,11 @@
         "required": [
           "id",
           "markerId",
+          "placeId",
           "body",
           "author",
+          "deletion",
+          "hidden",
           "likeCount",
           "likedByMe",
           "canDelete",
@@ -10932,6 +11210,7 @@
           "category",
           "location",
           "isPindover",
+          "isNew",
           "hotCount",
           "prominence",
           "coverPhotoId",
@@ -10939,6 +11218,10 @@
           "coverSource",
           "coverThumbUrl",
           "hotByMe",
+          "showsHot",
+          "canMarkHot",
+          "isMine",
+          "brand",
           "distanceMeters",
           "city"
         ]
@@ -10948,6 +11231,10 @@
         "properties": {
           "type": {
             "type": "string",
+            "enum": [
+              "trip",
+              "spot"
+            ],
             "description": "Which field is set. Apps skip a type they do not know, so later kinds can be added"
           },
           "trip": {
@@ -11528,6 +11815,7 @@
           "body",
           "deepLink",
           "read",
+          "canRemove",
           "createdAt",
           "updatedAt"
         ]
@@ -11806,6 +12094,173 @@
         },
         "required": [
           "appealToken"
+        ]
+      },
+      "DeletedAccountDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deletedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "gone",
+              "back",
+              "deleting"
+            ],
+            "description": "gone: not in the database (as it should be). back: a restored backup brought it back; POST /admin/deleted-accounts/delete-again deletes it again. deleting: being deleted now."
+          }
+        },
+        "required": [
+          "userId",
+          "deletedAt",
+          "state"
+        ]
+      },
+      "DeletedAccountsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeletedAccountDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "DeleteAgainDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "number",
+            "description": "Accounts that were back and are now being deleted again."
+          }
+        },
+        "required": [
+          "accounts"
+        ]
+      },
+      "RestoreBodyDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "default": true,
+            "description": "true (the default): only says what would be copied back, changes nothing. Send false to copy."
+          }
+        }
+      },
+      "RestoreCountsDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "number"
+          },
+          "stops": {
+            "type": "number"
+          },
+          "places": {
+            "type": "number",
+            "description": "Places the stops use that were gone too."
+          },
+          "members": {
+            "type": "number"
+          },
+          "photos": {
+            "type": "number"
+          },
+          "comments": {
+            "type": "number"
+          },
+          "likes": {
+            "type": "number"
+          },
+          "saves": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "days",
+          "stops",
+          "places",
+          "members",
+          "photos",
+          "comments",
+          "likes",
+          "saves"
+        ]
+      },
+      "TripRestoreDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "restored",
+              "would_restore",
+              "already_here",
+              "owner_gone"
+            ],
+            "description": "restored, would_restore (dry run), already_here (nothing copied), owner_gone (the owner deleted their account or is not here: never copied back)."
+          },
+          "copied": {
+            "$ref": "#/components/schemas/RestoreCountsDto"
+          },
+          "skippedPhotos": {
+            "type": "number",
+            "description": "Photos left out: their files are removed at once on deletion, or the uploader is gone."
+          },
+          "skippedComments": {
+            "type": "number",
+            "description": "Comments left out: author gone (with their replies)."
+          },
+          "skippedMembers": {
+            "type": "number",
+            "description": "Members left out: gone."
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "outcome",
+          "copied",
+          "skippedPhotos",
+          "skippedComments",
+          "skippedMembers"
+        ]
+      },
+      "TripRestoresDto": {
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "trips": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TripRestoreDto"
+            }
+          }
+        },
+        "required": [
+          "dryRun",
+          "trips"
         ]
       },
       "CreateReportDto": {
@@ -12344,56 +12799,6 @@
             "description": "Kept in the audit log."
           }
         }
-      },
-      "NearbyPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Pindover places by popularity and distance. When fewer than 10 are in range, the first page is topped up with OSM sights by distance.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NearbyPlaceDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "example": "© OpenStreetMap contributors"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "attribution"
-        ]
-      },
-      "SpotPageDto": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "description": "Hot spots first, then the rest, each by how well the name matches, how well known and (with lat/lng) how near",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SpotDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
-          },
-          "attribution": {
-            "type": "string",
-            "example": "© OpenStreetMap contributors"
-          }
-        },
-        "required": [
-          "items",
-          "nextCursor",
-          "attribution"
-        ]
       }
     }
   }

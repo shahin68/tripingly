@@ -15,6 +15,7 @@ data class TripEntity(
     val name: String,
     val startDate: String?,
     val endDate: String?,
+    val daysLocked: Boolean = false,
     /** `public` or `private`. */
     val visibility: String,
     /** The signed-in user's role: `owner`, `editor` or `viewer`. */

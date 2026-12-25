@@ -173,9 +173,12 @@ data class ViewerMenu(
         }
 }
 
-/** [canDeleteDay]: the trip has more than one day and the owner, or an editor whose stops are all of it, may delete it. */
+/**
+ * [canAddDay]: + by the day tabs, until the trip has ended (`daysLocked`, Shahin 2026-12-25). [canDeleteDay]: the trip has
+ * more than one day, hasn't ended, and the owner, or an editor whose stops are all of it, may delete it.
+ */
 @Immutable
-data class EditorMenu(val canDeleteDay: Boolean)
+data class EditorMenu(val canAddDay: Boolean, val canDeleteDay: Boolean)
 
 @Immutable
 data class SearchState(

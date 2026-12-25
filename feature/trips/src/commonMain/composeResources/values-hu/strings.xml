@@ -46,6 +46,7 @@
     <!-- Trip actions -->
     <string name="trip_action_rename">Utazás átnevezése</string>
     <string name="trip_action_reschedule">Dátumok módosítása</string>
+    <string name="trip_action_finished">Befejezett utazás</string>
     <string name="trip_action_make_private">Legyen privát</string>
     <string name="trip_action_make_public">Legyen nyilvános</string>
     <string name="trip_action_members">Tagok</string>

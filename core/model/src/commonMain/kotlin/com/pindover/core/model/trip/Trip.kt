@@ -12,6 +12,8 @@ data class Trip(
     /** Null for a trip without dates; with a start date the server keeps the end date in step with the days. */
     val startDate: LocalDate?,
     val endDate: LocalDate?,
+    /** The trip has ended, so the server locks its days: no new dates, no day added or deleted (Shahin, 2026-12-25). */
+    val daysLocked: Boolean = false,
     val visibility: TripVisibility,
     /** The signed-in user's role in this trip. */
     val role: TripRole,

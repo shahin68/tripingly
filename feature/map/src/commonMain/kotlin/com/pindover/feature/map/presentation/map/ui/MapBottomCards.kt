@@ -300,7 +300,7 @@ internal fun BottomCards(
                             PlanSheet(plan = plan, state = planSheet, modifier = Modifier.weight(1f, fill = false), peek = { (if (isAlone) PlanSheetPeekAlone else PlanSheetPeek).roundToPx() }, half = spotSheetHalf, content = planCard)
                             // The day tabs stay at the bottom; the sheet opens above them.
                             Box(Modifier.onSizeChanged { covered[0] = it.height; reportCovered() }) {
-                                if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu != null, onAction = onAction)
+                                if (dayTabs.days.isNotEmpty()) DayTabs(tabs = dayTabs, canAddDay = editorMenu?.canAddDay == true, onAction = onAction)
                             }
                         }
                     }

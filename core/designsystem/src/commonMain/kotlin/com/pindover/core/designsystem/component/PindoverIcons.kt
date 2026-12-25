@@ -103,6 +103,7 @@ object PindoverIcons {
     val RouteStart: Painter = lineIcon(Parts.ring)
     val Website: Painter = lineIcon(Parts.browser)
     val Calendar: Painter = lineIcon(Parts.calendar)
+    val DatesLocked: Painter = LineIcon(listOf(LineLayer(Parts.calendar), LineLayer(Parts.slash, 0.0f, 0.0f, 1.0f, knock = 1.5f)))
     val EditDates: Painter = LineIcon(listOf(LineLayer(Parts.calendar, -0.9f, -0.9f, 0.94f), LineLayer(Parts.pencilSmall, 0.6f, -0.6f, 1.0f, knock = 1.5f)))
     val Schedule: Painter = lineIcon(Parts.clock)
 
