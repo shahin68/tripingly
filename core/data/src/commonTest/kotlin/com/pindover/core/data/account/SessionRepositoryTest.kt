@@ -10,7 +10,6 @@ import com.pindover.core.model.account.LegalDocumentType
 import com.pindover.core.model.account.ProfileUpdate
 import com.pindover.core.model.account.SessionState
 import com.pindover.core.model.account.SignOutReason
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.trip.ProfilePhoto
 import com.pindover.core.network.ApiConfig
 import com.pindover.core.network.account.createAccountApi
@@ -301,7 +300,7 @@ class SessionRepositoryTest {
         runCurrent()
 
         // Any call the server refuses for lack of Pro.
-        harness.account.setDefaultTripVisibility(TripVisibility.PRIVATE)
+        harness.account.removeProfilePhoto()
         runCurrent()
 
         assertEquals(emptySet(), assertIs<SessionState.SignedIn>(harness.session.session.value).account.entitlements)

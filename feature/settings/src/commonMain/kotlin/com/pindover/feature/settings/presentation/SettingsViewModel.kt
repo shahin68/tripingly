@@ -18,7 +18,6 @@ import com.pindover.core.model.account.LegalDocument
 import com.pindover.core.model.account.NotificationSettings
 import com.pindover.core.model.account.NotificationType
 import com.pindover.core.model.account.SessionState
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.ui.UiText
 import com.pindover.core.ui.toUiText
 import com.pindover.feature.settings.generated.resources.Res
@@ -26,7 +25,6 @@ import com.pindover.feature.settings.generated.resources.settings_error_delete
 import com.pindover.feature.settings.generated.resources.settings_error_export
 import com.pindover.feature.settings.generated.resources.settings_error_notifications
 import com.pindover.feature.settings.generated.resources.settings_error_reauth
-import com.pindover.feature.settings.generated.resources.settings_error_visibility
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
@@ -41,7 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings: Pindover Pro, default trip visibility, which pushes arrive, crash reports, a copy of my data,
+ * Settings: Pindover Pro, which pushes arrive, crash reports, a copy of my data,
  * legal documents, sign-out and account deletion. The server holds every setting except crash reports,
  * which Crashlytics keeps on the device.
  */
@@ -67,9 +65,6 @@ class SettingsViewModel(
     val uiState: StateFlow<State> = _uiState.asStateFlow()
 
     /** The default the server last confirmed; the toggle falls back to it when a change fails. */
-    private var savedVisibility = TripVisibility.PUBLIC
-    private var visibilityJob: Job? = null
-
     /** The switches as the server last confirmed them, and the change on its way per switch. */
     private var savedNotifications = NotificationSettings()
     private val notificationJobs = mutableMapOf<NotificationType, Job>()
@@ -78,10 +73,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             sessionRepository.session.collect { session ->
                 val account = (session as? SessionState.SignedIn)?.account ?: return@collect
-                savedVisibility = account.defaultTripVisibility
-                // While a change is on its way the toggle keeps showing the person's latest choice.
-                val visibility = if (visibilityJob?.isActive == true) _uiState.value.defaultVisibility else savedVisibility
-                _uiState.update { it.copy(username = account.username, defaultVisibility = visibility) }
+                _uiState.update { it.copy(username = account.username) }
             }
         }
         viewModelScope.launch { proRepository.isPro.collect { hasPro -> _uiState.update { it.copy(hasPro = hasPro) } } }
@@ -101,7 +93,6 @@ class SettingsViewModel(
 
     fun onAction(action: Action) {
         when (action) {
-            is Action.VisibilityChanged -> setVisibility(action.visibility)
             Action.RequestExport -> requestExport()
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
             Action.OpenCredits -> _uiState.update { it.copy(isCreditsOpen = true) }
@@ -152,19 +143,6 @@ class SettingsViewModel(
     private fun updateAccount(change: (AccountDialogState) -> AccountDialogState?) =
         _uiState.update { state -> state.account?.let { state.copy(account = change(it)) } ?: state }
 
-    private fun setVisibility(visibility: TripVisibility) {
-        if (visibility == _uiState.value.defaultVisibility) return
-        // Shown at once and kept; only a refusal moves it back. A newer tap replaces the change on its way.
-        _uiState.update { it.copy(defaultVisibility = visibility) }
-        visibilityJob?.cancel()
-        visibilityJob = viewModelScope.launch {
-            val result = accountRepository.setDefaultTripVisibility(visibility)
-            if (result is AppResult.Error) {
-                _uiState.update { it.copy(defaultVisibility = savedVisibility, message = result.error.toUiText(Res.string.settings_error_visibility)) }
-            }
-        }
-    }
-
     private fun loadNotifications() {
         updateNotifications { it.copy(hasFailed = false) }
         viewModelScope.launch {
@@ -180,7 +158,7 @@ class SettingsViewModel(
 
     private fun setNotification(type: NotificationType, enabled: Boolean) {
         fun NotificationSettings.with(on: Boolean) = NotificationSettings(if (on) this.enabled + type else this.enabled - type)
-        // Like the visibility: shown at once and kept; a newer tap on the same switch replaces the change on its way.
+        // Shown at once and kept; a newer tap on the same switch replaces the change on its way.
         updateNotifications { it.copy(settings = it.settings?.with(enabled)) }
         notificationJobs[type]?.cancel()
         notificationJobs[type] = viewModelScope.launch {
@@ -264,7 +242,6 @@ class SettingsViewModel(
         val appVersion: String,
         val username: String? = null,
         val hasPro: Boolean = false,
-        val defaultVisibility: TripVisibility = TripVisibility.PUBLIC,
         val notifications: NotificationsState = NotificationsState(),
         val export: ExportState = ExportState(),
         val legalDocuments: ImmutableList<LegalDocument> = persistentListOf(),
@@ -303,7 +280,6 @@ class SettingsViewModel(
     }
 
     sealed interface Action {
-        data class VisibilityChanged(val visibility: TripVisibility) : Action
         data object RequestExport : Action
         data object DismissMessage : Action
         data object OpenCredits : Action

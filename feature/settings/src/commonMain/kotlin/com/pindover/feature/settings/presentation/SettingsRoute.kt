@@ -1,10 +1,5 @@
 package com.pindover.feature.settings.presentation
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,15 +27,12 @@ import com.pindover.core.designsystem.component.AppBottomSheet
 import com.pindover.core.designsystem.component.BackAction
 import com.pindover.core.designsystem.component.FloatingTopBar
 import com.pindover.core.designsystem.component.SecondaryButton
-import com.pindover.core.designsystem.component.SegmentedToggle
-import com.pindover.core.designsystem.component.SegmentedToggleOption
 import com.pindover.core.designsystem.component.ShowMessage
 import com.pindover.core.designsystem.component.PindoverIcons
 import com.pindover.core.designsystem.component.PindoverLogo
 import com.pindover.core.designsystem.component.screenContentPadding
 import com.pindover.core.designsystem.theme.PindoverTheme
 import com.pindover.core.designsystem.theme.spacing
-import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.ui.UiText
 import com.pindover.feature.settings.generated.resources.Res
 import com.pindover.feature.settings.generated.resources.settings_about
@@ -49,9 +41,6 @@ import com.pindover.feature.settings.generated.resources.settings_crash_reports
 import com.pindover.feature.settings.generated.resources.settings_crash_reports_detail
 import com.pindover.feature.settings.generated.resources.settings_data
 import com.pindover.feature.settings.generated.resources.settings_delete_account
-import com.pindover.feature.settings.generated.resources.settings_new_trips
-import com.pindover.feature.settings.generated.resources.settings_new_trips_private_hint
-import com.pindover.feature.settings.generated.resources.settings_new_trips_public_hint
 import com.pindover.feature.settings.generated.resources.settings_notifications
 import com.pindover.feature.settings.generated.resources.settings_privacy
 import com.pindover.feature.settings.generated.resources.settings_pro
@@ -60,8 +49,6 @@ import com.pindover.feature.settings.generated.resources.settings_pro_free
 import com.pindover.feature.settings.generated.resources.settings_sign_out
 import com.pindover.feature.settings.generated.resources.settings_signed_in_as
 import com.pindover.feature.settings.generated.resources.settings_title
-import com.pindover.feature.settings.generated.resources.settings_visibility_private
-import com.pindover.feature.settings.generated.resources.settings_visibility_public
 import com.pindover.feature.settings.presentation.SettingsViewModel.Action
 import com.pindover.feature.settings.presentation.SettingsViewModel.State
 import org.jetbrains.compose.resources.stringResource
@@ -122,33 +109,6 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
                         detail = stringResource(if (state.hasPro) Res.string.settings_pro_active else Res.string.settings_pro_free),
                         bareIcon = rememberVectorPainter(PindoverLogo),
                         onClick = onOpenPro,
-                    )
-                }
-
-                SettingsSection(stringResource(Res.string.settings_new_trips))
-                SegmentedToggle(Modifier.fillMaxWidth()) {
-                    SegmentedToggleOption(
-                        label = stringResource(Res.string.settings_visibility_public),
-                        selected = state.defaultVisibility == TripVisibility.PUBLIC,
-                        onClick = { onAction(Action.VisibilityChanged(TripVisibility.PUBLIC)) },
-                        icon = PindoverIcons.Public,
-                    )
-                    SegmentedToggleOption(
-                        label = stringResource(Res.string.settings_visibility_private),
-                        selected = state.defaultVisibility == TripVisibility.PRIVATE,
-                        onClick = { onAction(Action.VisibilityChanged(TripVisibility.PRIVATE)) },
-                        icon = PindoverIcons.Lock,
-                    )
-                }
-                AnimatedContent(
-                    targetState = state.defaultVisibility,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() using SizeTransform(clip = false) },
-                ) { visibility ->
-                    Hint(
-                        stringResource(
-                            if (visibility == TripVisibility.PUBLIC) Res.string.settings_new_trips_public_hint
-                            else Res.string.settings_new_trips_private_hint,
-                        ),
                     )
                 }
 

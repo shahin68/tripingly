@@ -12,7 +12,6 @@ val tripsModule = module {
             tripRepository = get(),
             placeRepository = get(),
             userRepository = get(),
-            sessionRepository = get(),
             today = DateUtils::today,
         )
     }
