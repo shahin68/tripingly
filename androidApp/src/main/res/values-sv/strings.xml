@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Aktivitet</string>
+    <string name="notification_channel_comments">Kommentarer på mina stopp</string>
+    <string name="notification_channel_added">När jag läggs till i en resa</string>
+    <string name="notification_channel_changes">Ändringar av andra i mina resor</string>
+    <string name="notification_channel_likes">Gillningar</string>
+    <string name="notification_channel_join">Förfrågningar om att gå med i mina resor</string>
+    <string name="notification_channel_followers">Nya följare</string>
+</resources>

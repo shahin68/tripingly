@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Aviseringar</string>
+    <string name="notifications_empty">Inget än</string>
+    <string name="notifications_empty_hint">Gillningar, kommentarer och inbjudningar visas här.</string>
+    <string name="notifications_error_load">Det gick inte att läsa in dina aviseringar.</string>
+    <string name="notifications_retry">Försök igen</string>
+    <string name="notifications_unread">Olästa</string>
+    <string name="notifications_clear_all">Rensa alla</string>
+    <string name="notifications_clear_title">Rensa alla aviseringar?</string>
+    <string name="notifications_clear_message">Bara aviseringarna försvinner. Dina resor, kommentarer och gillningar finns kvar som de är.</string>
+    <string name="notifications_clear_confirm">Rensa alla</string>
+    <string name="notifications_delete">Radera</string>
+    <string name="notifications_error_remove">Det gick inte att ta bort den.</string>
+    <string name="notifications_error_clear">Det gick inte att rensa dina aviseringar.</string>
+</resources>

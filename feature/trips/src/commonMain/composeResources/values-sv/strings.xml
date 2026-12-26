@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Avbryt</string>
+
+    <string name="home_search_placeholder_trips">Sök resor…</string>
+    <string name="home_fab_add_trip">Lägg till resa</string>
+    <string name="home_list_empty">Inga resor än</string>
+    <string name="home_list_empty_hint">Tryck på + för att planera din första.</string>
+    <string name="home_list_no_matches">Inga matchande resor</string>
+    <string name="home_list_no_matches_hint">Prova ett annat ord.</string>
+    <string name="home_offline_cached">Du är offline. Det här är dina sparade resor. Anslut till internet för att göra ändringar.</string>
+
+    <string name="trip_no_dates">Inga datum än</string>
+    <string name="trip_private">Privat</string>
+    <string name="trip_hidden">Dold efter rapporter</string>
+    <string name="trip_shared_by">Delad av @%1$s</string>
+    <string name="trip_saved_by">Sparad · av @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Delad med %1$d person</item>
+        <item quantity="other">Delad med %1$d personer</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">En resa kan vara högst %1$d dag lång. Välj kortare datum.</item>
+        <item quantity="other">En resa kan vara högst %1$d dagar lång. Välj kortare datum.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Resor kan vara upp till %1$d dag långa.</item>
+        <item quantity="other">Resor kan vara upp till %1$d dagar långa.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Resa på %1$d dag</item>
+        <item quantity="other">Resa på %1$d dagar</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d stopp</item>
+        <item quantity="other">%1$d stopp</item>
+    </plurals>
+
+    <string name="trip_action_rename">Byt namn på resan</string>
+    <string name="trip_action_reschedule">Ändra datum för resan</string>
+    <string name="trip_action_finished">Avslutad resa</string>
+    <string name="trip_action_make_private">Gör privat</string>
+    <string name="trip_action_make_public">Gör offentlig</string>
+    <string name="trip_action_members">Medlemmar</string>
+    <string name="trip_action_share">Dela resan</string>
+    <string name="trip_action_delete">Radera resan</string>
+    <string name="trip_action_leave">Lämna resan</string>
+    <string name="trip_action_remove_saved">Ta bort från mina resor</string>
+
+    <string name="share_trip_text">Kolla in min resa: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Kolla in min resa: %1$s!</string>
+
+    <string name="create_trip_title">Ny resa</string>
+    <string name="create_trip_name_label">Resans namn</string>
+    <string name="create_trip_button_create">Skapa resa</string>
+    <string name="create_trip_picker_title">Välj datum för resan</string>
+    <string name="create_trip_picker_headline">Välj period</string>
+    <string name="create_trip_destination_placeholder">Vart? (Valfritt)</string>
+    <string name="create_trip_dates_add">Lägg till datum*</string>
+    <string name="create_trip_visibility_public">Offentlig</string>
+    <string name="create_trip_visibility_public_hint">Alla på Pindover kan se den här resan och dess planer. Du kan göra den privat när som helst. Pågående resor visas inte i Utforska. Folk kan ändå hitta dem på din profil.</string>
+    <string name="create_trip_visibility_private_hint">Bara du och de personer du lägger till kan se den här resan. Den visas inte någon annanstans.</string>
+    <string name="make_public_title">Göra den här resan offentlig?</string>
+    <string name="create_trip_visibility_private">Privat</string>
+    <string name="create_trip_error_members">Vissa vänner kan inte läggas till längre, så de avmarkerades. Försök igen.</string>
+
+    <string name="rename_trip_title">Byt namn på resan</string>
+    <string name="rename_trip_button_rename">Byt namn</string>
+
+    <string name="reschedule_trip_title">Ändra datum för resan</string>
+    <string name="reschedule_trip_dates_label">Nya datum</string>
+    <string name="reschedule_trip_button_reschedule">Ändra datum</string>
+    <string name="reschedule_trip_picker_headline">Välj nya datum</string>
+    <string name="reschedule_error_days_not_empty">Några av dagarna som skulle tas bort har fortfarande stopp. Radera eller flytta de stoppen först.</string>
+
+    <string name="delete_trip_title">Radera resan?</string>
+    <string name="delete_trip_message">”%1$s” och alla dess dagar och stopp raderas för alla som är med. Det här går inte att ångra.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d person redigerar den här resan med dig. Den försvinner för hen också, med allt hen har lagt till.</item>
+        <item quantity="other">%1$d personer redigerar den här resan med dig. Den försvinner för dem också, med allt de har lagt till.</item>
+    </plurals>
+    <string name="delete_trip_button">Radera</string>
+    <string name="leave_trip_title">Lämna resan?</string>
+    <string name="leave_trip_message">Du kommer inte längre att kunna se eller redigera ”%1$s”. Ägaren kan lägga till dig igen.</string>
+    <string name="leave_trip_button">Lämna</string>
+
+    <string name="members_on_trip_title">På den här resan</string>
+    <string name="members_friends_title">Dina vänner</string>
+    <string name="members_friends_none">Inga fler vänner att lägga till. Sökningen hittar vem som helst med namn eller @användarnamn.</string>
+    <string name="members_more">Mer för %1$s</string>
+    <string name="members_add_friend">Lägg till %1$s</string>
+    <string name="members_added">%1$s är med på resan</string>
+    <string name="members_undo">Ångra</string>
+    <string name="members_search">Lägg till personer</string>
+    <string name="members_invite_title">Bjud in med en länk</string>
+    <string name="members_invite_subtitle">Alla med länken går med som redaktör</string>
+    <string name="members_search_hint">Namn eller @användarnamn</string>
+    <string name="members_search_everyone">Alla på Pindover</string>
+    <string name="members_search_none">Ingen hittades</string>
+    <string name="members_status_on_trip">På den här resan</string>
+    <string name="members_status_asking">Vill gå med</string>
+    <string name="members_error_search">Det gick inte att söka efter personer.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d personer</item>
+    </plurals>
+    <string name="members_title">Medlemmar</string>
+    <string name="members_role_owner">Ägare</string>
+    <string name="members_role_editor">Redaktör</string>
+    <string name="members_remove">Ta bort</string>
+    <string name="members_add_button">Lägg till</string>
+    <string name="members_join_requests_title">Vill gå med</string>
+    <string name="members_join_accept">Godkänn</string>
+    <string name="members_join_decline">Avböj</string>
+    <string name="members_invite_share">Dela</string>
+    <string name="members_invite_share_text">Gå med i min resa ”%1$s” på Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Det gick inte att läsa in dina resor.</string>
+    <string name="home_error_make_public">Det gick inte att göra resan offentlig.</string>
+    <string name="home_error_make_private">Det gick inte att göra resan privat.</string>
+    <string name="home_error_remove_saved">Det gick inte att ta bort resan från dina resor.</string>
+    <string name="members_error_load">Det gick inte att läsa in medlemmarna.</string>
+    <string name="members_error_load_requests">Det gick inte att läsa in förfrågningarna om att gå med.</string>
+    <string name="members_error_answer_request">Det gick inte att svara på förfrågan om att gå med.</string>
+    <string name="members_error_add">Det gick inte att lägga till personen i resan.</string>
+    <string name="members_error_create_invite">Det gick inte att skapa en inbjudningslänk.</string>
+    <string name="members_error_remove">Det gick inte att ta bort personen från resan.</string>
+
+    <string name="home_today">I dag · %1$s</string>
+    <string name="home_trip_more">Mer för %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Tidigare · %1$d resa</item>
+        <item quantity="other">Tidigare · %1$d resor</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Resans namn*</string>
+    <string name="create_trip_friends_label">Lägg till vänner</string>
+    <string name="leave_trip_message_public">Du kan fortfarande se ”%1$s” så länge den är offentlig, men du kan inte redigera den. Ägaren kan lägga till dig igen.</string>
+    <string name="delete_trip_my_spots_stay">Spots du har skapat finns kvar bland dina spots.</string>
+</resources>

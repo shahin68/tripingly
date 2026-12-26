@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Resor</string>
+    <string name="tab_explore">Utforska</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Mina resor</string>
+    <string name="update_required_title">Uppdatera Pindover</string>
+    <string name="update_required_message">Den här versionen kan inte läsa in det här längre. Uppdatera för att fortsätta.</string>
+    <string name="update_required_button">Uppdatera</string>
+</resources>
