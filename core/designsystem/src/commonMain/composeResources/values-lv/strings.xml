@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Aizvērt</string>
+    <string name="osm_attribution">© OpenStreetMap līdzautori</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Publiskais īpašums</string>
+    <string name="image_credit_cropped">apgriezts</string>
+    <string name="chip_remove">Noņemt %1$s</string>
+    <string name="common_cancel">Atcelt</string>
+    <string name="like">Patīk</string>
+    <string name="mark_hot">Atzīmēt kā karstu</string>
+    <string name="photo_viewer_close">Aizvērt</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Foto %1$d no %2$d</string>
+    <string name="photo_viewer_error_title">Šo foto neizdevās ielādēt</string>
+    <string name="photo_viewer_error_message">Pārbaudi savienojumu un mēģini vēlreiz.</string>
+    <string name="photo_viewer_uploaded_by">Foto: @%1$s</string>
+    <string name="photo_by_you">Tavs foto</string>
+    <string name="you">Tu</string>
+
+    <string name="report_title_named">Ziņot: %1$s</string>
+    <string name="report_title_user">Ziņot par personu</string>
+    <string name="report_title_trip">Ziņot par ceļojumu</string>
+    <string name="report_title_marker">Ziņot par pieturu</string>
+    <string name="report_title_photo">Ziņot par foto</string>
+    <string name="report_title_comment">Ziņot par komentāru</string>
+    <string name="report_title_place">Ziņot par spotu</string>
+    <string name="report_question_user">Kas nav kārtībā ar šo personu?</string>
+    <string name="report_question_trip">Kas nav kārtībā ar šo ceļojumu?</string>
+    <string name="report_question_marker">Kas nav kārtībā ar šo pieturu?</string>
+    <string name="report_question_photo">Kas nav kārtībā ar šo foto?</string>
+    <string name="report_question_comment">Kas nav kārtībā ar šo komentāru?</string>
+    <string name="report_question_place">Kas nav kārtībā ar šo spotu?</string>
+    <string name="report_send">Nosūtīt ziņojumu</string>
+    <string name="report_details">Sīkāka informācija (nav obligāti)</string>
+
+    <string name="appeal_placeholder">Tava ziņa</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Nosūtīt pārsūdzību</string>
+
+    <string name="common_settings">Iestatījumi</string>
+    <string name="common_search">Meklēt</string>
+    <string name="common_back">Atpakaļ</string>
+    <string name="error_title">Kaut kas nogāja greizi</string>
+    <string name="error_message">Mēs nevarējām to ielādēt. Mēģini vēlreiz.</string>
+    <string name="error_retry">Mēģināt vēlreiz</string>
+    <string name="loading">Ielādē</string>
+
+    <string name="common_close">Aizvērt</string>
+    <string name="common_clear">Notīrīt</string>
+
+    <string name="profile_photo_edit">Mainīt profila foto</string>
+    <string name="profile_change_name">Mainīt vārdu</string>
+    <string name="profile_photo_choose">Izvēlēties foto</string>
+    <string name="profile_photo_remove">Noņemt foto</string>
+    <string name="trusted_star">Uzticams dalībnieks</string>
+    <string name="common_get_pro">Iegūt Pro</string>
+</resources>

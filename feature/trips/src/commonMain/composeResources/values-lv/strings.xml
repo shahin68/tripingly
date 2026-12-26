@@ -1,0 +1,153 @@
+<resources>
+    <string name="common_ok">Labi</string>
+    <string name="common_cancel">Atcelt</string>
+
+    <string name="home_search_placeholder_trips">Meklēt ceļojumus…</string>
+    <string name="home_fab_add_trip">Pievienot ceļojumu</string>
+    <string name="home_list_empty">Vēl nav ceļojumu</string>
+    <string name="home_list_empty_hint">Pieskaries +, lai plānotu pirmo.</string>
+    <string name="home_list_no_matches">Nav atbilstošu ceļojumu</string>
+    <string name="home_list_no_matches_hint">Izmēģini citu vārdu.</string>
+    <string name="home_offline_cached">Tu esi bezsaistē. Šie ir tavi saglabātie ceļojumi. Lai veiktu izmaiņas, pievienojies internetam.</string>
+
+    <string name="trip_no_dates">Vēl nav datumu</string>
+    <string name="trip_private">Privāts</string>
+    <string name="trip_hidden">Paslēpts pēc ziņojumiem</string>
+    <string name="trip_shared_by">Kopīgoja @%1$s</string>
+    <string name="trip_saved_by">Saglabāts · autors @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="zero">Kopīgots ar %1$d cilvēkiem</item>
+        <item quantity="one">Kopīgots ar %1$d cilvēku</item>
+        <item quantity="other">Kopīgots ar %1$d cilvēkiem</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="zero">Ceļojums var ilgt ne vairāk kā %1$d dienas. Izvēlies īsāku laiku.</item>
+        <item quantity="one">Ceļojums var ilgt ne vairāk kā %1$d dienu. Izvēlies īsāku laiku.</item>
+        <item quantity="other">Ceļojums var ilgt ne vairāk kā %1$d dienas. Izvēlies īsāku laiku.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="zero">Ceļojumi var ilgt līdz %1$d dienām.</item>
+        <item quantity="one">Ceļojumi var ilgt līdz %1$d dienai.</item>
+        <item quantity="other">Ceļojumi var ilgt līdz %1$d dienām.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="zero">%1$d dienu</item>
+        <item quantity="one">%1$d diena</item>
+        <item quantity="other">%1$d dienas</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="zero">%1$d dienu ceļojums</item>
+        <item quantity="one">%1$d dienas ceļojums</item>
+        <item quantity="other">%1$d dienu ceļojums</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="zero">%1$d pieturu</item>
+        <item quantity="one">%1$d pietura</item>
+        <item quantity="other">%1$d pieturas</item>
+    </plurals>
+
+    <string name="trip_action_rename">Pārdēvēt ceļojumu</string>
+    <string name="trip_action_reschedule">Mainīt ceļojuma datumus</string>
+    <string name="trip_action_finished">Pabeigts ceļojums</string>
+    <string name="trip_action_make_private">Padarīt privātu</string>
+    <string name="trip_action_make_public">Padarīt publisku</string>
+    <string name="trip_action_members">Dalībnieki</string>
+    <string name="trip_action_share">Kopīgot ceļojumu</string>
+    <string name="trip_action_delete">Dzēst ceļojumu</string>
+    <string name="trip_action_leave">Pamest ceļojumu</string>
+    <string name="trip_action_remove_saved">Noņemt no maniem ceļojumiem</string>
+
+    <string name="share_trip_text">Apskati manu ceļojumu: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Apskati manu ceļojumu: %1$s!</string>
+
+    <string name="create_trip_title">Jauns ceļojums</string>
+    <string name="create_trip_name_label">Ceļojuma nosaukums</string>
+    <string name="create_trip_button_create">Izveidot ceļojumu</string>
+    <string name="create_trip_picker_title">Izvēlies ceļojuma datumus</string>
+    <string name="create_trip_picker_headline">Izvēlies periodu</string>
+    <string name="create_trip_destination_placeholder">Uz kurieni? (Nav obligāti)</string>
+    <string name="create_trip_dates_add">Pievienot datumus*</string>
+    <string name="create_trip_visibility_public">Publisks</string>
+    <string name="create_trip_visibility_public_hint">Ikviens Pindover var redzēt šo ceļojumu un tā plānus. Tu jebkurā laikā vari to padarīt privātu. Notiekošie ceļojumi netiek rādīti sadaļā Atklāt. Cilvēki tos joprojām var atrast tavā profilā.</string>
+    <string name="create_trip_visibility_private_hint">Šo ceļojumu var redzēt tikai tu un cilvēki, kurus pievieno. Tas netiek rādīts nekur citur.</string>
+    <string name="make_public_title">Padarīt šo ceļojumu publisku?</string>
+    <string name="create_trip_visibility_private">Privāts</string>
+    <string name="create_trip_error_members">Dažus draugus vairs nevar pievienot, tāpēc viņu atzīme tika noņemta. Mēģini vēlreiz.</string>
+
+    <string name="rename_trip_title">Pārdēvēt ceļojumu</string>
+    <string name="rename_trip_button_rename">Pārdēvēt</string>
+
+    <string name="reschedule_trip_title">Mainīt ceļojuma datumus</string>
+    <string name="reschedule_trip_dates_label">Jaunie datumi</string>
+    <string name="reschedule_trip_button_reschedule">Mainīt</string>
+    <string name="reschedule_trip_picker_headline">Izvēlies jaunus datumus</string>
+    <string name="reschedule_error_days_not_empty">Dažās dienās, kas tiktu noņemtas, vēl ir pieturas. Vispirms izdzēs vai pārvieto šīs pieturas.</string>
+
+    <string name="delete_trip_title">Dzēst ceļojumu?</string>
+    <string name="delete_trip_message">“%1$s” un visas tā dienas un pieturas tiks dzēstas visiem dalībniekiem. To nevar atsaukt.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="zero">%1$d cilvēki rediģē šo ceļojumu kopā ar tevi. Tas pazudīs arī viņiem, ar visu, ko viņi pievienojuši.</item>
+        <item quantity="one">%1$d cilvēks rediģē šo ceļojumu kopā ar tevi. Tas pazudīs arī viņam, ar visu, ko viņš pievienojis.</item>
+        <item quantity="other">%1$d cilvēki rediģē šo ceļojumu kopā ar tevi. Tas pazudīs arī viņiem, ar visu, ko viņi pievienojuši.</item>
+    </plurals>
+    <string name="delete_trip_button">Dzēst</string>
+    <string name="leave_trip_title">Pamest ceļojumu?</string>
+    <string name="leave_trip_message">Tu vairs nevarēsi redzēt vai rediģēt “%1$s”. Īpašnieks var tevi pievienot vēlreiz.</string>
+    <string name="leave_trip_button">Pamest</string>
+
+    <string name="members_on_trip_title">Šajā ceļojumā</string>
+    <string name="members_friends_title">Tavi draugi</string>
+    <string name="members_friends_none">Vairs nav draugu, ko pievienot. Meklēšana atrod jebkuru pēc vārda vai @lietotājvārda.</string>
+    <string name="members_more">Vairāk iespēju: %1$s</string>
+    <string name="members_add_friend">Pievienot %1$s</string>
+    <string name="members_added">%1$s ir ceļojumā</string>
+    <string name="members_undo">Atsaukt</string>
+    <string name="members_search">Pievienot cilvēkus</string>
+    <string name="members_invite_title">Uzaicināt ar saiti</string>
+    <string name="members_invite_subtitle">Ikviens, kam ir saite, pievienojas kā redaktors</string>
+    <string name="members_search_hint">Vārds vai @lietotājvārds</string>
+    <string name="members_search_everyone">Visi Pindover</string>
+    <string name="members_search_none">Neviens netika atrasts</string>
+    <string name="members_status_on_trip">Šajā ceļojumā</string>
+    <string name="members_status_asking">Lūdz pievienoties</string>
+    <string name="members_error_search">Cilvēkus neizdevās meklēt.</string>
+    <plurals name="members_count">
+        <item quantity="zero">%1$d cilvēku</item>
+        <item quantity="one">%1$d cilvēks</item>
+        <item quantity="other">%1$d cilvēki</item>
+    </plurals>
+    <string name="members_title">Dalībnieki</string>
+    <string name="members_role_owner">Īpašnieks</string>
+    <string name="members_role_editor">Redaktors</string>
+    <string name="members_remove">Noņemt</string>
+    <string name="members_add_button">Pievienot</string>
+    <string name="members_join_requests_title">Lūdz pievienoties</string>
+    <string name="members_join_accept">Pieņemt</string>
+    <string name="members_join_decline">Noraidīt</string>
+    <string name="members_invite_share">Kopīgot</string>
+    <string name="members_invite_share_text">Pievienojies manam ceļojumam “%1$s” Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Tavus ceļojumus neizdevās ielādēt.</string>
+    <string name="home_error_make_public">Ceļojumu neizdevās padarīt publisku.</string>
+    <string name="home_error_make_private">Ceļojumu neizdevās padarīt privātu.</string>
+    <string name="home_error_remove_saved">Ceļojumu neizdevās noņemt no taviem ceļojumiem.</string>
+    <string name="members_error_load">Dalībniekus neizdevās ielādēt.</string>
+    <string name="members_error_load_requests">Pieprasījumus pievienoties neizdevās ielādēt.</string>
+    <string name="members_error_answer_request">Uz pieprasījumu pievienoties neizdevās atbildēt.</string>
+    <string name="members_error_add">Pievienošana ceļojumam neizdevās.</string>
+    <string name="members_error_create_invite">Uzaicinājuma saiti neizdevās izveidot.</string>
+    <string name="members_error_remove">Noņemšana no ceļojuma neizdevās.</string>
+
+    <string name="home_today">Šodien · %1$s</string>
+    <string name="home_trip_more">Vairāk iespēju: %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="zero">Pagātnē · %1$d ceļojumu</item>
+        <item quantity="one">Pagātnē · %1$d ceļojums</item>
+        <item quantity="other">Pagātnē · %1$d ceļojumi</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Ceļojuma nosaukums*</string>
+    <string name="create_trip_friends_label">Pievienot draugus</string>
+    <string name="leave_trip_message_public">Tu joprojām vari redzēt “%1$s”, kamēr tas ir publisks, bet nevari to rediģēt. Īpašnieks var tevi pievienot vēlreiz.</string>
+    <string name="delete_trip_my_spots_stay">Tevis izveidotie spoti paliek tavos Spotos.</string>
+</resources>

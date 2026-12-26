@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Ceļojumi</string>
+    <string name="tab_explore">Atklāt</string>
+    <string name="tab_profile">Profils</string>
+
+    <string name="tab_trips_title">Mani ceļojumi</string>
+    <string name="update_required_title">Atjaunini Pindover</string>
+    <string name="update_required_message">Šī versija to vairs nevar ielādēt. Atjaunini lietotni, lai turpinātu.</string>
+    <string name="update_required_button">Atjaunināt</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Paziņojumi</string>
+    <string name="notifications_empty">Vēl nekā nav</string>
+    <string name="notifications_empty_hint">Šeit parādās patīk atzīmes, komentāri un uzaicinājumi.</string>
+    <string name="notifications_error_load">Tavus paziņojumus neizdevās ielādēt.</string>
+    <string name="notifications_retry">Mēģināt vēlreiz</string>
+    <string name="notifications_unread">Nelasīti</string>
+    <string name="notifications_clear_all">Notīrīt visu</string>
+    <string name="notifications_clear_title">Notīrīt visus paziņojumus?</string>
+    <string name="notifications_clear_message">Pazūd tikai paziņojumi. Tavi ceļojumi, komentāri un patīk atzīmes paliek, kā bija.</string>
+    <string name="notifications_clear_confirm">Notīrīt visu</string>
+    <string name="notifications_delete">Dzēst</string>
+    <string name="notifications_error_remove">To neizdevās noņemt.</string>
+    <string name="notifications_error_clear">Tavus paziņojumus neizdevās notīrīt.</string>
+</resources>

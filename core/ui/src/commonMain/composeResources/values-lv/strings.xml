@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">Nav interneta savienojuma. Pārbaudi savienojumu un mēģini vēlreiz.</string>
+    <string name="error_timeout">Pindover atbild pārāk ilgi. Mēģini vēlreiz.</string>
+    <string name="error_server">Pindover šobrīd ir problēmas. Drīz mēģini vēlreiz.</string>
+    <string name="error_unknown">Kaut kas nogāja greizi. Mēģini vēlreiz.</string>
+    <string name="error_not_available">Šis ceļojums nav pieejams.</string>
+    <string name="error_forbidden">Tu nevari mainīt šo ceļojumu.</string>
+    <string name="error_reason_not_available">Tas nav pieejams.</string>
+    <string name="error_reason_forbidden">Tev nav atļaujas.</string>
+    <string name="error_try_again">Mēģini vēlreiz.</string>
+    <string name="time_ago_just_now">tikko</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="zero">pirms %1$d minūtēm</item>
+        <item quantity="one">pirms %1$d minūtes</item>
+        <item quantity="other">pirms %1$d minūtēm</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="zero">pirms %1$d stundām</item>
+        <item quantity="one">pirms %1$d stundas</item>
+        <item quantity="other">pirms %1$d stundām</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="zero">pirms %1$d dienām</item>
+        <item quantity="one">pirms %1$d dienas</item>
+        <item quantity="other">pirms %1$d dienām</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="zero">pirms %1$d nedēļām</item>
+        <item quantity="one">pirms %1$d nedēļas</item>
+        <item quantity="other">pirms %1$d nedēļām</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="zero">pirms %1$d mēnešiem</item>
+        <item quantity="one">pirms %1$d mēneša</item>
+        <item quantity="other">pirms %1$d mēnešiem</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="zero">pirms %1$d gadiem</item>
+        <item quantity="one">pirms %1$d gada</item>
+        <item quantity="other">pirms %1$d gadiem</item>
+    </plurals>
+    <string name="trip_when_now">Tagad</string>
+    <string name="trip_when_today">Šodien</string>
+    <string name="trip_when_tomorrow">Rīt</string>
+    <string name="trip_when_yesterday">Vakar</string>
+    <string name="trip_when_next_month">Nākamajā mēnesī</string>
+    <string name="trip_when_in_year">%1$s. gadā</string>
+    <string name="trip_when_this_winter">Šoziem</string>
+    <string name="trip_when_this_spring">Šopavasar</string>
+    <string name="trip_when_this_summer">Šovasar</string>
+    <string name="trip_when_this_fall">Šorudien</string>
+    <string name="trip_when_next_winter">Nākamajā ziemā</string>
+    <string name="trip_when_next_spring">Nākamajā pavasarī</string>
+    <string name="trip_when_next_summer">Nākamajā vasarā</string>
+    <string name="trip_when_next_fall">Nākamajā rudenī</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="zero">Pēc %1$d dienām</item>
+        <item quantity="one">Pēc %1$d dienas</item>
+        <item quantity="other">Pēc %1$d dienām</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="zero">Pēc %1$d nedēļām</item>
+        <item quantity="one">Pēc %1$d nedēļas</item>
+        <item quantity="other">Pēc %1$d nedēļām</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="zero">Pirms %1$d dienām</item>
+        <item quantity="one">Pirms %1$d dienas</item>
+        <item quantity="other">Pirms %1$d dienām</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="zero">Pirms %1$d nedēļām</item>
+        <item quantity="one">Pirms %1$d nedēļas</item>
+        <item quantity="other">Pirms %1$d nedēļām</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="zero">Pirms %1$d mēnešiem</item>
+        <item quantity="one">Pirms %1$d mēneša</item>
+        <item quantity="other">Pirms %1$d mēnešiem</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="zero">Pirms %1$d gadiem</item>
+        <item quantity="one">Pirms %1$d gada</item>
+        <item quantity="other">Pirms %1$d gadiem</item>
+    </plurals>
+    <string name="time_short_now">tagad</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d ned.</string>
+    <string name="time_short_years">%1$d g.</string>
+</resources>

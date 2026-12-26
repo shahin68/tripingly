@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Aktivitāte</string>
+    <string name="notification_channel_comments">Komentāri par manām pieturām</string>
+    <string name="notification_channel_added">Mani pievieno ceļojumam</string>
+    <string name="notification_channel_changes">Citu veiktās izmaiņas manos ceļojumos</string>
+    <string name="notification_channel_likes">Patīk atzīmes</string>
+    <string name="notification_channel_join">Pieprasījumi pievienoties maniem ceļojumiem</string>
+    <string name="notification_channel_followers">Jauni sekotāji</string>
+</resources>
