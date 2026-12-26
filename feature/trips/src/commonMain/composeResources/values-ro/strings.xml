@@ -1,0 +1,153 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Anulează</string>
+
+    <string name="home_search_placeholder_trips">Caută călătorii…</string>
+    <string name="home_fab_add_trip">Adaugă o călătorie</string>
+    <string name="home_list_empty">Încă nu ai călătorii</string>
+    <string name="home_list_empty_hint">Atinge + ca să o planifici pe prima.</string>
+    <string name="home_list_no_matches">Nicio călătorie potrivită</string>
+    <string name="home_list_no_matches_hint">Încearcă alt cuvânt.</string>
+    <string name="home_offline_cached">Ești offline. Acestea sunt călătoriile tale salvate. Pentru modificări, conectează-te la internet.</string>
+
+    <string name="trip_no_dates">Încă fără date</string>
+    <string name="trip_private">Privată</string>
+    <string name="trip_hidden">Ascunsă după rapoarte</string>
+    <string name="trip_shared_by">Partajată de @%1$s</string>
+    <string name="trip_saved_by">Salvată · de la @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Partajată cu %1$d persoană</item>
+        <item quantity="few">Partajată cu %1$d persoane</item>
+        <item quantity="other">Partajată cu %1$d de persoane</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">O călătorie poate dura cel mult %1$d zi. Alege date mai scurte.</item>
+        <item quantity="few">O călătorie poate dura cel mult %1$d zile. Alege date mai scurte.</item>
+        <item quantity="other">O călătorie poate dura cel mult %1$d de zile. Alege date mai scurte.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Călătoriile pot dura până la %1$d zi.</item>
+        <item quantity="few">Călătoriile pot dura până la %1$d zile.</item>
+        <item quantity="other">Călătoriile pot dura până la %1$d de zile.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d zi</item>
+        <item quantity="few">%1$d zile</item>
+        <item quantity="other">%1$d de zile</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Călătorie de %1$d zi</item>
+        <item quantity="few">Călătorie de %1$d zile</item>
+        <item quantity="other">Călătorie de %1$d de zile</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d oprire</item>
+        <item quantity="few">%1$d opriri</item>
+        <item quantity="other">%1$d de opriri</item>
+    </plurals>
+
+    <string name="trip_action_rename">Redenumește călătoria</string>
+    <string name="trip_action_reschedule">Schimbă datele călătoriei</string>
+    <string name="trip_action_finished">Călătorie încheiată</string>
+    <string name="trip_action_make_private">Fă-o privată</string>
+    <string name="trip_action_make_public">Fă-o publică</string>
+    <string name="trip_action_members">Membri</string>
+    <string name="trip_action_share">Partajează călătoria</string>
+    <string name="trip_action_delete">Șterge călătoria</string>
+    <string name="trip_action_leave">Părăsește călătoria</string>
+    <string name="trip_action_remove_saved">Elimină din călătoriile mele</string>
+
+    <string name="share_trip_text">Uite călătoria mea: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Uite călătoria mea: %1$s!</string>
+
+    <string name="create_trip_title">Călătorie nouă</string>
+    <string name="create_trip_name_label">Numele călătoriei</string>
+    <string name="create_trip_button_create">Creează călătoria</string>
+    <string name="create_trip_picker_title">Alege datele călătoriei</string>
+    <string name="create_trip_picker_headline">Alege intervalul</string>
+    <string name="create_trip_destination_placeholder">Unde? (Opțional)</string>
+    <string name="create_trip_dates_add">Adaugă date*</string>
+    <string name="create_trip_visibility_public">Publică</string>
+    <string name="create_trip_visibility_public_hint">Oricine pe Pindover poate vedea această călătorie și planurile ei. O poți face privată oricând. Călătoriile în desfășurare nu apar în Explorează. Oamenii le pot găsi totuși pe profilul tău.</string>
+    <string name="create_trip_visibility_private_hint">Doar tu și persoanele pe care le adaugi puteți vedea această călătorie. Nu apare nicăieri altundeva.</string>
+    <string name="make_public_title">Faci această călătorie publică?</string>
+    <string name="create_trip_visibility_private">Privată</string>
+    <string name="create_trip_error_members">Unii prieteni nu mai pot fi adăugați, așa că au fost debifați. Încearcă din nou.</string>
+
+    <string name="rename_trip_title">Redenumește călătoria</string>
+    <string name="rename_trip_button_rename">Redenumește</string>
+
+    <string name="reschedule_trip_title">Schimbă datele călătoriei</string>
+    <string name="reschedule_trip_dates_label">Date noi</string>
+    <string name="reschedule_trip_button_reschedule">Schimbă datele</string>
+    <string name="reschedule_trip_picker_headline">Alege date noi</string>
+    <string name="reschedule_error_days_not_empty">Unele dintre zilele pe care le-ai elimina au încă opriri. Șterge sau mută mai întâi acele opriri.</string>
+
+    <string name="delete_trip_title">Ștergi călătoria?</string>
+    <string name="delete_trip_message">„%1$s” și toate zilele și opririle ei vor fi șterse pentru toți participanții. Acțiunea nu poate fi anulată.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d persoană editează această călătorie cu tine. Va dispărea și pentru ea, cu tot ce a adăugat.</item>
+        <item quantity="few">%1$d persoane editează această călătorie cu tine. Va dispărea și pentru ele, cu tot ce au adăugat.</item>
+        <item quantity="other">%1$d de persoane editează această călătorie cu tine. Va dispărea și pentru ele, cu tot ce au adăugat.</item>
+    </plurals>
+    <string name="delete_trip_button">Șterge</string>
+    <string name="leave_trip_title">Părăsești călătoria?</string>
+    <string name="leave_trip_message">Nu vei mai putea vedea sau edita „%1$s”. Proprietarul te poate adăuga din nou.</string>
+    <string name="leave_trip_button">Părăsește</string>
+
+    <string name="members_on_trip_title">În această călătorie</string>
+    <string name="members_friends_title">Prietenii tăi</string>
+    <string name="members_friends_none">Nu mai sunt prieteni de adăugat. Căutarea găsește pe oricine după nume sau @nume de utilizator.</string>
+    <string name="members_more">Mai multe pentru %1$s</string>
+    <string name="members_add_friend">Adaugă pe %1$s</string>
+    <string name="members_added">%1$s face parte din călătorie</string>
+    <string name="members_undo">Anulează</string>
+    <string name="members_search">Adaugă persoane</string>
+    <string name="members_invite_title">Invită cu un link</string>
+    <string name="members_invite_subtitle">Oricine are linkul se alătură ca editor</string>
+    <string name="members_search_hint">Nume sau @nume de utilizator</string>
+    <string name="members_search_everyone">Toată lumea pe Pindover</string>
+    <string name="members_search_none">Nu s-a găsit nimeni</string>
+    <string name="members_status_on_trip">În această călătorie</string>
+    <string name="members_status_asking">Cere să se alăture</string>
+    <string name="members_error_search">Nu am putut căuta persoane.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d persoană</item>
+        <item quantity="few">%1$d persoane</item>
+        <item quantity="other">%1$d de persoane</item>
+    </plurals>
+    <string name="members_title">Membri</string>
+    <string name="members_role_owner">Proprietar</string>
+    <string name="members_role_editor">Editor</string>
+    <string name="members_remove">Elimină</string>
+    <string name="members_add_button">Adaugă</string>
+    <string name="members_join_requests_title">Cer să se alăture</string>
+    <string name="members_join_accept">Acceptă</string>
+    <string name="members_join_decline">Refuză</string>
+    <string name="members_invite_share">Partajează</string>
+    <string name="members_invite_share_text">Alătură-te călătoriei mele „%1$s” pe Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Nu am putut încărca călătoriile tale.</string>
+    <string name="home_error_make_public">Nu am putut face călătoria publică.</string>
+    <string name="home_error_make_private">Nu am putut face călătoria privată.</string>
+    <string name="home_error_remove_saved">Nu am putut elimina călătoria din călătoriile tale.</string>
+    <string name="members_error_load">Nu am putut încărca membrii.</string>
+    <string name="members_error_load_requests">Nu am putut încărca cererile de alăturare.</string>
+    <string name="members_error_answer_request">Nu am putut răspunde la cererea de alăturare.</string>
+    <string name="members_error_add">Nu am putut adăuga această persoană în călătorie.</string>
+    <string name="members_error_create_invite">Nu am putut crea un link de invitație.</string>
+    <string name="members_error_remove">Nu am putut elimina această persoană din călătorie.</string>
+
+    <string name="home_today">Azi · %1$s</string>
+    <string name="home_trip_more">Mai multe pentru %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Trecute · %1$d călătorie</item>
+        <item quantity="few">Trecute · %1$d călătorii</item>
+        <item quantity="other">Trecute · %1$d de călătorii</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Numele călătoriei*</string>
+    <string name="create_trip_friends_label">Adaugă prieteni</string>
+    <string name="leave_trip_message_public">Poți vedea în continuare „%1$s” cât timp e publică, dar nu o poți edita. Proprietarul te poate adăuga din nou.</string>
+    <string name="delete_trip_my_spots_stay">Spoturile create de tine rămân în Spoturile tale.</string>
+</resources>

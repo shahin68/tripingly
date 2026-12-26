@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Călătorii</string>
+    <string name="tab_explore">Explorează</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Călătoriile mele</string>
+    <string name="update_required_title">Actualizează Pindover</string>
+    <string name="update_required_message">Această versiune nu mai poate încărca acest conținut. Actualizează aplicația ca să continui.</string>
+    <string name="update_required_button">Actualizează</string>
+</resources>

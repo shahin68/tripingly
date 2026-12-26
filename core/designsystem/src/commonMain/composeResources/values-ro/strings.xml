@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Închide</string>
+    <string name="osm_attribution">© Contribuitorii OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Domeniu public</string>
+    <string name="image_credit_cropped">decupată</string>
+    <string name="chip_remove">Elimină %1$s</string>
+    <string name="common_cancel">Anulează</string>
+    <string name="like">Îmi place</string>
+    <string name="mark_hot">Marchează ca fierbinte</string>
+    <string name="photo_viewer_close">Închide</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Fotografia %1$d din %2$d</string>
+    <string name="photo_viewer_error_title">Fotografia nu a putut fi încărcată</string>
+    <string name="photo_viewer_error_message">Verifică-ți conexiunea și încearcă din nou.</string>
+    <string name="photo_viewer_uploaded_by">Fotografie de @%1$s</string>
+    <string name="photo_by_you">Fotografia ta</string>
+    <string name="you">Tu</string>
+
+    <string name="report_title_named">Raportează %1$s</string>
+    <string name="report_title_user">Raportează persoana</string>
+    <string name="report_title_trip">Raportează călătoria</string>
+    <string name="report_title_marker">Raportează oprirea</string>
+    <string name="report_title_photo">Raportează fotografia</string>
+    <string name="report_title_comment">Raportează comentariul</string>
+    <string name="report_title_place">Raportează spotul</string>
+    <string name="report_question_user">Ce nu e în regulă cu această persoană?</string>
+    <string name="report_question_trip">Ce nu e în regulă cu această călătorie?</string>
+    <string name="report_question_marker">Ce nu e în regulă cu această oprire?</string>
+    <string name="report_question_photo">Ce nu e în regulă cu această fotografie?</string>
+    <string name="report_question_comment">Ce nu e în regulă cu acest comentariu?</string>
+    <string name="report_question_place">Ce nu e în regulă cu acest spot?</string>
+    <string name="report_send">Trimite raportul</string>
+    <string name="report_details">Detalii (opțional)</string>
+
+    <string name="appeal_placeholder">Mesajul tău</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Trimite contestația</string>
+
+    <string name="common_settings">Setări</string>
+    <string name="common_search">Caută</string>
+    <string name="common_back">Înapoi</string>
+    <string name="error_title">Ceva nu a mers bine</string>
+    <string name="error_message">Nu am putut încărca acest conținut. Încearcă din nou.</string>
+    <string name="error_retry">Încearcă din nou</string>
+    <string name="loading">Se încarcă</string>
+
+    <string name="common_close">Închide</string>
+    <string name="common_clear">Șterge</string>
+
+    <string name="profile_photo_edit">Schimbă fotografia de profil</string>
+    <string name="profile_change_name">Schimbă numele</string>
+    <string name="profile_photo_choose">Alege o fotografie</string>
+    <string name="profile_photo_remove">Elimină fotografia</string>
+    <string name="trusted_star">Membru de încredere</string>
+    <string name="common_get_pro">Obține Pro</string>
+</resources>

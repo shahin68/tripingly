@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Activitate</string>
+    <string name="notification_channel_comments">Comentarii la opririle mele</string>
+    <string name="notification_channel_added">Adăugare într-o călătorie</string>
+    <string name="notification_channel_changes">Modificări făcute de alții în călătoriile mele</string>
+    <string name="notification_channel_likes">Aprecieri</string>
+    <string name="notification_channel_join">Cereri de alăturare la călătoriile mele</string>
+    <string name="notification_channel_followers">Urmăritori noi</string>
+</resources>
