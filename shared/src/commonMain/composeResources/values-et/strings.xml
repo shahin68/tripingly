@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Reisid</string>
+    <string name="tab_explore">Avasta</string>
+    <string name="tab_profile">Profiil</string>
+
+    <string name="tab_trips_title">Minu reisid</string>
+    <string name="update_required_title">Uuenda Pindoverit</string>
+    <string name="update_required_message">See versioon ei saa seda enam laadida. Jätkamiseks uuenda rakendust.</string>
+    <string name="update_required_button">Uuenda</string>
+</resources>

@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Tühista</string>
+
+    <string name="home_search_placeholder_trips">Otsi reise…</string>
+    <string name="home_fab_add_trip">Lisa reis</string>
+    <string name="home_list_empty">Reise veel pole</string>
+    <string name="home_list_empty_hint">Esimese planeerimiseks puuduta +.</string>
+    <string name="home_list_no_matches">Sobivaid reise pole</string>
+    <string name="home_list_no_matches_hint">Proovi muud sõna.</string>
+    <string name="home_offline_cached">Oled võrguühenduseta. Need on sinu salvestatud reisid. Muudatuste tegemiseks loo internetiühendus.</string>
+
+    <string name="trip_no_dates">Kuupäevi veel pole</string>
+    <string name="trip_private">Privaatne</string>
+    <string name="trip_hidden">Peidetud teadete tõttu</string>
+    <string name="trip_shared_by">Jagas @%1$s</string>
+    <string name="trip_saved_by">Salvestatud · autor @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Jagatud %1$d inimesega</item>
+        <item quantity="other">Jagatud %1$d inimesega</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Reis võib kesta kõige rohkem %1$d päeva. Vali lühemad kuupäevad.</item>
+        <item quantity="other">Reis võib kesta kõige rohkem %1$d päeva. Vali lühemad kuupäevad.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Reis võib kesta kuni %1$d päeva.</item>
+        <item quantity="other">Reis võib kesta kuni %1$d päeva.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d päev</item>
+        <item quantity="other">%1$d päeva</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d-päevane reis</item>
+        <item quantity="other">%1$d-päevane reis</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d peatus</item>
+        <item quantity="other">%1$d peatust</item>
+    </plurals>
+
+    <string name="trip_action_rename">Nimeta reis ümber</string>
+    <string name="trip_action_reschedule">Muuda reisi kuupäevi</string>
+    <string name="trip_action_finished">Lõppenud reis</string>
+    <string name="trip_action_make_private">Muuda privaatseks</string>
+    <string name="trip_action_make_public">Muuda avalikuks</string>
+    <string name="trip_action_members">Liikmed</string>
+    <string name="trip_action_share">Jaga reisi</string>
+    <string name="trip_action_delete">Kustuta reis</string>
+    <string name="trip_action_leave">Lahku reisilt</string>
+    <string name="trip_action_remove_saved">Eemalda minu reisidest</string>
+
+    <string name="share_trip_text">Vaata minu reisi: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Vaata minu reisi: %1$s!</string>
+
+    <string name="create_trip_title">Uus reis</string>
+    <string name="create_trip_name_label">Reisi nimi</string>
+    <string name="create_trip_button_create">Loo reis</string>
+    <string name="create_trip_picker_title">Vali reisi kuupäevad</string>
+    <string name="create_trip_picker_headline">Vali vahemik</string>
+    <string name="create_trip_destination_placeholder">Kuhu? (Valikuline)</string>
+    <string name="create_trip_dates_add">Lisa kuupäevad*</string>
+    <string name="create_trip_visibility_public">Avalik</string>
+    <string name="create_trip_visibility_public_hint">Kõik Pindoveris saavad seda reisi ja selle plaane näha. Saad selle igal ajal privaatseks muuta. Käimasolevaid reise Avasta vaates ei näidata. Inimesed leiavad need siiski sinu profiililt.</string>
+    <string name="create_trip_visibility_private_hint">Seda reisi näed ainult sina ja inimesed, kelle lisad. Seda ei näidata kusagil mujal.</string>
+    <string name="make_public_title">Kas muuta see reis avalikuks?</string>
+    <string name="create_trip_visibility_private">Privaatne</string>
+    <string name="create_trip_error_members">Mõnda sõpra ei saa enam lisada, seega võeti nende valik maha. Proovi uuesti.</string>
+
+    <string name="rename_trip_title">Nimeta reis ümber</string>
+    <string name="rename_trip_button_rename">Nimeta ümber</string>
+
+    <string name="reschedule_trip_title">Muuda reisi kuupäevi</string>
+    <string name="reschedule_trip_dates_label">Uued kuupäevad</string>
+    <string name="reschedule_trip_button_reschedule">Muuda</string>
+    <string name="reschedule_trip_picker_headline">Vali uued kuupäevad</string>
+    <string name="reschedule_error_days_not_empty">Mõnel eemaldataval päeval on veel peatusi. Kustuta või teisalda need peatused kõigepealt.</string>
+
+    <string name="delete_trip_title">Kas kustutada reis?</string>
+    <string name="delete_trip_message">„%1$s“ ning kõik selle päevad ja peatused kustutatakse kõigi osalejate jaoks. Seda ei saa tagasi võtta.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d inimene muudab seda reisi koos sinuga. Reis kaob ka tema jaoks koos kõigega, mida ta on lisanud.</item>
+        <item quantity="other">%1$d inimest muudavad seda reisi koos sinuga. Reis kaob ka nende jaoks koos kõigega, mida nad on lisanud.</item>
+    </plurals>
+    <string name="delete_trip_button">Kustuta</string>
+    <string name="leave_trip_title">Kas lahkuda reisilt?</string>
+    <string name="leave_trip_message">Sa ei näe ega muuda enam reisi „%1$s“. Omanik saab sind uuesti lisada.</string>
+    <string name="leave_trip_button">Lahku</string>
+
+    <string name="members_on_trip_title">Sellel reisil</string>
+    <string name="members_friends_title">Sinu sõbrad</string>
+    <string name="members_friends_none">Lisatavaid sõpru pole enam. Otsing leiab kõik nime või @kasutajanime järgi.</string>
+    <string name="members_more">Rohkem valikuid: %1$s</string>
+    <string name="members_add_friend">Lisa %1$s</string>
+    <string name="members_added">%1$s on reisil</string>
+    <string name="members_undo">Võta tagasi</string>
+    <string name="members_search">Lisa inimesi</string>
+    <string name="members_invite_title">Kutsu lingiga</string>
+    <string name="members_invite_subtitle">Igaüks, kellel on link, liitub muutjana</string>
+    <string name="members_search_hint">Nimi või @kasutajanimi</string>
+    <string name="members_search_everyone">Kõik Pindoveris</string>
+    <string name="members_search_none">Kedagi ei leitud</string>
+    <string name="members_status_on_trip">Sellel reisil</string>
+    <string name="members_status_asking">Soovib liituda</string>
+    <string name="members_error_search">Inimesi ei saanud otsida.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d inimene</item>
+        <item quantity="other">%1$d inimest</item>
+    </plurals>
+    <string name="members_title">Liikmed</string>
+    <string name="members_role_owner">Omanik</string>
+    <string name="members_role_editor">Muutja</string>
+    <string name="members_remove">Eemalda</string>
+    <string name="members_add_button">Lisa</string>
+    <string name="members_join_requests_title">Soovivad liituda</string>
+    <string name="members_join_accept">Nõustu</string>
+    <string name="members_join_decline">Keeldu</string>
+    <string name="members_invite_share">Jaga</string>
+    <string name="members_invite_share_text">Liitu minu reisiga „%1$s“ Pindoveris: %2$s</string>
+
+    <string name="home_error_load_trips">Sinu reise ei saanud laadida.</string>
+    <string name="home_error_make_public">Reisi ei saanud avalikuks muuta.</string>
+    <string name="home_error_make_private">Reisi ei saanud privaatseks muuta.</string>
+    <string name="home_error_remove_saved">Reisi ei saanud sinu reiside hulgast eemaldada.</string>
+    <string name="members_error_load">Liikmeid ei saanud laadida.</string>
+    <string name="members_error_load_requests">Liitumissoove ei saanud laadida.</string>
+    <string name="members_error_answer_request">Liitumissoovile ei saanud vastata.</string>
+    <string name="members_error_add">Reisile lisamine ei õnnestunud.</string>
+    <string name="members_error_create_invite">Kutselinki ei saanud luua.</string>
+    <string name="members_error_remove">Reisilt eemaldamine ei õnnestunud.</string>
+
+    <string name="home_today">Täna · %1$s</string>
+    <string name="home_trip_more">Rohkem valikuid: %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Möödunud · %1$d reis</item>
+        <item quantity="other">Möödunud · %1$d reisi</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Reisi nimi*</string>
+    <string name="create_trip_friends_label">Lisa sõpru</string>
+    <string name="leave_trip_message_public">Näed reisi „%1$s“ endiselt, kuni see on avalik, kuid ei saa seda muuta. Omanik saab sind uuesti lisada.</string>
+    <string name="delete_trip_my_spots_stay">Sinu loodud spotid jäävad sinu Spotide hulka.</string>
+</resources>

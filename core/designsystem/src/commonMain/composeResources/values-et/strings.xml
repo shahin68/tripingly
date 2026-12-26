@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Sulge</string>
+    <string name="osm_attribution">© OpenStreetMapi kaastöötajad</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Avalik omand</string>
+    <string name="image_credit_cropped">kärbitud</string>
+    <string name="chip_remove">Eemalda %1$s</string>
+    <string name="common_cancel">Tühista</string>
+    <string name="like">Meeldib</string>
+    <string name="mark_hot">Märgi kuumaks</string>
+    <string name="photo_viewer_close">Sulge</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Foto %1$d / %2$d</string>
+    <string name="photo_viewer_error_title">Seda fotot ei saanud laadida</string>
+    <string name="photo_viewer_error_message">Kontrolli ühendust ja proovi uuesti.</string>
+    <string name="photo_viewer_uploaded_by">Foto: @%1$s</string>
+    <string name="photo_by_you">Sinu foto</string>
+    <string name="you">Sina</string>
+
+    <string name="report_title_named">Teata: %1$s</string>
+    <string name="report_title_user">Teata inimesest</string>
+    <string name="report_title_trip">Teata reisist</string>
+    <string name="report_title_marker">Teata peatusest</string>
+    <string name="report_title_photo">Teata fotost</string>
+    <string name="report_title_comment">Teata kommentaarist</string>
+    <string name="report_title_place">Teata spotist</string>
+    <string name="report_question_user">Mis selle inimesega valesti on?</string>
+    <string name="report_question_trip">Mis selle reisiga valesti on?</string>
+    <string name="report_question_marker">Mis selle peatusega valesti on?</string>
+    <string name="report_question_photo">Mis selle fotoga valesti on?</string>
+    <string name="report_question_comment">Mis selle kommentaariga valesti on?</string>
+    <string name="report_question_place">Mis selle spotiga valesti on?</string>
+    <string name="report_send">Saada teade</string>
+    <string name="report_details">Üksikasjad (valikuline)</string>
+
+    <string name="appeal_placeholder">Sinu sõnum</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Saada vaidlustus</string>
+
+    <string name="common_settings">Seaded</string>
+    <string name="common_search">Otsi</string>
+    <string name="common_back">Tagasi</string>
+    <string name="error_title">Midagi läks valesti</string>
+    <string name="error_message">Me ei saanud seda laadida. Proovi uuesti.</string>
+    <string name="error_retry">Proovi uuesti</string>
+    <string name="loading">Laadimine</string>
+
+    <string name="common_close">Sulge</string>
+    <string name="common_clear">Tühjenda</string>
+
+    <string name="profile_photo_edit">Muuda profiilifotot</string>
+    <string name="profile_change_name">Muuda nime</string>
+    <string name="profile_photo_choose">Vali foto</string>
+    <string name="profile_photo_remove">Eemalda foto</string>
+    <string name="trusted_star">Usaldusväärne liige</string>
+    <string name="common_get_pro">Hangi Pro</string>
+</resources>

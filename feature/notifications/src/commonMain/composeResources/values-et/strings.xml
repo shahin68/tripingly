@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Teavitused</string>
+    <string name="notifications_empty">Veel pole midagi</string>
+    <string name="notifications_empty_hint">Meeldimised, kommentaarid ja kutsed ilmuvad siia.</string>
+    <string name="notifications_error_load">Sinu teavitusi ei saanud laadida.</string>
+    <string name="notifications_retry">Proovi uuesti</string>
+    <string name="notifications_unread">Lugemata</string>
+    <string name="notifications_clear_all">Tühjenda kõik</string>
+    <string name="notifications_clear_title">Kas tühjendada kõik teavitused?</string>
+    <string name="notifications_clear_message">Kaovad ainult teavitused. Sinu reisid, kommentaarid ja meeldimised jäävad alles.</string>
+    <string name="notifications_clear_confirm">Tühjenda kõik</string>
+    <string name="notifications_delete">Kustuta</string>
+    <string name="notifications_error_remove">Seda ei saanud eemaldada.</string>
+    <string name="notifications_error_clear">Sinu teavitusi ei saanud tühjendada.</string>
+</resources>

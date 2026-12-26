@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Hindu ei saanud laadida. Kontrolli ühendust ja proovi uuesti.</string>
+    <string name="paywall_retry">Proovi uuesti</string>
+    <string name="paywall_unavailable">Ostud pole selles rakenduse versioonis saadaval.</string>
+    <string name="paywall_welcome">Tere tulemast Pindover Prosse!</string>
+    <string name="paywall_confirming">Aitäh! Kinnitame sinu ostu. Pro lülitub kohe sisse.</string>
+    <string name="paywall_pending">Sinu makse ootab kinnitamist. Pro lülitub sisse, kui see on makstud.</string>
+    <string name="paywall_nothing_to_restore">Sellelt poe kontolt ei leitud varasemat Pindover Pro ostu.</string>
+    <string name="paywall_error_purchase">Ostu ei saanud lõpule viia.</string>
+    <string name="paywall_error_restore">Sinu oste ei saanud taastada.</string>
+    <string name="paywall_error_not_allowed">Ostud pole selles seadmes või poe kontol lubatud.</string>
+    <string name="paywall_error_no_internet">Internetiühendus puudub. Kontrolli ühendust ja proovi uuesti.</string>
+</resources>

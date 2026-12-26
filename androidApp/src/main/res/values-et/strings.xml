@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Tegevus</string>
+    <string name="notification_channel_comments">Kommentaarid minu peatustele</string>
+    <string name="notification_channel_added">Mind lisatakse reisile</string>
+    <string name="notification_channel_changes">Teiste muudatused minu reisides</string>
+    <string name="notification_channel_likes">Meeldimised</string>
+    <string name="notification_channel_join">Liitumissoovid minu reisidega</string>
+    <string name="notification_channel_followers">Uued jälgijad</string>
+</resources>
