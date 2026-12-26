@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Putovanja</string>
+    <string name="tab_explore">Istraži</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Moja putovanja</string>
+    <string name="update_required_title">Ažuriraj Pindover</string>
+    <string name="update_required_message">Ova verzija to više ne može učitati. Ažuriraj aplikaciju za nastavak.</string>
+    <string name="update_required_button">Ažuriraj</string>
+</resources>
