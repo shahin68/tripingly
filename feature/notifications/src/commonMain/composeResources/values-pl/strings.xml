@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Powiadomienia</string>
+    <string name="notifications_empty">Jeszcze nic</string>
+    <string name="notifications_empty_hint">Tu pojawiają się polubienia, komentarze i zaproszenia.</string>
+    <string name="notifications_error_load">Nie udało się wczytać powiadomień.</string>
+    <string name="notifications_retry">Spróbuj ponownie</string>
+    <string name="notifications_unread">Nieprzeczytane</string>
+    <string name="notifications_clear_all">Wyczyść wszystko</string>
+    <string name="notifications_clear_title">Wyczyścić wszystkie powiadomienia?</string>
+    <string name="notifications_clear_message">Znikną tylko powiadomienia. Twoje podróże, komentarze i polubienia zostaną bez zmian.</string>
+    <string name="notifications_clear_confirm">Wyczyść wszystko</string>
+    <string name="notifications_delete">Usuń</string>
+    <string name="notifications_error_remove">Nie udało się go usunąć.</string>
+    <string name="notifications_error_clear">Nie udało się wyczyścić powiadomień.</string>
+</resources>
