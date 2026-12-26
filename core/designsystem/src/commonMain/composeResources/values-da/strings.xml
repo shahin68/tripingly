@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Luk</string>
+    <string name="osm_attribution">© OpenStreetMap-bidragydere</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Offentligt domæne</string>
+    <string name="image_credit_cropped">beskåret</string>
+    <string name="chip_remove">Fjern %1$s</string>
+    <string name="common_cancel">Annuller</string>
+    <string name="like">Synes godt om</string>
+    <string name="mark_hot">Marker som hot</string>
+    <string name="photo_viewer_close">Luk</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Foto %1$d af %2$d</string>
+    <string name="photo_viewer_error_title">Fotoet kunne ikke indlæses</string>
+    <string name="photo_viewer_error_message">Tjek din forbindelse, og prøv igen.</string>
+    <string name="photo_viewer_uploaded_by">Foto af @%1$s</string>
+    <string name="photo_by_you">Foto af dig</string>
+    <string name="you">Dig</string>
+
+    <string name="report_title_named">Anmeld %1$s</string>
+    <string name="report_title_user">Anmeld person</string>
+    <string name="report_title_trip">Anmeld rejse</string>
+    <string name="report_title_marker">Anmeld stop</string>
+    <string name="report_title_photo">Anmeld foto</string>
+    <string name="report_title_comment">Anmeld kommentar</string>
+    <string name="report_title_place">Anmeld spot</string>
+    <string name="report_question_user">Hvad er der galt med denne person?</string>
+    <string name="report_question_trip">Hvad er der galt med denne rejse?</string>
+    <string name="report_question_marker">Hvad er der galt med dette stop?</string>
+    <string name="report_question_photo">Hvad er der galt med dette foto?</string>
+    <string name="report_question_comment">Hvad er der galt med denne kommentar?</string>
+    <string name="report_question_place">Hvad er der galt med dette spot?</string>
+    <string name="report_send">Send anmeldelse</string>
+    <string name="report_details">Detaljer (valgfrit)</string>
+
+    <string name="appeal_placeholder">Din besked</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Send klage</string>
+
+    <string name="common_settings">Indstillinger</string>
+    <string name="common_search">Søg</string>
+    <string name="common_back">Tilbage</string>
+    <string name="error_title">Noget gik galt</string>
+    <string name="error_message">Vi kunne ikke indlæse dette. Prøv igen.</string>
+    <string name="error_retry">Prøv igen</string>
+    <string name="loading">Indlæser</string>
+
+    <string name="common_close">Luk</string>
+    <string name="common_clear">Ryd</string>
+
+    <string name="profile_photo_edit">Skift profilfoto</string>
+    <string name="profile_change_name">Skift navn</string>
+    <string name="profile_photo_choose">Vælg et foto</string>
+    <string name="profile_photo_remove">Fjern foto</string>
+    <string name="trusted_star">Betroet medlem</string>
+    <string name="common_get_pro">Få Pro</string>
+</resources>

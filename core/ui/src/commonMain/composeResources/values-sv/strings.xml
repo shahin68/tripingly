@@ -1,0 +1,80 @@
+<resources>
+    <string name="error_no_internet">Ingen internetanslutning. Kontrollera anslutningen och försök igen.</string>
+    <string name="error_timeout">Pindover tar för lång tid att svara. Försök igen.</string>
+    <string name="error_server">Pindover har problem just nu. Försök igen om en stund.</string>
+    <string name="error_unknown">Något gick fel. Försök igen.</string>
+    <string name="error_not_available">Den här resan är inte tillgänglig.</string>
+    <string name="error_forbidden">Du kan inte ändra den här resan.</string>
+    <string name="error_reason_not_available">Den är inte tillgänglig.</string>
+    <string name="error_reason_forbidden">Du har inte behörighet.</string>
+    <string name="error_try_again">Försök igen.</string>
+    <string name="time_ago_just_now">nyss</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">för en minut sedan</item>
+        <item quantity="other">för %1$d minuter sedan</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">för en timme sedan</item>
+        <item quantity="other">för %1$d timmar sedan</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">för en dag sedan</item>
+        <item quantity="other">för %1$d dagar sedan</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">för en vecka sedan</item>
+        <item quantity="other">för %1$d veckor sedan</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">för en månad sedan</item>
+        <item quantity="other">för %1$d månader sedan</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">för ett år sedan</item>
+        <item quantity="other">för %1$d år sedan</item>
+    </plurals>
+    <string name="trip_when_now">Nu</string>
+    <string name="trip_when_today">I dag</string>
+    <string name="trip_when_tomorrow">I morgon</string>
+    <string name="trip_when_yesterday">I går</string>
+    <string name="trip_when_next_month">Nästa månad</string>
+    <string name="trip_when_in_year">År %1$s</string>
+    <string name="trip_when_this_winter">I vinter</string>
+    <string name="trip_when_this_spring">I vår</string>
+    <string name="trip_when_this_summer">I sommar</string>
+    <string name="trip_when_this_fall">I höst</string>
+    <string name="trip_when_next_winter">Nästa vinter</string>
+    <string name="trip_when_next_spring">Nästa vår</string>
+    <string name="trip_when_next_summer">Nästa sommar</string>
+    <string name="trip_when_next_fall">Nästa höst</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Om %1$d dag</item>
+        <item quantity="other">Om %1$d dagar</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Om en vecka</item>
+        <item quantity="other">Om %1$d veckor</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">För %1$d dag sedan</item>
+        <item quantity="other">För %1$d dagar sedan</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Förra veckan</item>
+        <item quantity="other">För %1$d veckor sedan</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Förra månaden</item>
+        <item quantity="other">För %1$d månader sedan</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Förra året</item>
+        <item quantity="other">För %1$d år sedan</item>
+    </plurals>
+    <string name="time_short_now">nu</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d tim</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d v</string>
+    <string name="time_short_years">%1$d år</string>
+</resources>

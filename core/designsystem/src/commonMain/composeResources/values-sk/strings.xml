@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Zavrieť</string>
+    <string name="osm_attribution">© Prispievatelia OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Verejné vlastníctvo</string>
+    <string name="image_credit_cropped">orezané</string>
+    <string name="chip_remove">Odstrániť %1$s</string>
+    <string name="common_cancel">Zrušiť</string>
+    <string name="like">Páči sa mi to</string>
+    <string name="mark_hot">Označiť ako horúce</string>
+    <string name="photo_viewer_close">Zavrieť</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Fotka %1$d z %2$d</string>
+    <string name="photo_viewer_error_title">Túto fotku sa nepodarilo načítať</string>
+    <string name="photo_viewer_error_message">Skontroluj pripojenie a skús to znova.</string>
+    <string name="photo_viewer_uploaded_by">Fotka od @%1$s</string>
+    <string name="photo_by_you">Tvoja fotka</string>
+    <string name="you">Ty</string>
+
+    <string name="report_title_named">Nahlásiť %1$s</string>
+    <string name="report_title_user">Nahlásiť osobu</string>
+    <string name="report_title_trip">Nahlásiť výlet</string>
+    <string name="report_title_marker">Nahlásiť zastávku</string>
+    <string name="report_title_photo">Nahlásiť fotku</string>
+    <string name="report_title_comment">Nahlásiť komentár</string>
+    <string name="report_title_place">Nahlásiť spot</string>
+    <string name="report_question_user">Čo je s touto osobou zlé?</string>
+    <string name="report_question_trip">Čo je s týmto výletom zlé?</string>
+    <string name="report_question_marker">Čo je s touto zastávkou zlé?</string>
+    <string name="report_question_photo">Čo je s touto fotkou zlé?</string>
+    <string name="report_question_comment">Čo je s týmto komentárom zlé?</string>
+    <string name="report_question_place">Čo je s týmto spotom zlé?</string>
+    <string name="report_send">Odoslať nahlásenie</string>
+    <string name="report_details">Podrobnosti (voliteľné)</string>
+
+    <string name="appeal_placeholder">Tvoja správa</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Odoslať odvolanie</string>
+
+    <string name="common_settings">Nastavenia</string>
+    <string name="common_search">Hľadať</string>
+    <string name="common_back">Späť</string>
+    <string name="error_title">Niečo sa pokazilo</string>
+    <string name="error_message">Nepodarilo sa to načítať. Skús to znova.</string>
+    <string name="error_retry">Skúsiť znova</string>
+    <string name="loading">Načítava sa</string>
+
+    <string name="common_close">Zavrieť</string>
+    <string name="common_clear">Vymazať</string>
+
+    <string name="profile_photo_edit">Zmeniť profilovú fotku</string>
+    <string name="profile_change_name">Zmeniť meno</string>
+    <string name="profile_photo_choose">Vybrať fotku</string>
+    <string name="profile_photo_remove">Odstrániť fotku</string>
+    <string name="trusted_star">Dôveryhodný člen</string>
+    <string name="common_get_pro">Získať Pro</string>
+</resources>

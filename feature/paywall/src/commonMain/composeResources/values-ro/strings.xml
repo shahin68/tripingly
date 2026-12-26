@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Nu am putut încărca prețurile. Verifică-ți conexiunea și încearcă din nou.</string>
+    <string name="paywall_retry">Încearcă din nou</string>
+    <string name="paywall_unavailable">Achizițiile nu sunt disponibile în această versiune a aplicației.</string>
+    <string name="paywall_welcome">Bun venit în Pindover Pro!</string>
+    <string name="paywall_confirming">Mulțumim! Confirmăm achiziția ta. Pro se activează imediat.</string>
+    <string name="paywall_pending">Plata ta așteaptă aprobarea. Pro se activează după ce este plătit.</string>
+    <string name="paywall_nothing_to_restore">Nu a fost găsită nicio achiziție anterioară Pindover Pro în acest cont de magazin.</string>
+    <string name="paywall_error_purchase">Nu am putut finaliza achiziția.</string>
+    <string name="paywall_error_restore">Nu am putut restabili achizițiile tale.</string>
+    <string name="paywall_error_not_allowed">Achizițiile nu sunt permise pe acest dispozitiv sau cont de magazin.</string>
+    <string name="paywall_error_no_internet">Nu există conexiune la internet. Verifică-ți conexiunea și încearcă din nou.</string>
+</resources>

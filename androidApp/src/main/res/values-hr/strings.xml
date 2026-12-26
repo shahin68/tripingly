@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Aktivnost</string>
+    <string name="notification_channel_comments">Komentari na moje stanice</string>
+    <string name="notification_channel_added">Dodavanje na putovanje</string>
+    <string name="notification_channel_changes">Promjene drugih na mojim putovanjima</string>
+    <string name="notification_channel_likes">Sviđanja</string>
+    <string name="notification_channel_join">Zahtjevi za pridruživanje mojim putovanjima</string>
+    <string name="notification_channel_followers">Novi pratitelji</string>
+</resources>

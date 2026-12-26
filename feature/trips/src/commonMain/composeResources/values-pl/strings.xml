@@ -1,0 +1,162 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Anuluj</string>
+
+    <string name="home_search_placeholder_trips">Szukaj podróży…</string>
+    <string name="home_fab_add_trip">Dodaj podróż</string>
+    <string name="home_list_empty">Brak podróży</string>
+    <string name="home_list_empty_hint">Dotknij +, aby zaplanować pierwszą.</string>
+    <string name="home_list_no_matches">Brak pasujących podróży</string>
+    <string name="home_list_no_matches_hint">Spróbuj innego słowa.</string>
+    <string name="home_offline_cached">Jesteś offline. To twoje zapisane podróże. Aby wprowadzać zmiany, połącz się z internetem.</string>
+
+    <string name="trip_no_dates">Jeszcze bez dat</string>
+    <string name="trip_private">Prywatna</string>
+    <string name="trip_hidden">Ukryta po zgłoszeniach</string>
+    <string name="trip_shared_by">Udostępniona przez @%1$s</string>
+    <string name="trip_saved_by">Zapisana · od @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Udostępniona %1$d osobie</item>
+        <item quantity="few">Udostępniona %1$d osobom</item>
+        <item quantity="many">Udostępniona %1$d osobom</item>
+        <item quantity="other">Udostępniona %1$d osoby</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Podróż może trwać najwyżej %1$d dzień. Wybierz krótszy termin.</item>
+        <item quantity="few">Podróż może trwać najwyżej %1$d dni. Wybierz krótszy termin.</item>
+        <item quantity="many">Podróż może trwać najwyżej %1$d dni. Wybierz krótszy termin.</item>
+        <item quantity="other">Podróż może trwać najwyżej %1$d dnia. Wybierz krótszy termin.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Podróże mogą trwać do %1$d dnia.</item>
+        <item quantity="few">Podróże mogą trwać do %1$d dni.</item>
+        <item quantity="many">Podróże mogą trwać do %1$d dni.</item>
+        <item quantity="other">Podróże mogą trwać do %1$d dnia.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d dzień</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dni</item>
+        <item quantity="other">%1$d dnia</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Podróż %1$d-dniowa</item>
+        <item quantity="few">Podróż %1$d-dniowa</item>
+        <item quantity="many">Podróż %1$d-dniowa</item>
+        <item quantity="other">Podróż %1$d-dniowa</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d przystanek</item>
+        <item quantity="few">%1$d przystanki</item>
+        <item quantity="many">%1$d przystanków</item>
+        <item quantity="other">%1$d przystanku</item>
+    </plurals>
+
+    <string name="trip_action_rename">Zmień nazwę podróży</string>
+    <string name="trip_action_reschedule">Zmień daty podróży</string>
+    <string name="trip_action_finished">Zakończona podróż</string>
+    <string name="trip_action_make_private">Ustaw jako prywatną</string>
+    <string name="trip_action_make_public">Ustaw jako publiczną</string>
+    <string name="trip_action_members">Uczestnicy</string>
+    <string name="trip_action_share">Udostępnij podróż</string>
+    <string name="trip_action_delete">Usuń podróż</string>
+    <string name="trip_action_leave">Opuść podróż</string>
+    <string name="trip_action_remove_saved">Usuń z moich podróży</string>
+
+    <string name="share_trip_text">Zobacz moją podróż: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Zobacz moją podróż: %1$s!</string>
+
+    <string name="create_trip_title">Nowa podróż</string>
+    <string name="create_trip_name_label">Nazwa podróży</string>
+    <string name="create_trip_button_create">Utwórz podróż</string>
+    <string name="create_trip_picker_title">Wybierz daty podróży</string>
+    <string name="create_trip_picker_headline">Wybierz zakres</string>
+    <string name="create_trip_destination_placeholder">Dokąd? (Opcjonalnie)</string>
+    <string name="create_trip_dates_add">Dodaj daty*</string>
+    <string name="create_trip_visibility_public">Publiczna</string>
+    <string name="create_trip_visibility_public_hint">Każdy w Pindover może zobaczyć tę podróż i jej plany. W każdej chwili możesz ustawić ją jako prywatną. Trwające podróże nie pojawiają się w Odkrywaj, ale można je znaleźć na twoim profilu.</string>
+    <string name="create_trip_visibility_private_hint">Tylko ty i dodane przez ciebie osoby widzicie tę podróż. Nie pojawia się nigdzie indziej.</string>
+    <string name="make_public_title">Ustawić tę podróż jako publiczną?</string>
+    <string name="create_trip_visibility_private">Prywatna</string>
+    <string name="create_trip_error_members">Niektórych znajomych nie można już dodać, więc zostali odznaczeni. Spróbuj ponownie.</string>
+
+    <string name="rename_trip_title">Zmień nazwę podróży</string>
+    <string name="rename_trip_button_rename">Zmień nazwę</string>
+
+    <string name="reschedule_trip_title">Zmień daty podróży</string>
+    <string name="reschedule_trip_dates_label">Nowe daty</string>
+    <string name="reschedule_trip_button_reschedule">Zmień daty</string>
+    <string name="reschedule_trip_picker_headline">Wybierz nowe daty</string>
+    <string name="reschedule_error_days_not_empty">Niektóre dni, które zostałyby usunięte, mają jeszcze przystanki. Najpierw usuń lub przenieś te przystanki.</string>
+
+    <string name="delete_trip_title">Usunąć podróż?</string>
+    <string name="delete_trip_message">„%1$s” i wszystkie jej dni i przystanki zostaną usunięte dla wszystkich uczestników. Tego nie można cofnąć.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d osoba edytuje tę podróż razem z tobą. Zniknie ona także dla niej, wraz ze wszystkim, co dodała.</item>
+        <item quantity="few">%1$d osoby edytują tę podróż razem z tobą. Zniknie ona także dla nich, wraz ze wszystkim, co dodały.</item>
+        <item quantity="many">%1$d osób edytuje tę podróż razem z tobą. Zniknie ona także dla nich, wraz ze wszystkim, co dodały.</item>
+        <item quantity="other">%1$d osoby edytuje tę podróż razem z tobą. Zniknie ona także dla nich, wraz ze wszystkim, co dodały.</item>
+    </plurals>
+    <string name="delete_trip_button">Usuń</string>
+    <string name="leave_trip_title">Opuścić podróż?</string>
+    <string name="leave_trip_message">Nie będziesz już widzieć ani edytować „%1$s”. Właściciel może dodać cię ponownie.</string>
+    <string name="leave_trip_button">Opuść</string>
+
+    <string name="members_on_trip_title">W tej podróży</string>
+    <string name="members_friends_title">Twoi znajomi</string>
+    <string name="members_friends_none">Nie ma więcej znajomych do dodania. Wyszukiwanie znajdzie każdego po imieniu lub @nazwie.</string>
+    <string name="members_more">Więcej dla %1$s</string>
+    <string name="members_add_friend">Dodaj %1$s</string>
+    <string name="members_added">%1$s jest w podróży</string>
+    <string name="members_undo">Cofnij</string>
+    <string name="members_search">Dodaj osoby</string>
+    <string name="members_invite_title">Zaproś linkiem</string>
+    <string name="members_invite_subtitle">Każdy z linkiem dołącza jako edytor</string>
+    <string name="members_search_hint">Imię lub @nazwa</string>
+    <string name="members_search_everyone">Wszyscy w Pindover</string>
+    <string name="members_search_none">Nikogo nie znaleziono</string>
+    <string name="members_status_on_trip">W tej podróży</string>
+    <string name="members_status_asking">Prosi o dołączenie</string>
+    <string name="members_error_search">Nie udało się wyszukać osób.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osoby</item>
+        <item quantity="many">%1$d osób</item>
+        <item quantity="other">%1$d osoby</item>
+    </plurals>
+    <string name="members_title">Uczestnicy</string>
+    <string name="members_role_owner">Właściciel</string>
+    <string name="members_role_editor">Edytor</string>
+    <string name="members_remove">Usuń</string>
+    <string name="members_add_button">Dodaj</string>
+    <string name="members_join_requests_title">Proszą o dołączenie</string>
+    <string name="members_join_accept">Akceptuj</string>
+    <string name="members_join_decline">Odrzuć</string>
+    <string name="members_invite_share">Udostępnij</string>
+    <string name="members_invite_share_text">Dołącz do mojej podróży „%1$s” w Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Nie udało się wczytać twoich podróży.</string>
+    <string name="home_error_make_public">Nie udało się ustawić podróży jako publicznej.</string>
+    <string name="home_error_make_private">Nie udało się ustawić podróży jako prywatnej.</string>
+    <string name="home_error_remove_saved">Nie udało się usunąć podróży z twoich podróży.</string>
+    <string name="members_error_load">Nie udało się wczytać uczestników.</string>
+    <string name="members_error_load_requests">Nie udało się wczytać próśb o dołączenie.</string>
+    <string name="members_error_answer_request">Nie udało się odpowiedzieć na prośbę o dołączenie.</string>
+    <string name="members_error_add">Nie udało się dodać tej osoby do podróży.</string>
+    <string name="members_error_create_invite">Nie udało się utworzyć linku z zaproszeniem.</string>
+    <string name="members_error_remove">Nie udało się usunąć tej osoby z podróży.</string>
+
+    <string name="home_today">Dziś · %1$s</string>
+    <string name="home_trip_more">Więcej dla %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Minione · %1$d podróż</item>
+        <item quantity="few">Minione · %1$d podróże</item>
+        <item quantity="many">Minione · %1$d podróży</item>
+        <item quantity="other">Minione · %1$d podróży</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Nazwa podróży*</string>
+    <string name="create_trip_friends_label">Dodaj znajomych</string>
+    <string name="leave_trip_message_public">Nadal możesz widzieć „%1$s”, dopóki jest publiczna, ale nie możesz jej edytować. Właściciel może dodać cię ponownie.</string>
+    <string name="delete_trip_my_spots_stay">Utworzone przez ciebie spoty zostają w twoich Spotach.</string>
+</resources>

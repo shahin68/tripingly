@@ -1,0 +1,80 @@
+<resources>
+    <string name="error_no_internet">Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.</string>
+    <string name="error_timeout">Το Pindover αργεί πολύ να απαντήσει. Δοκίμασε ξανά.</string>
+    <string name="error_server">Το Pindover αντιμετωπίζει πρόβλημα αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.</string>
+    <string name="error_unknown">Κάτι πήγε στραβά. Δοκίμασε ξανά.</string>
+    <string name="error_not_available">Αυτό το ταξίδι δεν είναι διαθέσιμο.</string>
+    <string name="error_forbidden">Δεν μπορείς να αλλάξεις αυτό το ταξίδι.</string>
+    <string name="error_reason_not_available">Δεν είναι διαθέσιμο.</string>
+    <string name="error_reason_forbidden">Δεν έχεις άδεια.</string>
+    <string name="error_try_again">Δοκίμασε ξανά.</string>
+    <string name="time_ago_just_now">μόλις τώρα</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">πριν από %1$d λεπτό</item>
+        <item quantity="other">πριν από %1$d λεπτά</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">πριν από %1$d ώρα</item>
+        <item quantity="other">πριν από %1$d ώρες</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">πριν από %1$d ημέρα</item>
+        <item quantity="other">πριν από %1$d ημέρες</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">πριν από %1$d εβδομάδα</item>
+        <item quantity="other">πριν από %1$d εβδομάδες</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">πριν από %1$d μήνα</item>
+        <item quantity="other">πριν από %1$d μήνες</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">πριν από %1$d χρόνο</item>
+        <item quantity="other">πριν από %1$d χρόνια</item>
+    </plurals>
+    <string name="trip_when_now">Τώρα</string>
+    <string name="trip_when_today">Σήμερα</string>
+    <string name="trip_when_tomorrow">Αύριο</string>
+    <string name="trip_when_yesterday">Χθες</string>
+    <string name="trip_when_next_month">Τον επόμενο μήνα</string>
+    <string name="trip_when_in_year">Το %1$s</string>
+    <string name="trip_when_this_winter">Αυτόν τον χειμώνα</string>
+    <string name="trip_when_this_spring">Αυτή την άνοιξη</string>
+    <string name="trip_when_this_summer">Αυτό το καλοκαίρι</string>
+    <string name="trip_when_this_fall">Αυτό το φθινόπωρο</string>
+    <string name="trip_when_next_winter">Τον επόμενο χειμώνα</string>
+    <string name="trip_when_next_spring">Την επόμενη άνοιξη</string>
+    <string name="trip_when_next_summer">Το επόμενο καλοκαίρι</string>
+    <string name="trip_when_next_fall">Το επόμενο φθινόπωρο</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Σε %1$d ημέρα</item>
+        <item quantity="other">Σε %1$d ημέρες</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Σε %1$d εβδομάδα</item>
+        <item quantity="other">Σε %1$d εβδομάδες</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Πριν από %1$d ημέρα</item>
+        <item quantity="other">Πριν από %1$d ημέρες</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Την προηγούμενη εβδομάδα</item>
+        <item quantity="other">Πριν από %1$d εβδομάδες</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Τον προηγούμενο μήνα</item>
+        <item quantity="other">Πριν από %1$d μήνες</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Πέρσι</item>
+        <item quantity="other">Πριν από %1$d χρόνια</item>
+    </plurals>
+    <string name="time_short_now">τώρα</string>
+    <string name="time_short_minutes">%1$d λ.</string>
+    <string name="time_short_hours">%1$d ώ.</string>
+    <string name="time_short_days">%1$d ημ.</string>
+    <string name="time_short_weeks">%1$d εβδ.</string>
+    <string name="time_short_years">%1$d έτ.</string>
+</resources>

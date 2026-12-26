@@ -1,0 +1,80 @@
+<resources>
+    <string name="error_no_internet">Ei internetyhteyttä. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="error_timeout">Pindover vastaa liian hitaasti. Yritä uudelleen.</string>
+    <string name="error_server">Pindoverissa on juuri nyt ongelmia. Yritä hetken päästä uudelleen.</string>
+    <string name="error_unknown">Jokin meni vikaan. Yritä uudelleen.</string>
+    <string name="error_not_available">Tämä matka ei ole saatavilla.</string>
+    <string name="error_forbidden">Et voi muuttaa tätä matkaa.</string>
+    <string name="error_reason_not_available">Se ei ole saatavilla.</string>
+    <string name="error_reason_forbidden">Sinulla ei ole oikeutta.</string>
+    <string name="error_try_again">Yritä uudelleen.</string>
+    <string name="time_ago_just_now">juuri nyt</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">minuutti sitten</item>
+        <item quantity="other">%1$d minuuttia sitten</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">tunti sitten</item>
+        <item quantity="other">%1$d tuntia sitten</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">päivä sitten</item>
+        <item quantity="other">%1$d päivää sitten</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">viikko sitten</item>
+        <item quantity="other">%1$d viikkoa sitten</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">kuukausi sitten</item>
+        <item quantity="other">%1$d kuukautta sitten</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">vuosi sitten</item>
+        <item quantity="other">%1$d vuotta sitten</item>
+    </plurals>
+    <string name="trip_when_now">Nyt</string>
+    <string name="trip_when_today">Tänään</string>
+    <string name="trip_when_tomorrow">Huomenna</string>
+    <string name="trip_when_yesterday">Eilen</string>
+    <string name="trip_when_next_month">Ensi kuussa</string>
+    <string name="trip_when_in_year">Vuonna %1$s</string>
+    <string name="trip_when_this_winter">Tänä talvena</string>
+    <string name="trip_when_this_spring">Tänä keväänä</string>
+    <string name="trip_when_this_summer">Tänä kesänä</string>
+    <string name="trip_when_this_fall">Tänä syksynä</string>
+    <string name="trip_when_next_winter">Ensi talvena</string>
+    <string name="trip_when_next_spring">Ensi keväänä</string>
+    <string name="trip_when_next_summer">Ensi kesänä</string>
+    <string name="trip_when_next_fall">Ensi syksynä</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">%1$d päivän päästä</item>
+        <item quantity="other">%1$d päivän päästä</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Viikon päästä</item>
+        <item quantity="other">%1$d viikon päästä</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">%1$d päivä sitten</item>
+        <item quantity="other">%1$d päivää sitten</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Viime viikolla</item>
+        <item quantity="other">%1$d viikkoa sitten</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Viime kuussa</item>
+        <item quantity="other">%1$d kuukautta sitten</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Viime vuonna</item>
+        <item quantity="other">%1$d vuotta sitten</item>
+    </plurals>
+    <string name="time_short_now">nyt</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d t</string>
+    <string name="time_short_days">%1$d pv</string>
+    <string name="time_short_weeks">%1$d vk</string>
+    <string name="time_short_years">%1$d v</string>
+</resources>

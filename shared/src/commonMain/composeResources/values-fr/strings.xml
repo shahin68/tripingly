@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Voyages</string>
+    <string name="tab_explore">Explorer</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Mes voyages</string>
+    <string name="update_required_title">Mettez Pindover à jour</string>
+    <string name="update_required_message">Cette version ne peut plus charger ce contenu. Mettez à jour pour continuer.</string>
+    <string name="update_required_button">Mettre à jour</string>
+</resources>

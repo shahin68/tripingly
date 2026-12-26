@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Obvestila</string>
+    <string name="notifications_empty">Še nič</string>
+    <string name="notifications_empty_hint">Tu se prikažejo všečki, komentarji in povabila.</string>
+    <string name="notifications_error_load">Tvojih obvestil ni bilo mogoče naložiti.</string>
+    <string name="notifications_retry">Poskusi znova</string>
+    <string name="notifications_unread">Neprebrano</string>
+    <string name="notifications_clear_all">Počisti vse</string>
+    <string name="notifications_clear_title">Počistiti vsa obvestila?</string>
+    <string name="notifications_clear_message">Izginejo samo obvestila. Tvoja potovanja, komentarji in všečki ostanejo, kot so.</string>
+    <string name="notifications_clear_confirm">Počisti vse</string>
+    <string name="notifications_delete">Izbriši</string>
+    <string name="notifications_error_remove">Tega ni bilo mogoče odstraniti.</string>
+    <string name="notifications_error_clear">Tvojih obvestil ni bilo mogoče počistiti.</string>
+</resources>

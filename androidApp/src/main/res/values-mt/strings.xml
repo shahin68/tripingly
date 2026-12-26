@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Attività</string>
+    <string name="notification_channel_comments">Kummenti fuq il-waqfiet tiegħi</string>
+    <string name="notification_channel_added">Meta nżdied ma’ vjaġġ</string>
+    <string name="notification_channel_changes">Bidliet fil-vjaġġi tiegħi minn oħrajn</string>
+    <string name="notification_channel_likes">Likes</string>
+    <string name="notification_channel_join">Talbiet biex jingħaqdu mal-vjaġġi tiegħi</string>
+    <string name="notification_channel_followers">Segwaċi ġodda</string>
+</resources>

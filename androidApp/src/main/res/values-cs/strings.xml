@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Aktivita</string>
+    <string name="notification_channel_comments">Komentáře k mým zastávkám</string>
+    <string name="notification_channel_added">Přidání do výletu</string>
+    <string name="notification_channel_changes">Změny mých výletů od ostatních</string>
+    <string name="notification_channel_likes">Lajky</string>
+    <string name="notification_channel_join">Žádosti o připojení k mým výletům</string>
+    <string name="notification_channel_followers">Noví sledující</string>
+</resources>

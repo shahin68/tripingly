@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">Nessuna connessione a Internet. Controlla la connessione e riprova.</string>
+    <string name="error_timeout">Pindover sta impiegando troppo a rispondere. Riprova.</string>
+    <string name="error_server">Pindover ha un problema in questo momento. Riprova tra poco.</string>
+    <string name="error_unknown">Qualcosa è andato storto. Riprova.</string>
+    <string name="error_not_available">Questo viaggio non è disponibile.</string>
+    <string name="error_forbidden">Non puoi modificare questo viaggio.</string>
+    <string name="error_reason_not_available">Non è disponibile.</string>
+    <string name="error_reason_forbidden">Non hai l’autorizzazione.</string>
+    <string name="error_try_again">Riprova.</string>
+    <string name="time_ago_just_now">proprio ora</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">un minuto fa</item>
+        <item quantity="many">%1$d minuti fa</item>
+        <item quantity="other">%1$d minuti fa</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">un’ora fa</item>
+        <item quantity="many">%1$d ore fa</item>
+        <item quantity="other">%1$d ore fa</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">un giorno fa</item>
+        <item quantity="many">%1$d giorni fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">una settimana fa</item>
+        <item quantity="many">%1$d settimane fa</item>
+        <item quantity="other">%1$d settimane fa</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">un mese fa</item>
+        <item quantity="many">%1$d mesi fa</item>
+        <item quantity="other">%1$d mesi fa</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">un anno fa</item>
+        <item quantity="many">%1$d anni fa</item>
+        <item quantity="other">%1$d anni fa</item>
+    </plurals>
+    <string name="trip_when_now">Adesso</string>
+    <string name="trip_when_today">Oggi</string>
+    <string name="trip_when_tomorrow">Domani</string>
+    <string name="trip_when_yesterday">Ieri</string>
+    <string name="trip_when_next_month">Il mese prossimo</string>
+    <string name="trip_when_in_year">Nel %1$s</string>
+    <string name="trip_when_this_winter">Quest’inverno</string>
+    <string name="trip_when_this_spring">Questa primavera</string>
+    <string name="trip_when_this_summer">Quest’estate</string>
+    <string name="trip_when_this_fall">Quest’autunno</string>
+    <string name="trip_when_next_winter">Il prossimo inverno</string>
+    <string name="trip_when_next_spring">La prossima primavera</string>
+    <string name="trip_when_next_summer">La prossima estate</string>
+    <string name="trip_when_next_fall">Il prossimo autunno</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Tra %1$d giorno</item>
+        <item quantity="many">Tra %1$d giorni</item>
+        <item quantity="other">Tra %1$d giorni</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Tra una settimana</item>
+        <item quantity="many">Tra %1$d settimane</item>
+        <item quantity="other">Tra %1$d settimane</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">%1$d giorno fa</item>
+        <item quantity="many">%1$d giorni fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">La settimana scorsa</item>
+        <item quantity="many">%1$d settimane fa</item>
+        <item quantity="other">%1$d settimane fa</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Il mese scorso</item>
+        <item quantity="many">%1$d mesi fa</item>
+        <item quantity="other">%1$d mesi fa</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">L’anno scorso</item>
+        <item quantity="many">%1$d anni fa</item>
+        <item quantity="other">%1$d anni fa</item>
+    </plurals>
+    <string name="time_short_now">ora</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d g</string>
+    <string name="time_short_weeks">%1$d sett.</string>
+    <string name="time_short_years">%1$d a</string>
+</resources>

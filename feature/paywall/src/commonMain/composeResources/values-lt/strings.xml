@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Nepavyko įkelti kainų. Patikrink ryšį ir bandyk dar kartą.</string>
+    <string name="paywall_retry">Bandyti dar kartą</string>
+    <string name="paywall_unavailable">Šioje programėlės versijoje pirkti negalima.</string>
+    <string name="paywall_welcome">Sveiki atvykę į Pindover Pro!</string>
+    <string name="paywall_confirming">Ačiū! Tvirtiname tavo pirkimą. Pro įsijungs po akimirkos.</string>
+    <string name="paywall_pending">Tavo mokėjimas laukia patvirtinimo. Pro įsijungs, kai jis bus apmokėtas.</string>
+    <string name="paywall_nothing_to_restore">Šioje parduotuvės paskyroje ankstesnio Pindover Pro pirkimo nerasta.</string>
+    <string name="paywall_error_purchase">Nepavyko užbaigti pirkimo.</string>
+    <string name="paywall_error_restore">Nepavyko atkurti tavo pirkinių.</string>
+    <string name="paywall_error_not_allowed">Šiame įrenginyje arba parduotuvės paskyroje pirkti neleidžiama.</string>
+    <string name="paywall_error_no_internet">Nėra interneto ryšio. Patikrink ryšį ir bandyk dar kartą.</string>
+</resources>

@@ -1,0 +1,80 @@
+<resources>
+    <string name="error_no_internet">Internetiühendus puudub. Kontrolli ühendust ja proovi uuesti.</string>
+    <string name="error_timeout">Pindover vastab liiga aeglaselt. Proovi uuesti.</string>
+    <string name="error_server">Pindoveril on praegu probleeme. Proovi varsti uuesti.</string>
+    <string name="error_unknown">Midagi läks valesti. Proovi uuesti.</string>
+    <string name="error_not_available">See reis pole saadaval.</string>
+    <string name="error_forbidden">Sa ei saa seda reisi muuta.</string>
+    <string name="error_reason_not_available">See pole saadaval.</string>
+    <string name="error_reason_forbidden">Sul pole luba.</string>
+    <string name="error_try_again">Proovi uuesti.</string>
+    <string name="time_ago_just_now">just praegu</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">minut tagasi</item>
+        <item quantity="other">%1$d minutit tagasi</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">tund tagasi</item>
+        <item quantity="other">%1$d tundi tagasi</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">päev tagasi</item>
+        <item quantity="other">%1$d päeva tagasi</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">nädal tagasi</item>
+        <item quantity="other">%1$d nädalat tagasi</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">kuu tagasi</item>
+        <item quantity="other">%1$d kuud tagasi</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">aasta tagasi</item>
+        <item quantity="other">%1$d aastat tagasi</item>
+    </plurals>
+    <string name="trip_when_now">Praegu</string>
+    <string name="trip_when_today">Täna</string>
+    <string name="trip_when_tomorrow">Homme</string>
+    <string name="trip_when_yesterday">Eile</string>
+    <string name="trip_when_next_month">Järgmisel kuul</string>
+    <string name="trip_when_in_year">Aastal %1$s</string>
+    <string name="trip_when_this_winter">Sel talvel</string>
+    <string name="trip_when_this_spring">Sel kevadel</string>
+    <string name="trip_when_this_summer">Sel suvel</string>
+    <string name="trip_when_this_fall">Sel sügisel</string>
+    <string name="trip_when_next_winter">Järgmisel talvel</string>
+    <string name="trip_when_next_spring">Järgmisel kevadel</string>
+    <string name="trip_when_next_summer">Järgmisel suvel</string>
+    <string name="trip_when_next_fall">Järgmisel sügisel</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">%1$d päeva pärast</item>
+        <item quantity="other">%1$d päeva pärast</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Nädala pärast</item>
+        <item quantity="other">%1$d nädala pärast</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">%1$d päev tagasi</item>
+        <item quantity="other">%1$d päeva tagasi</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Eelmisel nädalal</item>
+        <item quantity="other">%1$d nädalat tagasi</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Eelmisel kuul</item>
+        <item quantity="other">%1$d kuud tagasi</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Eelmisel aastal</item>
+        <item quantity="other">%1$d aastat tagasi</item>
+    </plurals>
+    <string name="time_short_now">nüüd</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d t</string>
+    <string name="time_short_days">%1$d p</string>
+    <string name="time_short_weeks">%1$d n</string>
+    <string name="time_short_years">%1$d a</string>
+</resources>

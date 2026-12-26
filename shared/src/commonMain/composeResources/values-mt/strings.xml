@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Vjaġġi</string>
+    <string name="tab_explore">Esplora</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Il-Vjaġġi Tiegħi</string>
+    <string name="update_required_title">Aġġorna Pindover</string>
+    <string name="update_required_message">Din il-verżjoni ma tistax tibqa’ tiftaħ dan. Aġġorna biex tkompli.</string>
+    <string name="update_required_button">Aġġorna</string>
+</resources>

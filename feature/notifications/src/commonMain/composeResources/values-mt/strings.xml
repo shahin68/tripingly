@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notifiki</string>
+    <string name="notifications_empty">Għad m’hawn xejn</string>
+    <string name="notifications_empty_hint">Il-likes, il-kummenti u l-istediniet jidhru hawn.</string>
+    <string name="notifications_error_load">Ma stajniex ngħabbu n-notifiki tiegħek.</string>
+    <string name="notifications_retry">Erġa’ pprova</string>
+    <string name="notifications_unread">Mhux moqrija</string>
+    <string name="notifications_clear_all">Neħħi kollox</string>
+    <string name="notifications_clear_title">Tneħħi n-notifiki kollha?</string>
+    <string name="notifications_clear_message">In-notifiki biss imorru. Il-vjaġġi, il-kummenti u l-likes tiegħek jibqgħu kif inhuma.</string>
+    <string name="notifications_clear_confirm">Neħħi kollox</string>
+    <string name="notifications_delete">Ħassar</string>
+    <string name="notifications_error_remove">Ma stajniex inneħħuha.</string>
+    <string name="notifications_error_clear">Ma stajniex inneħħu n-notifiki tiegħek.</string>
+</resources>

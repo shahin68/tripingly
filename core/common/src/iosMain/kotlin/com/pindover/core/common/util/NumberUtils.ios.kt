@@ -1,14 +1,12 @@
 package com.pindover.core.common.util
 
-import platform.Foundation.NSLocale
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
 import platform.Foundation.NSNumberFormatterDecimalStyle
-import platform.Foundation.currentLocale
 
 internal actual fun formatDecimal(value: Double, fractionDigits: Int): String {
     val formatter = NSNumberFormatter().apply {
-        locale = NSLocale.currentLocale
+        locale = appLocale()
         numberStyle = NSNumberFormatterDecimalStyle
         minimumFractionDigits = fractionDigits.toULong()
         maximumFractionDigits = fractionDigits.toULong()

@@ -112,6 +112,7 @@ class FakeAccountBackend(
                     displayName = update.displayName ?: current.displayName,
                     username = update.username?.trim()?.lowercase() ?: current.username,
                     birthDate = update.birthDate ?: current.birthDate,
+                    locale = update.locale ?: current.locale,
                 ),
             ),
         )

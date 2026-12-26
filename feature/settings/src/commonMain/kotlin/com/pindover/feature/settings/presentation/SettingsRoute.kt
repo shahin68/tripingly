@@ -41,6 +41,7 @@ import com.pindover.feature.settings.generated.resources.settings_crash_reports
 import com.pindover.feature.settings.generated.resources.settings_crash_reports_detail
 import com.pindover.feature.settings.generated.resources.settings_data
 import com.pindover.feature.settings.generated.resources.settings_delete_account
+import com.pindover.feature.settings.generated.resources.settings_language
 import com.pindover.feature.settings.generated.resources.settings_notifications
 import com.pindover.feature.settings.generated.resources.settings_privacy
 import com.pindover.feature.settings.generated.resources.settings_pro
@@ -81,6 +82,9 @@ fun SettingsRoute(
     }
     AppBottomSheet(value = Unit.takeIf { state.isCreditsOpen }, onDismiss = { viewModel.onAction(Action.CloseCredits) }) { _, close ->
         CreditsSheet(onClose = close)
+    }
+    AppBottomSheet(value = Unit.takeIf { state.isLanguagesOpen }, onDismiss = { viewModel.onAction(Action.CloseLanguages) }) { _, close ->
+        LanguageSheet(chosen = state.language, onChoose = { viewModel.onAction(Action.ChooseLanguage(it)) }, onClose = close)
     }
 
     state.account?.let { AccountConfirmation(it, appleAvailable = state.appleAvailable, onAction = viewModel::onAction) }
@@ -133,6 +137,11 @@ internal fun SettingsScreen(state: State, onAction: (Action) -> Unit, onBack: ()
 
                 SettingsSection(stringResource(Res.string.settings_data))
                 DataExportSection(state.export, onAction)
+
+                SettingsSection(stringResource(Res.string.settings_language))
+                SettingsCard {
+                    LinkRow(languageName(state.language), icon = PindoverIcons.Public, onClick = { onAction(Action.OpenLanguages) })
+                }
 
                 SettingsSection(stringResource(Res.string.settings_about))
                 About(state.legalDocuments, state.appVersion, onOpenCredits = { onAction(Action.OpenCredits) })

@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Chiudi</string>
+    <string name="osm_attribution">© Collaboratori di OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Pubblico dominio</string>
+    <string name="image_credit_cropped">ritagliata</string>
+    <string name="chip_remove">Rimuovi %1$s</string>
+    <string name="common_cancel">Annulla</string>
+    <string name="like">Mi piace</string>
+    <string name="mark_hot">Segna come di tendenza</string>
+    <string name="photo_viewer_close">Chiudi</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Foto %1$d di %2$d</string>
+    <string name="photo_viewer_error_title">Impossibile caricare questa foto</string>
+    <string name="photo_viewer_error_message">Controlla la connessione e riprova.</string>
+    <string name="photo_viewer_uploaded_by">Foto di @%1$s</string>
+    <string name="photo_by_you">Foto tua</string>
+    <string name="you">Tu</string>
+
+    <string name="report_title_named">Segnala %1$s</string>
+    <string name="report_title_user">Segnala la persona</string>
+    <string name="report_title_trip">Segnala il viaggio</string>
+    <string name="report_title_marker">Segnala la tappa</string>
+    <string name="report_title_photo">Segnala la foto</string>
+    <string name="report_title_comment">Segnala il commento</string>
+    <string name="report_title_place">Segnala lo spot</string>
+    <string name="report_question_user">Qual è il problema con questa persona?</string>
+    <string name="report_question_trip">Qual è il problema con questo viaggio?</string>
+    <string name="report_question_marker">Qual è il problema con questa tappa?</string>
+    <string name="report_question_photo">Qual è il problema con questa foto?</string>
+    <string name="report_question_comment">Qual è il problema con questo commento?</string>
+    <string name="report_question_place">Qual è il problema con questo spot?</string>
+    <string name="report_send">Invia segnalazione</string>
+    <string name="report_details">Dettagli (facoltativo)</string>
+
+    <string name="appeal_placeholder">Il tuo messaggio</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Invia ricorso</string>
+
+    <string name="common_settings">Impostazioni</string>
+    <string name="common_search">Cerca</string>
+    <string name="common_back">Indietro</string>
+    <string name="error_title">Qualcosa è andato storto</string>
+    <string name="error_message">Non siamo riusciti a caricare questo contenuto. Riprova.</string>
+    <string name="error_retry">Riprova</string>
+    <string name="loading">Caricamento</string>
+
+    <string name="common_close">Chiudi</string>
+    <string name="common_clear">Cancella</string>
+
+    <string name="profile_photo_edit">Cambia foto del profilo</string>
+    <string name="profile_change_name">Cambia nome</string>
+    <string name="profile_photo_choose">Scegli una foto</string>
+    <string name="profile_photo_remove">Rimuovi foto</string>
+    <string name="trusted_star">Membro affidabile</string>
+    <string name="common_get_pro">Passa a Pro</string>
+</resources>

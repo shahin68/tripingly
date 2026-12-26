@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Kan de prijzen niet laden. Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="paywall_retry">Opnieuw proberen</string>
+    <string name="paywall_unavailable">Aankopen zijn niet beschikbaar in deze versie van de app.</string>
+    <string name="paywall_welcome">Welkom bij Pindover Pro!</string>
+    <string name="paywall_confirming">Bedankt! We bevestigen je aankoop. Pro wordt zo ingeschakeld.</string>
+    <string name="paywall_pending">Je betaling wacht op goedkeuring. Pro wordt ingeschakeld zodra hij is betaald.</string>
+    <string name="paywall_nothing_to_restore">Er is geen eerdere aankoop van Pindover Pro gevonden op dit storeaccount.</string>
+    <string name="paywall_error_purchase">Kan de aankoop niet voltooien.</string>
+    <string name="paywall_error_restore">Kan je aankopen niet herstellen.</string>
+    <string name="paywall_error_not_allowed">Aankopen zijn niet toegestaan op dit apparaat of storeaccount.</string>
+    <string name="paywall_error_no_internet">Geen internetverbinding. Controleer je verbinding en probeer het opnieuw.</string>
+</resources>

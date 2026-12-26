@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Annuleren</string>
+
+    <string name="home_search_placeholder_trips">Reizen zoeken…</string>
+    <string name="home_fab_add_trip">Reis toevoegen</string>
+    <string name="home_list_empty">Nog geen reizen</string>
+    <string name="home_list_empty_hint">Tik op + om je eerste te plannen.</string>
+    <string name="home_list_no_matches">Geen passende reizen</string>
+    <string name="home_list_no_matches_hint">Probeer een ander woord.</string>
+    <string name="home_offline_cached">Je bent offline. Dit zijn je opgeslagen reizen. Maak verbinding met internet om wijzigingen te maken.</string>
+
+    <string name="trip_no_dates">Nog geen datums</string>
+    <string name="trip_private">Privé</string>
+    <string name="trip_hidden">Verborgen na meldingen</string>
+    <string name="trip_shared_by">Gedeeld door @%1$s</string>
+    <string name="trip_saved_by">Opgeslagen · van @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Gedeeld met %1$d persoon</item>
+        <item quantity="other">Gedeeld met %1$d personen</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Een reis mag maximaal %1$d dag duren. Kies kortere datums.</item>
+        <item quantity="other">Een reis mag maximaal %1$d dagen duren. Kies kortere datums.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Reizen kunnen tot %1$d dag duren.</item>
+        <item quantity="other">Reizen kunnen tot %1$d dagen duren.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagen</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Reis van %1$d dag</item>
+        <item quantity="other">Reis van %1$d dagen</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+
+    <string name="trip_action_rename">Reis hernoemen</string>
+    <string name="trip_action_reschedule">Reisdatums wijzigen</string>
+    <string name="trip_action_finished">Afgelopen reis</string>
+    <string name="trip_action_make_private">Privé maken</string>
+    <string name="trip_action_make_public">Openbaar maken</string>
+    <string name="trip_action_members">Leden</string>
+    <string name="trip_action_share">Reis delen</string>
+    <string name="trip_action_delete">Reis verwijderen</string>
+    <string name="trip_action_leave">Reis verlaten</string>
+    <string name="trip_action_remove_saved">Uit mijn reizen verwijderen</string>
+
+    <string name="share_trip_text">Bekijk mijn reis: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Bekijk mijn reis: %1$s!</string>
+
+    <string name="create_trip_title">Nieuwe reis</string>
+    <string name="create_trip_name_label">Naam van de reis</string>
+    <string name="create_trip_button_create">Reis maken</string>
+    <string name="create_trip_picker_title">Reisdatums kiezen</string>
+    <string name="create_trip_picker_headline">Kies de periode</string>
+    <string name="create_trip_destination_placeholder">Waarheen? (Optioneel)</string>
+    <string name="create_trip_dates_add">Datums toevoegen*</string>
+    <string name="create_trip_visibility_public">Openbaar</string>
+    <string name="create_trip_visibility_public_hint">Iedereen op Pindover kan deze reis en de plannen zien. Je kunt hem altijd privé maken. Lopende reizen verschijnen niet in Ontdekken. Mensen kunnen ze nog wel op je profiel vinden.</string>
+    <string name="create_trip_visibility_private_hint">Alleen jij en de mensen die je toevoegt, kunnen deze reis zien. Hij verschijnt nergens anders.</string>
+    <string name="make_public_title">Deze reis openbaar maken?</string>
+    <string name="create_trip_visibility_private">Privé</string>
+    <string name="create_trip_error_members">Sommige vrienden kunnen niet meer worden toegevoegd en zijn daarom uitgevinkt. Probeer het opnieuw.</string>
+
+    <string name="rename_trip_title">Reis hernoemen</string>
+    <string name="rename_trip_button_rename">Hernoemen</string>
+
+    <string name="reschedule_trip_title">Reisdatums wijzigen</string>
+    <string name="reschedule_trip_dates_label">Nieuwe datums</string>
+    <string name="reschedule_trip_button_reschedule">Wijzigen</string>
+    <string name="reschedule_trip_picker_headline">Kies nieuwe datums</string>
+    <string name="reschedule_error_days_not_empty">Sommige dagen die je zou verwijderen, hebben nog stops. Verwijder of verplaats die stops eerst.</string>
+
+    <string name="delete_trip_title">Reis verwijderen?</string>
+    <string name="delete_trip_message">“%1$s” en al zijn dagen en stops worden voor iedereen die meedoet verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d persoon bewerkt deze reis met jou. Ook voor die persoon verdwijnt hij, met alles wat die heeft toegevoegd.</item>
+        <item quantity="other">%1$d mensen bewerken deze reis met jou. Ook voor hen verdwijnt hij, met alles wat ze hebben toegevoegd.</item>
+    </plurals>
+    <string name="delete_trip_button">Verwijderen</string>
+    <string name="leave_trip_title">Reis verlaten?</string>
+    <string name="leave_trip_message">Je kunt “%1$s” niet meer zien of bewerken. De eigenaar kan je opnieuw toevoegen.</string>
+    <string name="leave_trip_button">Verlaten</string>
+
+    <string name="members_on_trip_title">Op deze reis</string>
+    <string name="members_friends_title">Je vrienden</string>
+    <string name="members_friends_none">Geen vrienden meer om toe te voegen. Met zoeken vind je iedereen op naam of @gebruikersnaam.</string>
+    <string name="members_more">Meer voor %1$s</string>
+    <string name="members_add_friend">%1$s toevoegen</string>
+    <string name="members_added">%1$s doet mee aan de reis</string>
+    <string name="members_undo">Ongedaan maken</string>
+    <string name="members_search">Mensen toevoegen</string>
+    <string name="members_invite_title">Uitnodigen met een link</string>
+    <string name="members_invite_subtitle">Iedereen met de link doet mee als bewerker</string>
+    <string name="members_search_hint">Naam of @gebruikersnaam</string>
+    <string name="members_search_everyone">Iedereen op Pindover</string>
+    <string name="members_search_none">Niemand gevonden</string>
+    <string name="members_status_on_trip">Op deze reis</string>
+    <string name="members_status_asking">Vraagt om mee te doen</string>
+    <string name="members_error_search">Kan niet naar mensen zoeken.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d personen</item>
+    </plurals>
+    <string name="members_title">Leden</string>
+    <string name="members_role_owner">Eigenaar</string>
+    <string name="members_role_editor">Bewerker</string>
+    <string name="members_remove">Verwijderen</string>
+    <string name="members_add_button">Toevoegen</string>
+    <string name="members_join_requests_title">Vragen om mee te doen</string>
+    <string name="members_join_accept">Accepteren</string>
+    <string name="members_join_decline">Afwijzen</string>
+    <string name="members_invite_share">Delen</string>
+    <string name="members_invite_share_text">Doe mee aan mijn reis “%1$s” op Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Kan je reizen niet laden.</string>
+    <string name="home_error_make_public">Kan de reis niet openbaar maken.</string>
+    <string name="home_error_make_private">Kan de reis niet privé maken.</string>
+    <string name="home_error_remove_saved">Kan de reis niet uit je reizen verwijderen.</string>
+    <string name="members_error_load">Kan de leden niet laden.</string>
+    <string name="members_error_load_requests">Kan de verzoeken om mee te doen niet laden.</string>
+    <string name="members_error_answer_request">Kan het verzoek om mee te doen niet beantwoorden.</string>
+    <string name="members_error_add">Kan deze persoon niet aan de reis toevoegen.</string>
+    <string name="members_error_create_invite">Kan geen uitnodigingslink maken.</string>
+    <string name="members_error_remove">Kan deze persoon niet uit de reis verwijderen.</string>
+
+    <string name="home_today">Vandaag · %1$s</string>
+    <string name="home_trip_more">Meer voor %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Voorbij · %1$d reis</item>
+        <item quantity="other">Voorbij · %1$d reizen</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Naam van de reis*</string>
+    <string name="create_trip_friends_label">Vrienden toevoegen</string>
+    <string name="leave_trip_message_public">Je kunt “%1$s” nog zien zolang hij openbaar is, maar niet bewerken. De eigenaar kan je opnieuw toevoegen.</string>
+    <string name="delete_trip_my_spots_stay">Spots die je hebt gemaakt, blijven in je Spots.</string>
+</resources>

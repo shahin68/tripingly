@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Peruuta</string>
+
+    <string name="home_search_placeholder_trips">Hae matkoja…</string>
+    <string name="home_fab_add_trip">Lisää matka</string>
+    <string name="home_list_empty">Ei vielä matkoja</string>
+    <string name="home_list_empty_hint">Suunnittele ensimmäinen napauttamalla +.</string>
+    <string name="home_list_no_matches">Ei vastaavia matkoja</string>
+    <string name="home_list_no_matches_hint">Kokeile toista sanaa.</string>
+    <string name="home_offline_cached">Olet offline-tilassa. Nämä ovat tallennetut matkasi. Muodosta internetyhteys tehdäksesi muutoksia.</string>
+
+    <string name="trip_no_dates">Ei vielä päivämääriä</string>
+    <string name="trip_private">Yksityinen</string>
+    <string name="trip_hidden">Piilotettu ilmoitusten vuoksi</string>
+    <string name="trip_shared_by">Jakanut @%1$s</string>
+    <string name="trip_saved_by">Tallennettu · tekijä @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Jaettu %1$d henkilön kanssa</item>
+        <item quantity="other">Jaettu %1$d henkilön kanssa</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Matka voi kestää enintään %1$d päivän. Valitse lyhyempi ajanjakso.</item>
+        <item quantity="other">Matka voi kestää enintään %1$d päivää. Valitse lyhyempi ajanjakso.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Matka voi kestää enintään %1$d päivän.</item>
+        <item quantity="other">Matka voi kestää enintään %1$d päivää.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d päivä</item>
+        <item quantity="other">%1$d päivää</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d päivän matka</item>
+        <item quantity="other">%1$d päivän matka</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d kohde</item>
+        <item quantity="other">%1$d kohdetta</item>
+    </plurals>
+
+    <string name="trip_action_rename">Nimeä matka uudelleen</string>
+    <string name="trip_action_reschedule">Muuta matkan päivämääriä</string>
+    <string name="trip_action_finished">Päättynyt matka</string>
+    <string name="trip_action_make_private">Muuta yksityiseksi</string>
+    <string name="trip_action_make_public">Muuta julkiseksi</string>
+    <string name="trip_action_members">Jäsenet</string>
+    <string name="trip_action_share">Jaa matka</string>
+    <string name="trip_action_delete">Poista matka</string>
+    <string name="trip_action_leave">Poistu matkalta</string>
+    <string name="trip_action_remove_saved">Poista omista matkoista</string>
+
+    <string name="share_trip_text">Katso matkani: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Katso matkani: %1$s!</string>
+
+    <string name="create_trip_title">Uusi matka</string>
+    <string name="create_trip_name_label">Matkan nimi</string>
+    <string name="create_trip_button_create">Luo matka</string>
+    <string name="create_trip_picker_title">Valitse matkan päivämäärät</string>
+    <string name="create_trip_picker_headline">Valitse ajanjakso</string>
+    <string name="create_trip_destination_placeholder">Minne? (Valinnainen)</string>
+    <string name="create_trip_dates_add">Lisää päivämäärät*</string>
+    <string name="create_trip_visibility_public">Julkinen</string>
+    <string name="create_trip_visibility_public_hint">Kaikki Pindoverissa voivat nähdä tämän matkan ja sen suunnitelmat. Voit muuttaa sen yksityiseksi milloin tahansa. Käynnissä olevat matkat eivät näy Tutki-näkymässä. Ihmiset löytävät ne silti profiilistasi.</string>
+    <string name="create_trip_visibility_private_hint">Vain sinä ja lisäämäsi ihmiset näette tämän matkan. Se ei näy missään muualla.</string>
+    <string name="make_public_title">Muutetaanko tämä matka julkiseksi?</string>
+    <string name="create_trip_visibility_private">Yksityinen</string>
+    <string name="create_trip_error_members">Joitakin kavereita ei voi enää lisätä, joten heidän valintansa poistettiin. Yritä uudelleen.</string>
+
+    <string name="rename_trip_title">Nimeä matka uudelleen</string>
+    <string name="rename_trip_button_rename">Nimeä uudelleen</string>
+
+    <string name="reschedule_trip_title">Muuta matkan päivämääriä</string>
+    <string name="reschedule_trip_dates_label">Uudet päivämäärät</string>
+    <string name="reschedule_trip_button_reschedule">Muuta</string>
+    <string name="reschedule_trip_picker_headline">Valitse uudet päivämäärät</string>
+    <string name="reschedule_error_days_not_empty">Osassa poistettavista päivistä on vielä kohteita. Poista tai siirrä ne ensin.</string>
+
+    <string name="delete_trip_title">Poistetaanko matka?</string>
+    <string name="delete_trip_message">”%1$s” sekä kaikki sen päivät ja kohteet poistetaan kaikilta osallistujilta. Tätä ei voi kumota.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d henkilö muokkaa tätä matkaa kanssasi. Matka katoaa myös häneltä kaikkine hänen lisäyksineen.</item>
+        <item quantity="other">%1$d henkilöä muokkaa tätä matkaa kanssasi. Matka katoaa myös heiltä kaikkine heidän lisäyksineen.</item>
+    </plurals>
+    <string name="delete_trip_button">Poista</string>
+    <string name="leave_trip_title">Poistutaanko matkalta?</string>
+    <string name="leave_trip_message">Et voi enää nähdä tai muokata matkaa ”%1$s”. Omistaja voi lisätä sinut uudelleen.</string>
+    <string name="leave_trip_button">Poistu</string>
+
+    <string name="members_on_trip_title">Tällä matkalla</string>
+    <string name="members_friends_title">Kaverisi</string>
+    <string name="members_friends_none">Lisättäviä kavereita ei ole enää. Haku löytää kenet tahansa nimellä tai @käyttäjänimellä.</string>
+    <string name="members_more">Lisävalinnat: %1$s</string>
+    <string name="members_add_friend">Lisää %1$s</string>
+    <string name="members_added">%1$s on mukana matkalla</string>
+    <string name="members_undo">Kumoa</string>
+    <string name="members_search">Lisää ihmisiä</string>
+    <string name="members_invite_title">Kutsu linkillä</string>
+    <string name="members_invite_subtitle">Kuka tahansa linkin saanut liittyy muokkaajaksi</string>
+    <string name="members_search_hint">Nimi tai @käyttäjänimi</string>
+    <string name="members_search_everyone">Kaikki Pindoverissa</string>
+    <string name="members_search_none">Ketään ei löytynyt</string>
+    <string name="members_status_on_trip">Tällä matkalla</string>
+    <string name="members_status_asking">Pyytää liittyä</string>
+    <string name="members_error_search">Ihmisten haku ei onnistunut.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d henkilö</item>
+        <item quantity="other">%1$d henkilöä</item>
+    </plurals>
+    <string name="members_title">Jäsenet</string>
+    <string name="members_role_owner">Omistaja</string>
+    <string name="members_role_editor">Muokkaaja</string>
+    <string name="members_remove">Poista</string>
+    <string name="members_add_button">Lisää</string>
+    <string name="members_join_requests_title">Pyytävät liittyä</string>
+    <string name="members_join_accept">Hyväksy</string>
+    <string name="members_join_decline">Hylkää</string>
+    <string name="members_invite_share">Jaa</string>
+    <string name="members_invite_share_text">Liity matkalleni ”%1$s” Pindoverissa: %2$s</string>
+
+    <string name="home_error_load_trips">Matkojasi ei voitu ladata.</string>
+    <string name="home_error_make_public">Matkaa ei voitu muuttaa julkiseksi.</string>
+    <string name="home_error_make_private">Matkaa ei voitu muuttaa yksityiseksi.</string>
+    <string name="home_error_remove_saved">Matkaa ei voitu poistaa matkoistasi.</string>
+    <string name="members_error_load">Jäseniä ei voitu ladata.</string>
+    <string name="members_error_load_requests">Liittymispyyntöjä ei voitu ladata.</string>
+    <string name="members_error_answer_request">Liittymispyyntöön ei voitu vastata.</string>
+    <string name="members_error_add">Lisääminen matkalle ei onnistunut.</string>
+    <string name="members_error_create_invite">Kutsulinkkiä ei voitu luoda.</string>
+    <string name="members_error_remove">Poistaminen matkalta ei onnistunut.</string>
+
+    <string name="home_today">Tänään · %1$s</string>
+    <string name="home_trip_more">Lisävalinnat: %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Menneet · %1$d matka</item>
+        <item quantity="other">Menneet · %1$d matkaa</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Matkan nimi*</string>
+    <string name="create_trip_friends_label">Lisää kavereita</string>
+    <string name="leave_trip_message_public">Näet matkan ”%1$s” edelleen niin kauan kuin se on julkinen, mutta et voi muokata sitä. Omistaja voi lisätä sinut uudelleen.</string>
+    <string name="delete_trip_my_spots_stay">Luomasi spotit jäävät Spotteihisi.</string>
+</resources>

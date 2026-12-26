@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Pranešimai</string>
+    <string name="notifications_empty">Kol kas nieko</string>
+    <string name="notifications_empty_hint">Čia rodomi patiktukai, komentarai ir kvietimai.</string>
+    <string name="notifications_error_load">Nepavyko įkelti tavo pranešimų.</string>
+    <string name="notifications_retry">Bandyti dar kartą</string>
+    <string name="notifications_unread">Neskaityti</string>
+    <string name="notifications_clear_all">Išvalyti viską</string>
+    <string name="notifications_clear_title">Išvalyti visus pranešimus?</string>
+    <string name="notifications_clear_message">Dings tik pranešimai. Tavo kelionės, komentarai ir patiktukai liks tokie, kokie yra.</string>
+    <string name="notifications_clear_confirm">Išvalyti viską</string>
+    <string name="notifications_delete">Ištrinti</string>
+    <string name="notifications_error_remove">Nepavyko pašalinti.</string>
+    <string name="notifications_error_clear">Nepavyko išvalyti tavo pranešimų.</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notifiche</string>
+    <string name="notifications_empty">Ancora niente</string>
+    <string name="notifications_empty_hint">Qui compaiono Mi piace, commenti e inviti.</string>
+    <string name="notifications_error_load">Impossibile caricare le tue notifiche.</string>
+    <string name="notifications_retry">Riprova</string>
+    <string name="notifications_unread">Non lette</string>
+    <string name="notifications_clear_all">Cancella tutto</string>
+    <string name="notifications_clear_title">Cancellare tutte le notifiche?</string>
+    <string name="notifications_clear_message">Spariscono solo le notifiche. I tuoi viaggi, commenti e Mi piace restano come sono.</string>
+    <string name="notifications_clear_confirm">Cancella tutto</string>
+    <string name="notifications_delete">Elimina</string>
+    <string name="notifications_error_remove">Impossibile rimuoverla.</string>
+    <string name="notifications_error_clear">Impossibile cancellare le tue notifiche.</string>
+</resources>

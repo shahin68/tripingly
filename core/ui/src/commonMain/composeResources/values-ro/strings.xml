@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">Nu există conexiune la internet. Verifică-ți conexiunea și încearcă din nou.</string>
+    <string name="error_timeout">Pindover răspunde prea greu. Încearcă din nou.</string>
+    <string name="error_server">Pindover are probleme acum. Încearcă din nou în curând.</string>
+    <string name="error_unknown">Ceva nu a mers bine. Încearcă din nou.</string>
+    <string name="error_not_available">Această călătorie nu este disponibilă.</string>
+    <string name="error_forbidden">Nu poți modifica această călătorie.</string>
+    <string name="error_reason_not_available">Nu este disponibil.</string>
+    <string name="error_reason_forbidden">Nu ai permisiunea.</string>
+    <string name="error_try_again">Încearcă din nou.</string>
+    <string name="time_ago_just_now">chiar acum</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">acum %1$d minut</item>
+        <item quantity="few">acum %1$d minute</item>
+        <item quantity="other">acum %1$d de minute</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">acum %1$d oră</item>
+        <item quantity="few">acum %1$d ore</item>
+        <item quantity="other">acum %1$d de ore</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">acum %1$d zi</item>
+        <item quantity="few">acum %1$d zile</item>
+        <item quantity="other">acum %1$d de zile</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">acum %1$d săptămână</item>
+        <item quantity="few">acum %1$d săptămâni</item>
+        <item quantity="other">acum %1$d de săptămâni</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">acum %1$d lună</item>
+        <item quantity="few">acum %1$d luni</item>
+        <item quantity="other">acum %1$d de luni</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">acum %1$d an</item>
+        <item quantity="few">acum %1$d ani</item>
+        <item quantity="other">acum %1$d de ani</item>
+    </plurals>
+    <string name="trip_when_now">Acum</string>
+    <string name="trip_when_today">Azi</string>
+    <string name="trip_when_tomorrow">Mâine</string>
+    <string name="trip_when_yesterday">Ieri</string>
+    <string name="trip_when_next_month">Luna viitoare</string>
+    <string name="trip_when_in_year">În %1$s</string>
+    <string name="trip_when_this_winter">Iarna aceasta</string>
+    <string name="trip_when_this_spring">Primăvara aceasta</string>
+    <string name="trip_when_this_summer">Vara aceasta</string>
+    <string name="trip_when_this_fall">Toamna aceasta</string>
+    <string name="trip_when_next_winter">Iarna viitoare</string>
+    <string name="trip_when_next_spring">Primăvara viitoare</string>
+    <string name="trip_when_next_summer">Vara viitoare</string>
+    <string name="trip_when_next_fall">Toamna viitoare</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Peste %1$d zi</item>
+        <item quantity="few">Peste %1$d zile</item>
+        <item quantity="other">Peste %1$d de zile</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Peste %1$d săptămână</item>
+        <item quantity="few">Peste %1$d săptămâni</item>
+        <item quantity="other">Peste %1$d de săptămâni</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Acum %1$d zi</item>
+        <item quantity="few">Acum %1$d zile</item>
+        <item quantity="other">Acum %1$d de zile</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Săptămâna trecută</item>
+        <item quantity="few">Acum %1$d săptămâni</item>
+        <item quantity="other">Acum %1$d de săptămâni</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Luna trecută</item>
+        <item quantity="few">Acum %1$d luni</item>
+        <item quantity="other">Acum %1$d de luni</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Anul trecut</item>
+        <item quantity="few">Acum %1$d ani</item>
+        <item quantity="other">Acum %1$d de ani</item>
+    </plurals>
+    <string name="time_short_now">acum</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d z</string>
+    <string name="time_short_weeks">%1$d săpt.</string>
+    <string name="time_short_years">%1$d a</string>
+</resources>

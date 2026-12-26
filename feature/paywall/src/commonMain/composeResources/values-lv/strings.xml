@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Cenas neizdevās ielādēt. Pārbaudi savienojumu un mēģini vēlreiz.</string>
+    <string name="paywall_retry">Mēģināt vēlreiz</string>
+    <string name="paywall_unavailable">Pirkumi šajā lietotnes versijā nav pieejami.</string>
+    <string name="paywall_welcome">Laipni lūdzam Pindover Pro!</string>
+    <string name="paywall_confirming">Paldies! Mēs apstiprinām tavu pirkumu. Pro ieslēgsies pēc brīža.</string>
+    <string name="paywall_pending">Tavs maksājums gaida apstiprinājumu. Pro ieslēgsies, tiklīdz tas būs apmaksāts.</string>
+    <string name="paywall_nothing_to_restore">Šajā veikala kontā netika atrasts iepriekšējs Pindover Pro pirkums.</string>
+    <string name="paywall_error_purchase">Pirkumu neizdevās pabeigt.</string>
+    <string name="paywall_error_restore">Tavus pirkumus neizdevās atjaunot.</string>
+    <string name="paywall_error_not_allowed">Pirkumi šajā ierīcē vai veikala kontā nav atļauti.</string>
+    <string name="paywall_error_no_internet">Nav interneta savienojuma. Pārbaudi savienojumu un mēģini vēlreiz.</string>
+</resources>

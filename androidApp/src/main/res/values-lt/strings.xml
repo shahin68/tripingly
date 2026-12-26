@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Veikla</string>
+    <string name="notification_channel_comments">Komentarai prie mano stotelių</string>
+    <string name="notification_channel_added">Kai mane prideda prie kelionės</string>
+    <string name="notification_channel_changes">Kitų pakeitimai mano kelionėse</string>
+    <string name="notification_channel_likes">Patiktukai</string>
+    <string name="notification_channel_join">Prašymai prisijungti prie mano kelionių</string>
+    <string name="notification_channel_followers">Nauji sekėjai</string>
+</resources>

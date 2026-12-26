@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Известия</string>
+    <string name="notifications_empty">Все още нищо</string>
+    <string name="notifications_empty_hint">Тук се показват харесвания, коментари и покани.</string>
+    <string name="notifications_error_load">Не успяхме да заредим известията ти.</string>
+    <string name="notifications_retry">Опитай отново</string>
+    <string name="notifications_unread">Непрочетени</string>
+    <string name="notifications_clear_all">Изчисти всички</string>
+    <string name="notifications_clear_title">Да изчистим ли всички известия?</string>
+    <string name="notifications_clear_message">Изчезват само известията. Пътуванията, коментарите и харесванията ти остават, както са.</string>
+    <string name="notifications_clear_confirm">Изчисти всички</string>
+    <string name="notifications_delete">Изтрий</string>
+    <string name="notifications_error_remove">Не успяхме да го премахнем.</string>
+    <string name="notifications_error_clear">Не успяхме да изчистим известията ти.</string>
+</resources>

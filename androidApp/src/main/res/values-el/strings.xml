@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Δραστηριότητα</string>
+    <string name="notification_channel_comments">Σχόλια στις στάσεις μου</string>
+    <string name="notification_channel_added">Προσθήκη σε ταξίδι</string>
+    <string name="notification_channel_changes">Αλλαγές άλλων στα ταξίδια μου</string>
+    <string name="notification_channel_likes">Μου αρέσει</string>
+    <string name="notification_channel_join">Αιτήματα συμμετοχής στα ταξίδια μου</string>
+    <string name="notification_channel_followers">Νέοι ακόλουθοι</string>
+</resources>

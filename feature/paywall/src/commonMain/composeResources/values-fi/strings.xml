@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Hintoja ei voitu ladata. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="paywall_retry">Yritä uudelleen</string>
+    <string name="paywall_unavailable">Ostokset eivät ole käytettävissä tässä sovelluksen versiossa.</string>
+    <string name="paywall_welcome">Tervetuloa Pindover Prohon!</string>
+    <string name="paywall_confirming">Kiitos! Vahvistamme ostostasi. Pro otetaan käyttöön hetken kuluttua.</string>
+    <string name="paywall_pending">Maksusi odottaa hyväksyntää. Pro otetaan käyttöön, kun se on maksettu.</string>
+    <string name="paywall_nothing_to_restore">Tältä kauppatililtä ei löytynyt aiempaa Pindover Pro -ostosta.</string>
+    <string name="paywall_error_purchase">Ostoa ei voitu viedä loppuun.</string>
+    <string name="paywall_error_restore">Ostoksiasi ei voitu palauttaa.</string>
+    <string name="paywall_error_not_allowed">Ostokset eivät ole sallittuja tällä laitteella tai kauppatilillä.</string>
+    <string name="paywall_error_no_internet">Ei internetyhteyttä. Tarkista yhteys ja yritä uudelleen.</string>
+</resources>

@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Κλείσιμο</string>
+    <string name="osm_attribution">© Συντελεστές του OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Δημόσιος τομέας</string>
+    <string name="image_credit_cropped">περικομμένη</string>
+    <string name="chip_remove">Αφαίρεση %1$s</string>
+    <string name="common_cancel">Ακύρωση</string>
+    <string name="like">Μου αρέσει</string>
+    <string name="mark_hot">Σήμανση ως δημοφιλές</string>
+    <string name="photo_viewer_close">Κλείσιμο</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Φωτογραφία %1$d από %2$d</string>
+    <string name="photo_viewer_error_title">Δεν ήταν δυνατή η φόρτωση αυτής της φωτογραφίας</string>
+    <string name="photo_viewer_error_message">Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.</string>
+    <string name="photo_viewer_uploaded_by">Φωτογραφία από @%1$s</string>
+    <string name="photo_by_you">Δική σου φωτογραφία</string>
+    <string name="you">Εσύ</string>
+
+    <string name="report_title_named">Αναφορά %1$s</string>
+    <string name="report_title_user">Αναφορά ατόμου</string>
+    <string name="report_title_trip">Αναφορά ταξιδιού</string>
+    <string name="report_title_marker">Αναφορά στάσης</string>
+    <string name="report_title_photo">Αναφορά φωτογραφίας</string>
+    <string name="report_title_comment">Αναφορά σχολίου</string>
+    <string name="report_title_place">Αναφορά spot</string>
+    <string name="report_question_user">Τι πρόβλημα υπάρχει με αυτό το άτομο;</string>
+    <string name="report_question_trip">Τι πρόβλημα υπάρχει με αυτό το ταξίδι;</string>
+    <string name="report_question_marker">Τι πρόβλημα υπάρχει με αυτή τη στάση;</string>
+    <string name="report_question_photo">Τι πρόβλημα υπάρχει με αυτή τη φωτογραφία;</string>
+    <string name="report_question_comment">Τι πρόβλημα υπάρχει με αυτό το σχόλιο;</string>
+    <string name="report_question_place">Τι πρόβλημα υπάρχει με αυτό το spot;</string>
+    <string name="report_send">Αποστολή αναφοράς</string>
+    <string name="report_details">Λεπτομέρειες (προαιρετικά)</string>
+
+    <string name="appeal_placeholder">Το μήνυμά σου</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Αποστολή ένστασης</string>
+
+    <string name="common_settings">Ρυθμίσεις</string>
+    <string name="common_search">Αναζήτηση</string>
+    <string name="common_back">Πίσω</string>
+    <string name="error_title">Κάτι πήγε στραβά</string>
+    <string name="error_message">Δεν μπορέσαμε να το φορτώσουμε. Δοκίμασε ξανά.</string>
+    <string name="error_retry">Δοκίμασε ξανά</string>
+    <string name="loading">Φόρτωση</string>
+
+    <string name="common_close">Κλείσιμο</string>
+    <string name="common_clear">Εκκαθάριση</string>
+
+    <string name="profile_photo_edit">Αλλαγή φωτογραφίας προφίλ</string>
+    <string name="profile_change_name">Αλλαγή ονόματος</string>
+    <string name="profile_photo_choose">Επιλογή φωτογραφίας</string>
+    <string name="profile_photo_remove">Αφαίρεση φωτογραφίας</string>
+    <string name="trusted_star">Αξιόπιστο μέλος</string>
+    <string name="common_get_pro">Απόκτησε το Pro</string>
+</resources>

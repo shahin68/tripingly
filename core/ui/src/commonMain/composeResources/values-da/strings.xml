@@ -1,0 +1,80 @@
+<resources>
+    <string name="error_no_internet">Ingen internetforbindelse. Tjek din forbindelse, og prøv igen.</string>
+    <string name="error_timeout">Pindover er for længe om at svare. Prøv igen.</string>
+    <string name="error_server">Pindover har problemer lige nu. Prøv igen om lidt.</string>
+    <string name="error_unknown">Noget gik galt. Prøv igen.</string>
+    <string name="error_not_available">Denne rejse er ikke tilgængelig.</string>
+    <string name="error_forbidden">Du kan ikke ændre denne rejse.</string>
+    <string name="error_reason_not_available">Den er ikke tilgængelig.</string>
+    <string name="error_reason_forbidden">Du har ikke tilladelse.</string>
+    <string name="error_try_again">Prøv igen.</string>
+    <string name="time_ago_just_now">lige nu</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">for et minut siden</item>
+        <item quantity="other">for %1$d minutter siden</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">for en time siden</item>
+        <item quantity="other">for %1$d timer siden</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">for en dag siden</item>
+        <item quantity="other">for %1$d dage siden</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">for en uge siden</item>
+        <item quantity="other">for %1$d uger siden</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">for en måned siden</item>
+        <item quantity="other">for %1$d måneder siden</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">for et år siden</item>
+        <item quantity="other">for %1$d år siden</item>
+    </plurals>
+    <string name="trip_when_now">Nu</string>
+    <string name="trip_when_today">I dag</string>
+    <string name="trip_when_tomorrow">I morgen</string>
+    <string name="trip_when_yesterday">I går</string>
+    <string name="trip_when_next_month">Næste måned</string>
+    <string name="trip_when_in_year">I %1$s</string>
+    <string name="trip_when_this_winter">Denne vinter</string>
+    <string name="trip_when_this_spring">Dette forår</string>
+    <string name="trip_when_this_summer">Denne sommer</string>
+    <string name="trip_when_this_fall">Dette efterår</string>
+    <string name="trip_when_next_winter">Næste vinter</string>
+    <string name="trip_when_next_spring">Næste forår</string>
+    <string name="trip_when_next_summer">Næste sommer</string>
+    <string name="trip_when_next_fall">Næste efterår</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Om %1$d dag</item>
+        <item quantity="other">Om %1$d dage</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Om en uge</item>
+        <item quantity="other">Om %1$d uger</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">For %1$d dag siden</item>
+        <item quantity="other">For %1$d dage siden</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Sidste uge</item>
+        <item quantity="other">For %1$d uger siden</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Sidste måned</item>
+        <item quantity="other">For %1$d måneder siden</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Sidste år</item>
+        <item quantity="other">For %1$d år siden</item>
+    </plurals>
+    <string name="time_short_now">nu</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d t</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d u</string>
+    <string name="time_short_years">%1$d år</string>
+</resources>

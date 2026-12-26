@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Meldingen</string>
+    <string name="notifications_empty">Nog niets</string>
+    <string name="notifications_empty_hint">Likes, reacties en uitnodigingen verschijnen hier.</string>
+    <string name="notifications_error_load">Kan je meldingen niet laden.</string>
+    <string name="notifications_retry">Opnieuw proberen</string>
+    <string name="notifications_unread">Ongelezen</string>
+    <string name="notifications_clear_all">Alles wissen</string>
+    <string name="notifications_clear_title">Alle meldingen wissen?</string>
+    <string name="notifications_clear_message">Alleen de meldingen verdwijnen. Je reizen, reacties en likes blijven zoals ze zijn.</string>
+    <string name="notifications_clear_confirm">Alles wissen</string>
+    <string name="notifications_delete">Verwijderen</string>
+    <string name="notifications_error_remove">Kan hem niet verwijderen.</string>
+    <string name="notifications_error_clear">Kan je meldingen niet wissen.</string>
+</resources>

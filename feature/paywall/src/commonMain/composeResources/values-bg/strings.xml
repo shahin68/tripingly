@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Не успяхме да заредим цените. Провери връзката си и опитай отново.</string>
+    <string name="paywall_retry">Опитай отново</string>
+    <string name="paywall_unavailable">Покупките не са налични в тази версия на приложението.</string>
+    <string name="paywall_welcome">Добре дошли в Pindover Pro!</string>
+    <string name="paywall_confirming">Благодарим! Потвърждаваме покупката ти. Pro се включва след малко.</string>
+    <string name="paywall_pending">Плащането ти чака одобрение. Pro се включва веднага щом бъде платено.</string>
+    <string name="paywall_nothing_to_restore">Не е намерена предишна покупка на Pindover Pro в този акаунт в магазина.</string>
+    <string name="paywall_error_purchase">Не успяхме да завършим покупката.</string>
+    <string name="paywall_error_restore">Не успяхме да възстановим покупките ти.</string>
+    <string name="paywall_error_not_allowed">Покупките не са разрешени на това устройство или акаунт в магазина.</string>
+    <string name="paywall_error_no_internet">Няма интернет връзка. Провери връзката си и опитай отново.</string>
+</resources>

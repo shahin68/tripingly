@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">Nema internetske veze. Provjeri vezu i pokušaj ponovno.</string>
+    <string name="error_timeout">Pindover predugo ne odgovara. Pokušaj ponovno.</string>
+    <string name="error_server">Pindover trenutačno ima poteškoća. Pokušaj ponovno uskoro.</string>
+    <string name="error_unknown">Nešto je pošlo po zlu. Pokušaj ponovno.</string>
+    <string name="error_not_available">Ovo putovanje nije dostupno.</string>
+    <string name="error_forbidden">Ne možeš mijenjati ovo putovanje.</string>
+    <string name="error_reason_not_available">Nije dostupno.</string>
+    <string name="error_reason_forbidden">Nemaš dopuštenje.</string>
+    <string name="error_try_again">Pokušaj ponovno.</string>
+    <string name="time_ago_just_now">upravo sada</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">prije %1$d minutu</item>
+        <item quantity="few">prije %1$d minute</item>
+        <item quantity="other">prije %1$d minuta</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">prije %1$d sat</item>
+        <item quantity="few">prije %1$d sata</item>
+        <item quantity="other">prije %1$d sati</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">prije %1$d dan</item>
+        <item quantity="few">prije %1$d dana</item>
+        <item quantity="other">prije %1$d dana</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">prije %1$d tjedan</item>
+        <item quantity="few">prije %1$d tjedna</item>
+        <item quantity="other">prije %1$d tjedana</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">prije %1$d mjesec</item>
+        <item quantity="few">prije %1$d mjeseca</item>
+        <item quantity="other">prije %1$d mjeseci</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">prije %1$d godinu</item>
+        <item quantity="few">prije %1$d godine</item>
+        <item quantity="other">prije %1$d godina</item>
+    </plurals>
+    <string name="trip_when_now">Sada</string>
+    <string name="trip_when_today">Danas</string>
+    <string name="trip_when_tomorrow">Sutra</string>
+    <string name="trip_when_yesterday">Jučer</string>
+    <string name="trip_when_next_month">Sljedeći mjesec</string>
+    <string name="trip_when_in_year">Godine %1$s.</string>
+    <string name="trip_when_this_winter">Ove zime</string>
+    <string name="trip_when_this_spring">Ovog proljeća</string>
+    <string name="trip_when_this_summer">Ovog ljeta</string>
+    <string name="trip_when_this_fall">Ove jeseni</string>
+    <string name="trip_when_next_winter">Sljedeće zime</string>
+    <string name="trip_when_next_spring">Sljedećeg proljeća</string>
+    <string name="trip_when_next_summer">Sljedećeg ljeta</string>
+    <string name="trip_when_next_fall">Sljedeće jeseni</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Za %1$d dan</item>
+        <item quantity="few">Za %1$d dana</item>
+        <item quantity="other">Za %1$d dana</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Za %1$d tjedan</item>
+        <item quantity="few">Za %1$d tjedna</item>
+        <item quantity="other">Za %1$d tjedana</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Prije %1$d dan</item>
+        <item quantity="few">Prije %1$d dana</item>
+        <item quantity="other">Prije %1$d dana</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Prije %1$d tjedan</item>
+        <item quantity="few">Prije %1$d tjedna</item>
+        <item quantity="other">Prije %1$d tjedana</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Prije %1$d mjesec</item>
+        <item quantity="few">Prije %1$d mjeseca</item>
+        <item quantity="other">Prije %1$d mjeseci</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Prije %1$d godinu</item>
+        <item quantity="few">Prije %1$d godine</item>
+        <item quantity="other">Prije %1$d godina</item>
+    </plurals>
+    <string name="time_short_now">sada</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d tj.</string>
+    <string name="time_short_years">%1$d g.</string>
+</resources>

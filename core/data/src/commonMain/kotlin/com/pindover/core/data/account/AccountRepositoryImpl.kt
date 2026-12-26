@@ -50,6 +50,7 @@ internal class AccountRepositoryImpl(
                 displayName = update.displayName,
                 username = update.username,
                 birthDate = update.birthDate?.toString(),
+                locale = update.locale,
             ),
         )
         when (result) {

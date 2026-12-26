@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notifikationer</string>
+    <string name="notifications_empty">Intet endnu</string>
+    <string name="notifications_empty_hint">Likes, kommentarer og invitationer vises her.</string>
+    <string name="notifications_error_load">Dine notifikationer kunne ikke indlæses.</string>
+    <string name="notifications_retry">Prøv igen</string>
+    <string name="notifications_unread">Ulæste</string>
+    <string name="notifications_clear_all">Ryd alle</string>
+    <string name="notifications_clear_title">Ryd alle notifikationer?</string>
+    <string name="notifications_clear_message">Kun notifikationerne forsvinder. Dine rejser, kommentarer og likes bliver, som de er.</string>
+    <string name="notifications_clear_confirm">Ryd alle</string>
+    <string name="notifications_delete">Slet</string>
+    <string name="notifications_error_remove">Den kunne ikke fjernes.</string>
+    <string name="notifications_error_clear">Dine notifikationer kunne ikke ryddes.</string>
+</resources>

@@ -4,6 +4,33 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>Pindover</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>bg</string>
+		<string>cs</string>
+		<string>da</string>
+		<string>de</string>
+		<string>el</string>
+		<string>es</string>
+		<string>et</string>
+		<string>fi</string>
+		<string>fr</string>
+		<string>ga</string>
+		<string>hr</string>
+		<string>hu</string>
+		<string>it</string>
+		<string>lt</string>
+		<string>lv</string>
+		<string>mt</string>
+		<string>nl</string>
+		<string>pl</string>
+		<string>pt</string>
+		<string>ro</string>
+		<string>sk</string>
+		<string>sl</string>
+		<string>sv</string>
+	</array>
 	<key>GIDClientID</key>
 	<string>794910583395-scv2qhv626v0b99ur5ni1ajghd1a2gtg.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>

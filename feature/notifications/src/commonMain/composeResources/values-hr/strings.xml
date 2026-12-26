@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Obavijesti</string>
+    <string name="notifications_empty">Još ništa</string>
+    <string name="notifications_empty_hint">Ovdje se prikazuju sviđanja, komentari i pozivnice.</string>
+    <string name="notifications_error_load">Tvoje obavijesti nije moguće učitati.</string>
+    <string name="notifications_retry">Pokušaj ponovno</string>
+    <string name="notifications_unread">Nepročitano</string>
+    <string name="notifications_clear_all">Očisti sve</string>
+    <string name="notifications_clear_title">Očistiti sve obavijesti?</string>
+    <string name="notifications_clear_message">Nestaju samo obavijesti. Tvoja putovanja, komentari i sviđanja ostaju kakvi jesu.</string>
+    <string name="notifications_clear_confirm">Očisti sve</string>
+    <string name="notifications_delete">Izbriši</string>
+    <string name="notifications_error_remove">Nije moguće ukloniti.</string>
+    <string name="notifications_error_clear">Tvoje obavijesti nije moguće očistiti.</string>
+</resources>

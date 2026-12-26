@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Aktywność</string>
+    <string name="notification_channel_comments">Komentarze do moich przystanków</string>
+    <string name="notification_channel_added">Dodanie do podróży</string>
+    <string name="notification_channel_changes">Zmiany innych w moich podróżach</string>
+    <string name="notification_channel_likes">Polubienia</string>
+    <string name="notification_channel_join">Prośby o dołączenie do moich podróży</string>
+    <string name="notification_channel_followers">Nowi obserwujący</string>
+</resources>

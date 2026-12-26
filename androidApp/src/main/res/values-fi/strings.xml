@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Toiminta</string>
+    <string name="notification_channel_comments">Kommentit kohteisiini</string>
+    <string name="notification_channel_added">Minut lisätään matkalle</string>
+    <string name="notification_channel_changes">Muiden muutokset matkoihini</string>
+    <string name="notification_channel_likes">Tykkäykset</string>
+    <string name="notification_channel_join">Liittymispyynnöt matkoihini</string>
+    <string name="notification_channel_followers">Uudet seuraajat</string>
+</resources>

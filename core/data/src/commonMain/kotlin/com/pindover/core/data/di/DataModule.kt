@@ -7,6 +7,9 @@ import com.pindover.core.data.account.AccountSync
 import com.pindover.core.data.account.DeveloperSignIn
 import com.pindover.core.data.account.LocalDataCleaner
 import com.pindover.core.data.account.SignedInStart
+import com.pindover.core.data.language.AppLanguageRepository
+import com.pindover.core.data.language.DefaultAppLanguageRepository
+import com.pindover.core.data.language.LanguageSync
 import com.pindover.core.data.account.SessionRepository
 import com.pindover.core.data.account.SessionRepositoryImpl
 import com.pindover.core.data.billing.DefaultProRepository
@@ -93,6 +96,7 @@ val dataModule = module {
             currentUserId = { get<SessionRepository>().currentUserId() },
         )
     }
+    single<AppLanguageRepository> { DefaultAppLanguageRepository(get()) }
     single<AppConfigRepository> { DefaultAppConfigRepository(api = get(), store = get(), language = get(), scope = get(ApplicationScope)) }
     single {
         DefaultPhotoRepository(
@@ -172,7 +176,7 @@ val dataModule = module {
     }
     single<ProRepository> { get<DefaultProRepository>() }
     // Once signed in: this device registers for push, purchases belong to this account, the notification
-    // center's indicator and the account follow the server.
+    // center's indicator, the account and its language follow the server.
     single(named("push")) {
         val push = get<PushNotifications>()
         SignedInStart { push.start() }
@@ -187,6 +191,17 @@ val dataModule = module {
     }
     single(named("account")) {
         val sync = AccountSync(session = get(), realtime = get(), scope = get(ApplicationScope))
+        SignedInStart { sync.start() }
+    }
+    single(named("language")) {
+        val sync = LanguageSync(
+            languages = get(),
+            language = get(),
+            session = get(),
+            account = get(),
+            push = get(),
+            scope = get(ApplicationScope),
+        )
         SignedInStart { sync.start() }
     }
 

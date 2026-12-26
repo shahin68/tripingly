@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_empty">Rien pour l’instant</string>
+    <string name="notifications_empty_hint">Les j’aime, commentaires et invitations apparaissent ici.</string>
+    <string name="notifications_error_load">Impossible de charger vos notifications.</string>
+    <string name="notifications_retry">Réessayer</string>
+    <string name="notifications_unread">Non lues</string>
+    <string name="notifications_clear_all">Tout effacer</string>
+    <string name="notifications_clear_title">Effacer toutes les notifications ?</string>
+    <string name="notifications_clear_message">Seules les notifications disparaissent. Vos voyages, commentaires et j’aime restent tels quels.</string>
+    <string name="notifications_clear_confirm">Tout effacer</string>
+    <string name="notifications_delete">Supprimer</string>
+    <string name="notifications_error_remove">Impossible de la supprimer.</string>
+    <string name="notifications_error_clear">Impossible d’effacer vos notifications.</string>
+</resources>

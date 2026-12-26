@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Cen ni bilo mogoče naložiti. Preveri povezavo in poskusi znova.</string>
+    <string name="paywall_retry">Poskusi znova</string>
+    <string name="paywall_unavailable">Nakupi v tej različici aplikacije niso na voljo.</string>
+    <string name="paywall_welcome">Dobrodošli v Pindover Pro!</string>
+    <string name="paywall_confirming">Hvala! Potrjujemo tvoj nakup. Pro se vklopi čez trenutek.</string>
+    <string name="paywall_pending">Tvoje plačilo čaka na odobritev. Pro se vklopi, ko bo plačano.</string>
+    <string name="paywall_nothing_to_restore">V tem računu trgovine ni bilo najdenega prejšnjega nakupa Pindover Pro.</string>
+    <string name="paywall_error_purchase">Nakupa ni bilo mogoče dokončati.</string>
+    <string name="paywall_error_restore">Tvojih nakupov ni bilo mogoče obnoviti.</string>
+    <string name="paywall_error_not_allowed">Nakupi na tej napravi ali računu trgovine niso dovoljeni.</string>
+    <string name="paywall_error_no_internet">Ni internetne povezave. Preveri povezavo in poskusi znova.</string>
+</resources>

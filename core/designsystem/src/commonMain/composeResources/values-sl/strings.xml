@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Zapri</string>
+    <string name="osm_attribution">© Sodelavci OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Javna last</string>
+    <string name="image_credit_cropped">obrezano</string>
+    <string name="chip_remove">Odstrani %1$s</string>
+    <string name="common_cancel">Prekliči</string>
+    <string name="like">Všeč mi je</string>
+    <string name="mark_hot">Označi kot vroče</string>
+    <string name="photo_viewer_close">Zapri</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Fotografija %1$d od %2$d</string>
+    <string name="photo_viewer_error_title">Te fotografije ni bilo mogoče naložiti</string>
+    <string name="photo_viewer_error_message">Preveri povezavo in poskusi znova.</string>
+    <string name="photo_viewer_uploaded_by">Fotografija: @%1$s</string>
+    <string name="photo_by_you">Tvoja fotografija</string>
+    <string name="you">Ti</string>
+
+    <string name="report_title_named">Prijavi %1$s</string>
+    <string name="report_title_user">Prijavi osebo</string>
+    <string name="report_title_trip">Prijavi potovanje</string>
+    <string name="report_title_marker">Prijavi postanek</string>
+    <string name="report_title_photo">Prijavi fotografijo</string>
+    <string name="report_title_comment">Prijavi komentar</string>
+    <string name="report_title_place">Prijavi spot</string>
+    <string name="report_question_user">Kaj je narobe s to osebo?</string>
+    <string name="report_question_trip">Kaj je narobe s tem potovanjem?</string>
+    <string name="report_question_marker">Kaj je narobe s tem postankom?</string>
+    <string name="report_question_photo">Kaj je narobe s to fotografijo?</string>
+    <string name="report_question_comment">Kaj je narobe s tem komentarjem?</string>
+    <string name="report_question_place">Kaj je narobe s tem spotom?</string>
+    <string name="report_send">Pošlji prijavo</string>
+    <string name="report_details">Podrobnosti (neobvezno)</string>
+
+    <string name="appeal_placeholder">Tvoje sporočilo</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Pošlji pritožbo</string>
+
+    <string name="common_settings">Nastavitve</string>
+    <string name="common_search">Iskanje</string>
+    <string name="common_back">Nazaj</string>
+    <string name="error_title">Nekaj je šlo narobe</string>
+    <string name="error_message">Tega ni bilo mogoče naložiti. Poskusi znova.</string>
+    <string name="error_retry">Poskusi znova</string>
+    <string name="loading">Nalaganje</string>
+
+    <string name="common_close">Zapri</string>
+    <string name="common_clear">Počisti</string>
+
+    <string name="profile_photo_edit">Spremeni profilno fotografijo</string>
+    <string name="profile_change_name">Spremeni ime</string>
+    <string name="profile_photo_choose">Izberi fotografijo</string>
+    <string name="profile_photo_remove">Odstrani fotografijo</string>
+    <string name="trusted_star">Zaupanja vreden član</string>
+    <string name="common_get_pro">Pridobi Pro</string>
+</resources>

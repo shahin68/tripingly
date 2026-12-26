@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Nepodařilo se načíst ceny. Zkontroluj připojení a zkus to znovu.</string>
+    <string name="paywall_retry">Zkusit znovu</string>
+    <string name="paywall_unavailable">Nákupy nejsou v této verzi aplikace dostupné.</string>
+    <string name="paywall_welcome">Vítej v Pindover Pro!</string>
+    <string name="paywall_confirming">Díky! Potvrzujeme tvůj nákup. Pro se za chvíli zapne.</string>
+    <string name="paywall_pending">Tvoje platba čeká na schválení. Pro se zapne, jakmile bude zaplaceno.</string>
+    <string name="paywall_nothing_to_restore">Na tomto účtu obchodu nebyl nalezen žádný dřívější nákup Pindover Pro.</string>
+    <string name="paywall_error_purchase">Nákup se nepodařilo dokončit.</string>
+    <string name="paywall_error_restore">Nepodařilo se obnovit tvoje nákupy.</string>
+    <string name="paywall_error_not_allowed">Nákupy nejsou na tomto zařízení nebo účtu obchodu povolené.</string>
+    <string name="paywall_error_no_internet">Žádné připojení k internetu. Zkontroluj připojení a zkus to znovu.</string>
+</resources>

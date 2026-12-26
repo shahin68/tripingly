@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notificări</string>
+    <string name="notifications_empty">Încă nimic</string>
+    <string name="notifications_empty_hint">Aprecierile, comentariile și invitațiile apar aici.</string>
+    <string name="notifications_error_load">Nu am putut încărca notificările tale.</string>
+    <string name="notifications_retry">Încearcă din nou</string>
+    <string name="notifications_unread">Necitite</string>
+    <string name="notifications_clear_all">Șterge tot</string>
+    <string name="notifications_clear_title">Ștergi toate notificările?</string>
+    <string name="notifications_clear_message">Dispar doar notificările. Călătoriile, comentariile și aprecierile tale rămân cum sunt.</string>
+    <string name="notifications_clear_confirm">Șterge tot</string>
+    <string name="notifications_delete">Șterge</string>
+    <string name="notifications_error_remove">Nu am putut-o elimina.</string>
+    <string name="notifications_error_clear">Nu am putut șterge notificările tale.</string>
+</resources>

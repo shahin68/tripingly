@@ -1,0 +1,116 @@
+<resources>
+    <string name="error_no_internet">M’hemmx konnessjoni mal-internet. Iċċekkja l-konnessjoni u erġa’ pprova.</string>
+    <string name="error_timeout">Pindover qed idum wisq biex iwieġeb. Erġa’ pprova.</string>
+    <string name="error_server">Pindover għandu problema bħalissa. Erġa’ pprova ftit wara.</string>
+    <string name="error_unknown">Xi ħaġa marret ħażin. Erġa’ pprova.</string>
+    <string name="error_not_available">Dan il-vjaġġ mhuwiex disponibbli.</string>
+    <string name="error_forbidden">Ma tistax tibdel dan il-vjaġġ.</string>
+    <string name="error_reason_not_available">Mhuwiex disponibbli.</string>
+    <string name="error_reason_forbidden">M’għandekx permess.</string>
+    <string name="error_try_again">Erġa’ pprova.</string>
+    <string name="time_ago_just_now">issa stess</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">minuta ilu</item>
+        <item quantity="two">żewġ minuti ilu</item>
+        <item quantity="few">%1$d minuti ilu</item>
+        <item quantity="many">%1$d-il minuta ilu</item>
+        <item quantity="other">%1$d minuta ilu</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">siegħa ilu</item>
+        <item quantity="two">sagħtejn ilu</item>
+        <item quantity="few">%1$d sigħat ilu</item>
+        <item quantity="many">%1$d-il siegħa ilu</item>
+        <item quantity="other">%1$d siegħa ilu</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">jum ilu</item>
+        <item quantity="two">jumejn ilu</item>
+        <item quantity="few">%1$d ijiem ilu</item>
+        <item quantity="many">%1$d-il jum ilu</item>
+        <item quantity="other">%1$d jum ilu</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">ġimgħa ilu</item>
+        <item quantity="two">ġimagħtejn ilu</item>
+        <item quantity="few">%1$d ġimgħat ilu</item>
+        <item quantity="many">%1$d-il ġimgħa ilu</item>
+        <item quantity="other">%1$d ġimgħa ilu</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">xahar ilu</item>
+        <item quantity="two">xahrejn ilu</item>
+        <item quantity="few">%1$d xhur ilu</item>
+        <item quantity="many">%1$d-il xahar ilu</item>
+        <item quantity="other">%1$d xahar ilu</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">sena ilu</item>
+        <item quantity="two">sentejn ilu</item>
+        <item quantity="few">%1$d snin ilu</item>
+        <item quantity="many">%1$d-il sena ilu</item>
+        <item quantity="other">%1$d sena ilu</item>
+    </plurals>
+    <string name="trip_when_now">Issa</string>
+    <string name="trip_when_today">Illum</string>
+    <string name="trip_when_tomorrow">Għada</string>
+    <string name="trip_when_yesterday">Ilbieraħ</string>
+    <string name="trip_when_next_month">Ix-xahar id-dieħel</string>
+    <string name="trip_when_in_year">Fl-%1$s</string>
+    <string name="trip_when_this_winter">Din ix-xitwa</string>
+    <string name="trip_when_this_spring">Din ir-rebbiegħa</string>
+    <string name="trip_when_this_summer">Dan is-sajf</string>
+    <string name="trip_when_this_fall">Din il-ħarifa</string>
+    <string name="trip_when_next_winter">Ix-xitwa d-dieħla</string>
+    <string name="trip_when_next_spring">Ir-rebbiegħa d-dieħla</string>
+    <string name="trip_when_next_summer">Is-sajf id-dieħel</string>
+    <string name="trip_when_next_fall">Il-ħarifa d-dieħla</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Fi żmien jum</item>
+        <item quantity="two">Fi żmien jumejn</item>
+        <item quantity="few">Fi żmien %1$d ijiem</item>
+        <item quantity="many">Fi żmien %1$d-il jum</item>
+        <item quantity="other">Fi żmien %1$d jum</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Fi żmien ġimgħa</item>
+        <item quantity="two">Fi żmien ġimagħtejn</item>
+        <item quantity="few">Fi żmien %1$d ġimgħat</item>
+        <item quantity="many">Fi żmien %1$d-il ġimgħa</item>
+        <item quantity="other">Fi żmien %1$d ġimgħa</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Jum ilu</item>
+        <item quantity="two">Jumejn ilu</item>
+        <item quantity="few">%1$d ijiem ilu</item>
+        <item quantity="many">%1$d-il jum ilu</item>
+        <item quantity="other">%1$d jum ilu</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Il-ġimgħa l-oħra</item>
+        <item quantity="two">Ġimagħtejn ilu</item>
+        <item quantity="few">%1$d ġimgħat ilu</item>
+        <item quantity="many">%1$d-il ġimgħa ilu</item>
+        <item quantity="other">%1$d ġimgħa ilu</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Ix-xahar l-ieħor</item>
+        <item quantity="two">Xahrejn ilu</item>
+        <item quantity="few">%1$d xhur ilu</item>
+        <item quantity="many">%1$d-il xahar ilu</item>
+        <item quantity="other">%1$d xahar ilu</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Is-sena l-oħra</item>
+        <item quantity="two">Sentejn ilu</item>
+        <item quantity="few">%1$d snin ilu</item>
+        <item quantity="many">%1$d-il sena ilu</item>
+        <item quantity="other">%1$d sena ilu</item>
+    </plurals>
+    <string name="time_short_now">issa</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d sig.</string>
+    <string name="time_short_days">%1$d jum</string>
+    <string name="time_short_weeks">%1$d ġim.</string>
+    <string name="time_short_years">%1$d sena</string>
+</resources>

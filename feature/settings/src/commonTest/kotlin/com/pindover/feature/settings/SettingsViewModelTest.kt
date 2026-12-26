@@ -8,6 +8,7 @@ import com.pindover.core.data.account.SocialSignIn
 import com.pindover.core.data.account.SocialSignInResult
 import com.pindover.core.data.billing.FakeProRepository
 import com.pindover.core.data.crash.CrashReports
+import com.pindover.core.data.language.FakeAppLanguageRepository
 import com.pindover.core.data.push.SystemNotificationChannels
 import com.pindover.core.model.account.DataExportStatus
 import com.pindover.core.model.account.IdentityProof
@@ -87,13 +88,15 @@ class SettingsViewModelTest {
         socialSignIn: SocialSignIn = FakeSocialSignIn(),
         systemChannels: SystemNotificationChannels? = null,
         crashReports: CrashReports? = null,
+        languages: FakeAppLanguageRepository = FakeAppLanguageRepository(),
     ) = SettingsViewModel(
         sessionRepository = account,
         proRepository = FakeProRepository(account, backgroundScope),
         accountRepository = repository,
+        languages = languages,
         socialSignIn = socialSignIn,
         appVersion = "1.0",
-        languageTag = { "en" },
+        languageTag = { languages.chosen.value ?: "en" },
         systemChannels = systemChannels,
         crashReports = crashReports,
     )
@@ -157,6 +160,36 @@ class SettingsViewModelTest {
         assertNull(state.export.export)
         assertTrue(state.export.hasLoaded)
         assertEquals(2, state.legalDocuments.size)
+    }
+
+    @Test
+    fun pickingALanguage_appliesItAndReadsTheLegalDocumentsInIt() = runTest {
+        val account = signedIn()
+        val asked = mutableListOf<String>()
+        val repository = object : AccountRepository by account {
+            override suspend fun legalDocuments(locale: String) = account.legalDocuments(locale).also { asked += locale }
+        }
+        val languages = FakeAppLanguageRepository()
+        val viewModel = viewModel(account, repository = repository, languages = languages)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.language)
+
+        viewModel.onAction(Action.OpenLanguages)
+        assertTrue(viewModel.uiState.value.isLanguagesOpen)
+        viewModel.onAction(Action.ChooseLanguage("fr"))
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isLanguagesOpen)
+        assertEquals("fr", state.language)
+        assertEquals("fr", languages.chosen.value)
+        assertEquals(listOf("en", "fr"), asked)
+
+        // The phone's language again.
+        viewModel.onAction(Action.ChooseLanguage(null))
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.language)
+        assertEquals(listOf("en", "fr", "en"), asked)
     }
 
     @Test

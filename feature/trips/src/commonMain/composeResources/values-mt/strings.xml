@@ -1,0 +1,171 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Ikkanċella</string>
+
+    <string name="home_search_placeholder_trips">Fittex vjaġġi…</string>
+    <string name="home_fab_add_trip">Żid vjaġġ</string>
+    <string name="home_list_empty">Għad m’hemmx vjaġġi</string>
+    <string name="home_list_empty_hint">Agħfas + biex tippjana l-ewwel wieħed.</string>
+    <string name="home_list_no_matches">L-ebda vjaġġ ma jaqbel</string>
+    <string name="home_list_no_matches_hint">Ipprova kelma oħra.</string>
+    <string name="home_offline_cached">M’intix konness mal-internet. Dawn huma l-vjaġġi ssejvjati tiegħek. Biex tagħmel bidliet, ikkonnettja mal-internet.</string>
+
+    <string name="trip_no_dates">Għad m’hemmx dati</string>
+    <string name="trip_private">Privat</string>
+    <string name="trip_hidden">Moħbi wara rapporti</string>
+    <string name="trip_shared_by">Maqsum minn @%1$s</string>
+    <string name="trip_saved_by">Issejvjat · minn @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Maqsum ma’ persuna waħda</item>
+        <item quantity="two">Maqsum ma’ żewġ persuni</item>
+        <item quantity="few">Maqsum ma’ %1$d persuni</item>
+        <item quantity="many">Maqsum ma’ %1$d-il persuna</item>
+        <item quantity="other">Maqsum ma’ %1$d persuna</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Vjaġġ jista’ jdum mhux aktar minn jum. Agħżel dati iqsar.</item>
+        <item quantity="two">Vjaġġ jista’ jdum mhux aktar minn jumejn. Agħżel dati iqsar.</item>
+        <item quantity="few">Vjaġġ jista’ jdum mhux aktar minn %1$d ijiem. Agħżel dati iqsar.</item>
+        <item quantity="many">Vjaġġ jista’ jdum mhux aktar minn %1$d-il jum. Agħżel dati iqsar.</item>
+        <item quantity="other">Vjaġġ jista’ jdum mhux aktar minn %1$d jum. Agħżel dati iqsar.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Il-vjaġġi jistgħu jdumu sa jum.</item>
+        <item quantity="two">Il-vjaġġi jistgħu jdumu sa jumejn.</item>
+        <item quantity="few">Il-vjaġġi jistgħu jdumu sa %1$d ijiem.</item>
+        <item quantity="many">Il-vjaġġi jistgħu jdumu sa %1$d-il jum.</item>
+        <item quantity="other">Il-vjaġġi jistgħu jdumu sa %1$d jum.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">jum</item>
+        <item quantity="two">jumejn</item>
+        <item quantity="few">%1$d ijiem</item>
+        <item quantity="many">%1$d-il jum</item>
+        <item quantity="other">%1$d jum</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Vjaġġ ta’ jum</item>
+        <item quantity="two">Vjaġġ ta’ jumejn</item>
+        <item quantity="few">Vjaġġ ta’ %1$d ijiem</item>
+        <item quantity="many">Vjaġġ ta’ %1$d-il jum</item>
+        <item quantity="other">Vjaġġ ta’ %1$d jum</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d waqfa</item>
+        <item quantity="two">%1$d waqfiet</item>
+        <item quantity="few">%1$d waqfiet</item>
+        <item quantity="many">%1$d-il waqfa</item>
+        <item quantity="other">%1$d waqfa</item>
+    </plurals>
+
+    <string name="trip_action_rename">Ibdel l-isem tal-vjaġġ</string>
+    <string name="trip_action_reschedule">Ibdel id-dati tal-vjaġġ</string>
+    <string name="trip_action_finished">Vjaġġ mitmum</string>
+    <string name="trip_action_make_private">Agħmlu privat</string>
+    <string name="trip_action_make_public">Agħmlu pubbliku</string>
+    <string name="trip_action_members">Membri</string>
+    <string name="trip_action_share">Aqsam il-vjaġġ</string>
+    <string name="trip_action_delete">Ħassar il-vjaġġ</string>
+    <string name="trip_action_leave">Oħroġ mill-vjaġġ</string>
+    <string name="trip_action_remove_saved">Neħħi mill-vjaġġi tiegħi</string>
+
+    <string name="share_trip_text">Ara l-vjaġġ tiegħi: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Ara l-vjaġġ tiegħi: %1$s!</string>
+
+    <string name="create_trip_title">Vjaġġ ġdid</string>
+    <string name="create_trip_name_label">Isem il-vjaġġ</string>
+    <string name="create_trip_button_create">Oħloq il-vjaġġ</string>
+    <string name="create_trip_picker_title">Agħżel id-dati tal-vjaġġ</string>
+    <string name="create_trip_picker_headline">Agħżel il-perjodu</string>
+    <string name="create_trip_destination_placeholder">Fejn? (Mhux obbligatorju)</string>
+    <string name="create_trip_dates_add">Żid dati*</string>
+    <string name="create_trip_visibility_public">Pubbliku</string>
+    <string name="create_trip_visibility_public_hint">Kulħadd fuq Pindover jista’ jara dan il-vjaġġ u l-pjanijiet tiegħu. Tista’ tagħmlu privat meta trid. Il-vjaġġi li għaddejjin ma jidhrux f’Esplora. In-nies xorta jistgħu jsibuhom fuq il-profil tiegħek.</string>
+    <string name="create_trip_visibility_private_hint">Int biss u n-nies li żżid tistgħu taraw dan il-vjaġġ. Ma jidher imkien ieħor.</string>
+    <string name="make_public_title">Tagħmel dan il-vjaġġ pubbliku?</string>
+    <string name="create_trip_visibility_private">Privat</string>
+    <string name="create_trip_error_members">Xi ħbieb ma jistgħux jibqgħu jiżdiedu, għalhekk tneħħew mill-għażla. Erġa’ pprova.</string>
+
+    <string name="rename_trip_title">Ibdel l-isem tal-vjaġġ</string>
+    <string name="rename_trip_button_rename">Ibdel l-isem</string>
+
+    <string name="reschedule_trip_title">Ibdel id-dati tal-vjaġġ</string>
+    <string name="reschedule_trip_dates_label">Dati ġodda</string>
+    <string name="reschedule_trip_button_reschedule">Ibdel id-dati</string>
+    <string name="reschedule_trip_picker_headline">Agħżel dati ġodda</string>
+    <string name="reschedule_error_days_not_empty">Xi wħud mill-ġranet li tkun qed tneħħi għad fihom waqfiet. L-ewwel ħassar jew mexxi dawk il-waqfiet.</string>
+
+    <string name="delete_trip_title">Tħassar il-vjaġġ?</string>
+    <string name="delete_trip_message">“%1$s” u l-ġranet u l-waqfiet kollha tiegħu se jitħassru għal kulħadd fih. Dan ma jistax jitreġġa’ lura.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d persuna qed teditja dan il-vjaġġ miegħek. Se jisparixxi għaliha wkoll, flimkien ma’ dak kollu li żiedet.</item>
+        <item quantity="two">%1$d persuni qed jeditjaw dan il-vjaġġ miegħek. Se jisparixxi għalihom ukoll, flimkien ma’ dak kollu li żiedu.</item>
+        <item quantity="few">%1$d persuni qed jeditjaw dan il-vjaġġ miegħek. Se jisparixxi għalihom ukoll, flimkien ma’ dak kollu li żiedu.</item>
+        <item quantity="many">%1$d-il persuna qed jeditjaw dan il-vjaġġ miegħek. Se jisparixxi għalihom ukoll, flimkien ma’ dak kollu li żiedu.</item>
+        <item quantity="other">%1$d persuna qed jeditjaw dan il-vjaġġ miegħek. Se jisparixxi għalihom ukoll, flimkien ma’ dak kollu li żiedu.</item>
+    </plurals>
+    <string name="delete_trip_button">Ħassar</string>
+    <string name="leave_trip_title">Toħroġ mill-vjaġġ?</string>
+    <string name="leave_trip_message">Ma tibqax tara jew teditja “%1$s”. Is-sid jista’ jerġa’ jżidek.</string>
+    <string name="leave_trip_button">Oħroġ</string>
+
+    <string name="members_on_trip_title">F’dan il-vjaġġ</string>
+    <string name="members_friends_title">Il-ħbieb tiegħek</string>
+    <string name="members_friends_none">Ma fadallekx ħbieb x’iżżid. It-tfittxija ssib lil kulħadd bl-isem jew bl-@username.</string>
+    <string name="members_more">Aktar għal %1$s</string>
+    <string name="members_add_friend">Żid lil %1$s</string>
+    <string name="members_added">%1$s qiegħed fil-vjaġġ</string>
+    <string name="members_undo">Erġa’ lura</string>
+    <string name="members_search">Żid nies</string>
+    <string name="members_invite_title">Stieden b’link</string>
+    <string name="members_invite_subtitle">Kull min għandu l-link jingħaqad bħala editur</string>
+    <string name="members_search_hint">Isem jew @username</string>
+    <string name="members_search_everyone">Kulħadd fuq Pindover</string>
+    <string name="members_search_none">Ma nstab ħadd</string>
+    <string name="members_status_on_trip">F’dan il-vjaġġ</string>
+    <string name="members_status_asking">Qed jitlob biex jingħaqad</string>
+    <string name="members_error_search">Ma stajniex infittxu nies.</string>
+    <plurals name="members_count">
+        <item quantity="one">persuna waħda</item>
+        <item quantity="two">żewġ persuni</item>
+        <item quantity="few">%1$d persuni</item>
+        <item quantity="many">%1$d-il persuna</item>
+        <item quantity="other">%1$d persuna</item>
+    </plurals>
+    <string name="members_title">Membri</string>
+    <string name="members_role_owner">Sid</string>
+    <string name="members_role_editor">Editur</string>
+    <string name="members_remove">Neħħi</string>
+    <string name="members_add_button">Żid</string>
+    <string name="members_join_requests_title">Qed jitolbu biex jingħaqdu</string>
+    <string name="members_join_accept">Aċċetta</string>
+    <string name="members_join_decline">Irrifjuta</string>
+    <string name="members_invite_share">Aqsam</string>
+    <string name="members_invite_share_text">Ingħaqad mal-vjaġġ tiegħi “%1$s” fuq Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Ma stajniex ngħabbu l-vjaġġi tiegħek.</string>
+    <string name="home_error_make_public">Ma stajniex nagħmlu l-vjaġġ pubbliku.</string>
+    <string name="home_error_make_private">Ma stajniex nagħmlu l-vjaġġ privat.</string>
+    <string name="home_error_remove_saved">Ma stajniex inneħħu l-vjaġġ mill-vjaġġi tiegħek.</string>
+    <string name="members_error_load">Ma stajniex ngħabbu l-membri.</string>
+    <string name="members_error_load_requests">Ma stajniex ngħabbu t-talbiet biex jingħaqdu.</string>
+    <string name="members_error_answer_request">Ma stajniex inwieġbu t-talba biex jingħaqad.</string>
+    <string name="members_error_add">Ma stajniex inżiduhom mal-vjaġġ.</string>
+    <string name="members_error_create_invite">Ma stajniex noħolqu link ta’ stedina.</string>
+    <string name="members_error_remove">Ma stajniex inneħħuhom mill-vjaġġ.</string>
+
+    <string name="home_today">Illum · %1$s</string>
+    <string name="home_trip_more">Aktar għal %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Li għaddew · %1$d vjaġġ</item>
+        <item quantity="two">Li għaddew · %1$d vjaġġi</item>
+        <item quantity="few">Li għaddew · %1$d vjaġġi</item>
+        <item quantity="many">Li għaddew · %1$d-il vjaġġ</item>
+        <item quantity="other">Li għaddew · %1$d vjaġġ</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Isem il-vjaġġ*</string>
+    <string name="create_trip_friends_label">Żid ħbieb</string>
+    <string name="leave_trip_message_public">Xorta tista’ tara “%1$s” sakemm ikun pubbliku, iżda ma tistax teditjah. Is-sid jista’ jerġa’ jżidek.</string>
+    <string name="delete_trip_my_spots_stay">L-ispots li għamilt jibqgħu fl-Ispots tiegħek.</string>
+</resources>

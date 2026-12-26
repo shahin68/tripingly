@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Reizen</string>
+    <string name="tab_explore">Ontdekken</string>
+    <string name="tab_profile">Profiel</string>
+
+    <string name="tab_trips_title">Mijn reizen</string>
+    <string name="update_required_title">Werk Pindover bij</string>
+    <string name="update_required_message">Deze versie kan dit niet meer laden. Werk de app bij om verder te gaan.</string>
+    <string name="update_required_button">Bijwerken</string>
+</resources>

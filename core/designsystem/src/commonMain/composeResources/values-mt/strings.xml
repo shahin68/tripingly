@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Agħlaq</string>
+    <string name="osm_attribution">© Il-kontributuri ta’ OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Dominju pubbliku</string>
+    <string name="image_credit_cropped">maqtugħ</string>
+    <string name="chip_remove">Neħħi %1$s</string>
+    <string name="common_cancel">Ikkanċella</string>
+    <string name="like">Għoġbitni</string>
+    <string name="mark_hot">Immarka bħala sħun</string>
+    <string name="photo_viewer_close">Agħlaq</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Ritratt %1$d minn %2$d</string>
+    <string name="photo_viewer_error_title">Ma stajniex ngħabbu dan ir-ritratt</string>
+    <string name="photo_viewer_error_message">Iċċekkja l-konnessjoni u erġa’ pprova.</string>
+    <string name="photo_viewer_uploaded_by">Ritratt ta’ @%1$s</string>
+    <string name="photo_by_you">Ritratt tiegħek</string>
+    <string name="you">Int</string>
+
+    <string name="report_title_named">Irrapporta %1$s</string>
+    <string name="report_title_user">Irrapporta persuna</string>
+    <string name="report_title_trip">Irrapporta vjaġġ</string>
+    <string name="report_title_marker">Irrapporta waqfa</string>
+    <string name="report_title_photo">Irrapporta ritratt</string>
+    <string name="report_title_comment">Irrapporta kumment</string>
+    <string name="report_title_place">Irrapporta spot</string>
+    <string name="report_question_user">X’inhu ħażin b’din il-persuna?</string>
+    <string name="report_question_trip">X’inhu ħażin b’dan il-vjaġġ?</string>
+    <string name="report_question_marker">X’inhu ħażin b’din il-waqfa?</string>
+    <string name="report_question_photo">X’inhu ħażin b’dan ir-ritratt?</string>
+    <string name="report_question_comment">X’inhu ħażin b’dan il-kumment?</string>
+    <string name="report_question_place">X’inhu ħażin b’dan l-ispot?</string>
+    <string name="report_send">Ibgħat ir-rapport</string>
+    <string name="report_details">Dettalji (mhux obbligatorju)</string>
+
+    <string name="appeal_placeholder">Il-messaġġ tiegħek</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Ibgħat l-appell</string>
+
+    <string name="common_settings">Issettjar</string>
+    <string name="common_search">Fittex</string>
+    <string name="common_back">Lura</string>
+    <string name="error_title">Xi ħaġa marret ħażin</string>
+    <string name="error_message">Ma stajniex ngħabbu dan. Erġa’ pprova.</string>
+    <string name="error_retry">Erġa’ pprova</string>
+    <string name="loading">Qed jitgħabba</string>
+
+    <string name="common_close">Agħlaq</string>
+    <string name="common_clear">Neħħi</string>
+
+    <string name="profile_photo_edit">Ibdel ir-ritratt tal-profil</string>
+    <string name="profile_change_name">Ibdel l-isem</string>
+    <string name="profile_photo_choose">Agħżel ritratt</string>
+    <string name="profile_photo_remove">Neħħi r-ritratt</string>
+    <string name="trusted_star">Membru fdat</string>
+    <string name="common_get_pro">Ikseb Pro</string>
+</resources>

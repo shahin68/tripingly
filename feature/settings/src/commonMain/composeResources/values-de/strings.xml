@@ -20,6 +20,8 @@
     <string name="settings_export_failed">Deine letzte Kopie konnte nicht erstellt werden. Bitte versuche es erneut.</string>
     <string name="settings_export_request">Kopie meiner Daten anfordern</string>
     <string name="settings_export_download">Meine Daten herunterladen</string>
+    <string name="settings_language">Sprache</string>
+    <string name="settings_language_system">Systemstandard</string>
     <string name="settings_about">Über</string>
     <string name="settings_terms">Nutzungsbedingungen</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Ma stajniex ngħabbu l-prezzijiet. Iċċekkja l-konnessjoni u erġa’ pprova.</string>
+    <string name="paywall_retry">Erġa’ pprova</string>
+    <string name="paywall_unavailable">Ix-xiri mhuwiex disponibbli f’din il-verżjoni tal-app.</string>
+    <string name="paywall_welcome">Merħba f’Pindover Pro!</string>
+    <string name="paywall_confirming">Grazzi! Qed nikkonfermaw ix-xiri tiegħek. Pro jinxtegħel f’mument.</string>
+    <string name="paywall_pending">Il-ħlas tiegħek qed jistenna l-approvazzjoni. Pro jinxtegħel ladarba jitħallas.</string>
+    <string name="paywall_nothing_to_restore">Ma nstab l-ebda xiri preċedenti ta’ Pindover Pro fuq dan il-kont tal-store.</string>
+    <string name="paywall_error_purchase">Ma stajniex inlestu x-xiri.</string>
+    <string name="paywall_error_restore">Ma stajniex nirkupraw ix-xiri tiegħek.</string>
+    <string name="paywall_error_not_allowed">Ix-xiri mhuwiex permess fuq dan l-apparat jew fuq dan il-kont tal-store.</string>
+    <string name="paywall_error_no_internet">M’hemmx konnessjoni mal-internet. Iċċekkja l-konnessjoni u erġa’ pprova.</string>
+</resources>

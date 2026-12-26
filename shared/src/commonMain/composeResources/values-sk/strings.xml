@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Výlety</string>
+    <string name="tab_explore">Objavovať</string>
+    <string name="tab_profile">Profil</string>
+
+    <string name="tab_trips_title">Moje výlety</string>
+    <string name="update_required_title">Aktualizuj Pindover</string>
+    <string name="update_required_message">Táto verzia to už nedokáže načítať. Aktualizuj aplikáciu a pokračuj.</string>
+    <string name="update_required_button">Aktualizovať</string>
+</resources>

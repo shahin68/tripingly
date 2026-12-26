@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Fógraí</string>
+    <string name="notifications_empty">Faic fós</string>
+    <string name="notifications_empty_hint">Taispeántar moltaí, tráchtanna agus cuirí anseo.</string>
+    <string name="notifications_error_load">Níorbh fhéidir do chuid fógraí a lódáil.</string>
+    <string name="notifications_retry">Bain triail eile as</string>
+    <string name="notifications_unread">Gan léamh</string>
+    <string name="notifications_clear_all">Glan iad go léir</string>
+    <string name="notifications_clear_title">Na fógraí go léir a ghlanadh?</string>
+    <string name="notifications_clear_message">Ní imíonn ach na fógraí. Fanann do thurais, do thráchtanna agus do mholtaí mar atá siad.</string>
+    <string name="notifications_clear_confirm">Glan iad go léir</string>
+    <string name="notifications_delete">Scrios</string>
+    <string name="notifications_error_remove">Níorbh fhéidir é a bhaint.</string>
+    <string name="notifications_error_clear">Níorbh fhéidir do chuid fógraí a ghlanadh.</string>
+</resources>
