@@ -1,0 +1,162 @@
+<resources>
+    <string name="common_ok">V redu</string>
+    <string name="common_cancel">Prekliči</string>
+
+    <string name="home_search_placeholder_trips">Išči potovanja…</string>
+    <string name="home_fab_add_trip">Dodaj potovanje</string>
+    <string name="home_list_empty">Še ni potovanj</string>
+    <string name="home_list_empty_hint">Tapni + in načrtuj prvo.</string>
+    <string name="home_list_no_matches">Ni ujemajočih se potovanj</string>
+    <string name="home_list_no_matches_hint">Poskusi z drugo besedo.</string>
+    <string name="home_offline_cached">Brez povezave si. To so tvoja shranjena potovanja. Za spremembe se poveži z internetom.</string>
+
+    <string name="trip_no_dates">Še brez datumov</string>
+    <string name="trip_private">Zasebno</string>
+    <string name="trip_hidden">Skrito po prijavah</string>
+    <string name="trip_shared_by">Deli @%1$s</string>
+    <string name="trip_saved_by">Shranjeno · od @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Deljeno s %1$d osebo</item>
+        <item quantity="two">Deljeno z %1$d osebama</item>
+        <item quantity="few">Deljeno s %1$d osebami</item>
+        <item quantity="other">Deljeno s %1$d osebami</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Potovanje lahko traja največ %1$d dan. Izberi krajše datume.</item>
+        <item quantity="two">Potovanje lahko traja največ %1$d dneva. Izberi krajše datume.</item>
+        <item quantity="few">Potovanje lahko traja največ %1$d dni. Izberi krajše datume.</item>
+        <item quantity="other">Potovanje lahko traja največ %1$d dni. Izberi krajše datume.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Potovanja lahko trajajo do %1$d dan.</item>
+        <item quantity="two">Potovanja lahko trajajo do %1$d dneva.</item>
+        <item quantity="few">Potovanja lahko trajajo do %1$d dni.</item>
+        <item quantity="other">Potovanja lahko trajajo do %1$d dni.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d dan</item>
+        <item quantity="two">%1$d dneva</item>
+        <item quantity="few">%1$d dnevi</item>
+        <item quantity="other">%1$d dni</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d-dnevno potovanje</item>
+        <item quantity="two">%1$d-dnevno potovanje</item>
+        <item quantity="few">%1$d-dnevno potovanje</item>
+        <item quantity="other">%1$d-dnevno potovanje</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d postanek</item>
+        <item quantity="two">%1$d postanka</item>
+        <item quantity="few">%1$d postanki</item>
+        <item quantity="other">%1$d postankov</item>
+    </plurals>
+
+    <string name="trip_action_rename">Preimenuj potovanje</string>
+    <string name="trip_action_reschedule">Spremeni datume potovanja</string>
+    <string name="trip_action_finished">Končano potovanje</string>
+    <string name="trip_action_make_private">Nastavi kot zasebno</string>
+    <string name="trip_action_make_public">Nastavi kot javno</string>
+    <string name="trip_action_members">Člani</string>
+    <string name="trip_action_share">Deli potovanje</string>
+    <string name="trip_action_delete">Izbriši potovanje</string>
+    <string name="trip_action_leave">Zapusti potovanje</string>
+    <string name="trip_action_remove_saved">Odstrani iz mojih potovanj</string>
+
+    <string name="share_trip_text">Poglej moje potovanje: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Poglej moje potovanje: %1$s!</string>
+
+    <string name="create_trip_title">Novo potovanje</string>
+    <string name="create_trip_name_label">Ime potovanja</string>
+    <string name="create_trip_button_create">Ustvari potovanje</string>
+    <string name="create_trip_picker_title">Izberi datume potovanja</string>
+    <string name="create_trip_picker_headline">Izberi obdobje</string>
+    <string name="create_trip_destination_placeholder">Kam? (Neobvezno)</string>
+    <string name="create_trip_dates_add">Dodaj datume*</string>
+    <string name="create_trip_visibility_public">Javno</string>
+    <string name="create_trip_visibility_public_hint">To potovanje in njegove načrte lahko vidi vsak v Pindoverju. Kadar koli ga lahko nastaviš kot zasebno. Potovanja, ki še trajajo, se ne prikažejo v Raziskuj. Ljudje jih lahko še vedno najdejo na tvojem profilu.</string>
+    <string name="create_trip_visibility_private_hint">To potovanje lahko vidiš samo ti in osebe, ki jih dodaš. Nikjer drugje se ne prikaže.</string>
+    <string name="make_public_title">Nastaviti to potovanje kot javno?</string>
+    <string name="create_trip_visibility_private">Zasebno</string>
+    <string name="create_trip_error_members">Nekaterih prijateljev ni več mogoče dodati, zato so bili odznačeni. Poskusi znova.</string>
+
+    <string name="rename_trip_title">Preimenuj potovanje</string>
+    <string name="rename_trip_button_rename">Preimenuj</string>
+
+    <string name="reschedule_trip_title">Spremeni datume potovanja</string>
+    <string name="reschedule_trip_dates_label">Novi datumi</string>
+    <string name="reschedule_trip_button_reschedule">Spremeni datume</string>
+    <string name="reschedule_trip_picker_headline">Izberi nove datume</string>
+    <string name="reschedule_error_days_not_empty">Nekateri dnevi, ki bi bili odstranjeni, še imajo postanke. Najprej izbriši ali premakni te postanke.</string>
+
+    <string name="delete_trip_title">Izbrisati potovanje?</string>
+    <string name="delete_trip_message">»%1$s« in vsi njegovi dnevi in postanki bodo izbrisani za vse udeležence. Tega ni mogoče razveljaviti.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d oseba ureja to potovanje s tabo. Izginilo bo tudi zanjo, z vsem, kar je dodala.</item>
+        <item quantity="two">%1$d osebi urejata to potovanje s tabo. Izginilo bo tudi zanju, z vsem, kar sta dodali.</item>
+        <item quantity="few">%1$d osebe urejajo to potovanje s tabo. Izginilo bo tudi zanje, z vsem, kar so dodale.</item>
+        <item quantity="other">%1$d oseb ureja to potovanje s tabo. Izginilo bo tudi zanje, z vsem, kar so dodale.</item>
+    </plurals>
+    <string name="delete_trip_button">Izbriši</string>
+    <string name="leave_trip_title">Zapustiti potovanje?</string>
+    <string name="leave_trip_message">Potovanja »%1$s« ne bo več mogoče videti ali urejati. Lastnik te lahko znova doda.</string>
+    <string name="leave_trip_button">Zapusti</string>
+
+    <string name="members_on_trip_title">Na tem potovanju</string>
+    <string name="members_friends_title">Tvoji prijatelji</string>
+    <string name="members_friends_none">Ni več prijateljev za dodajanje. Iskanje najde kogarkoli po imenu ali @uporabniškem imenu.</string>
+    <string name="members_more">Več za %1$s</string>
+    <string name="members_add_friend">Dodaj %1$s</string>
+    <string name="members_added">%1$s je na potovanju</string>
+    <string name="members_undo">Razveljavi</string>
+    <string name="members_search">Dodaj osebe</string>
+    <string name="members_invite_title">Povabi s povezavo</string>
+    <string name="members_invite_subtitle">Kdor ima povezavo, se pridruži kot urednik</string>
+    <string name="members_search_hint">Ime ali @uporabniško ime</string>
+    <string name="members_search_everyone">Vsi v Pindoverju</string>
+    <string name="members_search_none">Nihče ni bil najden</string>
+    <string name="members_status_on_trip">Na tem potovanju</string>
+    <string name="members_status_asking">Prosi za pridružitev</string>
+    <string name="members_error_search">Oseb ni bilo mogoče poiskati.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d oseba</item>
+        <item quantity="two">%1$d osebi</item>
+        <item quantity="few">%1$d osebe</item>
+        <item quantity="other">%1$d oseb</item>
+    </plurals>
+    <string name="members_title">Člani</string>
+    <string name="members_role_owner">Lastnik</string>
+    <string name="members_role_editor">Urednik</string>
+    <string name="members_remove">Odstrani</string>
+    <string name="members_add_button">Dodaj</string>
+    <string name="members_join_requests_title">Prosijo za pridružitev</string>
+    <string name="members_join_accept">Sprejmi</string>
+    <string name="members_join_decline">Zavrni</string>
+    <string name="members_invite_share">Deli</string>
+    <string name="members_invite_share_text">Pridruži se mojemu potovanju »%1$s« v Pindoverju: %2$s</string>
+
+    <string name="home_error_load_trips">Tvojih potovanj ni bilo mogoče naložiti.</string>
+    <string name="home_error_make_public">Potovanja ni bilo mogoče nastaviti kot javno.</string>
+    <string name="home_error_make_private">Potovanja ni bilo mogoče nastaviti kot zasebno.</string>
+    <string name="home_error_remove_saved">Potovanja ni bilo mogoče odstraniti iz tvojih potovanj.</string>
+    <string name="members_error_load">Članov ni bilo mogoče naložiti.</string>
+    <string name="members_error_load_requests">Prošenj za pridružitev ni bilo mogoče naložiti.</string>
+    <string name="members_error_answer_request">Na prošnjo za pridružitev ni bilo mogoče odgovoriti.</string>
+    <string name="members_error_add">Te osebe ni bilo mogoče dodati na potovanje.</string>
+    <string name="members_error_create_invite">Povezave za povabilo ni bilo mogoče ustvariti.</string>
+    <string name="members_error_remove">Te osebe ni bilo mogoče odstraniti s potovanja.</string>
+
+    <string name="home_today">Danes · %1$s</string>
+    <string name="home_trip_more">Več za %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Pretekla · %1$d potovanje</item>
+        <item quantity="two">Pretekla · %1$d potovanji</item>
+        <item quantity="few">Pretekla · %1$d potovanja</item>
+        <item quantity="other">Pretekla · %1$d potovanj</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Ime potovanja*</string>
+    <string name="create_trip_friends_label">Dodaj prijatelje</string>
+    <string name="leave_trip_message_public">»%1$s« lahko še vidiš, dokler je javno, vendar ga ne moreš urejati. Lastnik te lahko znova doda.</string>
+    <string name="delete_trip_my_spots_stay">Tvoji ustvarjeni spoti ostanejo v tvojih Spotih.</string>
+</resources>
