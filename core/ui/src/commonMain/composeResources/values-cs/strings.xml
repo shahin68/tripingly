@@ -1,0 +1,104 @@
+<resources>
+    <string name="error_no_internet">Žádné připojení k internetu. Zkontroluj připojení a zkus to znovu.</string>
+    <string name="error_timeout">Pindover odpovídá příliš dlouho. Zkus to znovu.</string>
+    <string name="error_server">Pindover má teď potíže. Zkus to za chvíli znovu.</string>
+    <string name="error_unknown">Něco se pokazilo. Zkus to znovu.</string>
+    <string name="error_not_available">Tento výlet není dostupný.</string>
+    <string name="error_forbidden">Tento výlet nemůžeš měnit.</string>
+    <string name="error_reason_not_available">Není dostupné.</string>
+    <string name="error_reason_forbidden">Nemáš oprávnění.</string>
+    <string name="error_try_again">Zkus to znovu.</string>
+    <string name="time_ago_just_now">právě teď</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">před %1$d minutou</item>
+        <item quantity="few">před %1$d minutami</item>
+        <item quantity="many">před %1$d minuty</item>
+        <item quantity="other">před %1$d minutami</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">před %1$d hodinou</item>
+        <item quantity="few">před %1$d hodinami</item>
+        <item quantity="many">před %1$d hodiny</item>
+        <item quantity="other">před %1$d hodinami</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">před %1$d dnem</item>
+        <item quantity="few">před %1$d dny</item>
+        <item quantity="many">před %1$d dne</item>
+        <item quantity="other">před %1$d dny</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">před %1$d týdnem</item>
+        <item quantity="few">před %1$d týdny</item>
+        <item quantity="many">před %1$d týdne</item>
+        <item quantity="other">před %1$d týdny</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">před %1$d měsícem</item>
+        <item quantity="few">před %1$d měsíci</item>
+        <item quantity="many">před %1$d měsíce</item>
+        <item quantity="other">před %1$d měsíci</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">před %1$d rokem</item>
+        <item quantity="few">před %1$d lety</item>
+        <item quantity="many">před %1$d roku</item>
+        <item quantity="other">před %1$d lety</item>
+    </plurals>
+    <string name="trip_when_now">Teď</string>
+    <string name="trip_when_today">Dnes</string>
+    <string name="trip_when_tomorrow">Zítra</string>
+    <string name="trip_when_yesterday">Včera</string>
+    <string name="trip_when_next_month">Příští měsíc</string>
+    <string name="trip_when_in_year">V roce %1$s</string>
+    <string name="trip_when_this_winter">Tuto zimu</string>
+    <string name="trip_when_this_spring">Toto jaro</string>
+    <string name="trip_when_this_summer">Toto léto</string>
+    <string name="trip_when_this_fall">Tento podzim</string>
+    <string name="trip_when_next_winter">Příští zimu</string>
+    <string name="trip_when_next_spring">Příští jaro</string>
+    <string name="trip_when_next_summer">Příští léto</string>
+    <string name="trip_when_next_fall">Příští podzim</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Za %1$d den</item>
+        <item quantity="few">Za %1$d dny</item>
+        <item quantity="many">Za %1$d dne</item>
+        <item quantity="other">Za %1$d dní</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Za %1$d týden</item>
+        <item quantity="few">Za %1$d týdny</item>
+        <item quantity="many">Za %1$d týdne</item>
+        <item quantity="other">Za %1$d týdnů</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Před %1$d dnem</item>
+        <item quantity="few">Před %1$d dny</item>
+        <item quantity="many">Před %1$d dne</item>
+        <item quantity="other">Před %1$d dny</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Minulý týden</item>
+        <item quantity="few">Před %1$d týdny</item>
+        <item quantity="many">Před %1$d týdne</item>
+        <item quantity="other">Před %1$d týdny</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Minulý měsíc</item>
+        <item quantity="few">Před %1$d měsíci</item>
+        <item quantity="many">Před %1$d měsíce</item>
+        <item quantity="other">Před %1$d měsíci</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Loni</item>
+        <item quantity="few">Před %1$d lety</item>
+        <item quantity="many">Před %1$d roku</item>
+        <item quantity="other">Před %1$d lety</item>
+    </plurals>
+    <string name="time_short_now">teď</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d t</string>
+    <string name="time_short_years">%1$d r</string>
+</resources>

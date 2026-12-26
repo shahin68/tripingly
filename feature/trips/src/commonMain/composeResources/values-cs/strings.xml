@@ -1,0 +1,162 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Zrušit</string>
+
+    <string name="home_search_placeholder_trips">Hledat výlety…</string>
+    <string name="home_fab_add_trip">Přidat výlet</string>
+    <string name="home_list_empty">Zatím žádné výlety</string>
+    <string name="home_list_empty_hint">Klepni na + a naplánuj první.</string>
+    <string name="home_list_no_matches">Žádné odpovídající výlety</string>
+    <string name="home_list_no_matches_hint">Zkus jiné slovo.</string>
+    <string name="home_offline_cached">Jsi offline. Toto jsou tvoje uložené výlety. Pro změny se připoj k internetu.</string>
+
+    <string name="trip_no_dates">Zatím bez termínu</string>
+    <string name="trip_private">Soukromý</string>
+    <string name="trip_hidden">Skryto po hlášeních</string>
+    <string name="trip_shared_by">Sdílí @%1$s</string>
+    <string name="trip_saved_by">Uloženo · od @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Sdíleno s %1$d osobou</item>
+        <item quantity="few">Sdíleno se %1$d osobami</item>
+        <item quantity="many">Sdíleno s %1$d osoby</item>
+        <item quantity="other">Sdíleno s %1$d osobami</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Výlet může trvat nejvýše %1$d den. Vyber kratší termín.</item>
+        <item quantity="few">Výlet může trvat nejvýše %1$d dny. Vyber kratší termín.</item>
+        <item quantity="many">Výlet může trvat nejvýše %1$d dne. Vyber kratší termín.</item>
+        <item quantity="other">Výlet může trvat nejvýše %1$d dní. Vyber kratší termín.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Výlety mohou trvat až %1$d den.</item>
+        <item quantity="few">Výlety mohou trvat až %1$d dny.</item>
+        <item quantity="many">Výlety mohou trvat až %1$d dne.</item>
+        <item quantity="other">Výlety mohou trvat až %1$d dní.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d den</item>
+        <item quantity="few">%1$d dny</item>
+        <item quantity="many">%1$d dne</item>
+        <item quantity="other">%1$d dní</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Výlet na %1$d den</item>
+        <item quantity="few">Výlet na %1$d dny</item>
+        <item quantity="many">Výlet na %1$d dne</item>
+        <item quantity="other">Výlet na %1$d dní</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d zastávka</item>
+        <item quantity="few">%1$d zastávky</item>
+        <item quantity="many">%1$d zastávky</item>
+        <item quantity="other">%1$d zastávek</item>
+    </plurals>
+
+    <string name="trip_action_rename">Přejmenovat výlet</string>
+    <string name="trip_action_reschedule">Změnit termín výletu</string>
+    <string name="trip_action_finished">Ukončený výlet</string>
+    <string name="trip_action_make_private">Nastavit jako soukromý</string>
+    <string name="trip_action_make_public">Nastavit jako veřejný</string>
+    <string name="trip_action_members">Členové</string>
+    <string name="trip_action_share">Sdílet výlet</string>
+    <string name="trip_action_delete">Smazat výlet</string>
+    <string name="trip_action_leave">Opustit výlet</string>
+    <string name="trip_action_remove_saved">Odebrat z mých výletů</string>
+
+    <string name="share_trip_text">Mrkni na můj výlet: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Mrkni na můj výlet: %1$s!</string>
+
+    <string name="create_trip_title">Nový výlet</string>
+    <string name="create_trip_name_label">Název výletu</string>
+    <string name="create_trip_button_create">Vytvořit výlet</string>
+    <string name="create_trip_picker_title">Vyber termín výletu</string>
+    <string name="create_trip_picker_headline">Vyber rozsah</string>
+    <string name="create_trip_destination_placeholder">Kam? (Volitelné)</string>
+    <string name="create_trip_dates_add">Přidat termín*</string>
+    <string name="create_trip_visibility_public">Veřejný</string>
+    <string name="create_trip_visibility_public_hint">Tento výlet a jeho plány uvidí kdokoli v Pindoveru. Kdykoli ho můžeš nastavit jako soukromý. Probíhající výlety se v Objevovat nezobrazují. Lidé je ale najdou na tvém profilu.</string>
+    <string name="create_trip_visibility_private_hint">Tento výlet uvidíš jen ty a lidé, které přidáš. Nikde jinde se nezobrazí.</string>
+    <string name="make_public_title">Nastavit tento výlet jako veřejný?</string>
+    <string name="create_trip_visibility_private">Soukromý</string>
+    <string name="create_trip_error_members">Některé přátele už nelze přidat, proto byli odznačeni. Zkus to znovu.</string>
+
+    <string name="rename_trip_title">Přejmenovat výlet</string>
+    <string name="rename_trip_button_rename">Přejmenovat</string>
+
+    <string name="reschedule_trip_title">Změnit termín výletu</string>
+    <string name="reschedule_trip_dates_label">Nový termín</string>
+    <string name="reschedule_trip_button_reschedule">Změnit termín</string>
+    <string name="reschedule_trip_picker_headline">Vyber nový termín</string>
+    <string name="reschedule_error_days_not_empty">Některé dny, které by se odebraly, ještě mají zastávky. Nejdřív tyto zastávky smaž nebo přesuň.</string>
+
+    <string name="delete_trip_title">Smazat výlet?</string>
+    <string name="delete_trip_message">„%1$s“ a všechny jeho dny a zastávky se smažou pro všechny účastníky. Tuto akci nelze vrátit.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">Tento výlet s tebou upravuje %1$d osoba. Zmizí i pro ni, se vším, co přidala.</item>
+        <item quantity="few">Tento výlet s tebou upravují %1$d osoby. Zmizí i pro ně, se vším, co přidaly.</item>
+        <item quantity="many">Tento výlet s tebou upravuje %1$d osoby. Zmizí i pro ně, se vším, co přidaly.</item>
+        <item quantity="other">Tento výlet s tebou upravuje %1$d osob. Zmizí i pro ně, se vším, co přidaly.</item>
+    </plurals>
+    <string name="delete_trip_button">Smazat</string>
+    <string name="leave_trip_title">Opustit výlet?</string>
+    <string name="leave_trip_message">„%1$s“ už neuvidíš ani neupravíš. Vlastník tě může přidat znovu.</string>
+    <string name="leave_trip_button">Opustit</string>
+
+    <string name="members_on_trip_title">Na tomto výletě</string>
+    <string name="members_friends_title">Tvoji přátelé</string>
+    <string name="members_friends_none">Žádní další přátelé k přidání. Hledání najde kohokoli podle jména nebo @uživatelského jména.</string>
+    <string name="members_more">Další možnosti pro %1$s</string>
+    <string name="members_add_friend">Přidat %1$s</string>
+    <string name="members_added">%1$s je na výletě</string>
+    <string name="members_undo">Zpět</string>
+    <string name="members_search">Přidat lidi</string>
+    <string name="members_invite_title">Pozvat odkazem</string>
+    <string name="members_invite_subtitle">Kdo má odkaz, připojí se jako editor</string>
+    <string name="members_search_hint">Jméno nebo @uživatelské jméno</string>
+    <string name="members_search_everyone">Všichni v Pindoveru</string>
+    <string name="members_search_none">Nikdo nenalezen</string>
+    <string name="members_status_on_trip">Na tomto výletě</string>
+    <string name="members_status_asking">Žádá o připojení</string>
+    <string name="members_error_search">Nepodařilo se hledat lidi.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d osoba</item>
+        <item quantity="few">%1$d osoby</item>
+        <item quantity="many">%1$d osoby</item>
+        <item quantity="other">%1$d osob</item>
+    </plurals>
+    <string name="members_title">Členové</string>
+    <string name="members_role_owner">Vlastník</string>
+    <string name="members_role_editor">Editor</string>
+    <string name="members_remove">Odebrat</string>
+    <string name="members_add_button">Přidat</string>
+    <string name="members_join_requests_title">Žádají o připojení</string>
+    <string name="members_join_accept">Přijmout</string>
+    <string name="members_join_decline">Odmítnout</string>
+    <string name="members_invite_share">Sdílet</string>
+    <string name="members_invite_share_text">Přidej se k mému výletu „%1$s“ v Pindoveru: %2$s</string>
+
+    <string name="home_error_load_trips">Nepodařilo se načíst tvoje výlety.</string>
+    <string name="home_error_make_public">Nepodařilo se nastavit výlet jako veřejný.</string>
+    <string name="home_error_make_private">Nepodařilo se nastavit výlet jako soukromý.</string>
+    <string name="home_error_remove_saved">Nepodařilo se odebrat výlet z tvých výletů.</string>
+    <string name="members_error_load">Nepodařilo se načíst členy.</string>
+    <string name="members_error_load_requests">Nepodařilo se načíst žádosti o připojení.</string>
+    <string name="members_error_answer_request">Nepodařilo se odpovědět na žádost o připojení.</string>
+    <string name="members_error_add">Nepodařilo se přidat tuto osobu do výletu.</string>
+    <string name="members_error_create_invite">Nepodařilo se vytvořit odkaz s pozvánkou.</string>
+    <string name="members_error_remove">Nepodařilo se odebrat tuto osobu z výletu.</string>
+
+    <string name="home_today">Dnes · %1$s</string>
+    <string name="home_trip_more">Další možnosti pro %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Minulé · %1$d výlet</item>
+        <item quantity="few">Minulé · %1$d výlety</item>
+        <item quantity="many">Minulé · %1$d výletu</item>
+        <item quantity="other">Minulé · %1$d výletů</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Název výletu*</string>
+    <string name="create_trip_friends_label">Přidat přátele</string>
+    <string name="leave_trip_message_public">„%1$s“ uvidíš, dokud je veřejný, ale nemůžeš ho upravovat. Vlastník tě může přidat znovu.</string>
+    <string name="delete_trip_my_spots_stay">Tebou vytvořené spoty zůstanou ve tvých Spotech.</string>
+</resources>
