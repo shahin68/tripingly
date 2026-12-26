@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notificaciones</string>
+    <string name="notifications_empty">Aún no hay nada</string>
+    <string name="notifications_empty_hint">Aquí aparecen los me gusta, comentarios e invitaciones.</string>
+    <string name="notifications_error_load">No se han podido cargar tus notificaciones.</string>
+    <string name="notifications_retry">Reintentar</string>
+    <string name="notifications_unread">No leídas</string>
+    <string name="notifications_clear_all">Borrar todo</string>
+    <string name="notifications_clear_title">¿Borrar todas las notificaciones?</string>
+    <string name="notifications_clear_message">Solo se borran las notificaciones. Tus viajes, comentarios y me gusta se quedan como están.</string>
+    <string name="notifications_clear_confirm">Borrar todo</string>
+    <string name="notifications_delete">Eliminar</string>
+    <string name="notifications_error_remove">No se ha podido eliminar.</string>
+    <string name="notifications_error_clear">No se han podido borrar tus notificaciones.</string>
+</resources>

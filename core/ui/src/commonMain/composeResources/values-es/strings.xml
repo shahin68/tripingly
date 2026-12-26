@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">No hay conexión a Internet. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="error_timeout">Pindover está tardando demasiado en responder. Inténtalo de nuevo.</string>
+    <string name="error_server">Pindover tiene problemas en este momento. Inténtalo de nuevo en breve.</string>
+    <string name="error_unknown">Algo ha salido mal. Inténtalo de nuevo.</string>
+    <string name="error_not_available">Este viaje no está disponible.</string>
+    <string name="error_forbidden">No puedes cambiar este viaje.</string>
+    <string name="error_reason_not_available">No está disponible.</string>
+    <string name="error_reason_forbidden">No tienes permiso.</string>
+    <string name="error_try_again">Inténtalo de nuevo.</string>
+    <string name="time_ago_just_now">ahora mismo</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">hace un minuto</item>
+        <item quantity="many">hace %1$d minutos</item>
+        <item quantity="other">hace %1$d minutos</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">hace una hora</item>
+        <item quantity="many">hace %1$d horas</item>
+        <item quantity="other">hace %1$d horas</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">hace un día</item>
+        <item quantity="many">hace %1$d días</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">hace una semana</item>
+        <item quantity="many">hace %1$d semanas</item>
+        <item quantity="other">hace %1$d semanas</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">hace un mes</item>
+        <item quantity="many">hace %1$d meses</item>
+        <item quantity="other">hace %1$d meses</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">hace un año</item>
+        <item quantity="many">hace %1$d años</item>
+        <item quantity="other">hace %1$d años</item>
+    </plurals>
+    <string name="trip_when_now">Ahora</string>
+    <string name="trip_when_today">Hoy</string>
+    <string name="trip_when_tomorrow">Mañana</string>
+    <string name="trip_when_yesterday">Ayer</string>
+    <string name="trip_when_next_month">El mes que viene</string>
+    <string name="trip_when_in_year">En %1$s</string>
+    <string name="trip_when_this_winter">Este invierno</string>
+    <string name="trip_when_this_spring">Esta primavera</string>
+    <string name="trip_when_this_summer">Este verano</string>
+    <string name="trip_when_this_fall">Este otoño</string>
+    <string name="trip_when_next_winter">El próximo invierno</string>
+    <string name="trip_when_next_spring">La próxima primavera</string>
+    <string name="trip_when_next_summer">El próximo verano</string>
+    <string name="trip_when_next_fall">El próximo otoño</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Dentro de %1$d día</item>
+        <item quantity="many">Dentro de %1$d días</item>
+        <item quantity="other">Dentro de %1$d días</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Dentro de una semana</item>
+        <item quantity="many">Dentro de %1$d semanas</item>
+        <item quantity="other">Dentro de %1$d semanas</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Hace %1$d día</item>
+        <item quantity="many">Hace %1$d días</item>
+        <item quantity="other">Hace %1$d días</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">La semana pasada</item>
+        <item quantity="many">Hace %1$d semanas</item>
+        <item quantity="other">Hace %1$d semanas</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">El mes pasado</item>
+        <item quantity="many">Hace %1$d meses</item>
+        <item quantity="other">Hace %1$d meses</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">El año pasado</item>
+        <item quantity="many">Hace %1$d años</item>
+        <item quantity="other">Hace %1$d años</item>
+    </plurals>
+    <string name="time_short_now">ahora</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d d</string>
+    <string name="time_short_weeks">%1$d sem</string>
+    <string name="time_short_years">%1$d a</string>
+</resources>
