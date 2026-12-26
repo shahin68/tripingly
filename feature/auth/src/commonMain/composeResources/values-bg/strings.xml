@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Тази опция за вход все още не е настроена в тази версия.</string>
     <string name="signin_error_failed">Входът не успя. Опитай отново.</string>
     <string name="signin_error_account_suspended">Този акаунт е спрян.</string>
-    <string name="signin_error_developer_refused">Сървърът отказа входа за разработчици. Провери дали pindover.devAuthSecret в local.properties съвпада със staging, след което компилирай приложението отново</string>
+    <string name="signin_error_developer_refused">Сървърът отказа входа за разработчици. Провери дали pindover.devAuthSecret в local.properties съвпада със staging, след което компилирай приложението отново.</string>
     <string name="onboarding_profile_title">Твоят профил</string>
     <string name="onboarding_consent_title">Условия и поверителност</string>
     <string name="onboarding_sign_out">Изход</string>

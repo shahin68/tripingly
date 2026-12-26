@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Ta opcja logowania nie jest jeszcze skonfigurowana w tej wersji.</string>
     <string name="signin_error_failed">Logowanie nie powiodło się. Spróbuj ponownie.</string>
     <string name="signin_error_account_suspended">To konto zostało zawieszone.</string>
-    <string name="signin_error_developer_refused">Serwer odrzucił logowanie dewelopera. Sprawdź, czy pindover.devAuthSecret w local.properties odpowiada środowisku staging, i zbuduj aplikację ponownie</string>
+    <string name="signin_error_developer_refused">Serwer odrzucił logowanie dewelopera. Sprawdź, czy pindover.devAuthSecret w local.properties odpowiada środowisku staging, i zbuduj aplikację ponownie.</string>
     <string name="onboarding_profile_title">Twój profil</string>
     <string name="onboarding_consent_title">Regulamin i prywatność</string>
     <string name="onboarding_sign_out">Wyloguj się</string>

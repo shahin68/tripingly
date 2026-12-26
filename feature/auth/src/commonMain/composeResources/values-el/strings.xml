@@ -14,14 +14,14 @@
     <string name="signin_developer_title">Μόνο δοκιμαστικές εκδόσεις</string>
     <string name="signin_developer_subject">Όνομα δοκιμαστικού λογαριασμού</string>
     <string name="signin_developer_button">Σύνδεση</string>
-    <string name="signin_reason_session_expired">Η συνεδρία σου έληξε. Συνδέσου ξανά για να συνεχίσεις.</string>
+    <string name="signin_reason_session_expired">Έχεις αποσυνδεθεί. Συνδέσου ξανά για να συνεχίσεις.</string>
     <string name="signin_reason_account_suspended">Αυτός ο λογαριασμός έχει ανασταλεί.</string>
     <string name="signin_reason_under_age">Το Pindover είναι διαθέσιμο από τα 16. Τα στοιχεία σου δεν διατηρήθηκαν.</string>
     <string name="signin_reason_account_deleted">Ο λογαριασμός σου και όλο το περιεχόμενό σου διαγράφονται.</string>
     <string name="signin_error_not_configured">Αυτή η επιλογή σύνδεσης δεν έχει ρυθμιστεί ακόμα σε αυτή την έκδοση.</string>
     <string name="signin_error_failed">Η σύνδεση δεν ολοκληρώθηκε. Δοκίμασε ξανά.</string>
     <string name="signin_error_account_suspended">Αυτός ο λογαριασμός έχει ανασταλεί.</string>
-    <string name="signin_error_developer_refused">Ο διακομιστής απέρριψε τη σύνδεση προγραμματιστή. Έλεγξε ότι το pindover.devAuthSecret στο local.properties ταιριάζει με το staging και μετά κάνε ξανά build την εφαρμογή</string>
+    <string name="signin_error_developer_refused">Ο διακομιστής απέρριψε τη σύνδεση προγραμματιστή. Έλεγξε ότι το pindover.devAuthSecret στο local.properties ταιριάζει με το staging και μετά κάνε ξανά build την εφαρμογή.</string>
     <string name="onboarding_profile_title">Το προφίλ σου</string>
     <string name="onboarding_consent_title">Όροι και απόρρητο</string>
     <string name="onboarding_sign_out">Αποσύνδεση</string>

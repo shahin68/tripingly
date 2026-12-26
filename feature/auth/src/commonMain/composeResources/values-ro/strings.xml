@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Această opțiune de conectare nu este încă configurată în această versiune.</string>
     <string name="signin_error_failed">Conectarea nu a reușit. Încearcă din nou.</string>
     <string name="signin_error_account_suspended">Acest cont a fost suspendat.</string>
-    <string name="signin_error_developer_refused">Serverul a refuzat conectarea de dezvoltator. Verifică dacă pindover.devAuthSecret din local.properties corespunde cu staging, apoi recompilează aplicația</string>
+    <string name="signin_error_developer_refused">Serverul a refuzat conectarea de dezvoltator. Verifică dacă pindover.devAuthSecret din local.properties corespunde cu staging, apoi recompilează aplicația.</string>
     <string name="onboarding_profile_title">Profilul tău</string>
     <string name="onboarding_consent_title">Termeni și confidențialitate</string>
     <string name="onboarding_sign_out">Deconectează-te</string>

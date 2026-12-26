@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Ova mogućnost prijave još nije postavljena u ovoj verziji.</string>
     <string name="signin_error_failed">Prijava nije uspjela. Pokušaj ponovno.</string>
     <string name="signin_error_account_suspended">Ovaj račun je suspendiran.</string>
-    <string name="signin_error_developer_refused">Poslužitelj je odbio razvojnu prijavu. Provjeri odgovara li pindover.devAuthSecret u local.properties stagingu, a zatim ponovno izgradi aplikaciju</string>
+    <string name="signin_error_developer_refused">Poslužitelj je odbio razvojnu prijavu. Provjeri odgovara li pindover.devAuthSecret u local.properties stagingu, a zatim ponovno izgradi aplikaciju.</string>
     <string name="onboarding_profile_title">Tvoj profil</string>
     <string name="onboarding_consent_title">Uvjeti i privatnost</string>
     <string name="onboarding_sign_out">Odjava</string>

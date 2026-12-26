@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Deze inlogoptie is in deze versie nog niet ingesteld.</string>
     <string name="signin_error_failed">Inloggen is niet gelukt. Probeer het opnieuw.</string>
     <string name="signin_error_account_suspended">Dit account is geschorst.</string>
-    <string name="signin_error_developer_refused">De server weigerde de ontwikkelaarslogin. Controleer of pindover.devAuthSecret in local.properties overeenkomt met staging en bouw de app opnieuw</string>
+    <string name="signin_error_developer_refused">De server weigerde de ontwikkelaarslogin. Controleer of pindover.devAuthSecret in local.properties overeenkomt met staging en bouw de app opnieuw.</string>
     <string name="onboarding_profile_title">Je profiel</string>
     <string name="onboarding_consent_title">Voorwaarden en privacy</string>
     <string name="onboarding_sign_out">Uitloggen</string>

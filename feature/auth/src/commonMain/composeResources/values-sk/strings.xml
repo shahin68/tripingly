@@ -21,7 +21,7 @@
     <string name="signin_error_not_configured">Táto možnosť prihlásenia ešte v tejto verzii nie je nastavená.</string>
     <string name="signin_error_failed">Prihlásenie sa nepodarilo. Skús to znova.</string>
     <string name="signin_error_account_suspended">Tento účet bol pozastavený.</string>
-    <string name="signin_error_developer_refused">Server odmietol vývojárske prihlásenie. Skontroluj, či pindover.devAuthSecret v local.properties zodpovedá stagingu, a aplikáciu znova zostav</string>
+    <string name="signin_error_developer_refused">Server odmietol vývojárske prihlásenie. Skontroluj, či pindover.devAuthSecret v local.properties zodpovedá stagingu, a aplikáciu znova zostav.</string>
     <string name="onboarding_profile_title">Tvoj profil</string>
     <string name="onboarding_consent_title">Podmienky a súkromie</string>
     <string name="onboarding_sign_out">Odhlásiť sa</string>
