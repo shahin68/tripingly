@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Sluiten</string>
+    <string name="osm_attribution">© OpenStreetMap-bijdragers</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Publiek domein</string>
+    <string name="image_credit_cropped">bijgesneden</string>
+    <string name="chip_remove">%1$s verwijderen</string>
+    <string name="common_cancel">Annuleren</string>
+    <string name="like">Vind ik leuk</string>
+    <string name="mark_hot">Markeren als hotspot</string>
+    <string name="photo_viewer_close">Sluiten</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Foto %1$d van %2$d</string>
+    <string name="photo_viewer_error_title">Kan deze foto niet laden</string>
+    <string name="photo_viewer_error_message">Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="photo_viewer_uploaded_by">Foto van @%1$s</string>
+    <string name="photo_by_you">Foto van jou</string>
+    <string name="you">Jij</string>
+
+    <string name="report_title_named">%1$s melden</string>
+    <string name="report_title_user">Persoon melden</string>
+    <string name="report_title_trip">Reis melden</string>
+    <string name="report_title_marker">Stop melden</string>
+    <string name="report_title_photo">Foto melden</string>
+    <string name="report_title_comment">Reactie melden</string>
+    <string name="report_title_place">Spot melden</string>
+    <string name="report_question_user">Wat is er mis met deze persoon?</string>
+    <string name="report_question_trip">Wat is er mis met deze reis?</string>
+    <string name="report_question_marker">Wat is er mis met deze stop?</string>
+    <string name="report_question_photo">Wat is er mis met deze foto?</string>
+    <string name="report_question_comment">Wat is er mis met deze reactie?</string>
+    <string name="report_question_place">Wat is er mis met deze spot?</string>
+    <string name="report_send">Melding versturen</string>
+    <string name="report_details">Details (optioneel)</string>
+
+    <string name="appeal_placeholder">Je bericht</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Bezwaar versturen</string>
+
+    <string name="common_settings">Instellingen</string>
+    <string name="common_search">Zoeken</string>
+    <string name="common_back">Terug</string>
+    <string name="error_title">Er ging iets mis</string>
+    <string name="error_message">We konden dit niet laden. Probeer het opnieuw.</string>
+    <string name="error_retry">Opnieuw proberen</string>
+    <string name="loading">Laden</string>
+
+    <string name="common_close">Sluiten</string>
+    <string name="common_clear">Wissen</string>
+
+    <string name="profile_photo_edit">Profielfoto wijzigen</string>
+    <string name="profile_change_name">Naam wijzigen</string>
+    <string name="profile_photo_choose">Kies een foto</string>
+    <string name="profile_photo_remove">Foto verwijderen</string>
+    <string name="trusted_star">Vertrouwd lid</string>
+    <string name="common_get_pro">Pro nemen</string>
+</resources>

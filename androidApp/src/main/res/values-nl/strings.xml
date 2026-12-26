@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Activiteit</string>
+    <string name="notification_channel_comments">Reacties op mijn stops</string>
+    <string name="notification_channel_added">Toegevoegd worden aan een reis</string>
+    <string name="notification_channel_changes">Wijzigingen van anderen in mijn reizen</string>
+    <string name="notification_channel_likes">Likes</string>
+    <string name="notification_channel_join">Verzoeken om mee te doen aan mijn reizen</string>
+    <string name="notification_channel_followers">Nieuwe volgers</string>
+</resources>
