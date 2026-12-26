@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Активност</string>
+    <string name="notification_channel_comments">Коментари към моите спирки</string>
+    <string name="notification_channel_added">Добавяне към пътуване</string>
+    <string name="notification_channel_changes">Промени от други в моите пътувания</string>
+    <string name="notification_channel_likes">Харесвания</string>
+    <string name="notification_channel_join">Заявки за присъединяване към моите пътувания</string>
+    <string name="notification_channel_followers">Нови последователи</string>
+</resources>

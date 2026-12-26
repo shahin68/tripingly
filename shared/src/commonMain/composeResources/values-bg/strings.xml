@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Пътувания</string>
+    <string name="tab_explore">Разгледай</string>
+    <string name="tab_profile">Профил</string>
+
+    <string name="tab_trips_title">Моите пътувания</string>
+    <string name="update_required_title">Обнови Pindover</string>
+    <string name="update_required_message">Тази версия вече не може да зареди това. Обнови приложението, за да продължиш.</string>
+    <string name="update_required_button">Обнови</string>
+</resources>

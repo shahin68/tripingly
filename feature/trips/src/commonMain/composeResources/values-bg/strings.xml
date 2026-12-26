@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Отказ</string>
+
+    <string name="home_search_placeholder_trips">Търси пътувания…</string>
+    <string name="home_fab_add_trip">Добави пътуване</string>
+    <string name="home_list_empty">Все още няма пътувания</string>
+    <string name="home_list_empty_hint">Докосни +, за да планираш първото.</string>
+    <string name="home_list_no_matches">Няма съвпадащи пътувания</string>
+    <string name="home_list_no_matches_hint">Опитай с друга дума.</string>
+    <string name="home_offline_cached">Офлайн си. Това са запазените ти пътувания. За да правиш промени, свържи се с интернет.</string>
+
+    <string name="trip_no_dates">Все още без дати</string>
+    <string name="trip_private">Лично</string>
+    <string name="trip_hidden">Скрито след сигнали</string>
+    <string name="trip_shared_by">Споделено от @%1$s</string>
+    <string name="trip_saved_by">Запазено · от @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Споделено с %1$d човек</item>
+        <item quantity="other">Споделено с %1$d души</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Едно пътуване може да е най-много %1$d ден. Избери по-кратки дати.</item>
+        <item quantity="other">Едно пътуване може да е най-много %1$d дни. Избери по-кратки дати.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Пътуванията могат да са до %1$d ден.</item>
+        <item quantity="other">Пътуванията могат да са до %1$d дни.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d ден</item>
+        <item quantity="other">%1$d дни</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d-дневно пътуване</item>
+        <item quantity="other">%1$d-дневно пътуване</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d спирка</item>
+        <item quantity="other">%1$d спирки</item>
+    </plurals>
+
+    <string name="trip_action_rename">Преименувай пътуването</string>
+    <string name="trip_action_reschedule">Смени датите на пътуването</string>
+    <string name="trip_action_finished">Приключило пътуване</string>
+    <string name="trip_action_make_private">Направи лично</string>
+    <string name="trip_action_make_public">Направи публично</string>
+    <string name="trip_action_members">Участници</string>
+    <string name="trip_action_share">Сподели пътуването</string>
+    <string name="trip_action_delete">Изтрий пътуването</string>
+    <string name="trip_action_leave">Напусни пътуването</string>
+    <string name="trip_action_remove_saved">Премахни от моите пътувания</string>
+
+    <string name="share_trip_text">Виж моето пътуване: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Виж моето пътуване: %1$s!</string>
+
+    <string name="create_trip_title">Ново пътуване</string>
+    <string name="create_trip_name_label">Име на пътуването</string>
+    <string name="create_trip_button_create">Създай пътуване</string>
+    <string name="create_trip_picker_title">Избери датите на пътуването</string>
+    <string name="create_trip_picker_headline">Избери периода</string>
+    <string name="create_trip_destination_placeholder">Къде? (По избор)</string>
+    <string name="create_trip_dates_add">Добави дати*</string>
+    <string name="create_trip_visibility_public">Публично</string>
+    <string name="create_trip_visibility_public_hint">Всеки в Pindover може да вижда това пътуване и плановете му. Можеш да го направиш лично по всяко време. Текущите пътувания не се показват в Разгледай. Хората все пак могат да ги намерят в профила ти.</string>
+    <string name="create_trip_visibility_private_hint">Само ти и хората, които добавиш, виждате това пътуване. То не се показва никъде другаде.</string>
+    <string name="make_public_title">Да направим ли това пътуване публично?</string>
+    <string name="create_trip_visibility_private">Лично</string>
+    <string name="create_trip_error_members">Някои приятели вече не могат да бъдат добавени, затова отметката им е махната. Опитай отново.</string>
+
+    <string name="rename_trip_title">Преименувай пътуването</string>
+    <string name="rename_trip_button_rename">Преименувай</string>
+
+    <string name="reschedule_trip_title">Смени датите на пътуването</string>
+    <string name="reschedule_trip_dates_label">Нови дати</string>
+    <string name="reschedule_trip_button_reschedule">Смени датите</string>
+    <string name="reschedule_trip_picker_headline">Избери нови дати</string>
+    <string name="reschedule_error_days_not_empty">Някои от дните, които ще бъдат премахнати, още имат спирки. Първо изтрий или премести тези спирки.</string>
+
+    <string name="delete_trip_title">Да изтрием ли пътуването?</string>
+    <string name="delete_trip_message">„%1$s“ и всичките му дни и спирки ще бъдат изтрити за всички участници. Това не може да бъде отменено.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d човек редактира това пътуване с теб. То ще изчезне и за този човек, заедно с всичко добавено от него.</item>
+        <item quantity="other">%1$d души редактират това пътуване с теб. То ще изчезне и за тях, заедно с всичко, което са добавили.</item>
+    </plurals>
+    <string name="delete_trip_button">Изтрий</string>
+    <string name="leave_trip_title">Да напуснеш ли пътуването?</string>
+    <string name="leave_trip_message">Вече няма да виждаш и редактираш „%1$s“. Собственикът може да те добави отново.</string>
+    <string name="leave_trip_button">Напусни</string>
+
+    <string name="members_on_trip_title">В това пътуване</string>
+    <string name="members_friends_title">Твоите приятели</string>
+    <string name="members_friends_none">Няма повече приятели за добавяне. Търсенето намира всеки по име или @потребителско име.</string>
+    <string name="members_more">Още за %1$s</string>
+    <string name="members_add_friend">Добави %1$s</string>
+    <string name="members_added">%1$s е в пътуването</string>
+    <string name="members_undo">Отмени</string>
+    <string name="members_search">Добави хора</string>
+    <string name="members_invite_title">Покани с връзка</string>
+    <string name="members_invite_subtitle">Всеки с връзката се присъединява като редактор</string>
+    <string name="members_search_hint">Име или @потребителско име</string>
+    <string name="members_search_everyone">Всички в Pindover</string>
+    <string name="members_search_none">Никой не е намерен</string>
+    <string name="members_status_on_trip">В това пътуване</string>
+    <string name="members_status_asking">Иска да се присъедини</string>
+    <string name="members_error_search">Не успяхме да потърсим хора.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d човек</item>
+        <item quantity="other">%1$d души</item>
+    </plurals>
+    <string name="members_title">Участници</string>
+    <string name="members_role_owner">Собственик</string>
+    <string name="members_role_editor">Редактор</string>
+    <string name="members_remove">Премахни</string>
+    <string name="members_add_button">Добави</string>
+    <string name="members_join_requests_title">Искат да се присъединят</string>
+    <string name="members_join_accept">Приеми</string>
+    <string name="members_join_decline">Откажи</string>
+    <string name="members_invite_share">Сподели</string>
+    <string name="members_invite_share_text">Присъедини се към пътуването ми „%1$s“ в Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Не успяхме да заредим пътуванията ти.</string>
+    <string name="home_error_make_public">Не успяхме да направим пътуването публично.</string>
+    <string name="home_error_make_private">Не успяхме да направим пътуването лично.</string>
+    <string name="home_error_remove_saved">Не успяхме да премахнем пътуването от твоите пътувания.</string>
+    <string name="members_error_load">Не успяхме да заредим участниците.</string>
+    <string name="members_error_load_requests">Не успяхме да заредим заявките за присъединяване.</string>
+    <string name="members_error_answer_request">Не успяхме да отговорим на заявката за присъединяване.</string>
+    <string name="members_error_add">Не успяхме да добавим този човек към пътуването.</string>
+    <string name="members_error_create_invite">Не успяхме да създадем връзка за покана.</string>
+    <string name="members_error_remove">Не успяхме да премахнем този човек от пътуването.</string>
+
+    <string name="home_today">Днес · %1$s</string>
+    <string name="home_trip_more">Още за %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Минали · %1$d пътуване</item>
+        <item quantity="other">Минали · %1$d пътувания</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Име на пътуването*</string>
+    <string name="create_trip_friends_label">Добави приятели</string>
+    <string name="leave_trip_message_public">Все още можеш да виждаш „%1$s“, докато е публично, но не можеш да го редактираш. Собственикът може да те добави отново.</string>
+    <string name="delete_trip_my_spots_stay">Спотовете, създадени от теб, остават в твоите Спотове.</string>
+</resources>

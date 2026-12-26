@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Затвори</string>
+    <string name="osm_attribution">© Сътрудници на OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Обществено достояние</string>
+    <string name="image_credit_cropped">изрязана</string>
+    <string name="chip_remove">Премахни %1$s</string>
+    <string name="common_cancel">Отказ</string>
+    <string name="like">Харесвам</string>
+    <string name="mark_hot">Отбележи като горещо</string>
+    <string name="photo_viewer_close">Затвори</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Снимка %1$d от %2$d</string>
+    <string name="photo_viewer_error_title">Снимката не можа да се зареди</string>
+    <string name="photo_viewer_error_message">Провери връзката си и опитай отново.</string>
+    <string name="photo_viewer_uploaded_by">Снимка от @%1$s</string>
+    <string name="photo_by_you">Твоя снимка</string>
+    <string name="you">Ти</string>
+
+    <string name="report_title_named">Докладвай %1$s</string>
+    <string name="report_title_user">Докладвай човек</string>
+    <string name="report_title_trip">Докладвай пътуване</string>
+    <string name="report_title_marker">Докладвай спирка</string>
+    <string name="report_title_photo">Докладвай снимка</string>
+    <string name="report_title_comment">Докладвай коментар</string>
+    <string name="report_title_place">Докладвай спот</string>
+    <string name="report_question_user">Какъв е проблемът с този човек?</string>
+    <string name="report_question_trip">Какъв е проблемът с това пътуване?</string>
+    <string name="report_question_marker">Какъв е проблемът с тази спирка?</string>
+    <string name="report_question_photo">Какъв е проблемът с тази снимка?</string>
+    <string name="report_question_comment">Какъв е проблемът с този коментар?</string>
+    <string name="report_question_place">Какъв е проблемът с този спот?</string>
+    <string name="report_send">Изпрати доклада</string>
+    <string name="report_details">Подробности (по избор)</string>
+
+    <string name="appeal_placeholder">Твоето съобщение</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Изпрати обжалването</string>
+
+    <string name="common_settings">Настройки</string>
+    <string name="common_search">Търсене</string>
+    <string name="common_back">Назад</string>
+    <string name="error_title">Нещо се обърка</string>
+    <string name="error_message">Не успяхме да заредим това. Опитай отново.</string>
+    <string name="error_retry">Опитай отново</string>
+    <string name="loading">Зарежда се</string>
+
+    <string name="common_close">Затвори</string>
+    <string name="common_clear">Изчисти</string>
+
+    <string name="profile_photo_edit">Смени профилната снимка</string>
+    <string name="profile_change_name">Смени името</string>
+    <string name="profile_photo_choose">Избери снимка</string>
+    <string name="profile_photo_remove">Премахни снимката</string>
+    <string name="trusted_star">Доверен член</string>
+    <string name="common_get_pro">Вземи Pro</string>
+</resources>
