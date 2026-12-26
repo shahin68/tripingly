@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Não foi possível carregar os preços. Verifique a sua ligação e tente novamente.</string>
+    <string name="paywall_retry">Tentar novamente</string>
+    <string name="paywall_unavailable">As compras não estão disponíveis nesta versão da app.</string>
+    <string name="paywall_welcome">Boas-vindas ao Pindover Pro!</string>
+    <string name="paywall_confirming">Obrigado! Estamos a confirmar a sua compra. O Pro fica ativo dentro de momentos.</string>
+    <string name="paywall_pending">O seu pagamento aguarda aprovação. O Pro fica ativo assim que for pago.</string>
+    <string name="paywall_nothing_to_restore">Não foi encontrada nenhuma compra anterior do Pindover Pro nesta conta da loja.</string>
+    <string name="paywall_error_purchase">Não foi possível concluir a compra.</string>
+    <string name="paywall_error_restore">Não foi possível restaurar as suas compras.</string>
+    <string name="paywall_error_not_allowed">As compras não são permitidas neste dispositivo ou conta da loja.</string>
+    <string name="paywall_error_no_internet">Sem ligação à Internet. Verifique a sua ligação e tente novamente.</string>
+</resources>

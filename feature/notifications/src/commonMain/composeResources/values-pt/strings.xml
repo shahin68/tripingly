@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Notificações</string>
+    <string name="notifications_empty">Ainda nada</string>
+    <string name="notifications_empty_hint">Os gostos, comentários e convites aparecem aqui.</string>
+    <string name="notifications_error_load">Não foi possível carregar as suas notificações.</string>
+    <string name="notifications_retry">Tentar novamente</string>
+    <string name="notifications_unread">Não lidas</string>
+    <string name="notifications_clear_all">Limpar tudo</string>
+    <string name="notifications_clear_title">Limpar todas as notificações?</string>
+    <string name="notifications_clear_message">Só as notificações desaparecem. As suas viagens, comentários e gostos ficam como estão.</string>
+    <string name="notifications_clear_confirm">Limpar tudo</string>
+    <string name="notifications_delete">Eliminar</string>
+    <string name="notifications_error_remove">Não foi possível removê-la.</string>
+    <string name="notifications_error_clear">Não foi possível limpar as suas notificações.</string>
+</resources>
