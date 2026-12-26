@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks every app text against English (values/strings.xml is the source).
 
-Fails on: a language missing a text English has (or having one English doesn't),
-placeholders that differ from English (%1$s, %d, ...), missing plural forms, and
-typos: spaces at either end, double spaces, a stray slash, " ," or " .", ";",
+Fails on: a module missing one of the 24 languages, a language missing a text English has
+(or having one English doesn't), placeholders that differ from English (%1$s, %d, ...),
+plural forms the language needs (CLDR) missing, and typos: spaces at either end, double
+spaces, a stray slash, " ," or " .", ";" (except Greek, where it is the question mark),
 a word written twice, empty texts. Run from the repo root: python3 scripts/check_strings.py
 """
 import re
@@ -22,6 +23,18 @@ TYPOS = [
     (re.compile(r"\b(\w{2,})\s+\1\b", re.IGNORECASE | re.UNICODE), "word written twice"),
     (re.compile(r"\.\.(?!\.)|,,"), "doubled punctuation"),
 ]
+
+# The 24 official EU languages (Shahin, 2026-12-26); English is values/.
+LANGUAGES = "bg cs da de el es et fi fr ga hr hu it lt lv mt nl pl pt ro sk sl sv".split()
+
+# The plural forms each language uses for whole numbers (CLDR); "many" in es/fr/it/pt is for millions.
+PLURAL_FORMS = {
+    "cs": {"one", "few", "many", "other"}, "sk": {"one", "few", "many", "other"}, "pl": {"one", "few", "many", "other"},
+    "lt": {"one", "few", "many", "other"}, "hr": {"one", "few", "other"}, "ro": {"one", "few", "other"},
+    "sl": {"one", "two", "few", "other"}, "lv": {"zero", "one", "other"},
+    "ga": {"one", "two", "few", "many", "other"}, "mt": {"one", "two", "few", "many", "other"},
+    "es": {"one", "many", "other"}, "fr": {"one", "many", "other"}, "it": {"one", "many", "other"}, "pt": {"one", "many", "other"},
+}
 
 
 def texts(path):
@@ -56,8 +69,12 @@ def main():
         res = english_file.parent.parent
         english = texts(english_file)
         files = [english_file] + sorted(res.glob("values-*/strings.xml"))
+        for code in LANGUAGES:
+            if not (res / f"values-{code}" / "strings.xml").exists():
+                problems.append(f"{res.relative_to(ROOT).as_posix()}: no values-{code}")
         for path in files:
             rel = path.relative_to(ROOT).as_posix()
+            code = path.parent.name.removeprefix("values").removeprefix("-")
             lang = texts(path)
             if path != english_file:
                 for name in sorted(english.keys() - lang.keys()):
@@ -66,23 +83,26 @@ def main():
                     problems.append(f"{rel}: {name} is not in English")
             for name, value in lang.items():
                 source = english.get(name)
+                if path != english_file and isinstance(source, dict) and isinstance(value, dict):
+                    for form in sorted(PLURAL_FORMS.get(code, {"one", "other"}) - value.keys()):
+                        problems.append(f"{rel}: {name}: plural form '{form}' missing")
                 for quantity, text in leaves(value):
                     where = f"{rel}: {name}{'[' + quantity + ']' if quantity else ''}"
                     if not text.strip():
                         problems.append(f"{where}: empty")
                     for pattern, label in TYPOS:
+                        if label == "semicolon" and code == "el":
+                            continue
                         if pattern.search(text.replace("\\n", "\n")):
                             problems.append(f"{where}: {label}: {text!r}")
                     if source is None or path == english_file:
                         continue
                     wanted = source.get("other", "") if isinstance(source, dict) else source
                     if isinstance(source, dict) and isinstance(value, dict):
-                        if "other" not in value:
-                            problems.append(f"{where}: plural has no 'other'")
-                        wanted = source.get(quantity, source.get("other", ""))
-                        # A form like "one" may spell out the number instead of %d.
-                        if set(placeholders(text)) - set(placeholders(wanted)):
-                            problems.append(f"{where}: placeholder {placeholders(text)} not in English {placeholders(wanted)}")
+                        # A form may spell out the number instead of %d, or need it where English's doesn't (French "one" is 0 and 1).
+                        allowed = set().union(*(placeholders(t) for t in source.values()))
+                        if set(placeholders(text)) - allowed:
+                            problems.append(f"{where}: placeholder {placeholders(text)} not in English {sorted(allowed)}")
                         continue
                     if placeholders(text) != placeholders(wanted):
                         problems.append(f"{where}: placeholders {placeholders(text)} differ from English {placeholders(wanted)}")

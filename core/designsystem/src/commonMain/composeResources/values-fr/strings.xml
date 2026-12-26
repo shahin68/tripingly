@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Fermer</string>
+    <string name="osm_attribution">© Contributeurs OpenStreetMap</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Domaine public</string>
+    <string name="image_credit_cropped">recadrée</string>
+    <string name="chip_remove">Retirer %1$s</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="like">J’aime</string>
+    <string name="mark_hot">Marquer comme tendance</string>
+    <string name="photo_viewer_close">Fermer</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Photo %1$d sur %2$d</string>
+    <string name="photo_viewer_error_title">Impossible de charger cette photo</string>
+    <string name="photo_viewer_error_message">Vérifiez votre connexion et réessayez.</string>
+    <string name="photo_viewer_uploaded_by">Photo de @%1$s</string>
+    <string name="photo_by_you">Photo de vous</string>
+    <string name="you">Vous</string>
+
+    <string name="report_title_named">Signaler %1$s</string>
+    <string name="report_title_user">Signaler la personne</string>
+    <string name="report_title_trip">Signaler le voyage</string>
+    <string name="report_title_marker">Signaler l’étape</string>
+    <string name="report_title_photo">Signaler la photo</string>
+    <string name="report_title_comment">Signaler le commentaire</string>
+    <string name="report_title_place">Signaler le spot</string>
+    <string name="report_question_user">Quel est le problème avec cette personne ?</string>
+    <string name="report_question_trip">Quel est le problème avec ce voyage ?</string>
+    <string name="report_question_marker">Quel est le problème avec cette étape ?</string>
+    <string name="report_question_photo">Quel est le problème avec cette photo ?</string>
+    <string name="report_question_comment">Quel est le problème avec ce commentaire ?</string>
+    <string name="report_question_place">Quel est le problème avec ce spot ?</string>
+    <string name="report_send">Envoyer le signalement</string>
+    <string name="report_details">Détails (facultatif)</string>
+
+    <string name="appeal_placeholder">Votre message</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Envoyer la contestation</string>
+
+    <string name="common_settings">Paramètres</string>
+    <string name="common_search">Rechercher</string>
+    <string name="common_back">Retour</string>
+    <string name="error_title">Un problème est survenu</string>
+    <string name="error_message">Nous n’avons pas pu charger ce contenu. Veuillez réessayer.</string>
+    <string name="error_retry">Réessayer</string>
+    <string name="loading">Chargement</string>
+
+    <string name="common_close">Fermer</string>
+    <string name="common_clear">Effacer</string>
+
+    <string name="profile_photo_edit">Changer la photo de profil</string>
+    <string name="profile_change_name">Changer de nom</string>
+    <string name="profile_photo_choose">Choisir une photo</string>
+    <string name="profile_photo_remove">Supprimer la photo</string>
+    <string name="trusted_star">Membre de confiance</string>
+    <string name="common_get_pro">Passer à Pro</string>
+</resources>

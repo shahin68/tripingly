@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Activité</string>
+    <string name="notification_channel_comments">Commentaires sur mes étapes</string>
+    <string name="notification_channel_added">Ajout à un voyage</string>
+    <string name="notification_channel_changes">Modifications de mes voyages par d’autres</string>
+    <string name="notification_channel_likes">J’aime</string>
+    <string name="notification_channel_join">Demandes pour rejoindre mes voyages</string>
+    <string name="notification_channel_followers">Nouveaux abonnés</string>
+</resources>

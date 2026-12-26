@@ -1,0 +1,92 @@
+<resources>
+    <string name="error_no_internet">Pas de connexion Internet. Vérifiez votre connexion et réessayez.</string>
+    <string name="error_timeout">Pindover met trop de temps à répondre. Réessayez.</string>
+    <string name="error_server">Pindover rencontre un problème. Réessayez dans un instant.</string>
+    <string name="error_unknown">Un problème est survenu. Réessayez.</string>
+    <string name="error_not_available">Ce voyage n’est pas disponible.</string>
+    <string name="error_forbidden">Vous ne pouvez pas modifier ce voyage.</string>
+    <string name="error_reason_not_available">Ce n’est pas disponible.</string>
+    <string name="error_reason_forbidden">Vous n’avez pas l’autorisation.</string>
+    <string name="error_try_again">Réessayez.</string>
+    <string name="time_ago_just_now">à l’instant</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">il y a %1$d minute</item>
+        <item quantity="many">il y a %1$d minutes</item>
+        <item quantity="other">il y a %1$d minutes</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">il y a %1$d heure</item>
+        <item quantity="many">il y a %1$d heures</item>
+        <item quantity="other">il y a %1$d heures</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">il y a %1$d jour</item>
+        <item quantity="many">il y a %1$d jours</item>
+        <item quantity="other">il y a %1$d jours</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">il y a %1$d semaine</item>
+        <item quantity="many">il y a %1$d semaines</item>
+        <item quantity="other">il y a %1$d semaines</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">il y a %1$d mois</item>
+        <item quantity="many">il y a %1$d mois</item>
+        <item quantity="other">il y a %1$d mois</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">il y a %1$d an</item>
+        <item quantity="many">il y a %1$d ans</item>
+        <item quantity="other">il y a %1$d ans</item>
+    </plurals>
+    <string name="trip_when_now">En ce moment</string>
+    <string name="trip_when_today">Aujourd’hui</string>
+    <string name="trip_when_tomorrow">Demain</string>
+    <string name="trip_when_yesterday">Hier</string>
+    <string name="trip_when_next_month">Le mois prochain</string>
+    <string name="trip_when_in_year">En %1$s</string>
+    <string name="trip_when_this_winter">Cet hiver</string>
+    <string name="trip_when_this_spring">Ce printemps</string>
+    <string name="trip_when_this_summer">Cet été</string>
+    <string name="trip_when_this_fall">Cet automne</string>
+    <string name="trip_when_next_winter">L’hiver prochain</string>
+    <string name="trip_when_next_spring">Le printemps prochain</string>
+    <string name="trip_when_next_summer">L’été prochain</string>
+    <string name="trip_when_next_fall">L’automne prochain</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Dans %1$d jour</item>
+        <item quantity="many">Dans %1$d jours</item>
+        <item quantity="other">Dans %1$d jours</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Dans %1$d semaine</item>
+        <item quantity="many">Dans %1$d semaines</item>
+        <item quantity="other">Dans %1$d semaines</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Il y a %1$d jour</item>
+        <item quantity="many">Il y a %1$d jours</item>
+        <item quantity="other">Il y a %1$d jours</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">La semaine dernière</item>
+        <item quantity="many">Il y a %1$d semaines</item>
+        <item quantity="other">Il y a %1$d semaines</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Le mois dernier</item>
+        <item quantity="many">Il y a %1$d mois</item>
+        <item quantity="other">Il y a %1$d mois</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">L’année dernière</item>
+        <item quantity="many">Il y a %1$d ans</item>
+        <item quantity="other">Il y a %1$d ans</item>
+    </plurals>
+    <string name="time_short_now">maintenant</string>
+    <string name="time_short_minutes">%1$d min</string>
+    <string name="time_short_hours">%1$d h</string>
+    <string name="time_short_days">%1$d j</string>
+    <string name="time_short_weeks">%1$d sem.</string>
+    <string name="time_short_years">%1$d an</string>
+</resources>
