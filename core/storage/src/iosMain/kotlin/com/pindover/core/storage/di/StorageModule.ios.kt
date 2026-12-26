@@ -1,6 +1,8 @@
 package com.pindover.core.storage.di
 
+import com.pindover.core.storage.IosLanguageStore
 import com.pindover.core.storage.KeychainSecureStore
+import com.pindover.core.storage.LanguageStore
 import com.pindover.core.storage.SecureStore
 import com.pindover.core.storage.UI_STATE_FILE
 import com.pindover.core.storage.createUiStateStore
@@ -14,6 +16,7 @@ import platform.Foundation.NSUserDomainMask
 internal actual val storagePlatformModule: Module = module {
     single<SecureStore> { KeychainSecureStore() }
     single { createUiStateStore("${documentDirectory()}/$UI_STATE_FILE") }
+    single<LanguageStore> { IosLanguageStore() }
 }
 
 @OptIn(ExperimentalForeignApi::class)

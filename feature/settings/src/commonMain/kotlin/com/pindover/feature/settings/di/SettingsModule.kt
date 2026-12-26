@@ -15,6 +15,7 @@ val settingsModule = module {
             sessionRepository = get(),
             proRepository = get(),
             accountRepository = get(),
+            languages = get(),
             socialSignIn = get(),
             // The client header carries it: `android/1.0`.
             appVersion = get<ApiConfig>().client.substringAfter('/'),

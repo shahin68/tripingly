@@ -11,6 +11,7 @@ import com.pindover.core.data.billing.ProRepository
 import com.pindover.core.data.account.SocialSignIn
 import com.pindover.core.data.account.SocialSignInResult
 import com.pindover.core.data.crash.CrashReports
+import com.pindover.core.data.language.AppLanguageRepository
 import com.pindover.core.data.push.SystemNotificationChannels
 import com.pindover.core.model.account.DataExport
 import com.pindover.core.model.account.IdentityProof
@@ -39,15 +40,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Settings: Pindover Pro, which pushes arrive, crash reports, a copy of my data,
+ * Settings: Pindover Pro, which pushes arrive, crash reports, a copy of my data, the app's language,
  * legal documents, sign-out and account deletion. The server holds every setting except crash reports,
- * which Crashlytics keeps on the device.
+ * which Crashlytics keeps on the device, and the language, which the phone keeps.
  */
 class SettingsViewModel(
     private val sessionRepository: SessionRepository,
     /** Pro as the whole app has it. */
     private val proRepository: ProRepository,
     private val accountRepository: AccountRepository,
+    private val languages: AppLanguageRepository,
     /** Confirms who is deleting the account when the last sign-in is too old. */
     private val socialSignIn: SocialSignIn,
     /** The app's version, shown under About. */
@@ -85,9 +87,13 @@ class SettingsViewModel(
                 is AppResult.Error -> updateExport { it.copy(hasLoaded = true) }
             }
         }
+        // The legal documents in the app's language, again after a new pick.
         viewModelScope.launch {
-            val documents = accountRepository.legalDocuments(languageTag())
-            if (documents is AppResult.Success) _uiState.update { it.copy(legalDocuments = documents.data.toImmutableList()) }
+            languages.chosen.collect { tag ->
+                _uiState.update { it.copy(language = tag) }
+                val documents = accountRepository.legalDocuments(languageTag())
+                if (documents is AppResult.Success) _uiState.update { it.copy(legalDocuments = documents.data.toImmutableList()) }
+            }
         }
     }
 
@@ -97,6 +103,12 @@ class SettingsViewModel(
             Action.DismissMessage -> _uiState.update { it.copy(message = null) }
             Action.OpenCredits -> _uiState.update { it.copy(isCreditsOpen = true) }
             Action.CloseCredits -> _uiState.update { it.copy(isCreditsOpen = false) }
+            Action.OpenLanguages -> _uiState.update { it.copy(isLanguagesOpen = true) }
+            Action.CloseLanguages -> _uiState.update { it.copy(isLanguagesOpen = false) }
+            is Action.ChooseLanguage -> {
+                _uiState.update { it.copy(isLanguagesOpen = false) }
+                languages.choose(action.tag)
+            }
             is Action.CrashReportsChanged -> crashReports?.let { reports ->
                 reports.setEnabled(action.enabled)
                 _uiState.update { it.copy(crashReports = action.enabled) }
@@ -251,6 +263,9 @@ class SettingsViewModel(
         val appleAvailable: Boolean = false,
         /** The credits and licences sheet. */
         val isCreditsOpen: Boolean = false,
+        /** The language picked here (a BCP 47 tag); null follows the phone's language. */
+        val language: String? = null,
+        val isLanguagesOpen: Boolean = false,
         /** The crash reports switch; null hides it (the build has no Crashlytics). */
         val crashReports: Boolean? = null,
         val message: UiText? = null,
@@ -284,6 +299,11 @@ class SettingsViewModel(
         data object DismissMessage : Action
         data object OpenCredits : Action
         data object CloseCredits : Action
+        data object OpenLanguages : Action
+        data object CloseLanguages : Action
+
+        /** Null follows the phone's language again. */
+        data class ChooseLanguage(val tag: String?) : Action
         data class CrashReportsChanged(val enabled: Boolean) : Action
 
         sealed interface Notifications : Action {

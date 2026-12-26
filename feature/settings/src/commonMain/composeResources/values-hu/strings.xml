@@ -20,6 +20,8 @@
     <string name="settings_export_failed">Az előző másolatot nem sikerült elkészíteni. Próbáld újra.</string>
     <string name="settings_export_request">Másolat kérése az adataimról</string>
     <string name="settings_export_download">Adataim letöltése</string>
+    <string name="settings_language">Nyelv</string>
+    <string name="settings_language_system">Rendszer alapértelmezése</string>
     <string name="settings_about">Névjegy</string>
     <string name="settings_terms">Felhasználási feltételek</string>
     <string name="settings_privacy_policy">Adatvédelmi tájékoztató</string>

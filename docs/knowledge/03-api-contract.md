@@ -9,7 +9,7 @@ REST over HTTPS, JSON, base path `/v1`.
 ## Conventions
 
 - **Auth:** `Authorization: Bearer <accessToken>` on everything except `/auth/*`, `/legal/*`, `/health` and public share previews.
-- **Language:** `Accept-Language` header selects the locale for error messages and any server-rendered text; falls back to the user's `locale`, then `en`.
+- **Language:** `Accept-Language` header selects the locale for error messages and any server-rendered text; falls back to the user's `locale`, then `en`. The app sends the language it shows (the Settings pick, else the phone's), registers the device again in it and sends `PATCH /me { locale }` when the account's differs, at the start and after each pick (2026-12-26).
 - **Naming:** JSON fields in `camelCase`; paths in `kebab-case`, plural nouns.
 - **IDs:** UUID strings. **Timestamps:** ISO 8601 UTC. **Dates:** `YYYY-MM-DD`. **Coordinates:** `{ "lat": 48.2, "lng": 16.37 }`.
 - **Pagination:** cursor based. Request `?cursor=&limit=` (default 20, max 50). Response `{ "items": [...], "nextCursor": "..." | null }`.

@@ -58,6 +58,8 @@ data class ProfileUpdate(
     val displayName: String? = null,
     val username: String? = null,
     val birthDate: LocalDate? = null,
+    /** The app's language (BCP 47), for what the server sends outside the app: emails. */
+    val locale: String? = null,
 )
 
 /** The minimum age to use Pindover; the server decides, this is for the quick local message. */

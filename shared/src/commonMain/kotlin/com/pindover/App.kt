@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
@@ -39,6 +40,7 @@ import com.pindover.core.common.result.AppResult
 import com.pindover.core.data.account.SignedInStart
 import com.pindover.core.data.billing.ProRepository
 import com.pindover.core.data.config.AppConfigRepository
+import com.pindover.core.data.language.AppLanguageRepository
 import com.pindover.core.data.push.PushNotifications
 import com.pindover.core.data.realtime.LiveUpdates
 import com.pindover.core.data.trips.MarkerRepository
@@ -56,6 +58,7 @@ import com.pindover.core.designsystem.component.LocalPhotoViewerLayer
 import com.pindover.core.designsystem.component.PhotoViewerLayer
 import com.pindover.core.designsystem.component.PhotoViewerLayerHost
 import com.pindover.core.designsystem.component.safeTopAndSides
+import com.pindover.core.designsystem.language.AppLanguageProvider
 import com.pindover.core.designsystem.theme.PindoverTheme
 import com.pindover.core.model.place.AppealItem
 import com.pindover.core.model.place.AppealTarget
@@ -106,9 +109,16 @@ import com.pindover.feature.map.presentation.spotlight.SpotlightRoute
 fun App(onStarted: () -> Unit = {}) {
     val imageLoader = koinInject<ImageLoader>()
     setSingletonImageLoaderFactory { imageLoader }
-    // The server's lists are labelled in the app's language: a new language (Android restarts the screen for it) reads them again.
+    // The language picked in Settings, or the phone's. The phone's own settings can change it too (Android 13+).
+    val languages = koinInject<AppLanguageRepository>()
+    val language by languages.chosen.collectAsState()
+    LifecycleResumeEffect(languages) {
+        languages.reload()
+        onPauseOrDispose {}
+    }
+    // The server's lists are labelled in the app's language: a new language reads them again.
     val appConfig = koinInject<AppConfigRepository>()
-    LaunchedEffect(appConfig) { appConfig.refreshIfLanguageChanged() }
+    LaunchedEffect(appConfig, language) { appConfig.refreshIfLanguageChanged() }
     val config by appConfig.config.collectAsState()
     // A trip I own may be longer with Pro: GET /me says how long (Two worlds, 2026-12-13). Without Pro (also the moment
     // it ends here, before the server is asked again) and before sign-in, app-config's free number.
@@ -117,42 +127,44 @@ fun App(onStarted: () -> Unit = {}) {
     val tripMaxDays = (session as? SessionState.SignedIn)?.account?.tripMaxDays?.takeIf { isPro } ?: config.tripMaxDays
     val sessionEvents = koinInject<SessionEvents>()
     val apiConfig = koinInject<ApiConfig>()
-    PindoverTheme {
-        // The full-screen photo viewer is drawn over every screen, in the same window (see PhotoViewer).
-        val photoViewerLayer = remember { PhotoViewerLayer() }
-        // Links (legal documents and others) open in an in-app browser, not the external one.
-        // Text and icons without a colour of their own take the background's "on" colour everywhere, also where no
-        // Surface, Scaffold or sheet sets one, so nothing falls back to black in dark mode.
-        // Place kinds and report reasons are named (and kinds drawn) from the server's lists, like string resources.
-        CompositionLocalProvider(
-            LocalUriHandler provides rememberInAppUriHandler(),
-            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
-            LocalPlaceKinds provides config.placeKinds,
-            LocalReportReasons provides config.reportReasons,
-            LocalReportNoteMaxChars provides config.reportNoteMaxChars,
-            LocalAppealMaxChars provides config.appealMaxChars,
-            LocalTripMaxDays provides tripMaxDays,
-            LocalLogoAnimations provides config.logoAnimationsEnabled,
-            LocalPhotoViewerLayer provides photoViewerLayer,
-        ) {
-            // Every screen's errors and notes show in one floating banner (see MessageBanner).
-            // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                // A build the server no longer serves asks for an update instead of showing screens that can't load.
-                val updateRequired by sessionEvents.updateRequired.collectAsState()
-                if (updateRequired) {
-                    // Refused at start, before any screen: this is the first one, so the splash goes.
-                    LaunchedEffect(Unit) { onStarted() }
-                    UpdateRequired(apiConfig.storeUrl)
-                } else {
-                    AuthGate(onStarted = onStarted) { MainNavigation() }
+    AppLanguageProvider(language) {
+        PindoverTheme {
+            // The full-screen photo viewer is drawn over every screen, in the same window (see PhotoViewer).
+            val photoViewerLayer = remember { PhotoViewerLayer() }
+            // Links (legal documents and others) open in an in-app browser, not the external one.
+            // Text and icons without a colour of their own take the background's "on" colour everywhere, also where no
+            // Surface, Scaffold or sheet sets one, so nothing falls back to black in dark mode.
+            // Place kinds and report reasons are named (and kinds drawn) from the server's lists, like string resources.
+            CompositionLocalProvider(
+                LocalUriHandler provides rememberInAppUriHandler(),
+                LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+                LocalPlaceKinds provides config.placeKinds,
+                LocalReportReasons provides config.reportReasons,
+                LocalReportNoteMaxChars provides config.reportNoteMaxChars,
+                LocalAppealMaxChars provides config.appealMaxChars,
+                LocalTripMaxDays provides tripMaxDays,
+                LocalLogoAnimations provides config.logoAnimationsEnabled,
+                LocalPhotoViewerLayer provides photoViewerLayer,
+            ) {
+                // Every screen's errors and notes show in one floating banner (see MessageBanner).
+                // The window behind is the theme's background too: a screen shrinking back under another shows no edge.
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    // A build the server no longer serves asks for an update instead of showing screens that can't load.
+                    val updateRequired by sessionEvents.updateRequired.collectAsState()
+                    if (updateRequired) {
+                        // Refused at start, before any screen: this is the first one, so the splash goes.
+                        LaunchedEffect(Unit) { onStarted() }
+                        UpdateRequired(apiConfig.storeUrl)
+                    } else {
+                        AuthGate(onStarted = onStarted) { MainNavigation() }
+                    }
+                    PhotoViewerLayerHost(photoViewerLayer)
+                    MessageBannerHost(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.safeTopAndSides),
+                    )
                 }
-                PhotoViewerLayerHost(photoViewerLayer)
-                MessageBannerHost(
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .windowInsetsPadding(WindowInsets.safeTopAndSides),
-                )
             }
         }
     }
