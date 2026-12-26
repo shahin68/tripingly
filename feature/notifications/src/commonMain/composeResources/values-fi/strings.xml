@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Ilmoitukset</string>
+    <string name="notifications_empty">Ei vielä mitään</string>
+    <string name="notifications_empty_hint">Tykkäykset, kommentit ja kutsut näkyvät täällä.</string>
+    <string name="notifications_error_load">Ilmoituksiasi ei voitu ladata.</string>
+    <string name="notifications_retry">Yritä uudelleen</string>
+    <string name="notifications_unread">Lukemattomat</string>
+    <string name="notifications_clear_all">Tyhjennä kaikki</string>
+    <string name="notifications_clear_title">Tyhjennetäänkö kaikki ilmoitukset?</string>
+    <string name="notifications_clear_message">Vain ilmoitukset poistuvat. Matkasi, kommenttisi ja tykkäyksesi pysyvät ennallaan.</string>
+    <string name="notifications_clear_confirm">Tyhjennä kaikki</string>
+    <string name="notifications_delete">Poista</string>
+    <string name="notifications_error_remove">Poistaminen ei onnistunut.</string>
+    <string name="notifications_error_clear">Ilmoituksiasi ei voitu tyhjentää.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Matkat</string>
+    <string name="tab_explore">Tutki</string>
+    <string name="tab_profile">Profiili</string>
+
+    <string name="tab_trips_title">Omat matkat</string>
+    <string name="update_required_title">Päivitä Pindover</string>
+    <string name="update_required_message">Tämä versio ei voi enää ladata tätä. Päivitä jatkaaksesi.</string>
+    <string name="update_required_button">Päivitä</string>
+</resources>

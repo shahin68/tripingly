@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Sulje</string>
+    <string name="osm_attribution">© OpenStreetMapin tekijät</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Public domain</string>
+    <string name="image_credit_cropped">rajattu</string>
+    <string name="chip_remove">Poista %1$s</string>
+    <string name="common_cancel">Peruuta</string>
+    <string name="like">Tykkää</string>
+    <string name="mark_hot">Merkitse kuumaksi</string>
+    <string name="photo_viewer_close">Sulje</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Kuva %1$d/%2$d</string>
+    <string name="photo_viewer_error_title">Kuvaa ei voitu ladata</string>
+    <string name="photo_viewer_error_message">Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="photo_viewer_uploaded_by">Kuva: @%1$s</string>
+    <string name="photo_by_you">Sinun kuvasi</string>
+    <string name="you">Sinä</string>
+
+    <string name="report_title_named">Ilmoita: %1$s</string>
+    <string name="report_title_user">Ilmoita henkilöstä</string>
+    <string name="report_title_trip">Ilmoita matkasta</string>
+    <string name="report_title_marker">Ilmoita kohteesta</string>
+    <string name="report_title_photo">Ilmoita kuvasta</string>
+    <string name="report_title_comment">Ilmoita kommentista</string>
+    <string name="report_title_place">Ilmoita spotista</string>
+    <string name="report_question_user">Mikä tässä henkilössä on vialla?</string>
+    <string name="report_question_trip">Mikä tässä matkassa on vialla?</string>
+    <string name="report_question_marker">Mikä tässä kohteessa on vialla?</string>
+    <string name="report_question_photo">Mikä tässä kuvassa on vialla?</string>
+    <string name="report_question_comment">Mikä tässä kommentissa on vialla?</string>
+    <string name="report_question_place">Mikä tässä spotissa on vialla?</string>
+    <string name="report_send">Lähetä ilmoitus</string>
+    <string name="report_details">Lisätiedot (valinnainen)</string>
+
+    <string name="appeal_placeholder">Viestisi</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Lähetä valitus</string>
+
+    <string name="common_settings">Asetukset</string>
+    <string name="common_search">Haku</string>
+    <string name="common_back">Takaisin</string>
+    <string name="error_title">Jokin meni vikaan</string>
+    <string name="error_message">Emme voineet ladata tätä. Yritä uudelleen.</string>
+    <string name="error_retry">Yritä uudelleen</string>
+    <string name="loading">Ladataan</string>
+
+    <string name="common_close">Sulje</string>
+    <string name="common_clear">Tyhjennä</string>
+
+    <string name="profile_photo_edit">Vaihda profiilikuva</string>
+    <string name="profile_change_name">Vaihda nimi</string>
+    <string name="profile_photo_choose">Valitse kuva</string>
+    <string name="profile_photo_remove">Poista kuva</string>
+    <string name="trusted_star">Luotettu jäsen</string>
+    <string name="common_get_pro">Hanki Pro</string>
+</resources>
