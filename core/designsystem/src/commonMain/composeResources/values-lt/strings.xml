@@ -1,0 +1,57 @@
+<resources>
+    <string name="common_dismiss">Uždaryti</string>
+    <string name="osm_attribution">© OpenStreetMap bendraautoriai</string>
+    <string name="image_credit_commons">Wikimedia Commons</string>
+    <string name="image_credit_public_domain">Viešasis domenas</string>
+    <string name="image_credit_cropped">apkarpyta</string>
+    <string name="chip_remove">Pašalinti %1$s</string>
+    <string name="common_cancel">Atšaukti</string>
+    <string name="like">Patinka</string>
+    <string name="mark_hot">Pažymėti kaip karštą</string>
+    <string name="photo_viewer_close">Uždaryti</string>
+    <string name="photo_viewer_position">%1$d / %2$d</string>
+    <string name="photo_viewer_photo">Nuotrauka %1$d iš %2$d</string>
+    <string name="photo_viewer_error_title">Nepavyko įkelti šios nuotraukos</string>
+    <string name="photo_viewer_error_message">Patikrink ryšį ir bandyk dar kartą.</string>
+    <string name="photo_viewer_uploaded_by">Nuotrauka: @%1$s</string>
+    <string name="photo_by_you">Tavo nuotrauka</string>
+    <string name="you">Tu</string>
+
+    <string name="report_title_named">Pranešti: %1$s</string>
+    <string name="report_title_user">Pranešti apie asmenį</string>
+    <string name="report_title_trip">Pranešti apie kelionę</string>
+    <string name="report_title_marker">Pranešti apie stotelę</string>
+    <string name="report_title_photo">Pranešti apie nuotrauką</string>
+    <string name="report_title_comment">Pranešti apie komentarą</string>
+    <string name="report_title_place">Pranešti apie spotą</string>
+    <string name="report_question_user">Kas negerai su šiuo asmeniu?</string>
+    <string name="report_question_trip">Kas negerai su šia kelione?</string>
+    <string name="report_question_marker">Kas negerai su šia stotele?</string>
+    <string name="report_question_photo">Kas negerai su šia nuotrauka?</string>
+    <string name="report_question_comment">Kas negerai su šiuo komentaru?</string>
+    <string name="report_question_place">Kas negerai su šiuo spotu?</string>
+    <string name="report_send">Siųsti pranešimą</string>
+    <string name="report_details">Išsamiau (neprivaloma)</string>
+
+    <string name="appeal_placeholder">Tavo žinutė</string>
+    <string name="text_count">%1$d/%2$d</string>
+    <string name="appeal_send">Siųsti apskundimą</string>
+
+    <string name="common_settings">Nustatymai</string>
+    <string name="common_search">Ieškoti</string>
+    <string name="common_back">Atgal</string>
+    <string name="error_title">Kažkas nepavyko</string>
+    <string name="error_message">Nepavyko to įkelti. Bandyk dar kartą.</string>
+    <string name="error_retry">Bandyti dar kartą</string>
+    <string name="loading">Įkeliama</string>
+
+    <string name="common_close">Uždaryti</string>
+    <string name="common_clear">Išvalyti</string>
+
+    <string name="profile_photo_edit">Keisti profilio nuotrauką</string>
+    <string name="profile_change_name">Keisti vardą</string>
+    <string name="profile_photo_choose">Pasirinkti nuotrauką</string>
+    <string name="profile_photo_remove">Pašalinti nuotrauką</string>
+    <string name="trusted_star">Patikimas narys</string>
+    <string name="common_get_pro">Gauti Pro</string>
+</resources>

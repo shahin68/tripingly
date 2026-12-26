@@ -1,0 +1,162 @@
+<resources>
+    <string name="common_ok">Gerai</string>
+    <string name="common_cancel">Atšaukti</string>
+
+    <string name="home_search_placeholder_trips">Ieškoti kelionių…</string>
+    <string name="home_fab_add_trip">Pridėti kelionę</string>
+    <string name="home_list_empty">Kelionių kol kas nėra</string>
+    <string name="home_list_empty_hint">Bakstelėk +, kad suplanuotum pirmąją.</string>
+    <string name="home_list_no_matches">Atitinkančių kelionių nėra</string>
+    <string name="home_list_no_matches_hint">Išbandyk kitą žodį.</string>
+    <string name="home_offline_cached">Nėra interneto ryšio. Tai tavo išsaugotos kelionės. Kad galėtum keisti, prisijunk prie interneto.</string>
+
+    <string name="trip_no_dates">Datų kol kas nėra</string>
+    <string name="trip_private">Privati</string>
+    <string name="trip_hidden">Paslėpta po pranešimų</string>
+    <string name="trip_shared_by">Pasidalijo @%1$s</string>
+    <string name="trip_saved_by">Išsaugota · autorius @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Bendrinama su %1$d žmogumi</item>
+        <item quantity="few">Bendrinama su %1$d žmonėmis</item>
+        <item quantity="many">Bendrinama su %1$d žmogaus</item>
+        <item quantity="other">Bendrinama su %1$d žmonių</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Kelionė gali trukti ne ilgiau kaip %1$d dieną. Pasirink trumpesnį laikotarpį.</item>
+        <item quantity="few">Kelionė gali trukti ne ilgiau kaip %1$d dienas. Pasirink trumpesnį laikotarpį.</item>
+        <item quantity="many">Kelionė gali trukti ne ilgiau kaip %1$d dienos. Pasirink trumpesnį laikotarpį.</item>
+        <item quantity="other">Kelionė gali trukti ne ilgiau kaip %1$d dienų. Pasirink trumpesnį laikotarpį.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Kelionės gali trukti iki %1$d dienos.</item>
+        <item quantity="few">Kelionės gali trukti iki %1$d dienų.</item>
+        <item quantity="many">Kelionės gali trukti iki %1$d dienos.</item>
+        <item quantity="other">Kelionės gali trukti iki %1$d dienų.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d diena</item>
+        <item quantity="few">%1$d dienos</item>
+        <item quantity="many">%1$d dienos</item>
+        <item quantity="other">%1$d dienų</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">%1$d dienos kelionė</item>
+        <item quantity="few">%1$d dienų kelionė</item>
+        <item quantity="many">%1$d dienos kelionė</item>
+        <item quantity="other">%1$d dienų kelionė</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d stotelė</item>
+        <item quantity="few">%1$d stotelės</item>
+        <item quantity="many">%1$d stotelės</item>
+        <item quantity="other">%1$d stotelių</item>
+    </plurals>
+
+    <string name="trip_action_rename">Pervadinti kelionę</string>
+    <string name="trip_action_reschedule">Keisti kelionės datas</string>
+    <string name="trip_action_finished">Baigta kelionė</string>
+    <string name="trip_action_make_private">Padaryti privačią</string>
+    <string name="trip_action_make_public">Padaryti viešą</string>
+    <string name="trip_action_members">Dalyviai</string>
+    <string name="trip_action_share">Bendrinti kelionę</string>
+    <string name="trip_action_delete">Ištrinti kelionę</string>
+    <string name="trip_action_leave">Palikti kelionę</string>
+    <string name="trip_action_remove_saved">Pašalinti iš mano kelionių</string>
+
+    <string name="share_trip_text">Pažiūrėk mano kelionę: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Pažiūrėk mano kelionę: %1$s!</string>
+
+    <string name="create_trip_title">Nauja kelionė</string>
+    <string name="create_trip_name_label">Kelionės pavadinimas</string>
+    <string name="create_trip_button_create">Sukurti kelionę</string>
+    <string name="create_trip_picker_title">Pasirink kelionės datas</string>
+    <string name="create_trip_picker_headline">Pasirink laikotarpį</string>
+    <string name="create_trip_destination_placeholder">Kur? (Neprivaloma)</string>
+    <string name="create_trip_dates_add">Pridėti datas*</string>
+    <string name="create_trip_visibility_public">Vieša</string>
+    <string name="create_trip_visibility_public_hint">Visi Pindover naudotojai gali matyti šią kelionę ir jos planus. Bet kada gali padaryti ją privačią. Vykstančios kelionės nerodomos skiltyje Atrask. Žmonės vis tiek gali jas rasti tavo profilyje.</string>
+    <string name="create_trip_visibility_private_hint">Šią kelionę gali matyti tik tu ir tavo pridėti žmonės. Ji niekur kitur nerodoma.</string>
+    <string name="make_public_title">Padaryti šią kelionę viešą?</string>
+    <string name="create_trip_visibility_private">Privati</string>
+    <string name="create_trip_error_members">Kai kurių draugų nebegalima pridėti, todėl jų žymėjimas panaikintas. Bandyk dar kartą.</string>
+
+    <string name="rename_trip_title">Pervadinti kelionę</string>
+    <string name="rename_trip_button_rename">Pervadinti</string>
+
+    <string name="reschedule_trip_title">Keisti kelionės datas</string>
+    <string name="reschedule_trip_dates_label">Naujos datos</string>
+    <string name="reschedule_trip_button_reschedule">Keisti</string>
+    <string name="reschedule_trip_picker_headline">Pasirink naujas datas</string>
+    <string name="reschedule_error_days_not_empty">Kai kuriose dienose, kurios būtų pašalintos, dar yra stotelių. Pirmiausia ištrink arba perkelk tas stoteles.</string>
+
+    <string name="delete_trip_title">Ištrinti kelionę?</string>
+    <string name="delete_trip_message">„%1$s“ ir visos jos dienos bei stotelės bus ištrintos visiems dalyviams. To negalima atšaukti.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d žmogus redaguoja šią kelionę kartu su tavimi. Ji dings ir jam, su viskuo, ką jis pridėjo.</item>
+        <item quantity="few">%1$d žmonės redaguoja šią kelionę kartu su tavimi. Ji dings ir jiems, su viskuo, ką jie pridėjo.</item>
+        <item quantity="many">%1$d žmogaus redaguoja šią kelionę kartu su tavimi. Ji dings ir jiems, su viskuo, ką jie pridėjo.</item>
+        <item quantity="other">%1$d žmonių redaguoja šią kelionę kartu su tavimi. Ji dings ir jiems, su viskuo, ką jie pridėjo.</item>
+    </plurals>
+    <string name="delete_trip_button">Ištrinti</string>
+    <string name="leave_trip_title">Palikti kelionę?</string>
+    <string name="leave_trip_message">Nebegalėsi matyti ar redaguoti „%1$s“. Savininkas gali tave vėl pridėti.</string>
+    <string name="leave_trip_button">Palikti</string>
+
+    <string name="members_on_trip_title">Šioje kelionėje</string>
+    <string name="members_friends_title">Tavo draugai</string>
+    <string name="members_friends_none">Nebėra draugų, kuriuos galėtum pridėti. Paieška randa bet ką pagal vardą ar @naudotojo vardą.</string>
+    <string name="members_more">Daugiau parinkčių: %1$s</string>
+    <string name="members_add_friend">Pridėti %1$s</string>
+    <string name="members_added">%1$s dalyvauja kelionėje</string>
+    <string name="members_undo">Anuliuoti</string>
+    <string name="members_search">Pridėti žmonių</string>
+    <string name="members_invite_title">Pakviesti nuoroda</string>
+    <string name="members_invite_subtitle">Kiekvienas, turintis nuorodą, prisijungia kaip redaktorius</string>
+    <string name="members_search_hint">Vardas arba @naudotojo vardas</string>
+    <string name="members_search_everyone">Visi Pindover naudotojai</string>
+    <string name="members_search_none">Nieko nerasta</string>
+    <string name="members_status_on_trip">Šioje kelionėje</string>
+    <string name="members_status_asking">Prašo prisijungti</string>
+    <string name="members_error_search">Nepavyko ieškoti žmonių.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d žmogus</item>
+        <item quantity="few">%1$d žmonės</item>
+        <item quantity="many">%1$d žmogaus</item>
+        <item quantity="other">%1$d žmonių</item>
+    </plurals>
+    <string name="members_title">Dalyviai</string>
+    <string name="members_role_owner">Savininkas</string>
+    <string name="members_role_editor">Redaktorius</string>
+    <string name="members_remove">Pašalinti</string>
+    <string name="members_add_button">Pridėti</string>
+    <string name="members_join_requests_title">Prašo prisijungti</string>
+    <string name="members_join_accept">Priimti</string>
+    <string name="members_join_decline">Atmesti</string>
+    <string name="members_invite_share">Bendrinti</string>
+    <string name="members_invite_share_text">Prisijunk prie mano kelionės „%1$s“ Pindover programėlėje: %2$s</string>
+
+    <string name="home_error_load_trips">Nepavyko įkelti tavo kelionių.</string>
+    <string name="home_error_make_public">Nepavyko padaryti kelionės viešos.</string>
+    <string name="home_error_make_private">Nepavyko padaryti kelionės privačios.</string>
+    <string name="home_error_remove_saved">Nepavyko pašalinti kelionės iš tavo kelionių.</string>
+    <string name="members_error_load">Nepavyko įkelti dalyvių.</string>
+    <string name="members_error_load_requests">Nepavyko įkelti prašymų prisijungti.</string>
+    <string name="members_error_answer_request">Nepavyko atsakyti į prašymą prisijungti.</string>
+    <string name="members_error_add">Nepavyko pridėti prie kelionės.</string>
+    <string name="members_error_create_invite">Nepavyko sukurti kvietimo nuorodos.</string>
+    <string name="members_error_remove">Nepavyko pašalinti iš kelionės.</string>
+
+    <string name="home_today">Šiandien · %1$s</string>
+    <string name="home_trip_more">Daugiau parinkčių: %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Praėjusios · %1$d kelionė</item>
+        <item quantity="few">Praėjusios · %1$d kelionės</item>
+        <item quantity="many">Praėjusios · %1$d kelionės</item>
+        <item quantity="other">Praėjusios · %1$d kelionių</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Kelionės pavadinimas*</string>
+    <string name="create_trip_friends_label">Pridėti draugų</string>
+    <string name="leave_trip_message_public">Vis dar gali matyti „%1$s“, kol ji vieša, bet negali jos redaguoti. Savininkas gali tave vėl pridėti.</string>
+    <string name="delete_trip_my_spots_stay">Tavo sukurti spotai lieka tavo Spotuose.</string>
+</resources>

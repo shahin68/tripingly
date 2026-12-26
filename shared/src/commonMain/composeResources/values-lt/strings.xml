@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Kelionės</string>
+    <string name="tab_explore">Atrask</string>
+    <string name="tab_profile">Profilis</string>
+
+    <string name="tab_trips_title">Mano kelionės</string>
+    <string name="update_required_title">Atnaujink Pindover</string>
+    <string name="update_required_message">Ši versija nebegali to įkelti. Atnaujink programėlę, kad galėtum tęsti.</string>
+    <string name="update_required_button">Atnaujinti</string>
+</resources>

@@ -1,0 +1,104 @@
+<resources>
+    <string name="error_no_internet">Nėra interneto ryšio. Patikrink ryšį ir bandyk dar kartą.</string>
+    <string name="error_timeout">Pindover per ilgai neatsako. Bandyk dar kartą.</string>
+    <string name="error_server">Pindover šiuo metu turi problemų. Netrukus bandyk dar kartą.</string>
+    <string name="error_unknown">Kažkas nepavyko. Bandyk dar kartą.</string>
+    <string name="error_not_available">Ši kelionė nepasiekiama.</string>
+    <string name="error_forbidden">Negali keisti šios kelionės.</string>
+    <string name="error_reason_not_available">Ji nepasiekiama.</string>
+    <string name="error_reason_forbidden">Neturi leidimo.</string>
+    <string name="error_try_again">Bandyk dar kartą.</string>
+    <string name="time_ago_just_now">ką tik</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">prieš %1$d minutę</item>
+        <item quantity="few">prieš %1$d minutes</item>
+        <item quantity="many">prieš %1$d minutės</item>
+        <item quantity="other">prieš %1$d minučių</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">prieš %1$d valandą</item>
+        <item quantity="few">prieš %1$d valandas</item>
+        <item quantity="many">prieš %1$d valandos</item>
+        <item quantity="other">prieš %1$d valandų</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">prieš %1$d dieną</item>
+        <item quantity="few">prieš %1$d dienas</item>
+        <item quantity="many">prieš %1$d dienos</item>
+        <item quantity="other">prieš %1$d dienų</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">prieš %1$d savaitę</item>
+        <item quantity="few">prieš %1$d savaites</item>
+        <item quantity="many">prieš %1$d savaitės</item>
+        <item quantity="other">prieš %1$d savaičių</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">prieš %1$d mėnesį</item>
+        <item quantity="few">prieš %1$d mėnesius</item>
+        <item quantity="many">prieš %1$d mėnesio</item>
+        <item quantity="other">prieš %1$d mėnesių</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">prieš %1$d metus</item>
+        <item quantity="few">prieš %1$d metus</item>
+        <item quantity="many">prieš %1$d metų</item>
+        <item quantity="other">prieš %1$d metų</item>
+    </plurals>
+    <string name="trip_when_now">Dabar</string>
+    <string name="trip_when_today">Šiandien</string>
+    <string name="trip_when_tomorrow">Rytoj</string>
+    <string name="trip_when_yesterday">Vakar</string>
+    <string name="trip_when_next_month">Kitą mėnesį</string>
+    <string name="trip_when_in_year">%1$s m.</string>
+    <string name="trip_when_this_winter">Šią žiemą</string>
+    <string name="trip_when_this_spring">Šį pavasarį</string>
+    <string name="trip_when_this_summer">Šią vasarą</string>
+    <string name="trip_when_this_fall">Šį rudenį</string>
+    <string name="trip_when_next_winter">Kitą žiemą</string>
+    <string name="trip_when_next_spring">Kitą pavasarį</string>
+    <string name="trip_when_next_summer">Kitą vasarą</string>
+    <string name="trip_when_next_fall">Kitą rudenį</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">Po %1$d dienos</item>
+        <item quantity="few">Po %1$d dienų</item>
+        <item quantity="many">Po %1$d dienos</item>
+        <item quantity="other">Po %1$d dienų</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">Po %1$d savaitės</item>
+        <item quantity="few">Po %1$d savaičių</item>
+        <item quantity="many">Po %1$d savaitės</item>
+        <item quantity="other">Po %1$d savaičių</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Prieš %1$d dieną</item>
+        <item quantity="few">Prieš %1$d dienas</item>
+        <item quantity="many">Prieš %1$d dienos</item>
+        <item quantity="other">Prieš %1$d dienų</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">Prieš %1$d savaitę</item>
+        <item quantity="few">Prieš %1$d savaites</item>
+        <item quantity="many">Prieš %1$d savaitės</item>
+        <item quantity="other">Prieš %1$d savaičių</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">Prieš %1$d mėnesį</item>
+        <item quantity="few">Prieš %1$d mėnesius</item>
+        <item quantity="many">Prieš %1$d mėnesio</item>
+        <item quantity="other">Prieš %1$d mėnesių</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Prieš %1$d metus</item>
+        <item quantity="few">Prieš %1$d metus</item>
+        <item quantity="many">Prieš %1$d metų</item>
+        <item quantity="other">Prieš %1$d metų</item>
+    </plurals>
+    <string name="time_short_now">dabar</string>
+    <string name="time_short_minutes">%1$d min.</string>
+    <string name="time_short_hours">%1$d val.</string>
+    <string name="time_short_days">%1$d d.</string>
+    <string name="time_short_weeks">%1$d sav.</string>
+    <string name="time_short_years">%1$d m.</string>
+</resources>
