@@ -84,7 +84,7 @@
         <item quantity="one">@%1$s och %2$d till vill gå med</item>
         <item quantity="other">@%1$s och %2$d till vill gå med</item>
     </plurals>
-    <string name="map_owner_profile">@%1$s profil</string>
+    <string name="map_owner_profile">Profil för @%1$s</string>
     <string name="map_report_trip">Rapportera resa</string>
     <string name="map_stop_comment">Kommentera</string>
     <string name="map_stop_report">Rapportera stopp</string>

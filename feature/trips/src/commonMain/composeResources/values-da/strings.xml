@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Annuller</string>
+
+    <string name="home_search_placeholder_trips">Søg efter rejser…</string>
+    <string name="home_fab_add_trip">Tilføj rejse</string>
+    <string name="home_list_empty">Ingen rejser endnu</string>
+    <string name="home_list_empty_hint">Tryk på + for at planlægge din første.</string>
+    <string name="home_list_no_matches">Ingen matchende rejser</string>
+    <string name="home_list_no_matches_hint">Prøv et andet ord.</string>
+    <string name="home_offline_cached">Du er offline. Dette er dine gemte rejser. Opret forbindelse til internettet for at foretage ændringer.</string>
+
+    <string name="trip_no_dates">Ingen datoer endnu</string>
+    <string name="trip_private">Privat</string>
+    <string name="trip_hidden">Skjult efter anmeldelser</string>
+    <string name="trip_shared_by">Delt af @%1$s</string>
+    <string name="trip_saved_by">Gemt · af @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Delt med %1$d person</item>
+        <item quantity="other">Delt med %1$d personer</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">En rejse kan højst vare %1$d dag. Vælg kortere datoer.</item>
+        <item quantity="other">En rejse kan højst vare %1$d dage. Vælg kortere datoer.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Rejser kan vare op til %1$d dag.</item>
+        <item quantity="other">Rejser kan vare op til %1$d dage.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dage</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Rejse på %1$d dag</item>
+        <item quantity="other">Rejse på %1$d dage</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stop</item>
+    </plurals>
+
+    <string name="trip_action_rename">Omdøb rejse</string>
+    <string name="trip_action_reschedule">Skift datoer for rejsen</string>
+    <string name="trip_action_finished">Afsluttet rejse</string>
+    <string name="trip_action_make_private">Gør privat</string>
+    <string name="trip_action_make_public">Gør offentlig</string>
+    <string name="trip_action_members">Medlemmer</string>
+    <string name="trip_action_share">Del rejse</string>
+    <string name="trip_action_delete">Slet rejse</string>
+    <string name="trip_action_leave">Forlad rejse</string>
+    <string name="trip_action_remove_saved">Fjern fra mine rejser</string>
+
+    <string name="share_trip_text">Se min rejse: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Se min rejse: %1$s!</string>
+
+    <string name="create_trip_title">Ny rejse</string>
+    <string name="create_trip_name_label">Rejsens navn</string>
+    <string name="create_trip_button_create">Opret rejse</string>
+    <string name="create_trip_picker_title">Vælg datoer for rejsen</string>
+    <string name="create_trip_picker_headline">Vælg perioden</string>
+    <string name="create_trip_destination_placeholder">Hvorhen? (Valgfrit)</string>
+    <string name="create_trip_dates_add">Tilføj datoer*</string>
+    <string name="create_trip_visibility_public">Offentlig</string>
+    <string name="create_trip_visibility_public_hint">Alle på Pindover kan se denne rejse og dens planer. Du kan gøre den privat når som helst. Igangværende rejser vises ikke i Udforsk. Folk kan stadig finde dem på din profil.</string>
+    <string name="create_trip_visibility_private_hint">Kun du og de personer, du tilføjer, kan se denne rejse. Den vises ingen andre steder.</string>
+    <string name="make_public_title">Gør denne rejse offentlig?</string>
+    <string name="create_trip_visibility_private">Privat</string>
+    <string name="create_trip_error_members">Nogle venner kan ikke længere tilføjes, så de blev fravalgt. Prøv igen.</string>
+
+    <string name="rename_trip_title">Omdøb rejse</string>
+    <string name="rename_trip_button_rename">Omdøb</string>
+
+    <string name="reschedule_trip_title">Skift datoer for rejsen</string>
+    <string name="reschedule_trip_dates_label">Nye datoer</string>
+    <string name="reschedule_trip_button_reschedule">Skift datoer</string>
+    <string name="reschedule_trip_picker_headline">Vælg nye datoer</string>
+    <string name="reschedule_error_days_not_empty">Nogle af de dage, der ville blive fjernet, har stadig stop. Slet eller flyt de stop først.</string>
+
+    <string name="delete_trip_title">Slet rejse?</string>
+    <string name="delete_trip_message">“%1$s” og alle dens dage og stop bliver slettet for alle, der er med. Dette kan ikke fortrydes.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d person redigerer denne rejse sammen med dig. Den forsvinder også for vedkommende, med alt hvad vedkommende har tilføjet.</item>
+        <item quantity="other">%1$d personer redigerer denne rejse sammen med dig. Den forsvinder også for dem, med alt hvad de har tilføjet.</item>
+    </plurals>
+    <string name="delete_trip_button">Slet</string>
+    <string name="leave_trip_title">Forlad rejse?</string>
+    <string name="leave_trip_message">Du kan ikke længere se eller redigere “%1$s”. Ejeren kan tilføje dig igen.</string>
+    <string name="leave_trip_button">Forlad</string>
+
+    <string name="members_on_trip_title">På denne rejse</string>
+    <string name="members_friends_title">Dine venner</string>
+    <string name="members_friends_none">Ikke flere venner at tilføje. Søgning finder hvem som helst med navn eller @brugernavn.</string>
+    <string name="members_more">Mere for %1$s</string>
+    <string name="members_add_friend">Tilføj %1$s</string>
+    <string name="members_added">%1$s er med på rejsen</string>
+    <string name="members_undo">Fortryd</string>
+    <string name="members_search">Tilføj personer</string>
+    <string name="members_invite_title">Inviter med et link</string>
+    <string name="members_invite_subtitle">Alle med linket deltager som redaktør</string>
+    <string name="members_search_hint">Navn eller @brugernavn</string>
+    <string name="members_search_everyone">Alle på Pindover</string>
+    <string name="members_search_none">Ingen fundet</string>
+    <string name="members_status_on_trip">På denne rejse</string>
+    <string name="members_status_asking">Vil gerne deltage</string>
+    <string name="members_error_search">Der kunne ikke søges efter personer.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d personer</item>
+    </plurals>
+    <string name="members_title">Medlemmer</string>
+    <string name="members_role_owner">Ejer</string>
+    <string name="members_role_editor">Redaktør</string>
+    <string name="members_remove">Fjern</string>
+    <string name="members_add_button">Tilføj</string>
+    <string name="members_join_requests_title">Vil gerne deltage</string>
+    <string name="members_join_accept">Accepter</string>
+    <string name="members_join_decline">Afvis</string>
+    <string name="members_invite_share">Del</string>
+    <string name="members_invite_share_text">Deltag i min rejse “%1$s” på Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Dine rejser kunne ikke indlæses.</string>
+    <string name="home_error_make_public">Rejsen kunne ikke gøres offentlig.</string>
+    <string name="home_error_make_private">Rejsen kunne ikke gøres privat.</string>
+    <string name="home_error_remove_saved">Rejsen kunne ikke fjernes fra dine rejser.</string>
+    <string name="members_error_load">Medlemmerne kunne ikke indlæses.</string>
+    <string name="members_error_load_requests">Anmodningerne om at deltage kunne ikke indlæses.</string>
+    <string name="members_error_answer_request">Anmodningen om at deltage kunne ikke besvares.</string>
+    <string name="members_error_add">Personen kunne ikke føjes til rejsen.</string>
+    <string name="members_error_create_invite">Der kunne ikke oprettes et invitationslink.</string>
+    <string name="members_error_remove">Personen kunne ikke fjernes fra rejsen.</string>
+
+    <string name="home_today">I dag · %1$s</string>
+    <string name="home_trip_more">Mere for %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Tidligere · %1$d rejse</item>
+        <item quantity="other">Tidligere · %1$d rejser</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Rejsens navn*</string>
+    <string name="create_trip_friends_label">Tilføj venner</string>
+    <string name="leave_trip_message_public">Du kan stadig se “%1$s”, mens den er offentlig, men du kan ikke redigere den. Ejeren kan tilføje dig igen.</string>
+    <string name="delete_trip_my_spots_stay">Spots, du har lavet, bliver i dine Spots.</string>
+</resources>

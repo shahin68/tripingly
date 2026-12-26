@@ -102,7 +102,7 @@
     <string name="social_error_appeal">Det gick inte att skicka ditt överklagande.</string>
     <string name="social_spot_appeal">Överklaga</string>
     <string name="social_spot_appealed">Överklagad</string>
-    <string name="social_owner_profile">@%1$s profil</string>
+    <string name="social_owner_profile">Profil för @%1$s</string>
     <string name="social_your_profile">Din profil</string>
     <string name="social_kind_all">Alla</string>
     <string name="social_kind_all_hint">Personer, resor och spots från hela världen</string>

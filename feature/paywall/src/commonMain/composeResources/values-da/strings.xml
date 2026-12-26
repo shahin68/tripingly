@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Priserne kunne ikke indlæses. Tjek din forbindelse, og prøv igen.</string>
+    <string name="paywall_retry">Prøv igen</string>
+    <string name="paywall_unavailable">Køb er ikke tilgængelige i denne version af appen.</string>
+    <string name="paywall_welcome">Velkommen til Pindover Pro!</string>
+    <string name="paywall_confirming">Tak! Vi bekræfter dit køb. Pro slås til om et øjeblik.</string>
+    <string name="paywall_pending">Din betaling venter på godkendelse. Pro slås til, når den er betalt.</string>
+    <string name="paywall_nothing_to_restore">Der blev ikke fundet noget tidligere køb af Pindover Pro på denne butikskonto.</string>
+    <string name="paywall_error_purchase">Købet kunne ikke gennemføres.</string>
+    <string name="paywall_error_restore">Dine køb kunne ikke gendannes.</string>
+    <string name="paywall_error_not_allowed">Køb er ikke tilladt på denne enhed eller butikskonto.</string>
+    <string name="paywall_error_no_internet">Ingen internetforbindelse. Tjek din forbindelse, og prøv igen.</string>
+</resources>
