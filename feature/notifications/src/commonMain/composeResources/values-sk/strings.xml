@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Upozornenia</string>
+    <string name="notifications_empty">Zatiaľ nič</string>
+    <string name="notifications_empty_hint">Zobrazia sa tu lajky, komentáre a pozvánky.</string>
+    <string name="notifications_error_load">Nepodarilo sa načítať upozornenia.</string>
+    <string name="notifications_retry">Skúsiť znova</string>
+    <string name="notifications_unread">Neprečítané</string>
+    <string name="notifications_clear_all">Vymazať všetko</string>
+    <string name="notifications_clear_title">Vymazať všetky upozornenia?</string>
+    <string name="notifications_clear_message">Zmiznú len upozornenia. Tvoje výlety, komentáre a lajky zostanú, ako sú.</string>
+    <string name="notifications_clear_confirm">Vymazať všetko</string>
+    <string name="notifications_delete">Odstrániť</string>
+    <string name="notifications_error_remove">Nepodarilo sa ho odstrániť.</string>
+    <string name="notifications_error_clear">Nepodarilo sa vymazať upozornenia.</string>
+</resources>
