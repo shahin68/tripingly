@@ -15,6 +15,9 @@ import java.util.Locale
 actual fun AppLanguageProvider(tag: String?, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
+    // Android 12 and earlier put the phone's language back as the default on every configuration change (a rotation):
+    // set the pick again, as the recipe does, for what reads `Locale.getDefault()` (the API's Accept-Language, dates).
+    if (tag != null) Locale.setDefault(Locale.forLanguageTag(tag))
     val localizedConfiguration = remember(configuration, tag) {
         Configuration(configuration).apply { tag?.let { setLocale(Locale.forLanguageTag(it)) } }
     }

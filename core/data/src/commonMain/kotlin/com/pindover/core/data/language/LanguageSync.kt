@@ -8,6 +8,9 @@ import com.pindover.core.model.account.SessionState
 import com.pindover.core.network.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -29,9 +32,12 @@ internal class LanguageSync(
     fun start() {
         if (listening != null) return
         listening = scope.launch {
-            languages.chosen.collect {
+            // Each pick, and each account signed in (also the next one after a sign-out, without a restart).
+            val signedIn = session.session.map { (it as? SessionState.SignedIn)?.account?.id }.distinctUntilChanged()
+            combine(languages.chosen, signedIn) { _, userId -> userId }.collect { userId ->
                 // Registers again only when the language differs from the last registration.
                 push.start()
+                userId ?: return@collect
                 val tag = language.tag()
                 val saved = (session.session.value as? SessionState.SignedIn)?.account?.locale ?: return@collect
                 if (saved != tag) account.updateProfile(ProfileUpdate(locale = tag))

@@ -8,17 +8,14 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateIntervalFormatter
-import platform.Foundation.NSLocale
 import platform.Foundation.NSTimeZone
-import platform.Foundation.currentLocale
 import platform.Foundation.defaultTimeZone
-import platform.Foundation.localeIdentifier
 
 internal actual fun formatLocalized(date: LocalDate, skeleton: String): String {
     val nsDate = date.toNSDate() ?: return date.toString()
     val formatter = Formatters.dates.getOrPut(key(skeleton)) {
         NSDateFormatter().apply {
-            locale = NSLocale.currentLocale
+            locale = appLocale()
             setLocalizedDateFormatFromTemplate(skeleton)
         }
     }
@@ -30,7 +27,7 @@ internal actual fun formatLocalizedRange(start: LocalDate, end: LocalDate, skele
     val to = end.toNSDate() ?: return end.toString()
     val formatter = Formatters.ranges.getOrPut(key(skeleton)) {
         NSDateIntervalFormatter().apply {
-            locale = NSLocale.currentLocale
+            locale = appLocale()
             dateTemplate = skeleton
         }
     }
@@ -47,7 +44,7 @@ private object Formatters {
     val ranges = HashMap<String, NSDateIntervalFormatter>()
 }
 
-private fun key(skeleton: String) = "${NSLocale.currentLocale.localeIdentifier}|${NSTimeZone.defaultTimeZone.name}|$skeleton"
+private fun key(skeleton: String) = "${appLocaleIdentifier()}|${NSTimeZone.defaultTimeZone.name}|$skeleton"
 
 private fun LocalDate.toNSDate(): NSDate? = NSCalendar.currentCalendar.dateFromComponents(
     NSDateComponents().apply {

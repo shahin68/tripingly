@@ -117,3 +117,9 @@ private fun LanguageSheetPreview() {
 private fun LanguageSheetDarkPreview() {
     PindoverTheme(darkTheme = true) { Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { LanguageSheet(chosen = null, onChoose = {}, onClose = {}) } }
 }
+
+@Preview(widthDp = 800, heightDp = 360)
+@Composable
+private fun LanguageSheetLandscapePreview() {
+    PindoverTheme(darkTheme = true) { Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) { LanguageSheet(chosen = "hu", onChoose = {}, onClose = {}) } }
+}

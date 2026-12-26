@@ -81,6 +81,20 @@ class LanguageSyncTest {
     }
 
     @Test
+    fun theNextAccountAfterASignOutIsCheckedToo() = runTest {
+        signIn()
+        LanguageSync(languages, AppLanguage { store.shown }, backend, account, push, backgroundScope).start()
+        runCurrent()
+        backend.signOut()
+        runCurrent()
+        store.phone = "fr"
+        signIn()
+        runCurrent()
+        assertEquals(listOf(ProfileUpdate(locale = "fr")), updates)
+        assertEquals("fr", accountLocale())
+    }
+
+    @Test
     fun anAccountInAnotherLanguageIsCorrectedAtTheStart() = runTest {
         signIn()
         store.phone = "de-AT"
