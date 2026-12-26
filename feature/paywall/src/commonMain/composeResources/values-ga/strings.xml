@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Níorbh fhéidir na praghsanna a lódáil. Seiceáil do cheangal agus bain triail eile as.</string>
+    <string name="paywall_retry">Bain triail eile as</string>
+    <string name="paywall_unavailable">Níl ceannacháin ar fáil sa leagan seo den aip.</string>
+    <string name="paywall_welcome">Fáilte go Pindover Pro!</string>
+    <string name="paywall_confirming">Go raibh maith agat! Táimid ag deimhniú do cheannaigh. Cuirfear Pro ar siúl i gceann nóiméid.</string>
+    <string name="paywall_pending">Tá d’íocaíocht ag fanacht le ceadú. Cuirfear Pro ar siúl nuair a bheidh sí íoctha.</string>
+    <string name="paywall_nothing_to_restore">Níor aimsíodh aon cheannach Pindover Pro roimhe seo ar an gcuntas siopa seo.</string>
+    <string name="paywall_error_purchase">Níorbh fhéidir an ceannach a chríochnú.</string>
+    <string name="paywall_error_restore">Níorbh fhéidir do cheannacháin a athchóiriú.</string>
+    <string name="paywall_error_not_allowed">Ní cheadaítear ceannacháin ar an ngléas seo ná ar an gcuntas siopa seo.</string>
+    <string name="paywall_error_no_internet">Níl ceangal idirlín ann. Seiceáil do cheangal agus bain triail eile as.</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Turais</string>
+    <string name="tab_explore">Taiscéal</string>
+    <string name="tab_profile">Próifíl</string>
+
+    <string name="tab_trips_title">Mo Thurais</string>
+    <string name="update_required_title">Nuashonraigh Pindover</string>
+    <string name="update_required_message">Ní féidir leis an leagan seo é seo a oscailt a thuilleadh. Nuashonraigh chun leanúint ar aghaidh.</string>
+    <string name="update_required_button">Nuashonraigh</string>
+</resources>

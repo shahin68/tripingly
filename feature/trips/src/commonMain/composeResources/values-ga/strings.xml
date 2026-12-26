@@ -1,0 +1,171 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Cealaigh</string>
+
+    <string name="home_search_placeholder_trips">Cuardaigh turais…</string>
+    <string name="home_fab_add_trip">Cuir turas leis</string>
+    <string name="home_list_empty">Níl aon turais fós</string>
+    <string name="home_list_empty_hint">Tapáil + chun do chéad cheann a phleanáil.</string>
+    <string name="home_list_no_matches">Níl aon turais a mheaitseálann</string>
+    <string name="home_list_no_matches_hint">Bain triail as focal eile.</string>
+    <string name="home_offline_cached">Níl tú ceangailte leis an idirlíon. Seo iad do thurais shábháilte. Chun athruithe a dhéanamh, ceangail leis an idirlíon.</string>
+
+    <string name="trip_no_dates">Níl aon dátaí fós</string>
+    <string name="trip_private">Príobháideach</string>
+    <string name="trip_hidden">I bhfolach tar éis tuairiscí</string>
+    <string name="trip_shared_by">Roinnte ag @%1$s</string>
+    <string name="trip_saved_by">Sábháilte · le @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Roinnte le duine amháin</item>
+        <item quantity="two">Roinnte le beirt</item>
+        <item quantity="few">Roinnte le %1$d duine</item>
+        <item quantity="many">Roinnte le %1$d duine</item>
+        <item quantity="other">Roinnte le %1$d duine</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Ní féidir le turas a bheith níos faide ná lá amháin. Roghnaigh dátaí níos giorra.</item>
+        <item quantity="two">Ní féidir le turas a bheith níos faide ná dhá lá. Roghnaigh dátaí níos giorra.</item>
+        <item quantity="few">Ní féidir le turas a bheith níos faide ná %1$d lá. Roghnaigh dátaí níos giorra.</item>
+        <item quantity="many">Ní féidir le turas a bheith níos faide ná %1$d lá. Roghnaigh dátaí níos giorra.</item>
+        <item quantity="other">Ní féidir le turas a bheith níos faide ná %1$d lá. Roghnaigh dátaí níos giorra.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Is féidir le turais suas le lá amháin a mhaireachtáil.</item>
+        <item quantity="two">Is féidir le turais suas le dhá lá a mhaireachtáil.</item>
+        <item quantity="few">Is féidir le turais suas le %1$d lá a mhaireachtáil.</item>
+        <item quantity="many">Is féidir le turais suas le %1$d lá a mhaireachtáil.</item>
+        <item quantity="other">Is féidir le turais suas le %1$d lá a mhaireachtáil.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d lá</item>
+        <item quantity="two">%1$d lá</item>
+        <item quantity="few">%1$d lá</item>
+        <item quantity="many">%1$d lá</item>
+        <item quantity="other">%1$d lá</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Turas lae</item>
+        <item quantity="two">Turas dhá lá</item>
+        <item quantity="few">Turas %1$d lá</item>
+        <item quantity="many">Turas %1$d lá</item>
+        <item quantity="other">Turas %1$d lá</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d stad</item>
+        <item quantity="two">%1$d stad</item>
+        <item quantity="few">%1$d stad</item>
+        <item quantity="many">%1$d stad</item>
+        <item quantity="other">%1$d stad</item>
+    </plurals>
+
+    <string name="trip_action_rename">Athainmnigh an turas</string>
+    <string name="trip_action_reschedule">Athraigh dátaí an turais</string>
+    <string name="trip_action_finished">Turas críochnaithe</string>
+    <string name="trip_action_make_private">Déan príobháideach é</string>
+    <string name="trip_action_make_public">Déan poiblí é</string>
+    <string name="trip_action_members">Baill</string>
+    <string name="trip_action_share">Roinn an turas</string>
+    <string name="trip_action_delete">Scrios an turas</string>
+    <string name="trip_action_leave">Fág an turas</string>
+    <string name="trip_action_remove_saved">Bain de mo thurais</string>
+
+    <string name="share_trip_text">Féach ar mo thuras: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Féach ar mo thuras: %1$s!</string>
+
+    <string name="create_trip_title">Turas nua</string>
+    <string name="create_trip_name_label">Ainm an turais</string>
+    <string name="create_trip_button_create">Cruthaigh turas</string>
+    <string name="create_trip_picker_title">Roghnaigh dátaí an turais</string>
+    <string name="create_trip_picker_headline">Roghnaigh an tréimhse</string>
+    <string name="create_trip_destination_placeholder">Cén áit? (Roghnach)</string>
+    <string name="create_trip_dates_add">Cuir dátaí leis*</string>
+    <string name="create_trip_visibility_public">Poiblí</string>
+    <string name="create_trip_visibility_public_hint">Is féidir le duine ar bith ar Pindover an turas seo agus a phleananna a fheiceáil. Is féidir leat é a dhéanamh príobháideach am ar bith. Ní thaispeántar turais atá ar siúl in Taiscéal. Is féidir le daoine iad a aimsiú ar do phróifíl fós.</string>
+    <string name="create_trip_visibility_private_hint">Ní féidir ach leatsa agus leis na daoine a chuireann tú leis an turas seo a fheiceáil. Ní thaispeántar é in aon áit eile.</string>
+    <string name="make_public_title">An turas seo a dhéanamh poiblí?</string>
+    <string name="create_trip_visibility_private">Príobháideach</string>
+    <string name="create_trip_error_members">Ní féidir roinnt cairde a chur leis a thuilleadh, mar sin baineadh an tic díobh. Bain triail eile as.</string>
+
+    <string name="rename_trip_title">Athainmnigh an turas</string>
+    <string name="rename_trip_button_rename">Athainmnigh</string>
+
+    <string name="reschedule_trip_title">Athraigh dátaí an turais</string>
+    <string name="reschedule_trip_dates_label">Dátaí nua</string>
+    <string name="reschedule_trip_button_reschedule">Athraigh</string>
+    <string name="reschedule_trip_picker_headline">Roghnaigh dátaí nua</string>
+    <string name="reschedule_error_days_not_empty">Tá stadanna fós i gcuid de na laethanta a bhainfeá. Scrios nó bog na stadanna sin ar dtús.</string>
+
+    <string name="delete_trip_title">An turas a scriosadh?</string>
+    <string name="delete_trip_message">Scriosfar “%1$s” agus a laethanta agus a stadanna go léir do gach duine ann. Ní féidir é seo a chealú.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">Tá %1$d duine ag cur an turais seo in eagar leat. Imeoidh sé uathu freisin, le gach rud a chuir siad leis.</item>
+        <item quantity="two">Tá %1$d duine ag cur an turais seo in eagar leat. Imeoidh sé uathu freisin, le gach rud a chuir siad leis.</item>
+        <item quantity="few">Tá %1$d duine ag cur an turais seo in eagar leat. Imeoidh sé uathu freisin, le gach rud a chuir siad leis.</item>
+        <item quantity="many">Tá %1$d duine ag cur an turais seo in eagar leat. Imeoidh sé uathu freisin, le gach rud a chuir siad leis.</item>
+        <item quantity="other">Tá %1$d duine ag cur an turais seo in eagar leat. Imeoidh sé uathu freisin, le gach rud a chuir siad leis.</item>
+    </plurals>
+    <string name="delete_trip_button">Scrios</string>
+    <string name="leave_trip_title">An turas a fhágáil?</string>
+    <string name="leave_trip_message">Ní fheicfidh tú “%1$s” ná ní chuirfidh tú in eagar é a thuilleadh. Is féidir leis an úinéir thú a chur leis arís.</string>
+    <string name="leave_trip_button">Fág</string>
+
+    <string name="members_on_trip_title">Ar an turas seo</string>
+    <string name="members_friends_title">Do chairde</string>
+    <string name="members_friends_none">Níl aon chairde fágtha le cur leis. Aimsíonn an cuardach aon duine de réir ainm nó @ainm úsáideora.</string>
+    <string name="members_more">Tuilleadh do %1$s</string>
+    <string name="members_add_friend">Cuir %1$s leis</string>
+    <string name="members_added">Tá %1$s ar an turas</string>
+    <string name="members_undo">Cealaigh</string>
+    <string name="members_search">Cuir daoine leis</string>
+    <string name="members_invite_title">Tabhair cuireadh le nasc</string>
+    <string name="members_invite_subtitle">Glacann duine ar bith a bhfuil an nasc acu páirt mar eagarthóir</string>
+    <string name="members_search_hint">Ainm nó @ainm úsáideora</string>
+    <string name="members_search_everyone">Gach duine ar Pindover</string>
+    <string name="members_search_none">Níor aimsíodh aon duine</string>
+    <string name="members_status_on_trip">Ar an turas seo</string>
+    <string name="members_status_asking">Ag iarraidh páirt a ghlacadh</string>
+    <string name="members_error_search">Níorbh fhéidir daoine a chuardach.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d duine</item>
+        <item quantity="two">%1$d duine</item>
+        <item quantity="few">%1$d duine</item>
+        <item quantity="many">%1$d duine</item>
+        <item quantity="other">%1$d duine</item>
+    </plurals>
+    <string name="members_title">Baill</string>
+    <string name="members_role_owner">Úinéir</string>
+    <string name="members_role_editor">Eagarthóir</string>
+    <string name="members_remove">Bain</string>
+    <string name="members_add_button">Cuir leis</string>
+    <string name="members_join_requests_title">Ag iarraidh páirt a ghlacadh</string>
+    <string name="members_join_accept">Glac leis</string>
+    <string name="members_join_decline">Diúltaigh</string>
+    <string name="members_invite_share">Roinn</string>
+    <string name="members_invite_share_text">Glac páirt i mo thuras “%1$s” ar Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Níorbh fhéidir do thurais a lódáil.</string>
+    <string name="home_error_make_public">Níorbh fhéidir an turas a dhéanamh poiblí.</string>
+    <string name="home_error_make_private">Níorbh fhéidir an turas a dhéanamh príobháideach.</string>
+    <string name="home_error_remove_saved">Níorbh fhéidir an turas a bhaint de do thurais.</string>
+    <string name="members_error_load">Níorbh fhéidir na baill a lódáil.</string>
+    <string name="members_error_load_requests">Níorbh fhéidir na hiarratais páirt a ghlacadh a lódáil.</string>
+    <string name="members_error_answer_request">Níorbh fhéidir an t-iarratas páirt a ghlacadh a fhreagairt.</string>
+    <string name="members_error_add">Níorbh fhéidir iad a chur leis an turas.</string>
+    <string name="members_error_create_invite">Níorbh fhéidir nasc cuiridh a chruthú.</string>
+    <string name="members_error_remove">Níorbh fhéidir iad a bhaint den turas.</string>
+
+    <string name="home_today">Inniu · %1$s</string>
+    <string name="home_trip_more">Tuilleadh do %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Caite · %1$d turas</item>
+        <item quantity="two">Caite · %1$d turas</item>
+        <item quantity="few">Caite · %1$d turas</item>
+        <item quantity="many">Caite · %1$d turas</item>
+        <item quantity="other">Caite · %1$d turas</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Ainm an turais*</string>
+    <string name="create_trip_friends_label">Cuir cairde leis</string>
+    <string name="leave_trip_message_public">Is féidir leat “%1$s” a fheiceáil fós fad is atá sé poiblí, ach ní féidir leat é a chur in eagar. Is féidir leis an úinéir thú a chur leis arís.</string>
+    <string name="delete_trip_my_spots_stay">Fanann na spotaí a rinne tú i do Spotaí.</string>
+</resources>

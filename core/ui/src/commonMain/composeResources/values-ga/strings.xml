@@ -1,0 +1,116 @@
+<resources>
+    <string name="error_no_internet">Níl ceangal idirlín ann. Seiceáil do cheangal agus bain triail eile as.</string>
+    <string name="error_timeout">Tá Pindover rófhada ag freagairt. Bain triail eile as.</string>
+    <string name="error_server">Tá fadhb ag Pindover faoi láthair. Bain triail eile as ar ball.</string>
+    <string name="error_unknown">Chuaigh rud éigin mícheart. Bain triail eile as.</string>
+    <string name="error_not_available">Níl an turas seo ar fáil.</string>
+    <string name="error_forbidden">Ní féidir leat an turas seo a athrú.</string>
+    <string name="error_reason_not_available">Níl sé ar fáil.</string>
+    <string name="error_reason_forbidden">Níl cead agat.</string>
+    <string name="error_try_again">Bain triail eile as.</string>
+    <string name="time_ago_just_now">díreach anois</string>
+    <plurals name="time_ago_minutes">
+        <item quantity="one">nóiméad ó shin</item>
+        <item quantity="two">dhá nóiméad ó shin</item>
+        <item quantity="few">%1$d nóiméad ó shin</item>
+        <item quantity="many">%1$d nóiméad ó shin</item>
+        <item quantity="other">%1$d nóiméad ó shin</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="one">uair an chloig ó shin</item>
+        <item quantity="two">dhá uair an chloig ó shin</item>
+        <item quantity="few">%1$d uair an chloig ó shin</item>
+        <item quantity="many">%1$d uair an chloig ó shin</item>
+        <item quantity="other">%1$d uair an chloig ó shin</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="one">lá ó shin</item>
+        <item quantity="two">dhá lá ó shin</item>
+        <item quantity="few">%1$d lá ó shin</item>
+        <item quantity="many">%1$d lá ó shin</item>
+        <item quantity="other">%1$d lá ó shin</item>
+    </plurals>
+    <plurals name="time_ago_weeks">
+        <item quantity="one">seachtain ó shin</item>
+        <item quantity="two">dhá sheachtain ó shin</item>
+        <item quantity="few">%1$d seachtaine ó shin</item>
+        <item quantity="many">%1$d seachtaine ó shin</item>
+        <item quantity="other">%1$d seachtain ó shin</item>
+    </plurals>
+    <plurals name="time_ago_months">
+        <item quantity="one">mí ó shin</item>
+        <item quantity="two">dhá mhí ó shin</item>
+        <item quantity="few">%1$d mí ó shin</item>
+        <item quantity="many">%1$d mí ó shin</item>
+        <item quantity="other">%1$d mí ó shin</item>
+    </plurals>
+    <plurals name="time_ago_years">
+        <item quantity="one">bliain ó shin</item>
+        <item quantity="two">dhá bhliain ó shin</item>
+        <item quantity="few">%1$d bliana ó shin</item>
+        <item quantity="many">%1$d bliana ó shin</item>
+        <item quantity="other">%1$d bliain ó shin</item>
+    </plurals>
+    <string name="trip_when_now">Anois</string>
+    <string name="trip_when_today">Inniu</string>
+    <string name="trip_when_tomorrow">Amárach</string>
+    <string name="trip_when_yesterday">Inné</string>
+    <string name="trip_when_next_month">An mhí seo chugainn</string>
+    <string name="trip_when_in_year">In %1$s</string>
+    <string name="trip_when_this_winter">An geimhreadh seo</string>
+    <string name="trip_when_this_spring">An t-earrach seo</string>
+    <string name="trip_when_this_summer">An samhradh seo</string>
+    <string name="trip_when_this_fall">An fómhar seo</string>
+    <string name="trip_when_next_winter">An geimhreadh seo chugainn</string>
+    <string name="trip_when_next_spring">An t-earrach seo chugainn</string>
+    <string name="trip_when_next_summer">An samhradh seo chugainn</string>
+    <string name="trip_when_next_fall">An fómhar seo chugainn</string>
+    <plurals name="trip_when_in_days">
+        <item quantity="one">I gceann lae</item>
+        <item quantity="two">I gceann dhá lá</item>
+        <item quantity="few">I gceann %1$d lá</item>
+        <item quantity="many">I gceann %1$d lá</item>
+        <item quantity="other">I gceann %1$d lá</item>
+    </plurals>
+    <plurals name="trip_when_in_weeks">
+        <item quantity="one">I gceann seachtaine</item>
+        <item quantity="two">I gceann dhá sheachtain</item>
+        <item quantity="few">I gceann %1$d seachtaine</item>
+        <item quantity="many">I gceann %1$d seachtaine</item>
+        <item quantity="other">I gceann %1$d seachtain</item>
+    </plurals>
+    <plurals name="trip_when_days_ago">
+        <item quantity="one">Lá ó shin</item>
+        <item quantity="two">Dhá lá ó shin</item>
+        <item quantity="few">%1$d lá ó shin</item>
+        <item quantity="many">%1$d lá ó shin</item>
+        <item quantity="other">%1$d lá ó shin</item>
+    </plurals>
+    <plurals name="trip_when_weeks_ago">
+        <item quantity="one">An tseachtain seo caite</item>
+        <item quantity="two">Dhá sheachtain ó shin</item>
+        <item quantity="few">%1$d seachtaine ó shin</item>
+        <item quantity="many">%1$d seachtaine ó shin</item>
+        <item quantity="other">%1$d seachtain ó shin</item>
+    </plurals>
+    <plurals name="trip_when_months_ago">
+        <item quantity="one">An mhí seo caite</item>
+        <item quantity="two">Dhá mhí ó shin</item>
+        <item quantity="few">%1$d mí ó shin</item>
+        <item quantity="many">%1$d mí ó shin</item>
+        <item quantity="other">%1$d mí ó shin</item>
+    </plurals>
+    <plurals name="trip_when_years_ago">
+        <item quantity="one">Anuraidh</item>
+        <item quantity="two">Dhá bhliain ó shin</item>
+        <item quantity="few">%1$d bliana ó shin</item>
+        <item quantity="many">%1$d bliana ó shin</item>
+        <item quantity="other">%1$d bliain ó shin</item>
+    </plurals>
+    <string name="time_short_now">anois</string>
+    <string name="time_short_minutes">%1$d nóim.</string>
+    <string name="time_short_hours">%1$d u.</string>
+    <string name="time_short_days">%1$d lá</string>
+    <string name="time_short_weeks">%1$d scht.</string>
+    <string name="time_short_years">%1$d bl.</string>
+</resources>

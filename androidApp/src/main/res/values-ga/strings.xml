@@ -1,0 +1,9 @@
+<resources>
+    <string name="notification_group_activity">Gníomhaíocht</string>
+    <string name="notification_channel_comments">Tráchtanna ar mo stadanna</string>
+    <string name="notification_channel_added">Mé a chur le turas</string>
+    <string name="notification_channel_changes">Athruithe a rinne daoine eile ar mo thurais</string>
+    <string name="notification_channel_likes">Moltaí</string>
+    <string name="notification_channel_join">Iarratais páirt a ghlacadh i mo thurais</string>
+    <string name="notification_channel_followers">Leantóirí nua</string>
+</resources>
