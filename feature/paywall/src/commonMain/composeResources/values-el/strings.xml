@@ -1,0 +1,14 @@
+<resources>
+    <string name="paywall_title">Pindover Pro</string>
+    <string name="paywall_offers_failed">Δεν ήταν δυνατή η φόρτωση των τιμών. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.</string>
+    <string name="paywall_retry">Δοκίμασε ξανά</string>
+    <string name="paywall_unavailable">Οι αγορές δεν είναι διαθέσιμες σε αυτή την έκδοση της εφαρμογής.</string>
+    <string name="paywall_welcome">Καλώς ήρθες στο Pindover Pro!</string>
+    <string name="paywall_confirming">Ευχαριστούμε! Επιβεβαιώνουμε την αγορά σου. Το Pro ενεργοποιείται σε λίγο.</string>
+    <string name="paywall_pending">Η πληρωμή σου περιμένει έγκριση. Το Pro ενεργοποιείται μόλις πληρωθεί.</string>
+    <string name="paywall_nothing_to_restore">Δεν βρέθηκε προηγούμενη αγορά του Pindover Pro σε αυτόν τον λογαριασμό καταστήματος.</string>
+    <string name="paywall_error_purchase">Δεν ήταν δυνατή η ολοκλήρωση της αγοράς.</string>
+    <string name="paywall_error_restore">Δεν ήταν δυνατή η επαναφορά των αγορών σου.</string>
+    <string name="paywall_error_not_allowed">Οι αγορές δεν επιτρέπονται σε αυτή τη συσκευή ή τον λογαριασμό καταστήματος.</string>
+    <string name="paywall_error_no_internet">Δεν υπάρχει σύνδεση στο διαδίκτυο. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.</string>
+</resources>

@@ -1,0 +1,144 @@
+<resources>
+    <string name="common_ok">OK</string>
+    <string name="common_cancel">Ακύρωση</string>
+
+    <string name="home_search_placeholder_trips">Αναζήτηση ταξιδιών…</string>
+    <string name="home_fab_add_trip">Προσθήκη ταξιδιού</string>
+    <string name="home_list_empty">Δεν υπάρχουν ακόμα ταξίδια</string>
+    <string name="home_list_empty_hint">Πάτησε + για να σχεδιάσεις το πρώτο σου.</string>
+    <string name="home_list_no_matches">Κανένα ταξίδι δεν ταιριάζει</string>
+    <string name="home_list_no_matches_hint">Δοκίμασε άλλη λέξη.</string>
+    <string name="home_offline_cached">Είσαι εκτός σύνδεσης. Αυτά είναι τα αποθηκευμένα ταξίδια σου. Για να κάνεις αλλαγές, συνδέσου στο διαδίκτυο.</string>
+
+    <string name="trip_no_dates">Χωρίς ημερομηνίες ακόμα</string>
+    <string name="trip_private">Ιδιωτικό</string>
+    <string name="trip_hidden">Κρυφό μετά από αναφορές</string>
+    <string name="trip_shared_by">Κοινοποίηση από @%1$s</string>
+    <string name="trip_saved_by">Αποθηκευμένο · από @%1$s</string>
+    <plurals name="trip_shared_with">
+        <item quantity="one">Κοινοποιημένο σε %1$d άτομο</item>
+        <item quantity="other">Κοινοποιημένο σε %1$d άτομα</item>
+    </plurals>
+    <plurals name="trip_error_too_many_days">
+        <item quantity="one">Ένα ταξίδι μπορεί να διαρκεί έως %1$d ημέρα. Διάλεξε μικρότερο διάστημα.</item>
+        <item quantity="other">Ένα ταξίδι μπορεί να διαρκεί έως %1$d ημέρες. Διάλεξε μικρότερο διάστημα.</item>
+    </plurals>
+    <plurals name="create_trip_picker_max_days">
+        <item quantity="one">Τα ταξίδια μπορούν να διαρκούν έως %1$d ημέρα.</item>
+        <item quantity="other">Τα ταξίδια μπορούν να διαρκούν έως %1$d ημέρες.</item>
+    </plurals>
+    <plurals name="trip_day_count">
+        <item quantity="one">%1$d ημέρα</item>
+        <item quantity="other">%1$d ημέρες</item>
+    </plurals>
+    <plurals name="trip_length">
+        <item quantity="one">Ταξίδι %1$d ημέρας</item>
+        <item quantity="other">Ταξίδι %1$d ημερών</item>
+    </plurals>
+    <plurals name="trip_stop_count">
+        <item quantity="one">%1$d στάση</item>
+        <item quantity="other">%1$d στάσεις</item>
+    </plurals>
+
+    <string name="trip_action_rename">Μετονομασία ταξιδιού</string>
+    <string name="trip_action_reschedule">Αλλαγή ημερομηνιών</string>
+    <string name="trip_action_finished">Ολοκληρωμένο ταξίδι</string>
+    <string name="trip_action_make_private">Να γίνει ιδιωτικό</string>
+    <string name="trip_action_make_public">Να γίνει δημόσιο</string>
+    <string name="trip_action_members">Μέλη</string>
+    <string name="trip_action_share">Κοινοποίηση ταξιδιού</string>
+    <string name="trip_action_delete">Διαγραφή ταξιδιού</string>
+    <string name="trip_action_leave">Αποχώρηση από το ταξίδι</string>
+    <string name="trip_action_remove_saved">Αφαίρεση από τα ταξίδια μου</string>
+
+    <string name="share_trip_text">Δες το ταξίδι μου: %1$s (%2$s)!</string>
+    <string name="share_trip_text_no_dates">Δες το ταξίδι μου: %1$s!</string>
+
+    <string name="create_trip_title">Νέο ταξίδι</string>
+    <string name="create_trip_name_label">Όνομα ταξιδιού</string>
+    <string name="create_trip_button_create">Δημιουργία ταξιδιού</string>
+    <string name="create_trip_picker_title">Επίλεξε ημερομηνίες ταξιδιού</string>
+    <string name="create_trip_picker_headline">Διάλεξε το διάστημα</string>
+    <string name="create_trip_destination_placeholder">Πού; (Προαιρετικά)</string>
+    <string name="create_trip_dates_add">Προσθήκη ημερομηνιών*</string>
+    <string name="create_trip_visibility_public">Δημόσιο</string>
+    <string name="create_trip_visibility_public_hint">Όλοι στο Pindover μπορούν να δουν αυτό το ταξίδι και τα σχέδιά του. Μπορείς να το κάνεις ιδιωτικό όποτε θέλεις. Τα ταξίδια σε εξέλιξη δεν εμφανίζονται στην Εξερεύνηση. Οι άλλοι μπορούν να τα βρουν στο προφίλ σου.</string>
+    <string name="create_trip_visibility_private_hint">Μόνο εσύ και τα άτομα που προσθέτεις μπορείτε να δείτε αυτό το ταξίδι. Δεν εμφανίζεται πουθενά αλλού.</string>
+    <string name="make_public_title">Να γίνει δημόσιο αυτό το ταξίδι;</string>
+    <string name="create_trip_visibility_private">Ιδιωτικό</string>
+    <string name="create_trip_error_members">Κάποιοι φίλοι δεν μπορούν πια να προστεθούν, γι’ αυτό αποεπιλέχθηκαν. Δοκίμασε ξανά.</string>
+
+    <string name="rename_trip_title">Μετονομασία ταξιδιού</string>
+    <string name="rename_trip_button_rename">Μετονομασία</string>
+
+    <string name="reschedule_trip_title">Αλλαγή ημερομηνιών</string>
+    <string name="reschedule_trip_dates_label">Νέες ημερομηνίες</string>
+    <string name="reschedule_trip_button_reschedule">Αλλαγή</string>
+    <string name="reschedule_trip_picker_headline">Διάλεξε νέες ημερομηνίες</string>
+    <string name="reschedule_error_days_not_empty">Κάποιες από τις ημέρες που θα αφαιρούνταν έχουν ακόμα στάσεις. Διάγραψε ή μετακίνησε πρώτα αυτές τις στάσεις.</string>
+
+    <string name="delete_trip_title">Διαγραφή ταξιδιού;</string>
+    <string name="delete_trip_message">Το «%1$s» και όλες οι ημέρες και οι στάσεις του θα διαγραφούν για όλους τους συμμετέχοντες. Αυτό δεν αναιρείται.</string>
+    <plurals name="delete_trip_editors_warning">
+        <item quantity="one">%1$d άτομο επεξεργάζεται αυτό το ταξίδι μαζί σου. Θα χαθεί και για εκείνο, μαζί με όσα πρόσθεσε.</item>
+        <item quantity="other">%1$d άτομα επεξεργάζονται αυτό το ταξίδι μαζί σου. Θα χαθεί και για εκείνα, μαζί με όσα πρόσθεσαν.</item>
+    </plurals>
+    <string name="delete_trip_button">Διαγραφή</string>
+    <string name="leave_trip_title">Αποχώρηση από το ταξίδι;</string>
+    <string name="leave_trip_message">Δεν θα μπορείς πια να δεις ή να επεξεργαστείς το «%1$s». Ο κάτοχος μπορεί να σε προσθέσει ξανά.</string>
+    <string name="leave_trip_button">Αποχώρηση</string>
+
+    <string name="members_on_trip_title">Σε αυτό το ταξίδι</string>
+    <string name="members_friends_title">Οι φίλοι σου</string>
+    <string name="members_friends_none">Δεν έμειναν φίλοι για προσθήκη. Η αναζήτηση βρίσκει οποιονδήποτε με το όνομα ή το @όνομα χρήστη.</string>
+    <string name="members_more">Περισσότερα για %1$s</string>
+    <string name="members_add_friend">Προσθήκη %1$s</string>
+    <string name="members_added">Ο χρήστης %1$s είναι στο ταξίδι</string>
+    <string name="members_undo">Αναίρεση</string>
+    <string name="members_search">Προσθήκη ατόμων</string>
+    <string name="members_invite_title">Πρόσκληση με σύνδεσμο</string>
+    <string name="members_invite_subtitle">Όποιος έχει τον σύνδεσμο μπαίνει ως συντάκτης</string>
+    <string name="members_search_hint">Όνομα ή @όνομα χρήστη</string>
+    <string name="members_search_everyone">Όλοι στο Pindover</string>
+    <string name="members_search_none">Δεν βρέθηκε κανείς</string>
+    <string name="members_status_on_trip">Σε αυτό το ταξίδι</string>
+    <string name="members_status_asking">Ζητά να συμμετάσχει</string>
+    <string name="members_error_search">Δεν ήταν δυνατή η αναζήτηση ατόμων.</string>
+    <plurals name="members_count">
+        <item quantity="one">%1$d άτομο</item>
+        <item quantity="other">%1$d άτομα</item>
+    </plurals>
+    <string name="members_title">Μέλη</string>
+    <string name="members_role_owner">Κάτοχος</string>
+    <string name="members_role_editor">Συντάκτης</string>
+    <string name="members_remove">Αφαίρεση</string>
+    <string name="members_add_button">Προσθήκη</string>
+    <string name="members_join_requests_title">Ζητούν να συμμετάσχουν</string>
+    <string name="members_join_accept">Αποδοχή</string>
+    <string name="members_join_decline">Απόρριψη</string>
+    <string name="members_invite_share">Κοινοποίηση</string>
+    <string name="members_invite_share_text">Έλα στο ταξίδι μου «%1$s» στο Pindover: %2$s</string>
+
+    <string name="home_error_load_trips">Δεν ήταν δυνατή η φόρτωση των ταξιδιών σου.</string>
+    <string name="home_error_make_public">Δεν ήταν δυνατό να γίνει δημόσιο το ταξίδι.</string>
+    <string name="home_error_make_private">Δεν ήταν δυνατό να γίνει ιδιωτικό το ταξίδι.</string>
+    <string name="home_error_remove_saved">Δεν ήταν δυνατή η αφαίρεση του ταξιδιού από τα ταξίδια σου.</string>
+    <string name="members_error_load">Δεν ήταν δυνατή η φόρτωση των μελών.</string>
+    <string name="members_error_load_requests">Δεν ήταν δυνατή η φόρτωση των αιτημάτων συμμετοχής.</string>
+    <string name="members_error_answer_request">Δεν ήταν δυνατή η απάντηση στο αίτημα συμμετοχής.</string>
+    <string name="members_error_add">Δεν ήταν δυνατή η προσθήκη στο ταξίδι.</string>
+    <string name="members_error_create_invite">Δεν ήταν δυνατή η δημιουργία συνδέσμου πρόσκλησης.</string>
+    <string name="members_error_remove">Δεν ήταν δυνατή η αφαίρεση από το ταξίδι.</string>
+
+    <string name="home_today">Σήμερα · %1$s</string>
+    <string name="home_trip_more">Περισσότερα για %1$s</string>
+    <plurals name="home_past_count">
+        <item quantity="one">Παλαιότερα · %1$d ταξίδι</item>
+        <item quantity="other">Παλαιότερα · %1$d ταξίδια</item>
+    </plurals>
+
+    <string name="create_trip_name_placeholder">Όνομα ταξιδιού*</string>
+    <string name="create_trip_friends_label">Προσθήκη φίλων</string>
+    <string name="leave_trip_message_public">Μπορείς ακόμα να βλέπεις το «%1$s» όσο είναι δημόσιο, αλλά δεν μπορείς να το επεξεργαστείς. Ο κάτοχος μπορεί να σε προσθέσει ξανά.</string>
+    <string name="delete_trip_my_spots_stay">Τα spot που δημιούργησες μένουν στα Spot σου.</string>
+</resources>

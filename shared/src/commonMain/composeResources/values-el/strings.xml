@@ -1,0 +1,11 @@
+<resources>
+
+    <string name="tab_trips">Ταξίδια</string>
+    <string name="tab_explore">Εξερεύνηση</string>
+    <string name="tab_profile">Προφίλ</string>
+
+    <string name="tab_trips_title">Τα ταξίδια μου</string>
+    <string name="update_required_title">Ενημέρωσε το Pindover</string>
+    <string name="update_required_message">Αυτή η έκδοση δεν μπορεί πια να το φορτώσει. Ενημέρωσε την εφαρμογή για να συνεχίσεις.</string>
+    <string name="update_required_button">Ενημέρωση</string>
+</resources>

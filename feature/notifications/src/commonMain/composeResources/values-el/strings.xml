@@ -1,0 +1,15 @@
+<resources>
+    <string name="notifications_title">Ειδοποιήσεις</string>
+    <string name="notifications_empty">Τίποτα ακόμα</string>
+    <string name="notifications_empty_hint">Εδώ εμφανίζονται «μου αρέσει», σχόλια και προσκλήσεις.</string>
+    <string name="notifications_error_load">Δεν ήταν δυνατή η φόρτωση των ειδοποιήσεών σου.</string>
+    <string name="notifications_retry">Δοκίμασε ξανά</string>
+    <string name="notifications_unread">Μη αναγνωσμένες</string>
+    <string name="notifications_clear_all">Εκκαθάριση όλων</string>
+    <string name="notifications_clear_title">Εκκαθάριση όλων των ειδοποιήσεων;</string>
+    <string name="notifications_clear_message">Χάνονται μόνο οι ειδοποιήσεις. Τα ταξίδια, τα σχόλια και τα «μου αρέσει» σου μένουν όπως είναι.</string>
+    <string name="notifications_clear_confirm">Εκκαθάριση όλων</string>
+    <string name="notifications_delete">Διαγραφή</string>
+    <string name="notifications_error_remove">Δεν ήταν δυνατή η αφαίρεση.</string>
+    <string name="notifications_error_clear">Δεν ήταν δυνατή η εκκαθάριση των ειδοποιήσεών σου.</string>
+</resources>
