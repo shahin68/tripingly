@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -576,6 +578,8 @@ internal fun GoogleSdkMapView(
             // The map takes every touch at once, without waiting to see whether Compose scrolls.
             properties = UIKitInteropProperties(interactionMode = UIKitInteropInteractionMode.NonCooperative),
         )
+        // iOS doesn't tell how wide its back swipe area is.
+        BackSwipeEdge(Alignment.CenterStart, Modifier.width(20.dp))
         AroundRingLayer(
             ring = aroundRing,
             project = { point ->
