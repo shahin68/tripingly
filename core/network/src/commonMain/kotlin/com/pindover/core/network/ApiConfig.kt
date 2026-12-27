@@ -30,7 +30,7 @@ data class ApiConfig(
     }
 
     companion object {
-        private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.pindover"
+        private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.pindover.app"
 
         fun fromBuildConfig(platform: String): ApiConfig = ApiConfig(
             baseUrl = NetworkBuildConfig.BASE_URL.trimEnd('/'),

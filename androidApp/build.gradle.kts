@@ -68,6 +68,8 @@ android {
     }
     buildTypes {
         release {
+            // TODO: sign with the Play upload key once it exists; the debug key only lets release builds run on our phones
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
