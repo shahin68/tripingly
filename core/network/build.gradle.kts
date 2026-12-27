@@ -90,8 +90,13 @@ tasks.matching { it.name.startsWith("ksp") || it.name.endsWith("SourcesJar", ign
     dependsOn(generateApiModels)
 }
 
-// Base URL per environment: -Pbuildkonfig.flavor=local|staging|production (default staging).
-// Production has no domain yet (docs/knowledge/09-open-questions.md).
+// Base URL per environment: release builds (an Android *Release task, or Xcode's Release configuration) use
+// production, every other build staging. -Pbuildkonfig.flavor=local|staging|production picks one by hand.
+if (!hasProperty("buildkonfig.flavor")) {
+    val release = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) } ||
+        providers.environmentVariable("CONFIGURATION").orNull == "Release"
+    extra["buildkonfig.flavor"] = if (release) "production" else "staging"
+}
 buildkonfig {
     packageName = "com.pindover.core.network"
     objectName = "NetworkBuildConfig"
@@ -119,7 +124,7 @@ buildkonfig {
     }
     defaultConfigs("production") {
         buildConfigField(STRING, "ENVIRONMENT", "production")
-        buildConfigField(STRING, "BASE_URL", "")
+        buildConfigField(STRING, "BASE_URL", "https://api.pindover.com/v1")
         buildConfigField(BOOLEAN, "DEVELOPER_SIGN_IN", "false")
         buildConfigField(STRING, "DEV_AUTH_SECRET", "")
     }
