@@ -47,8 +47,6 @@ import com.pindover.core.designsystem.component.AvatarCircle
 import com.pindover.core.designsystem.component.LikeCount
 import com.pindover.core.designsystem.component.LikeButton
 import com.pindover.core.designsystem.component.LikeButtonHeight
-import com.pindover.core.designsystem.component.PhotoImage
-import com.pindover.core.designsystem.component.PhotoSize
 import com.pindover.core.designsystem.component.skeleton
 import com.pindover.core.designsystem.theme.PindoverTheme
 import com.pindover.core.designsystem.theme.spacing
@@ -138,7 +136,7 @@ private fun Cover(trip: Trip, modifier: Modifier) {
     val coverId = trip.coverPhotoId
     val coverUrl = trip.coverThumbUrl
     if (coverId != null && coverUrl != null) {
-        PhotoImage(photoId = coverId, url = coverUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = modifier)
+        CardCover(coverId, trip.coverCardUrl, coverUrl, modifier)
     } else {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             Icon(PindoverIcons.Map, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(PlaceholderIcon))

@@ -25,7 +25,7 @@ Upload several photos in sequence (at most 2 in parallel). Keep an upload queue 
 ## Loading
 
 - Use the project's image loader (Coil 3 if none). Photo URLs are **signed and expire** (about 1 hour): cache by photo ID + size, not by the full URL, and refetch the marker/trip if an image returns 403.
-- Use `thumbUrl` in pins and lists, `displayUrl` in the gallery.
+- Use `thumbUrl` in pins and lists, `coverCardUrl` on Explore's cards (`CardCover`, the thumb while it's null), `displayUrl` in the gallery.
 - Never log photo URLs.
 
 ## Tests

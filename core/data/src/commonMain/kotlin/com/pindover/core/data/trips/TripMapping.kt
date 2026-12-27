@@ -46,6 +46,7 @@ internal fun TripSummaryDto.toTrip() = Trip(
     owner = owner.toUser(),
     coverPhotoId = coverPhotoId,
     coverThumbUrl = coverThumbUrl,
+    coverCardUrl = coverCardUrl,
     dayCount = dayCount.toInt(),
     markerCount = markerCount.toInt(),
     editorCount = editorCount.toInt(),

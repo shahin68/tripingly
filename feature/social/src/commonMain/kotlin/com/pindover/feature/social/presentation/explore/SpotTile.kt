@@ -17,8 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.pindover.core.common.util.NumberUtils
 import com.pindover.core.designsystem.component.BannerCount
 import com.pindover.core.designsystem.component.PhotoBanner
-import com.pindover.core.designsystem.component.PhotoImage
-import com.pindover.core.designsystem.component.PhotoSize
 import com.pindover.core.designsystem.component.PinMark
 import com.pindover.core.designsystem.component.PindoverIcons
 import com.pindover.core.designsystem.component.label
@@ -59,7 +57,7 @@ internal fun SpotTile(place: NearbyPlace, onOpen: () -> Unit, modifier: Modifier
 
 /** The spot's cover filling its tile; null without one. */
 private fun coverOf(place: NearbyPlace): (@Composable BoxScope.() -> Unit)? = place.coverImageId?.let { id ->
-    { PhotoImage(photoId = id, url = place.coverThumbUrl, size = PhotoSize.Thumb, contentDescription = null, modifier = Modifier.fillMaxSize()) }
+    { CardCover(id, place.coverCardUrl, place.coverThumbUrl, Modifier.fillMaxSize()) }
 }
 
 /** "350 m" or "2.4 km" from me. */

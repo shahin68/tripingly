@@ -7566,6 +7566,11 @@
             "nullable": true,
             "description": "First cover photo in the trip (from stage 5)"
           },
+          "coverCardUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The cover at up to 640 px square, the thumbnail's cut, for Explore's cards; signed, valid ≥ 1 h. Null without a cover, and while the worker hasn't made this copy yet: show coverThumbUrl then, cached as a thumbnail"
+          },
           "dayCount": {
             "type": "number"
           },
@@ -10895,6 +10900,11 @@
             "type": "string",
             "nullable": true,
             "description": "Thumbnail of the cover, also drawn in the map pin: the place's photo, or a photo on a stop here in a public trip, with the most likes (no likes needed; ties: the first uploaded); else the place's first Wikimedia Commons image; signed, valid ≥ 1 h"
+          },
+          "coverCardUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "The cover at up to 640 px square, the thumbnail's cut, for Explore's cards; signed, valid ≥ 1 h. Null without a cover, and while the worker hasn't made this copy yet: show coverThumbUrl then, cached as a thumbnail"
           },
           "hotByMe": {
             "type": "boolean",

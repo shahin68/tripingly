@@ -427,6 +427,9 @@ class SocialRepositoryTest {
         assertNull(asked.parameters["lat"])
         // A kind this build doesn't know is skipped.
         assertEquals(listOf("t:t1", "s:p1"), page.items.map { it.key })
+        // The 640 px cover for the cards; a server without it (or before it made the copy) leaves it out.
+        assertEquals("https://r2/pi1/card", page.items.firstNotNullOf { (it as? ExploreItem.SpotItem)?.spot }.coverCardUrl)
+        assertNull(page.items.firstNotNullOf { (it as? ExploreItem.TripItem)?.trip }.trip.coverCardUrl)
         assertEquals("c2", page.nextCursor)
         val spot = (page.items[1] as ExploreItem.SpotItem).spot
         assertEquals("Wien", spot.city)
@@ -519,7 +522,7 @@ class SocialRepositoryTest {
             {"type":"story","trip":null,"spot":null},
             {"type":"spot","trip":null,"spot":{"id":"p1","name":"Stephansdom","category":"attraction","location":{"lat":48.2085,"lng":16.3731},
               "isPindover":true,"hotCount":3,"prominence":90,"hotByMe":true,"coverPhotoId":null,"coverImageId":"pi1","coverSource":"commons",
-              "coverThumbUrl":"https://r2/pi1/thumb","brand":null,"distanceMeters":null,"city":"Wien"}}
+              "coverThumbUrl":"https://r2/pi1/thumb","coverCardUrl":"https://r2/pi1/card","brand":null,"distanceMeters":null,"city":"Wien"}}
           ],"nextCursor":"c2","attribution":"© OpenStreetMap contributors"}"""
     }
 }

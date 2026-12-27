@@ -143,6 +143,8 @@ data class NearbyPlace(
     val coverImageId: String?,
     val coverSource: PlaceImageSource?,
     val coverThumbUrl: String?,
+    /** The cover at 640 px for Explore's cards; null until the server has made it. */
+    val coverCardUrl: String? = null,
     /** From the user; null for a spot found by name without the location. */
     val distanceMeters: Int?,
     /** From OpenStreetMap's address, shown instead of a distance without the location; null when OSM has none. */
