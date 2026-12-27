@@ -8,7 +8,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.windowInsetsEndWidth
+import androidx.compose.foundation.layout.windowInsetsStartWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -528,6 +533,9 @@ actual fun GoogleMapView(
                 }
             }
         }
+        // As wide as the phone's own back swipe area; nothing with three-button navigation.
+        BackSwipeEdge(Alignment.CenterStart, Modifier.windowInsetsStartWidth(WindowInsets.systemGestures))
+        BackSwipeEdge(Alignment.CenterEnd, Modifier.windowInsetsEndWidth(WindowInsets.systemGestures))
         AroundRingLayer(
             ring = aroundRing,
             project = { point ->
