@@ -427,9 +427,9 @@ class SocialRepositoryTest {
         assertNull(asked.parameters["lat"])
         // A kind this build doesn't know is skipped.
         assertEquals(listOf("t:t1", "s:p1"), page.items.map { it.key })
-        // The 640 px cover for the cards; a server without it (or before it made the copy) leaves it out.
+        // The 640 px covers for the cards.
         assertEquals("https://r2/pi1/card", page.items.firstNotNullOf { (it as? ExploreItem.SpotItem)?.spot }.coverCardUrl)
-        assertNull(page.items.firstNotNullOf { (it as? ExploreItem.TripItem)?.trip }.trip.coverCardUrl)
+        assertEquals("https://r2/ph1/card", page.items.firstNotNullOf { (it as? ExploreItem.TripItem)?.trip }.trip.coverCardUrl)
         assertEquals("c2", page.nextCursor)
         val spot = (page.items[1] as ExploreItem.SpotItem).spot
         assertEquals("Wien", spot.city)
@@ -516,7 +516,8 @@ class SocialRepositoryTest {
 
         const val EXPLORE_PAGE = """{"items":[
             {"type":"trip","spot":null,"trip":{"id":"t1","title":"Vienna","startDate":"2026-12-20","endDate":"2026-12-22","visibility":"public",
-              "owner":{"id":"$OTHER","username":"anna","displayName":"Anna"},"role":"viewer","coverPhotoId":null,"coverThumbUrl":null,
+              "owner":{"id":"$OTHER","username":"anna","displayName":"Anna"},"role":"viewer","coverPhotoId":"ph1","coverThumbUrl":"https://r2/ph1/thumb",
+              "coverCardUrl":"https://r2/ph1/card",
               "dayCount":3,"markerCount":2,"editorCount":0,"likeCount":4,"likedByMe":false,"saveCount":1,"savedByMe":false,
               "createdAt":"2026-10-11T09:00:00Z","updatedAt":"2026-10-11T10:00:00Z"}},
             {"type":"story","trip":null,"spot":null},
