@@ -53,6 +53,7 @@ Today `APP_LINK_BASE_URL` (api) is still its default `pindover://app`, so invite
 - [ ] Terms and privacy policy links in onboarding and Settings.
 - [ ] Permission texts (iOS `Info.plist`): location when in use, photo library (only if not using the picker), notifications. Explain why in plain language, localized.
 - [ ] App Store privacy "nutrition label" and Google Play "Data safety" answers match what the app does (the user fills them in; give them the list: name, username, birth date, photos, user content, coarse/precise location used for features and not stored, device token, crash data if any).
+- [ ] iOS privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) lists the same data as the privacy policy and the App Store answers. After the first TestFlight upload, read Apple's email: a missing reason (ITMS-91053) names the function to add. Google Maps' own manifest: check it in Xcode's privacy report (Archive, Generate Privacy Report).
 - [ ] Purchases: restore purchases, subscription terms, links to manage subscriptions (all on the paywall).
 - [ ] RevenueCat: real Play Store and App Store apps and products (`monthly`, `yearly`, `lifetime`) attached to `pindover_pro` and the default offering; production `revenuecat.androidKey` / `revenuecat.iosKey` (not the Test Store key) in the release build; webhook pointed at production with `REVENUECAT_WEBHOOK_AUTH`; `DEV_ACCOUNTS_PRO` off.
 
