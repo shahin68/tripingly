@@ -10,6 +10,7 @@ import com.pindover.crash.FirebaseCrashReports
 import com.pindover.di.initKoin
 import com.pindover.push.AndroidNotificationChannels
 import com.pindover.push.FcmPushMessaging
+import com.google.firebase.FirebaseApp
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.dsl.module
@@ -17,7 +18,8 @@ import org.koin.dsl.module
 class PindoverApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        val hasPush = FcmPushMessaging.initialize(this)
+        // Firebase starts by itself from google-services.json. A build without the file has no push and no crash reports.
+        val hasPush = FirebaseApp.getApps(this).isNotEmpty()
         if (hasPush) AndroidNotificationChannels.create(this)
         val purchases = RevenueCatPurchases.initialize(this)
         initKoin {

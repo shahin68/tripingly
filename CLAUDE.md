@@ -22,6 +22,7 @@ A modular KMP app: `androidApp` and `iosApp` shells, `shared` as the umbrella, `
 | `docs/knowledge/08-decision-log.md` | Before re-deciding anything; append new decisions |
 | `docs/knowledge/09-open-questions.md` | Before building a feature listed there — ask first |
 | `docs/knowledge/10-third-party-services.md` | Adding, changing or paying for any outside service (keep all copies current) |
+| `docs/knowledge/11-android-release-build.md` | R8 on Android: adding a library, anything looked up by name, keep rules, release builds, unreadable crash reports |
 
 ## Non-negotiable rules
 
