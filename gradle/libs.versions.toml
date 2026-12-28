@@ -36,6 +36,7 @@ ktor = "3.6.0"
 coil = "3.5.0"
 firebase-bom = "34.19.0"
 firebase-crashlytics-plugin = "3.0.8"
+google-services-plugin = "4.6.0"
 revenuecat = "10.24.2"
 camerax = "1.6.2"
 ktorfit = "2.7.5"
@@ -130,6 +131,7 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 kotlinxSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 androidxRoom = { id = "androidx.room", version.ref = "room" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "google-services-plugin" }
 firebaseCrashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-plugin" }
 buildkonfig = { id = "com.codingfeline.buildkonfig", version.ref = "buildkonfig" }
 openapiGenerator = { id = "org.openapi.generator", version.ref = "openapi-generator" }

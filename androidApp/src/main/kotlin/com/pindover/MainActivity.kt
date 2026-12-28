@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen().setKeepOnScreenCondition { isStarting }
         enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState?.takeIf { it.getLong(INSTALLED_AT) == installedAt() })
         // Not again after a rotation or process restore.
         if (savedInstanceState == null) openDeepLink(intent)
 
@@ -30,6 +30,17 @@ class MainActivity : ComponentActivity() {
             App(onStarted = { isStarting = false })
         }
     }
+
+    /**
+     * State saved before an app update is dropped: R8 names classes differently in every build, so reading it could crash.
+     * Android mostly drops it by itself, but not always.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong(INSTALLED_AT, installedAt())
+    }
+
+    private fun installedAt() = packageManager.getPackageInfo(packageName, 0).lastUpdateTime
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -40,6 +51,10 @@ class MainActivity : ComponentActivity() {
     private fun openDeepLink(intent: Intent) {
         val link = intent.getStringExtra(PindoverMessagingService.DEEP_LINK) ?: return
         deepLinks.open(DeepLink.parse(link, intent.getStringExtra(PindoverMessagingService.NOTIFICATION_ID)))
+    }
+
+    private companion object {
+        const val INSTALLED_AT = "installedAt"
     }
 }
 

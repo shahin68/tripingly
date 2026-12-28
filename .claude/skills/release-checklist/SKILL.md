@@ -11,9 +11,9 @@ Go through every item; report which pass, which fail, and what the user must do 
 
 - [ ] Production base URL, debug menus off, and no HTTP logging (it only runs in debuggable builds; check the release build is not debuggable).
 - [ ] Google Maps API keys restricted to the app (Android package + SHA-1; iOS bundle ID) and not the same as the debug keys.
-- [ ] Firebase production config files; APNs key uploaded (user).
+- [ ] Firebase production config files (Android: `androidApp/google-services.json` is there, the build log has no "google-services.json is missing"); APNs key uploaded (user).
 - [ ] Version name/code and build number bumped.
-- [ ] Android: R8/ProGuard rules for serialization, Ktor, Socket.IO; release signing config (user holds the keys; replaces the debug key marked with a TODO in `androidApp/build.gradle.kts`).
+- [ ] Android: R8 is on for release builds only (since 2026-12-28; read `docs/knowledge/11-android-release-build.md`) and GitHub builds only debug, so make a release build and click through every screen on a phone: Google sign-in, Explore, maps, photos and camera, a push, the paywall. Release signing config (user holds the keys; replaces the debug key marked with a TODO in `androidApp/build.gradle.kts`).
 
 - [ ] **Evaluate our own Photon and openrouteservice** (Shahin, 2026-12-27): try both self-hosted for Europe, measure RAM, disk, build time and monthly cost, compare with public Photon and the HeiGIT Standard plan (2000 routes a day, shared by staging and production), and bring the numbers to Shahin. Switching is only `PHOTON_BASE_URL` / `ORS_BASE_URL` on the api.
 - [ ] **Re-check every paid service, storage and RAM cost** (Shahin, 2026-11-15) with the review doc (https://claude.ai/artifact/MEB4CZ7y68DDbkWENJnUuC): Railway usage per service and Hobby vs Pro, Postgres volume (5 GB on Hobby) and table sizes, Cloudflare R2 storage and operations vs the free tier, MOTIS transit, self-hosted Photon, FCM, Resend, RevenueCat, openrouteservice, Google Maps billing account. Replace the doc's estimates with measured numbers and bring the totals to Shahin.
@@ -53,6 +53,7 @@ Today `APP_LINK_BASE_URL` (api) is still its default `pindover://app`, so invite
 - [ ] Terms and privacy policy links in onboarding and Settings.
 - [ ] Permission texts (iOS `Info.plist`): location when in use, photo library (only if not using the picker), notifications. Explain why in plain language, localized.
 - [ ] App Store privacy "nutrition label" and Google Play "Data safety" answers match what the app does (the user fills them in; give them the list: name, username, birth date, photos, user content, coarse/precise location used for features and not stored, device token, crash data if any).
+- [ ] iOS privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) lists the same data as the privacy policy and the App Store answers. After the first TestFlight upload, read Apple's email: a missing reason (ITMS-91053) names the function to add. Google Maps' own manifest: check it in Xcode's privacy report (Archive, Generate Privacy Report).
 - [ ] Purchases: restore purchases, subscription terms, links to manage subscriptions (all on the paywall).
 - [ ] RevenueCat: real Play Store and App Store apps and products (`monthly`, `yearly`, `lifetime`) attached to `pindover_pro` and the default offering; production `revenuecat.androidKey` / `revenuecat.iosKey` (not the Test Store key) in the release build; webhook pointed at production with `REVENUECAT_WEBHOOK_AUTH`; `DEV_ACCOUNTS_PRO` off.
 

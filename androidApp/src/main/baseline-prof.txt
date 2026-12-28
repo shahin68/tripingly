@@ -1,0 +1,7 @@
+# Compiled when the app is installed, so the first opens are as smooth as later ones: Explore, the people sheet and the maps.
+HSPLcom/pindover/feature/social/**->**(**)**
+Lcom/pindover/feature/social/**;
+HSPLcom/pindover/feature/map/**->**(**)**
+Lcom/pindover/feature/map/**;
+HSPLcom/google/maps/android/compose/**->**(**)**
+Lcom/google/maps/android/compose/**;

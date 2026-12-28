@@ -1,9 +1,11 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.googleServices)
     alias(libs.plugins.firebaseCrashlytics)
 }
 
@@ -15,10 +17,6 @@ val localProperties = Properties().apply {
 }
 val mapsApiKey = localProperties.getProperty("MAPS_API_KEY") ?: ""
 
-// Firebase (push, Crashlytics) from the values in google-services.json, which stays out of the repo. Without them
-// (CI, a fresh checkout) the app runs without push and crash reports.
-fun firebaseValue(name: String) = "\"" + (localProperties.getProperty("firebase.$name") ?: "") + "\""
-
 // RevenueCat's public Android key (Test Store key until the Play Store app exists). Without it the app
 // has no purchases.
 val revenueCatKey = "\"" + (localProperties.getProperty("revenuecat.androidKey") ?: "") + "\""
@@ -28,6 +26,11 @@ kotlin {
         jvmTarget = JvmTarget.JVM_11
     }
 }
+
+// Firebase (push, Crashlytics) starts from androidApp/google-services.json, which stays out of the repo. Without it (CI, a
+// fresh checkout) the build only warns, and the app has no push and no crash reports.
+googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+
 dependencies {
     implementation(project(":shared"))
     implementation(project(":core:data"))
@@ -55,10 +58,6 @@ android {
         versionCode = 1
         versionName = providers.gradleProperty("pindover.appVersion").get()
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
-        buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseValue("projectId"))
-        buildConfigField("String", "FIREBASE_SENDER_ID", firebaseValue("senderId"))
-        buildConfigField("String", "FIREBASE_APP_ID", firebaseValue("appId"))
-        buildConfigField("String", "FIREBASE_API_KEY", firebaseValue("apiKey"))
         buildConfigField("String", "REVENUECAT_API_KEY", revenueCatKey)
     }
     packaging {
@@ -70,7 +69,8 @@ android {
         release {
             // TODO: sign with the Play upload key once it exists; the debug key only lets release builds run on our phones
             signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -1,10 +1,6 @@
 package com.pindover.push
 
-import android.content.Context
-import com.pindover.BuildConfig
 import com.pindover.core.data.push.PushMessaging
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -27,28 +23,5 @@ internal class FcmPushMessaging : PushMessaging {
 
     fun onNewToken(token: String) {
         tokens.tryEmit(token)
-    }
-
-    companion object {
-        /**
-         * Starts Firebase with the values from `local.properties` (google-services.json isn't in the repo).
-         * False when they're missing: the build has no push.
-         */
-        fun initialize(context: Context): Boolean {
-            val values = listOf(BuildConfig.FIREBASE_PROJECT_ID, BuildConfig.FIREBASE_SENDER_ID, BuildConfig.FIREBASE_APP_ID, BuildConfig.FIREBASE_API_KEY)
-            if (values.any { it.isBlank() }) return false
-            if (FirebaseApp.getApps(context).isEmpty()) {
-                FirebaseApp.initializeApp(
-                    context,
-                    FirebaseOptions.Builder()
-                        .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
-                        .setGcmSenderId(BuildConfig.FIREBASE_SENDER_ID)
-                        .setApplicationId(BuildConfig.FIREBASE_APP_ID)
-                        .setApiKey(BuildConfig.FIREBASE_API_KEY)
-                        .build(),
-                )
-            }
-            return true
-        }
     }
 }

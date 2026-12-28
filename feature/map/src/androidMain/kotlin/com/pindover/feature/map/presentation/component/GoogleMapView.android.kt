@@ -76,6 +76,7 @@ import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -173,6 +174,14 @@ actual fun GoogleMapView(
     // first), so until then the camera jumps instead.
     var isMapLoaded by remember { mutableStateOf(false) }
 
+    // The map first rests once it's drawn, so no card opens over an empty map (Shahin, 2026-12-28). Without internet
+    // Google never says so, then it counts as drawn after a moment.
+    var isMapDrawn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(MAP_DRAWN_WAIT_MILLIS)
+        isMapDrawn = true
+    }
+
     fun reportCamera() {
         val position = cameraPositionState.position
         onCameraMove(
@@ -203,8 +212,8 @@ actual fun GoogleMapView(
     }
 
     // Not while a held pin moves the camera: once it's let go.
-    LaunchedEffect(cameraPositionState.isMoving, isHolding) {
-        if (!cameraPositionState.isMoving && !isHolding) reportCamera()
+    LaunchedEffect(cameraPositionState.isMoving, isHolding, isMapDrawn) {
+        if (isMapDrawn && !cameraPositionState.isMoving && !isHolding) reportCamera()
     }
 
     val uiSettings = remember(isHolding) {
@@ -312,6 +321,7 @@ actual fun GoogleMapView(
             // The first camera report comes before the map can tell its bounds, so the squares around the view load from here.
             onMapLoaded = {
                 isMapLoaded = true
+                isMapDrawn = true
                 reportCamera()
             },
         ) {
@@ -757,6 +767,9 @@ private const val DOT_GAP_WIDTHS = 1.5f
 
 /** A new place pin fades in, as Google's own pins do. */
 private const val PIN_FADE_MILLIS = 250
+
+/** How long a card waits at most for a map that is still being drawn. */
+private const val MAP_DRAWN_WAIT_MILLIS = 1500L
 
 
 /** Between 0 and 1, higher for a better place: liked places by their likes above the others by how well known. */
