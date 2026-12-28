@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -70,7 +71,10 @@ android {
         release {
             // TODO: sign with the Play upload key once it exists; the debug key only lets release builds run on our phones
             signingConfig = signingConfigs.getByName("debug")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // The upload needs a google-services.json, which we don't use. Crash reports stay readable: proguard-rules.pro keeps names.
+            configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
