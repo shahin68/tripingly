@@ -49,6 +49,7 @@ internal fun SpotDto.toNearbyPlace() = NearbyPlace(
         null -> null
     },
     coverThumbUrl = coverThumbUrl,
+    coverCardUrl = coverCardUrl,
     distanceMeters = distanceMeters?.toInt(),
     city = city,
 )

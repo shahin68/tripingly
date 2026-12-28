@@ -21,6 +21,8 @@ data class Trip(
     /** The photo shown as [coverThumbUrl]: images are cached by it, since the URL is re-signed. */
     val coverPhotoId: String? = null,
     val coverThumbUrl: String? = null,
+    /** The cover at 640 px for Explore's cards; null until the server has made it, and for trips kept on the phone. */
+    val coverCardUrl: String? = null,
     val dayCount: Int,
     val markerCount: Int,
     /** People the trip is shared with as editors; the owner isn't counted. */

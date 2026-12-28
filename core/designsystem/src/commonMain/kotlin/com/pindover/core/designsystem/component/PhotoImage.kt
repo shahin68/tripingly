@@ -24,6 +24,9 @@ enum class PhotoSize(internal val key: String) {
     /** 256 px square: pins, strips and lists. */
     Thumb("thumb"),
 
+    /** At most 640 px square, the thumb's cut: Explore's cards (Shahin, 2026-12-28). */
+    Card("card"),
+
     /** At most 1600 px on the long edge: the gallery. */
     Display("display"),
 }
