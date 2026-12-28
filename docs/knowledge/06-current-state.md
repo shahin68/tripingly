@@ -65,7 +65,7 @@ Every module has `commonMain`, plus `androidMain`/`iosMain` only where platform 
 
 | Push (Android) | Firebase Cloud Messaging (`firebase-messaging` through the Firebase BoM) in `androidApp`, started from `local.properties` values instead of `google-services.json` and the Google Services plugin | BoM 34.19.0 |
 | Crash reports (Android) | Firebase Crashlytics (`firebase-crashlytics` through the BoM, Crashlytics Gradle plugin) in `androidApp`, starting with Firebase | plugin 3.0.8 |
-| Release build (Android) | R8 with resource shrinking, names kept (`androidApp/proguard-rules.pro`); Explore, the people sheet and the maps are compiled at install (`androidApp/src/main/baseline-prof.txt`) | with AGP |
+| Release build (Android) | R8 removes unused code and resources, names and line numbers kept (`androidApp/proguard-rules.pro`); Explore, the people sheet and the maps are compiled at install (`androidApp/src/main/baseline-prof.txt`) | with AGP |
 
 Not present yet: detekt/ktlint.
 

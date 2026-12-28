@@ -73,7 +73,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
-            // The upload needs a google-services.json, which we don't use. Crash reports stay readable: proguard-rules.pro keeps names.
+            // The upload needs a google-services.json, which we don't use. proguard-rules.pro keeps crash reports readable without it.
             configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
