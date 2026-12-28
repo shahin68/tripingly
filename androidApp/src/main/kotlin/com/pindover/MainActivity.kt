@@ -32,8 +32,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * Android keeps the state of an open app while it updates. R8 names classes differently in every build, so the new
-     * build can't read it and would crash: after an update the app starts fresh instead.
+     * State saved before an app update is dropped: R8 names classes differently in every build, so reading it could crash.
+     * Android mostly drops it by itself, but not always.
      */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

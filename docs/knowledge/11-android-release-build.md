@@ -23,7 +23,7 @@ No rule needed, checked:
 - **kotlinx.serialization:** DTOs use generated serializers and field names as text. The library's rules cover the rest.
 - **Navigation 3:** our routes are registered with their serializers in `NavConfig`, and their stored names are fixed when compiling.
 - **Ktor, Ktorfit, Room, Coil, CameraX, Firebase, RevenueCat, Credential Manager:** bring their own rules.
-- **Saved screen state** (`rememberSaveable`, the back stack): Android keeps it while the app updates and reads it back by class name, and names change with every build. Rules for each class would never be complete (Compose saves its own enums too), so `MainActivity` drops state that was saved before the last install. The app then starts on Home. After a rotation or a killed process it's restored as always.
+- **Saved screen state** (`rememberSaveable`, the back stack): Android reads it back by class name, and names change with every build. An update normally clears it (checked on Android 11), but [apps have crashed](https://stackoverflow.com/questions/32564217/is-the-android-activity-instancestate-cleaned-during-app-upgrade) on state from the version before. Rules for each class would never be complete (Compose saves its own enums too), so `MainActivity` drops state that was saved before the last install. The app then starts fresh. After a rotation or a killed process it's restored as always.
 - **Enum names stored as text** (`it.name` in DataStore): R8 doesn't change what `name` returns.
 
 ## When you write code
