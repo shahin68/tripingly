@@ -28,7 +28,7 @@ kotlin {
 }
 
 // Firebase (push, Crashlytics) starts from androidApp/google-services.json, which stays out of the repo. Without it (CI, a
-// fresh checkout) debug builds run without push and crash reports, and a release build fails at its mapping upload.
+// fresh checkout) the build only warns, and the app has no push and no crash reports.
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
 dependencies {

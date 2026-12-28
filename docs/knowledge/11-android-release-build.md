@@ -47,7 +47,7 @@ No rule needed, checked:
 
 ## Crash reports
 
-R8 changes names and lines, `mapping.txt` turns them back. The Crashlytics plugin uploads it with every release build, which needs `androidApp/google-services.json` (Firebase console → project settings → the Android app `com.pindover.app`; never committed). The same file starts Firebase. Without it a debug build has no push and no crash reports, and a release build fails at the upload, so an app with unreadable crashes can't be shipped by accident. The Play Console gets its own copy inside the app bundle. Logcat in Android Studio turns the names back by itself.
+R8 changes names and lines, `mapping.txt` turns them back. The Crashlytics plugin uploads it with every release build, which needs `androidApp/google-services.json` (Firebase console → project settings → the Android app `com.pindover.app`; never committed). The same file starts Firebase. Without it the build still succeeds and only prints "File google-services.json is missing", and that app has no push and no crash reports: check for the line before a store upload. The Play Console gets its own copy inside the app bundle. Logcat in Android Studio turns the names back by itself.
 
 ## Compiled at install
 

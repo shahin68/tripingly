@@ -11,7 +11,7 @@ Go through every item; report which pass, which fail, and what the user must do 
 
 - [ ] Production base URL, debug menus off, and no HTTP logging (it only runs in debuggable builds; check the release build is not debuggable).
 - [ ] Google Maps API keys restricted to the app (Android package + SHA-1; iOS bundle ID) and not the same as the debug keys.
-- [ ] Firebase production config files; APNs key uploaded (user).
+- [ ] Firebase production config files (Android: `androidApp/google-services.json` is there, the build log has no "google-services.json is missing"); APNs key uploaded (user).
 - [ ] Version name/code and build number bumped.
 - [ ] Android: R8 is on for release builds only (since 2026-12-28; read `docs/knowledge/11-android-release-build.md`) and GitHub builds only debug, so make a release build and click through every screen on a phone: Google sign-in, Explore, maps, photos and camera, a push, the paywall. Release signing config (user holds the keys; replaces the debug key marked with a TODO in `androidApp/build.gradle.kts`).
 
