@@ -63,9 +63,9 @@ interface PlacesApi {
         @Query("map") map: String? = null,
     ): AppResult<TilesResponseDto, DataError.Network>
 
-    /** One place, with its OpenStreetMap details; [tripId], the trip on screen, is left out of its trips row. */
+    /** One place, with its OpenStreetMap details; [tripId], the trip on screen, is left out of its trips row, [date] (today when null) is the day its opening hours are for. */
     @GET("places/{id}")
-    suspend fun place(@Path("id") id: String, @Query("tripId") tripId: String? = null): AppResult<PlaceDetailDto, DataError.Network>
+    suspend fun place(@Path("id") id: String, @Query("tripId") tripId: String? = null, @Query("date") date: String? = null): AppResult<PlaceDetailDto, DataError.Network>
 
     /**
      * Pindover Pro (`403 PREMIUM_REQUIRED` otherwise): every place within [radiusMeters] (50–5000) of [lat], [lng],

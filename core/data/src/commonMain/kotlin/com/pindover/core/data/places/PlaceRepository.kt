@@ -12,6 +12,7 @@ import com.pindover.core.model.place.PlacesAround
 import com.pindover.core.model.place.PlacesInView
 import com.pindover.core.model.trip.GeoPoint
 import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** Places on the server: search (our places, then OpenStreetMap addresses and cities) and the map's places. */
 interface PlaceRepository {
@@ -50,8 +51,8 @@ interface PlaceRepository {
     /** The [squares] already loaded, without asking the server. */
     suspend fun loadedPlacesIn(squares: Collection<PlaceSquare>): Map<PlaceSquare, PlacesInView>
 
-    /** One place's details; [tripId], the trip on screen, is left out of its "In N other trips" row. */
-    suspend fun place(id: String, tripId: String? = null): AppResult<PlaceDetails, DataError.Network>
+    /** One place's details; [tripId], the trip on screen, is left out of its "In N other trips" row; its opening hours are for [date], today when null. */
+    suspend fun place(id: String, tripId: String? = null, date: LocalDate? = null): AppResult<PlaceDetails, DataError.Network>
 
     /**
      * A place that left the public map (my spot taken off it, or deleted) leaves the squares loaded so far, so no pin

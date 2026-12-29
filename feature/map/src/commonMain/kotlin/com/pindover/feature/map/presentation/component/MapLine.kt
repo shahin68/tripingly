@@ -3,6 +3,7 @@ package com.pindover.feature.map.presentation.component
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,10 +62,34 @@ data class MapLine(
 /** A public transport route's ride in its line's colour, solid, or a walk, dotted (Shahin, 2026-11-15: no edge round them). */
 data class MapLinePart(val points: List<Coordinates>, val color: Color, val isDotted: Boolean)
 
-/** This line in the theme's colours: the plan, which has no colour of its own, takes the stops' colour. */
+/** This line in the theme's colours: the plan, which has no colour of its own, takes the stops' colour, and so do rides without one ([withTransit]). */
 @Composable
-internal fun MapLine.themed(): MapLine =
-    if (style.color.isSpecified) this else copy(style = style.copy(color = MaterialTheme.extendedColors.stop))
+internal fun MapLine.themed(): MapLine {
+    val colors = MaterialTheme.extendedColors
+    return remember(this, colors) {
+        if (style.color.isSpecified) withTransit(colors.transit, colors.onTransit) else copy(style = style.copy(color = colors.stop))
+    }
+}
+
+/** This colour, or the theme's when it is public transport's own slate. */
+@Composable
+internal fun Color.themedTransit(): Color = if (this == MapColors.Transit) MaterialTheme.extendedColors.transit else this
+
+/** This line with its slate, the rides the timetable gives no colour, in [transit], and [onTransit] on it. */
+internal fun MapLine.withTransit(transit: Color, onTransit: Color): MapLine {
+    fun Color.themed() = if (this == MapColors.Transit) transit else this
+    return copy(
+        style = style.copy(color = style.color.themed()),
+        parts = parts.map { it.copy(color = it.color.themed()) },
+        marks = marks.map { mark ->
+            if (mark.color != MapColors.Transit) return@map mark
+            when (mark) {
+                is LineMark.Ring -> mark.copy(color = transit, fill = onTransit)
+                is LineMark.Badge -> mark.copy(color = transit, textColor = onTransit)
+            }
+        },
+    )
+}
 
 /** This line see-through at [alpha] (1: as it is): its colour, its rides' and its marks'. */
 internal fun MapLine.withAlpha(alpha: Float): MapLine = if (alpha >= 1f) this else copy(
@@ -85,12 +110,13 @@ internal fun MapLine.withAlpha(alpha: Float): MapLine = if (alpha >= 1f) this el
 @Immutable
 sealed interface LineMark {
     val position: Coordinates
+    val color: Color
 
-    /** A white circle with a ring in its line's [color]: where a ride gets on or off. */
-    data class Ring(override val position: Coordinates, val color: Color) : LineMark
+    /** A [fill] circle with a ring in its line's [color]: where a ride gets on or off. */
+    data class Ring(override val position: Coordinates, override val color: Color, val fill: Color = Color.White) : LineMark
 
     /** The line's [name] ("U1", "6") on its [color], in a rounded rectangle. */
-    data class Badge(override val position: Coordinates, val name: String, val color: Color, val textColor: Color) : LineMark
+    data class Badge(override val position: Coordinates, val name: String, override val color: Color, val textColor: Color) : LineMark
 }
 
 /** [bearing] in degrees clockwise from north, the way the line runs here. */
@@ -201,14 +227,14 @@ private fun halfway(points: List<Coordinates>): Coordinates {
     return points[points.size / 2]
 }
 
-/** A ring on a public transport line: white inside a [color] ring, a thin white edge round it so it shows on any map. */
-internal fun drawLineRing(color: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
+/** A ring on a public transport line: [fill] inside a [color] ring. */
+internal fun drawLineRing(color: Color, fill: Color, density: Density, layoutDirection: LayoutDirection): ImageBitmap {
     val px = ceil(with(density) { RingSize.toPx() }).toInt()
     val ring = with(density) { RingStroke.toPx() }
     val bitmap = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, layoutDirection, Canvas(bitmap), Size(px.toFloat(), px.toFloat())) {
         drawCircle(color, radius = size.minDimension / 2)
-        drawCircle(Color.White, radius = size.minDimension / 2 - ring)
+        drawCircle(fill, radius = size.minDimension / 2 - ring)
     }
     return bitmap
 }

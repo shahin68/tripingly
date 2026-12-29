@@ -75,6 +75,11 @@ internal val ControlFillDark = Color(0xFF3A403C)
 // A place's pin on the dark map: softer than the secondary grey, so the stops lead.
 internal val MapPlaceDark = Color(0xFF8E9A92)
 
+// A public transport line without a colour of its own in the dark theme: white grey, as our slate all but vanished on the
+// dark map (Shahin, 2026-12-29).
+internal val TransitDark = Color(0xFFD8D8D8)
+internal val OnTransitDark = Color(0xFF141414)
+
 // Glass: the floating bars, sheets and cards (their see-through comes from GlassDefaults.TintAlpha).
 internal val GlassLight = Color(0x9EFFFFFF)
 internal val GlassDark = Color(0x99181A19)
@@ -107,7 +112,7 @@ object MapColors {
     val Car = Color(0xFF3355CC)
     /**
      * Public transport: its rides are drawn in their lines' own colours (Shahin, 2026-11-15); this slate is for a line the
-     * timetable gives no colour, and the route's ends.
+     * timetable gives no colour, and the route's ends. The dark theme lightens it ([ExtendedColors.transit]).
      */
     val Transit = Color(0xFF55606E)
 }

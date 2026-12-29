@@ -2431,6 +2431,17 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "description": "The day the opening hours are for (their season), a stop's trip day; today when left out",
+            "schema": {
+              "format": "date",
+              "example": "2027-07-14",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8924,7 +8935,7 @@
             "type": "string",
             "nullable": true,
             "example": "Mo-Su 08:00-21:00",
-            "description": "OSM opening_hours syntax"
+            "description": "OSM opening_hours syntax, as it is; openingHours of the place is what to show"
           },
           "cuisine": {
             "type": "string",
@@ -9389,6 +9400,16 @@
             "nullable": true,
             "example": "© OpenStreetMap contributors",
             "description": "Set for OSM-derived places"
+          },
+          "openingHours": {
+            "nullable": true,
+            "description": "Null when there are none (added 2026-12-29)",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OpeningHoursDto"
+              }
+            ]
           }
         },
         "required": [
@@ -12412,6 +12433,47 @@
           "nextCursor",
           "attribution"
         ]
+      },
+      "DayHoursDto": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "string",
+            "example": "Mon – Fri"
+          },
+          "hours": {
+            "example": [
+              "07:15 – 13:30",
+              "15:30 – 20:00"
+            ],
+            "description": "More than one with a break, \"Closed\" on closed days",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "days",
+          "hours"
+        ]
+      },
+      "OpeningHoursDto": {
+        "type": "object",
+        "properties": {
+          "schedule": {
+            "description": "Monday to Sunday, public holidays last; there only when every word of the OSM text is understood",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DayHoursDto"
+            }
+          },
+          "text": {
+            "type": "string",
+            "example": "Mon – Sun 06:30 – sunset",
+            "description": "Without a schedule: OSM's text, translated as far as its words are known, a line for each part"
+          }
+        }
       }
     }
   }

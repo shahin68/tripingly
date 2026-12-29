@@ -79,6 +79,7 @@ data class MapState(
 | Along-the-way pin color | soft violet `0xFF8A5AAB` | `AlongTheWayPinColor`, `PlacePins.kt` |
 | Place pin sizes | 18 / 30 / 36 dp by prominence (`pinMediumMinProminence` 60, `pinLargeMinProminence` 95 from the server) | `PinSizes`, `PlacePins.kt` |
 | Route line | by way of travelling: "Jewel": walk emerald `0xFF1E9E6A`, bike amber `0xFFE07B1F`, car sapphire `0xFF3355CC`, solid with no edge (also the mode chip's color), 5 dp, arrows, rounded ends, one 1.2 s streak | `TravelMode.lineColor`, `RouteWidth`, `routeLine()`, `MapLine.kt` |
+| Public transport line | its own colour from the timetable, never changed; without one slate `0xFF55606E` in light, white grey `0xFFD8D8D8` with `0xFF141414` on it in dark (Shahin, 2026-12-29) | `ExtendedColors.transit`, `MapLine.themed` |
 | Direction lines (no route) | slate blue `0xFF3D5A80`, 3 dp, arrows, rounded ends, one 1.2 s streak | `StopPathStyle`, `MAP_LINE_SWEEP_MILLIS`, `StopPath.kt` |
 | Room around a fit's points | 48 dp, inside the map's padding | `FitMargin`, `GoogleMapView.kt` |
 | Camera move and fit time | 180 ms | `CAMERA_MOVE_MILLIS`, `GoogleMapView.kt` |

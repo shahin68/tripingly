@@ -39,6 +39,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import kotlinx.datetime.LocalDate
 
 internal class DefaultPlaceRepository(
     private val api: PlacesApi,
@@ -200,8 +201,8 @@ internal class DefaultPlaceRepository(
         }
     }
 
-    override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> =
-        api.place(id, tripId).map { it.toPlaceDetails(apiConfig) }
+    override suspend fun place(id: String, tripId: String?, date: LocalDate?): AppResult<PlaceDetails, DataError.Network> =
+        api.place(id, tripId, date?.toString()).map { it.toPlaceDetails(apiConfig) }
 
     /**
      * The same place also sits in the kept squares of other zooms, loaded earlier: they take its new look (a new

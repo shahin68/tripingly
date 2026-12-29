@@ -87,6 +87,7 @@ import com.pindover.core.designsystem.component.CountLabelSize
 import com.pindover.core.designsystem.component.CountLabel
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.pindover.feature.map.presentation.component.lineColor
+import com.pindover.feature.map.presentation.component.themedTransit
 import com.pindover.feature.map.presentation.map.EditorMenu
 import com.pindover.feature.map.presentation.map.MapAction
 import com.pindover.feature.map.presentation.map.PointRouteCardState
@@ -199,7 +200,7 @@ private fun StopChips(card: StopsCardState, onAction: (MapAction) -> Unit) {
         shownIds = ids
         if (added.size == 1 && card.stops.last().id in added) listState.animateScrollToItem(card.stops.lastIndex)
     }
-    val legColor = card.route?.mode?.lineColor ?: MaterialTheme.colorScheme.outlineVariant
+    val legColor = card.route?.mode?.lineColor?.themedTransit() ?: MaterialTheme.colorScheme.outlineVariant
     LazyRow(
         state = listState,
         modifier = Modifier.padding(top = RowGap).horizontalFadingEdge(listState).trackOnScreen(onScreen),

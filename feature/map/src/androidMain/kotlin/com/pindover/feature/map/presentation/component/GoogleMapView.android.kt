@@ -481,10 +481,11 @@ actual fun GoogleMapView(
             val halos = remember(density, layoutDirection) { mutableMapOf<Pair<Dp, Color>, BitmapDescriptor>() }
             layers.routeEnds.forEachIndexed { index, end ->
                 key("route-end", index) {
+                    val endColor = end.color.themedTransit()
                     Marker(
                         state = rememberUpdatedMarkerState(position = LatLng(end.position.lat, end.position.lng)),
-                        icon = halos.getOrPut(end.pinSize to end.color) {
-                            BitmapDescriptorFactory.fromBitmap(drawRouteEndHalo(end.pinSize, end.color, density, layoutDirection).asAndroidBitmap())
+                        icon = halos.getOrPut(end.pinSize to endColor) {
+                            BitmapDescriptorFactory.fromBitmap(drawRouteEndHalo(end.pinSize, endColor, density, layoutDirection).asAndroidBitmap())
                         },
                         // Round the circle of the end's pin, above the point's tip.
                         anchor = Offset(0.5f, density.routeEndAnchorY(end.pinSize)),
@@ -505,6 +506,7 @@ actual fun GoogleMapView(
                     markers.filter { bounds?.contains(LatLng(it.position.latitude, it.position.longitude)) == true }.mapTo(HashSet()) { it.id }
                 }
             }
+            val stopHalo = layers.stopHalo?.themedTransit()
             markers.forEach { marker ->
                 key(marker.id, marker.id in stopsOnScreen) {
                     val position = LatLng(marker.position.latitude, marker.position.longitude)
@@ -516,11 +518,11 @@ actual fun GoogleMapView(
                         // Empty until the cover's thumbnail has loaded.
                         marker.coverPhotoId.takeIf { cover != null }.orEmpty(),
                         marker.isNew,
-                        layers.stopHalo ?: Color.Unspecified,
+                        stopHalo ?: Color.Unspecified,
                         state = markerState,
                         title = marker.title.asString(),
                         // The point's tip on the stop (see stopMarkerAnchorY).
-                        anchor = Offset(0.5f, density.stopMarkerAnchorY(cover != null, marker.isNew, layers.stopHalo != null)),
+                        anchor = Offset(0.5f, density.stopMarkerAnchorY(cover != null, marker.isNew, stopHalo != null)),
                         alpha = layers.stopAlpha(marker),
                         // Above the places.
                         zIndex = 1f,
@@ -537,7 +539,7 @@ actual fun GoogleMapView(
                             orderNumber = marker.orderNumber,
                             cover = cover,
                             isNew = marker.isNew,
-                            halo = layers.stopHalo,
+                            halo = stopHalo,
                         )
                     }
                 }
@@ -630,7 +632,7 @@ private fun MapLineView(line: MapLine, alpha: Float) {
             }
             val icon = markIcons.getOrPut(look) {
                 val bitmap = when (mark) {
-                    is LineMark.Ring -> drawLineRing(mark.color, density, layoutDirection)
+                    is LineMark.Ring -> drawLineRing(mark.color, mark.fill, density, layoutDirection)
                     is LineMark.Badge -> drawLineBadge(mark.name, mark.color, mark.textColor, textMeasurer, density, layoutDirection)
                 }
                 BitmapDescriptorFactory.fromBitmap(bitmap.asAndroidBitmap())

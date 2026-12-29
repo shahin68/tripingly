@@ -51,6 +51,7 @@ import com.pindover.core.designsystem.component.topSystemBar
 import com.pindover.core.designsystem.theme.PindoverTheme
 import com.pindover.core.designsystem.theme.spacing
 import com.pindover.core.model.place.GeoBounds
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.ui.UiText
 import com.pindover.feature.map.presentation.component.CameraCommand
@@ -353,7 +354,7 @@ private val PreviewSpot = SpotMapUiState(
         isHot = true,
         hotCount = 42,
         tripCount = 7,
-        openingHours = "Mo-Sa 08:00-21:00",
+        openingHours = OpeningHours(text = "Mon – Sat 08:00 – sunset"),
         website = "cafecentral.wien",
     ),
     isLoading = false,

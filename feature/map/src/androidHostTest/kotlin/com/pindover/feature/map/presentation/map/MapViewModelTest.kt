@@ -1,5 +1,7 @@
 package com.pindover.feature.map.presentation.map
 
+import com.pindover.core.model.place.DayHours
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.feature.map.presentation.map.ui.TransitDirections
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -195,6 +197,7 @@ class MapViewModelTest {
         val detailRequests = mutableListOf<String>()
         /** The trip each details request left out of the place's trips row. */
         val detailTripIds = mutableListOf<String?>()
+        val detailDates = mutableListOf<LocalDate?>()
         /** The rings Around asked for, by radius. */
         val aroundRequests = mutableListOf<Int>()
         /** Answers every ring with this error when set. */
@@ -238,10 +241,11 @@ class MapViewModelTest {
         /** Set: the places' details answer with these flames, as after someone else's tap. */
         var hotOverride: HotState? = null
 
-        override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
+        override suspend fun place(id: String, tripId: String?, date: LocalDate?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             delay(detailsDelayMillis)
             detailTripIds += tripId
+            detailDates += date
             // As the server answers: my own spot's flame is a count only.
             return fake.place(id).map { it.copy(images = images[id].orEmpty(), mySpot = mySpots[id], tripCovers = tripCovers[id].orEmpty(), addedBy = makers[id] ?: it.addedBy, canMarkHot = it.canMarkHot && id !in mySpots) }
                 .map { details -> hotOverride?.let { details.copy(hotByMe = it.hot, hotCount = it.hotCount) } ?: details }
@@ -939,7 +943,7 @@ class MapViewModelTest {
         restOnTarget(viewModel)
         testScheduler.advanceUntilIdle()
         // Its place loads with it, for the credit and the details' hours.
-        assertEquals("Mo-Su 09:00-18:00", viewModel.uiState.value.stopCard?.place?.openingHours)
+        assertEquals(OpeningHours(listOf(DayHours("Every day", listOf("09:00 – 18:00")))), viewModel.uiState.value.stopCard?.place?.openingHours)
 
         viewModel.onAction(MapAction.StopCard.OpenDetails)
         testScheduler.advanceUntilIdle()
@@ -2393,6 +2397,23 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a place's opening hours are asked for the open day`() = runTest(testDispatcher) {
+        val viewModel = viewModel()
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.CameraRest(Coordinates(48.86, 2.32), 15f, PARIS_CENTER))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onAction(MapAction.Days.Select(1))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.MapView.PlacePinClick(viewModel.pin("Louvre")))
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf<LocalDate?>(LocalDate(2024, 1, 1), LocalDate(2024, 1, 2)), places.detailDates)
+    }
+
+    @Test
     fun `a stop's photo swipes from its cover through its photo grid`() = runTest(testDispatcher) {
         places.images["fake-louvre"] = listOf(COMMONS_IMAGE)
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Louvre", LOUVRE, placeId = "fake-louvre"))
@@ -2630,7 +2651,7 @@ class MapViewModelTest {
         assertEquals(15f, viewModel.uiState.value.camera.zoom)
         restOnTarget(viewModel)
         testScheduler.advanceUntilIdle()
-        assertEquals("Mo-Su 09:00-18:00", viewModel.uiState.value.placeCard?.details?.openingHours)
+        assertEquals(OpeningHours(listOf(DayHours("Every day", listOf("09:00 – 18:00")))), viewModel.uiState.value.placeCard?.details?.openingHours)
         assertTrue((backend.refreshTrip(trip.trip.id) as AppResult.Success).data.days[0].markers.isEmpty())
 
         viewModel.onAction(MapAction.PlaceCard.Add)

@@ -85,7 +85,7 @@ internal class MapSelection(
         // A route's end at an address: the server has no place by its id.
         if (place.isAddress) return
         placeDetailsJob = context.scope.launch {
-            placeRepository.place(place.id, context.shownTripId).onSuccess { details ->
+            placeRepository.place(place.id, context.shownTripId, context.activeDay()?.date).onSuccess { details ->
                 context.update { model ->
                     val selection = model.selection as? Selection.Place
                     if (selection?.place?.id == place.id) model.copy(selection = selection.copy(details = details)) else model
@@ -96,7 +96,7 @@ internal class MapSelection(
 
     /** The open place's details again, after someone else changed it; a flame tap still on its way wins. */
     private suspend fun refreshPlace(placeId: String) {
-        val details = (placeRepository.place(placeId, context.shownTripId) as? AppResult.Success)?.data ?: return
+        val details = (placeRepository.place(placeId, context.shownTripId, context.activeDay()?.date) as? AppResult.Success)?.data ?: return
         val isTapping = hotJob?.isActive == true
         if (!isTapping) confirmedHot = placeId to HotState(details.hotByMe, details.hotCount)
         context.update { model ->
@@ -225,7 +225,7 @@ internal class MapSelection(
         // A stop not saved yet has no place (an empty id); it's asked for once the server gives it one (see init).
         if (placeId.isNullOrEmpty() || !loadingStopPlaces.add(placeId)) return
         context.scope.launch {
-            placeRepository.place(placeId, context.shownTripId).onSuccess { details ->
+            placeRepository.place(placeId, context.shownTripId, context.activeDay()?.date).onSuccess { details ->
                 context.update { it.copy(stopPlaces = it.stopPlaces + (placeId to details)) }
             }
             loadingStopPlaces -= placeId
