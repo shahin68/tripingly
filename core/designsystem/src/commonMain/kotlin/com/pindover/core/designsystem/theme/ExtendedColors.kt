@@ -25,6 +25,10 @@ data class ExtendedColors(
     val onStopIcon: Color,
     /** A place's pin (and a hot spot's) on the map: slate grey, softer on the dark map. */
     val place: Color,
+    /** Public transport without a colour of its own ([MapColors.Transit]), white grey in dark; lines' own colours never change. */
+    val transit: Color,
+    /** A line's name on [transit], and the middle of its rings on the map. */
+    val onTransit: Color,
     /** The fill of a tappable pill on a card (a toggle's track, the Leave at and legs buttons): stands out of the card in both themes. */
     val controlFill: Color,
     /** What is picked: a selected chip, the open stop in the plan, the lit filter circle; [onHighlight] on it. */
@@ -64,6 +68,8 @@ internal val LightExtendedColors = ExtendedColors(
     onStop = OnIvyLight,
     onStopIcon = OnIvyLight,
     place = SecondaryLight,
+    transit = MapColors.Transit,
+    onTransit = Color.White,
     controlFill = SurfaceContainerHighLight,
     highlight = HighlightLight,
     onHighlight = OnHighlightLight,
@@ -86,6 +92,8 @@ internal val DarkExtendedColors = ExtendedColors(
     onStop = OnIvyDark,
     onStopIcon = IvyDeepDark,
     place = MapPlaceDark,
+    transit = TransitDark,
+    onTransit = OnTransitDark,
     controlFill = ControlFillDark,
     highlight = HighlightDark,
     onHighlight = OnHighlightDark,

@@ -201,13 +201,13 @@ internal fun LeaveAtButton(leaveAt: LeaveAtState, onAction: (MapAction) -> Unit,
     }
 }
 
-/** A line's name on its own colour (U1 in red), or on slate when the timetable gives none. */
+/** A line's name on its own colour (U1 in red), or on the theme's transit grey when the timetable gives none. */
 @Composable
 private fun LineBadge(line: TransitLine, modifier: Modifier = Modifier) {
     Text(
         text = line.name,
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-        color = line.textColor?.let { Color(it) } ?: Color.White,
+        color = if (line.color == null) MaterialTheme.extendedColors.onTransit else line.textColor?.let { Color(it) } ?: Color.White,
         maxLines = 1,
         modifier = modifier.clip(BadgeShape).background(lineColor(line.color)).padding(horizontal = 6.dp, vertical = 1.dp),
     )
@@ -480,7 +480,8 @@ private val TransitVehicle.icon: Painter
         TransitVehicle.CableCar, TransitVehicle.Other -> PindoverIcons.Transit
     }
 
-private fun lineColor(color: Long?): Color = color?.let { Color(it) } ?: MapColors.Transit
+@Composable
+private fun lineColor(color: Long?): Color = color?.let { Color(it) } ?: MaterialTheme.extendedColors.transit
 
 /** A walk's minutes as a bare number, as the legs row shows them; at least one. */
 private fun wholeMinutes(seconds: Int): Int = (seconds / 60.0).roundToInt().coerceAtLeast(1)

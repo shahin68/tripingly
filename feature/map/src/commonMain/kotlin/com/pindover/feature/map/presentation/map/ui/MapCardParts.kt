@@ -36,6 +36,7 @@ import com.pindover.feature.map.generated.resources.map_route_go_here
 import com.pindover.feature.map.generated.resources.map_route_to_here
 import com.pindover.feature.map.presentation.component.AlongTheWayPinColor
 import com.pindover.feature.map.presentation.component.lineColor
+import com.pindover.feature.map.presentation.component.themedTransit
 import com.pindover.feature.map.presentation.map.PinAdd
 import com.pindover.feature.map.presentation.map.PinRoutesState
 import org.jetbrains.compose.resources.stringResource
@@ -121,7 +122,7 @@ internal fun routeButtons(routes: PinRoutesState, onGoHere: () -> Unit, onRoute:
     val goHere = stringResource(Res.string.map_route_go_here)
     val route = stringResource(if (routes.isRouteTo) Res.string.map_route_to_here else Res.string.map_route_from_here)
     val neutral = JoinedButtonDefaults.neutral()
-    val color = routes.mode.lineColor
+    val color = routes.mode.lineColor.themedTransit()
     val on = JoinedButtonColors(color.copy(alpha = ROUTE_TINT), color)
     val goHereColors = when {
         routes.isGoHereOn -> on

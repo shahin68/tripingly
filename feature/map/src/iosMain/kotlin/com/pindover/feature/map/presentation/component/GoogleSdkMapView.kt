@@ -543,7 +543,7 @@ internal fun GoogleSdkMapView(
             }
             val icon = markIcons.getOrPut(look) {
                 when (mark) {
-                    is LineMark.Ring -> drawLineRing(mark.color, density, layoutDirection)
+                    is LineMark.Ring -> drawLineRing(mark.color, mark.fill, density, layoutDirection)
                     is LineMark.Badge -> drawLineBadge(mark.name, mark.color, mark.textColor, textMeasurer, density, layoutDirection)
                 }.toUIImage(density.density)
             }

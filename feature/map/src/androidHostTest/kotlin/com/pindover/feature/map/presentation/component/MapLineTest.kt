@@ -98,6 +98,18 @@ class MapLineTest {
         val rings = line.marks.filterIsInstance<LineMark.Ring>()
         assertEquals(listOf(stephansdom, prater, prater, opera), rings.map { it.position })
         assertEquals(listOf(Color(0xFFE3000F), Color(0xFFE3000F), MapColors.Transit, MapColors.Transit), rings.map { it.color })
+        // In the dark theme's colours only the line without its own colour changes: ride, rings and badge (Shahin, 2026-12-29).
+        val grey = Color(0xFFD8D8D8)
+        val themed = line.withTransit(transit = grey, onTransit = Color.Black)
+        assertEquals(listOf(MapColors.Walk, Color(0xFFE3000F), grey), themed.parts.map { it.color })
+        assertEquals(grey, themed.style.color)
+        val u1Marks = line.marks.take(3)
+        assertEquals(u1Marks, themed.marks.take(3))
+        assertEquals(
+            listOf(LineMark.Ring(prater, grey, Color.Black), LineMark.Ring(opera, grey, Color.Black)),
+            themed.marks.drop(3).filterIsInstance<LineMark.Ring>(),
+        )
+        assertEquals(listOf(grey to Color.Black), themed.marks.drop(3).filterIsInstance<LineMark.Badge>().map { it.color to it.textColor })
         // Steps without lines of their own: the whole route in one colour.
         assertTrue(transitLine(streets, steps.map { it.copy(points = emptyList()) }, listOf(opera, prater)).parts.isEmpty())
     }
