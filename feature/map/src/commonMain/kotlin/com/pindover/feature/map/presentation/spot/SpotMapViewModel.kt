@@ -23,6 +23,7 @@ import com.pindover.core.model.config.AppConfig
 import com.pindover.core.model.place.AppealItem
 import com.pindover.core.model.place.AppealTarget
 import com.pindover.core.model.place.MapPlace
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.social.ReportTarget
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.place.MySpot
@@ -575,7 +576,7 @@ data class SpotState(
     /** A custom spot's description by its maker. */
     val description: String? = null,
     /** Its details, shown under the bar's buttons, so the spot map needs no details sheet (Shahin, 2026-11-24). */
-    val openingHours: String? = null,
+    val openingHours: OpeningHours? = null,
     val website: String? = null,
     /** The bar's Go here and Around, on while they show for the spot. */
     val routes: PinRoutesState = PinRoutesState(),

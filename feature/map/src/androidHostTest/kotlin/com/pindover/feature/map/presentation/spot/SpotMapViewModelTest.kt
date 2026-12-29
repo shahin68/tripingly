@@ -104,7 +104,7 @@ class SpotMapViewModelTest {
         var hot = false
         var community = false
 
-        override suspend fun place(id: String, tripId: String?): AppResult<PlaceDetails, DataError.Network> {
+        override suspend fun place(id: String, tripId: String?, date: LocalDate?): AppResult<PlaceDetails, DataError.Network> {
             detailRequests += id
             // As the server answers: my own spot's flame is a count only.
             return if (failing) AppResult.Error(DataError.Network.NoInternet) else fake.place(id).map {

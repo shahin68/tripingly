@@ -64,14 +64,20 @@ data class PlacesInView(
     val clusters: List<PlaceCluster>,
 )
 
+/** A place's opening hours as the server words them: a [schedule], else a [text], never both. */
+data class OpeningHours(val schedule: List<DayHours>? = null, val text: String? = null)
+
+/** "Mon – Fri" and its times, more than one with a break ("Closed" on closed days). */
+data class DayHours(val days: String, val hours: List<String>)
+
 /** What the place sheet shows beyond the pin. */
 data class PlaceDetails(
     val id: String,
     val name: String,
     val category: PlaceCategory,
     val hotCount: Int,
-    /** OpenStreetMap `opening_hours`, e.g. "Mo-Su 08:00-21:00". */
-    val openingHours: String?,
+    /** Null when there is nothing to show. */
+    val openingHours: OpeningHours?,
     val website: String?,
     /** For the card, the cover first: trip photos people liked here, then Wikimedia Commons images. */
     val images: List<PlaceImage>,

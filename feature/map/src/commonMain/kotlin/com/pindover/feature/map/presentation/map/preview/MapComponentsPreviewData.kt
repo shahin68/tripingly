@@ -1,8 +1,10 @@
 package com.pindover.feature.map.presentation.map.preview
 
 import com.pindover.core.location.model.Coordinates
+import com.pindover.core.model.place.DayHours
 import com.pindover.core.model.place.ImageCredit
 import com.pindover.core.model.place.MapPlace
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.place.PlaceDetails
 import com.pindover.core.model.place.PlaceImage
@@ -57,7 +59,13 @@ internal val previewPlaceDetails = PlaceDetails(
     name = previewPlace.name,
     category = previewPlace.category,
     hotCount = previewPlace.hotCount,
-    openingHours = "Mo-Su 09:00-23:45",
+    openingHours = OpeningHours(
+        schedule = listOf(
+            DayHours("Mon – Fri", listOf("07:15 – 13:30", "15:30 – 20:00")),
+            DayHours("Sat – Sun", listOf("07:30 – 13:30")),
+            DayHours("Public holidays", listOf("Closed")),
+        ),
+    ),
     website = "https://www.toureiffel.paris",
     images = previewPlaceImages,
     showsHot = true,

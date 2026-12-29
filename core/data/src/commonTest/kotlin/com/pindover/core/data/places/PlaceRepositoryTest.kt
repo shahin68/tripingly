@@ -5,9 +5,11 @@ import com.pindover.core.data.config.FakeAppConfigRepository
 import com.pindover.core.model.config.AppConfig
 import com.pindover.core.model.place.Brand
 import com.pindover.core.model.place.CategoryCount
+import com.pindover.core.model.place.DayHours
 import com.pindover.core.model.place.GeoBounds
 import com.pindover.core.model.place.ImageCredit
 import com.pindover.core.model.place.MapPlace
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.place.PlaceDetails
 import com.pindover.core.model.place.PlaceImage
@@ -21,10 +23,12 @@ import com.pindover.core.model.place.SearchResultType
 import com.pindover.core.model.trip.GeoPoint
 import com.pindover.core.model.trip.UserSummary
 import com.pindover.core.network.ApiConfig
+import com.pindover.core.network.NetworkJson
 import com.pindover.core.network.auth.InMemoryTokenStore
 import com.pindover.core.network.auth.SessionEvents
 import com.pindover.core.network.createHttpClient
 import com.pindover.core.network.createKtorfit
+import com.pindover.core.network.model.PlaceDetailDto
 import com.pindover.core.network.places.createPlacesApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -45,6 +49,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.test.Test
@@ -352,12 +357,14 @@ class PlaceRepositoryTest {
     fun `a place's details leave the trip on screen out of its trips row`() = runTest {
         val repository = repository()
 
-        repository.place("p1", tripId = "t1")
+        repository.place("p1", tripId = "t1", date = LocalDate(2027, 7, 14))
         repository.place("p1")
 
         val (onTrip, alone) = requests.map { it.url.parameters }
         assertEquals("t1", onTrip["tripId"])
         assertNull(alone["tripId"])
+        assertEquals("2027-07-14", onTrip["date"])
+        assertNull(alone["date"])
     }
 
     @Test
@@ -395,6 +402,21 @@ class PlaceRepositoryTest {
             MapPlace("p1", "Stephansdom", PlaceCategory("attraction"), GeoPoint(48.2085, 16.3731), isPindover = true, hotCount = 3, prominence = 90, coverImageId = "ph1", coverThumbUrl = "https://r2/ph1/thumb"),
             details.pin,
         )
+    }
+
+    @Test
+    fun `a place's opening hours are a schedule or a text or nothing`() = runTest {
+        fun details(openingHours: String) =
+            NetworkJson.decodeFromString<PlaceDetailDto>(PLACE_DETAIL.replaceFirst("{", "{\"openingHours\": $openingHours,")).toPlaceDetails(config).openingHours
+
+        assertEquals(
+            OpeningHours(schedule = listOf(DayHours("Mo – Fr", listOf("07:15 – 13:30", "15:30 – 20:00")), DayHours("Sa – So", listOf("Geschlossen")))),
+            details("""{"schedule": [{"days": "Mo – Fr", "hours": ["07:15 – 13:30", "15:30 – 20:00"]}, {"days": "Sa – So", "hours": ["Geschlossen"]}]}"""),
+        )
+        assertEquals(OpeningHours(text = "Mo – So 06:30 – Sonnenuntergang"), details("""{"text": "Mo – So 06:30 – Sonnenuntergang"}"""))
+        listOf("null", "{}", """{"schedule": []}""", """{"text": ""}""", """{"schedule": null, "text": null}""").forEach { assertNull(details(it), it) }
+        // A server that doesn't send them yet.
+        assertNull(NetworkJson.decodeFromString<PlaceDetailDto>(PLACE_DETAIL).toPlaceDetails(config).openingHours)
     }
 
     @Test

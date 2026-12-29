@@ -1,5 +1,6 @@
 package com.pindover.feature.map.presentation.map.ui
 
+import androidx.compose.ui.semantics.semantics
 import com.pindover.core.designsystem.component.Gliding
 import com.pindover.core.designsystem.component.GlidingIf
 import androidx.compose.animation.AnimatedContent
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.em
 import com.pindover.core.designsystem.component.PindoverIcons
 import com.pindover.core.designsystem.component.label
 import com.pindover.core.designsystem.component.icon
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.isOnMap
 import com.pindover.core.model.place.PlaceCategory
 import androidx.compose.foundation.clickable
@@ -269,16 +271,35 @@ private fun PinDetails(
  * its opening hours and its website (opens it). Also under the spot map's buttons, which has no details sheet.
  */
 @Composable
-internal fun PlaceFacts(addedBy: AddedBy?, openingHours: String?, website: String?, onOpenProfile: (username: String) -> Unit) {
+internal fun PlaceFacts(addedBy: AddedBy?, openingHours: OpeningHours?, website: String?, onOpenProfile: (username: String) -> Unit) {
     val uriHandler = LocalUriHandler.current
     Gliding(addedBy) { AddedByFact(it, it.spotText(), onOpenProfile) }
-    Gliding(openingHours) { Fact(PindoverIcons.Schedule, "${stringResource(Res.string.map_place_opening_hours)}: $it") }
+    Gliding(openingHours) { hours ->
+        val title = stringResource(Res.string.map_place_opening_hours)
+        Fact(PindoverIcons.Schedule, title, alignment = Alignment.Top, label = { OpeningHoursText(title, hours, it) })
+    }
     Gliding(website) { site ->
         Fact(PindoverIcons.Website, site, onClick = {
             val url = if ("://" in site) site else "https://$site"
             // OpenStreetMap's value may not be a link a browser takes.
             runCatching { uriHandler.openUri(url) }
         })
+    }
+}
+
+/** Its [title], then the days with their hours beside them, or the text it has instead. */
+@Composable
+private fun OpeningHoursText(title: String, openingHours: OpeningHours, modifier: Modifier) {
+    val style = MaterialTheme.typography.bodySmall
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)) {
+        Text(title, style = MaterialTheme.typography.bodyMedium)
+        openingHours.schedule?.forEach { (days, hours) ->
+            // Read out together: "Mon – Fri, 07:15 – 13:30".
+            Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium)) {
+                Text(days, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(DaysWeight))
+                Text(hours.joinToString("\n"), style = style, modifier = Modifier.weight(HoursWeight))
+            }
+        } ?: openingHours.text?.let { Text(it, style = style) }
     }
 }
 
@@ -512,6 +533,7 @@ private fun Fact(
     avatar: UserSummary? = null,
     end: (@Composable () -> Unit)? = null,
     isLoading: Boolean = false,
+    alignment: Alignment.Vertical = Alignment.CenterVertically,
     label: (@Composable (Modifier) -> Unit)? = null,
 ) {
     // The row spans the card, so its tap reaches the card's edges, and its line is a bit shorter than the content on
@@ -525,7 +547,7 @@ private fun Fact(
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = inset, vertical = MaterialTheme.spacing.small),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = alignment,
     ) {
         if (avatar != null) {
             AvatarCircle(avatar, size = AvatarSize.Small)
@@ -561,6 +583,11 @@ private fun Modifier.bleed(inset: Dp) = layout { measurable, constraints ->
 
 private val FactHeight = 48.dp
 private val FactIconSize = 20.dp
+
+/** The days' and the hours' share of an opening hours row, so every row's hours start at the same place. */
+private const val DaysWeight = 2f
+private const val HoursWeight = 3f
+
 private val FactSpinnerInset = 2.dp
 private val FactSpinnerStroke = 2.dp
 

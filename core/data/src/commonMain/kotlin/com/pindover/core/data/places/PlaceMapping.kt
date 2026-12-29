@@ -3,11 +3,14 @@ package com.pindover.core.data.places
 import com.pindover.core.model.place.Brand
 import com.pindover.core.model.place.CategoryCount
 import com.pindover.core.data.trips.toUser
+import com.pindover.core.model.place.DayHours
 import com.pindover.core.model.place.ImageCredit
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.PlaceDetails
 import com.pindover.core.model.place.PlaceImage
 import com.pindover.core.model.place.PlaceImageSource
 import com.pindover.core.network.model.HiddenInfoDto
+import com.pindover.core.network.model.OpeningHoursDto
 import com.pindover.core.network.model.PlaceDetailDto
 import com.pindover.core.network.model.PlaceImageDto
 import com.pindover.core.model.place.AppealStatus
@@ -92,12 +95,18 @@ internal fun Set<PlaceCategory>.query(): String? = takeIf { it.isNotEmpty() }?.j
 /** A filter's counts, most first as the server sends them. */
 internal fun List<CategoryCountDto>.toCategoryCounts() = map { CategoryCount(PlaceCategory(it.category), it.count.roundToInt()) }
 
+/** Null when it holds nothing to show. */
+private fun OpeningHoursDto.toOpeningHours() = OpeningHours(
+    schedule = schedule?.map { DayHours(it.days, it.hours) }?.ifEmpty { null },
+    text = text?.ifBlank { null },
+).takeIf { it.schedule != null || it.text != null }
+
 internal fun PlaceDetailDto.toPlaceDetails(api: ApiConfig) = PlaceDetails(
     id = id,
     name = name,
     category = PlaceCategory(category),
     hotCount = hotCount.toInt(),
-    openingHours = tags.openingHours,
+    openingHours = openingHours?.toOpeningHours(),
     website = tags.website,
     images = images.map { image ->
         PlaceImage(

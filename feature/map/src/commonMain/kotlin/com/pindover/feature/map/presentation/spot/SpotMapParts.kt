@@ -78,6 +78,7 @@ import com.pindover.core.designsystem.component.skeletonText
 import com.pindover.core.designsystem.theme.PindoverTheme
 import com.pindover.core.designsystem.theme.extendedColors
 import com.pindover.core.designsystem.theme.spacing
+import com.pindover.core.model.place.OpeningHours
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.place.isOnMap
 import com.pindover.core.model.trip.UserSummary
@@ -425,7 +426,7 @@ private val PreviewOsmSpot = SpotState(
     isHot = true,
     hotCount = 42,
     tripCount = 7,
-    openingHours = "Mo-Sa 08:00-21:00",
+    openingHours = OpeningHours(text = "Mon – Sat 08:00 – sunset"),
     website = "cafecentral.wien",
 )
 
