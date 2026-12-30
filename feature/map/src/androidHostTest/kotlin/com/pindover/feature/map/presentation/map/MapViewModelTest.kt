@@ -285,7 +285,7 @@ class MapViewModelTest {
         val pointRoutePlaces = mutableListOf<Pair<String?, String?>>()
         /** Answers every route with this error when set. */
         var error: DataError.Network? = null
-        /** Day routes come back as the server's estimate (some legs without a route). */
+        /** Routes come back as the server's estimate (a part without a route). */
         var isEstimated = false
         /** The best order to propose; the fake's (nearest stop next) when null. */
         var bestOrder: List<String>? = null
@@ -320,7 +320,7 @@ class MapViewModelTest {
             categoryRequests += categories
             pointRoutePlaces += fromPlaceId to toPlaceId
             if (mode == TravelMode.Transit) transitTimes += time
-            return error?.asError() ?: fake.route(from, to, mode, tripId, fromPlaceId, toPlaceId, time, categories)
+            return error?.asError() ?: fake.route(from, to, mode, tripId, fromPlaceId, toPlaceId, time, categories).map { it.copy(isEstimated = isEstimated) }
         }
 
         override suspend fun bestOrder(tripId: String, day: TripDay, mode: TravelMode): AppResult<BestOrder, DataError.Network> {
@@ -4005,31 +4005,62 @@ class MapViewModelTest {
         assertTrue(route.transitLegs.isNotEmpty())
     }
 
-    @Test
-    fun `public transport from A to B outside a covered city hands over to Google Maps`() = runTest(testDispatcher) {
-        // Vienna to Graz: no covered city holds both ends.
+    /** Go here from [from] to [to] by public transport, with only Vienna covered. */
+    private fun TestScope.goByTransit(from: Coordinates, to: GeoPoint): MapViewModel {
         val viewModel = viewModel(config = AppConfig(transitAreas = listOf(VIENNA)))
         testScheduler.advanceUntilIdle()
-        val uhrturm = MapPlace("g", "Uhrturm", PlaceCategory("attraction"), GeoPoint(47.0737, 15.4373), isPindover = false, hotCount = 0, prominence = 80)
-        fakeLocationRepository.locationResult = Coordinates(48.2, 16.37).asSuccess()
+        val place = MapPlace("g", "Uhrturm", PlaceCategory("attraction"), to, isPindover = false, hotCount = 0, prominence = 80)
+        fakeLocationRepository.locationResult = from.asSuccess()
         viewModel.onAction(MapAction.Location.PermissionResult(LocationPermission.Granted))
         testScheduler.advanceUntilIdle()
-        viewModel.onAction(MapAction.MapView.PlacePinClick(uhrturm))
+        viewModel.onAction(MapAction.MapView.PlacePinClick(place))
         restOnTarget(viewModel)
         viewModel.onAction(MapAction.PinRoute.GoHere)
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.pointRouteCard?.route?.transitHandOff)
 
+        routes.isEstimated = true
         viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
         testScheduler.advanceUntilIdle()
+        return viewModel
+    }
+
+    @Test
+    fun `public transport from A to B with both ends outside a covered city hands over to Google Maps`() = runTest(testDispatcher) {
+        // Linz to Graz.
+        val viewModel = goByTransit(Coordinates(48.3064, 14.2858), GeoPoint(47.0737, 15.4373))
         val route = assertNotNull(viewModel.uiState.value.pointRouteCard?.route)
+
         assertEquals(TransitNote.NotHere, route.transitNote)
         assertEquals(TravelMode.Transit, route.mode)
+        assertEquals(
+            TransitHandOff.Open(TransitDirections(GeoPoint(48.3064, 14.2858), GeoPoint(47.0737, 15.4373))),
+            route.transitHandOff,
+        )
+        assertTrue(routes.transitTimes.isEmpty())
+    }
+
+    @Test
+    fun `public transport from A to B with one end outside a covered city rides as far as it can, with the hand-off`() = runTest(testDispatcher) {
+        // Vienna to Graz.
+        val viewModel = goByTransit(Coordinates(48.2, 16.37), GeoPoint(47.0737, 15.4373))
+        val route = assertNotNull(viewModel.uiState.value.pointRouteCard?.route)
+
+        assertEquals(1, routes.transitTimes.size)
+        assertEquals(TransitNote.SomeMissing, route.transitNote)
+        assertTrue(route.transitLegs.isNotEmpty())
         assertEquals(
             TransitHandOff.Open(TransitDirections(GeoPoint(48.2, 16.37), GeoPoint(47.0737, 15.4373))),
             route.transitHandOff,
         )
-        assertTrue(routes.transitTimes.isEmpty())
+
+        // Walking and back shows the route already found, its note included.
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Walking))
+        testScheduler.advanceUntilIdle()
+        viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, routes.transitTimes.size)
+        assertEquals(TransitNote.SomeMissing, viewModel.uiState.value.pointRouteCard?.route?.transitNote)
     }
 
     @Test

@@ -12,7 +12,7 @@ import com.pindover.core.model.place.MapPlace
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.place.PlaceSearchResult
 import com.pindover.core.model.config.TransitArea
-import com.pindover.core.model.config.covers
+import com.pindover.core.model.config.coversAny
 import com.pindover.core.model.route.RoutePlan
 import com.pindover.core.model.route.TransitTime
 import com.pindover.core.model.route.TravelMode
@@ -401,17 +401,17 @@ internal class MapRouting(
         val openDay = days.getOrNull(activeDayIndex(days.size, model.activeDayIndex))
         // By public transport: the time picked and the open day's date, which the route leaves on when it's ahead.
         // Covered is part of the request: the cities arriving after the map opened ask again.
-        // A to B needs both ends covered; a day asks the server once any one leg is, which keeps every covered leg and walks
-        // the rest (Shahin, 2026-12-15: "I should still have transit for the 3 first stops").
+        // One end or stop inside a covered area is enough: the server rides as far as it can and walks the rest
+        // (Shahin, 2026-12-30: "show the last working leg and the rest can be a line").
         fun time(isCovered: Boolean) = TransitRequest(openDay?.date, route.transitPick, isCovered).takeIf { route.travelMode == TravelMode.Transit }
         route.between?.let {
             val ends = listOf(it.from.location, it.to.location)
-            return RouteRequest.Between(it.from.location, it.to.location, route.travelMode, route.attempt, it.from.endPlaceId(details), it.to.endPlaceId(details), time(areas.covers(ends)), route.alongCategories)
+            return RouteRequest.Between(it.from.location, it.to.location, route.travelMode, route.attempt, it.from.endPlaceId(details), it.to.endPlaceId(details), time(areas.coversAny(ends)), route.alongCategories)
         }
         if (!route.isDayRouteShown) return null
         val day = openDay ?: return null
         if (day.markers.size < 2) return null
-        return RouteRequest.Day(day.id, day.markers.map { it.id to it.location }, route.travelMode, route.attempt, time(day.markers.zipWithNext().any { (a, b) -> areas.covers(listOf(a.location, b.location)) }), route.alongCategories)
+        return RouteRequest.Day(day.id, day.markers.map { it.id to it.location }, route.travelMode, route.attempt, time(areas.coversAny(day.markers.map { it.location })), route.alongCategories)
     }
 
     private suspend fun load(request: RouteRequest?) {
@@ -434,7 +434,7 @@ internal class MapRouting(
         // fine if a "now" is a little old). Kept in this screen's memory only.
         transitRoutes[request]?.let { (plan, at) ->
             requestTime = at
-            update { it.copy(plan = plan, planMode = request.mode, planStops = request.stops, isUnavailable = false, isLoading = false, transitAt = at, transitNote = null) }
+            update { it.copy(plan = plan, planMode = request.mode, planStops = request.stops, isUnavailable = false, isLoading = false, transitAt = at, transitNote = plan.missingNote()) }
             if (request is RouteRequest.Between) reframe(plan)
             return
         }
@@ -452,14 +452,12 @@ internal class MapRouting(
             }
             is RouteRequest.Between -> routeRepository.route(request.from, request.to, request.mode, context.tripId.ifEmpty { null }, request.fromPlaceId, request.toPlaceId, time, request.categories)
         }
-        if (result is AppResult.Success && time != null && !result.data.isEstimated) transitRoutes[request] = result.data to time
+        if (result is AppResult.Success && time != null) transitRoutes[request] = result.data to time
         val isNotPro = result is AppResult.Error && result.error.hasCode(RouteErrorCodes.PREMIUM_REQUIRED)
         val showsPaywall = isNotPro && request == tapped
         if (isNotPro) tapped = null
-        // A public transport route where some legs found no connection comes back as an estimate (straight walks):
-        // the note and the hand-off instead, never "Routes aren't available" (Shahin, 2026-12-15).
-        val transitNote = if (request.mode == TravelMode.Transit && result is AppResult.Success && result.data.isEstimated) {
-            TransitNote.SomeMissing
+        val transitNote = if (request.mode == TravelMode.Transit && result is AppResult.Success) {
+            result.data.missingNote()
         } else (result as? AppResult.Error)?.error?.let { error ->
             when {
                 error.hasCode(RouteErrorCodes.TRANSIT_NO_COVERAGE) -> TransitNote.NotHere
@@ -581,8 +579,14 @@ internal class MapRouting(
 }
 
 /**
+ * A public transport route that does only a part comes back as an estimate (straight walks for the rest): the note and the
+ * hand-off instead, never "Routes aren't available" (Shahin, 2026-12-15).
+ */
+private fun RoutePlan.missingNote() = TransitNote.SomeMissing.takeIf { isEstimated }
+
+/**
  * The open day's [date] and the time picked: what a public transport route's time is worked out from as it loads; [isCovered]:
- * its stops are in one covered city.
+ * one of its stops is in a covered area.
  */
 private data class TransitRequest(val date: LocalDate?, val pick: TransitPick?, val isCovered: Boolean)
 

@@ -318,13 +318,13 @@ data class CategoryChip(val category: PlaceCategory, val count: Int?, val isSele
 data class LeaveAtState(val time: String, val isArriveBy: Boolean)
 
 enum class TransitNote {
-    /** Not inside one city with public transport routes (Vienna for now), tapped or answered by the server. */
+    /** No end or stop inside an area with public transport routes, tapped or answered by the server. */
     NotHere,
     /** No connection at the time asked; another time may have one. */
     NoConnection,
     /** Our public transport service failed or used up its daily limit (503): the hand-off still helps (Shahin, 2026-12-15). */
     Unavailable,
-    /** Some of a day's legs have no connection at the time asked (the server's estimate); Google Maps per leg helps. */
+    /** Public transport does only a part, a straight walk the rest (a day or A to B, the server's estimate); Google Maps helps. */
     SomeMissing,
 }
 
