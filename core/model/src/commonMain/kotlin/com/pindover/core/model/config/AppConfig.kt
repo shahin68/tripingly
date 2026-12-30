@@ -69,10 +69,10 @@ data class ConfigItem(
     val targets: Set<String>? = null,
 )
 
-/** A city with public transport routes: a route goes by transit only when both its ends are inside one. */
+/** An area with public transport routes: a route goes by transit when at least one of its ends is inside one. */
 data class TransitArea(val id: String, val name: String, val south: Double, val west: Double, val north: Double, val east: Double) {
     operator fun contains(point: GeoPoint) = point.lat in south..north && point.lng in west..east
 }
 
-/** Whether public transport can route between [points]: all inside the same covered city. */
-fun List<TransitArea>.covers(points: List<GeoPoint>) = points.isNotEmpty() && any { area -> points.all { it in area } }
+/** Whether public transport can do any of the way through [points]: one of them inside an area is enough. */
+fun List<TransitArea>.coversAny(points: List<GeoPoint>) = points.any { point -> any { point in it } }
