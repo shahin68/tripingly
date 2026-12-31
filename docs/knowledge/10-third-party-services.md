@@ -1,6 +1,6 @@
 # Third-party services and costs
 
-As of 2026-12-08. Shared copy: Claude Doc "Pindover third-party services and costs"
+As of 2026-12-31. Shared copy: Claude Doc "Pindover third-party services and costs"
 (https://claude.ai/artifact/85u4bq67YXS5gA2yHXy8Xb). Copies: backend `docs/third-party-services.md`, app
 `docs/knowledge/10-third-party-services.md`, project files `guides/third-party-services.md`. Every change to a
 provider or a plan updates all of them and the cookbook's section 11 (Costs).
@@ -15,8 +15,9 @@ not measured yet.
 | Service | What it does for us | Used by | Plan today | Price | Limit we would hit first | Must change before production |
 | --- | --- | --- | --- | --- | --- | --- |
 | [Photon (komoot)](https://photon.komoot.io/) | Address, city and destination search, city bounds, tapped-point names, place areas | api, worker | Free public demo server | $0 | Shared, no speed promise, fair use only | **Yes: host our own** |
-| [openrouteservice (HeiGIT)](https://account.heigit.org/info/plans) | Street routes, Best order (travel time matrix), along the way | api | Standard key | $0 | Directions 2,000 a day, 40 a minute | Later |
-| [Railway](https://docs.railway.com/pricing/plans) | Hosts api, worker, Postgres, Redis, transit (MOTIS), transit-builder | all | Hobby | $5 a month incl. $5 usage; RAM $10/GB, CPU $20/vCPU, volume $0.15/GB per month | Volumes max 5 GB on Hobby | Probably Pro ($20 incl. $20 usage) |
+| [openrouteservice (HeiGIT)](https://account.heigit.org/info/plans) | The fallback for street routes and Best order when our own Valhalla can't answer | api | Standard key | $0 | Directions 2,000 a day, 40 a minute; 500 Best orders a day | No |
+| [Valhalla](https://github.com/valhalla/valhalla) (MIT) | Walk, bike and car routes and Best order for all of Europe | valhalla, valhalla-builder | Self-hosted on Railway | Part of Railway: est. $6–8 a month asleep, up to $20 more awake, $5–10 per monthly map | Memory of a Europe build | No |
+| [Railway](https://docs.railway.com/pricing/plans) | Hosts api, worker, Postgres, Redis, transit (MOTIS), transit-builder, valhalla, valhalla-builder | all | Hobby | $5 a month incl. $5 usage; RAM $10/GB, CPU $20/vCPU, volume $0.15/GB per month | Volumes max 5 GB on Hobby | Probably Pro ($20 incl. $20 usage) |
 | MOTIS | Public transport routes (Vienna) | transit service | Self-hosted on Railway | Part of Railway | RAM per city added | No |
 | [Cloudflare R2](https://developers.cloudflare.com/r2/pricing/) | User photos, place images, transit packages | api, worker | Free tier | $0.0185/GB a month past 10 GB; writes $4.50, reads $0.36 per million; no egress fee | 10 GB, 1 M writes, 10 M reads a month | No |
 | [RevenueCat](https://www.revenuecat.com/pricing) | Checks store receipts, tells us who is Pro | app, api, worker | Free | 1% of tracked revenue past $2,500 a month | $2,500 monthly revenue | No |
@@ -57,9 +58,10 @@ Railway can host it only on Pro: Hobby volumes stop at 5 GB.
 
 ### openrouteservice
 
-HeiGIT's hosted API with a free key: 2,000 route requests a day and 40 a minute. Past that, routes fail until the
-daily count resets. Next steps: their Collaborative plan (10,000 a day) or our own ORS server (a lot of RAM for
-Europe).
+Since 2026-12-31 the fallback behind our own Valhalla. HeiGIT's hosted API with a free key: 2,000 route requests a day and 40
+a minute, 500 Best orders a day, staging and production together. Past that, routes are straight lines until the daily count
+resets. Our api logs how many routes it took each day; near 2,000, keep Valhalla warm (`docs/deploy/valhalla.md`). Google and
+HERE were looked at and declined (Shahin, 2026-12-31).
 
 ### RevenueCat
 
@@ -84,7 +86,7 @@ another provider (SES, Brevo, plain SMTP) is a small change.
 - [ ] At the release checklist, replace the estimates with measured usage: Railway per service, Postgres volume,
       R2 storage and operations, ORS requests a day
 - [ ] Decide on Railway Pro when a volume needs more than 5 GB
-- [ ] Revisit openrouteservice when daily routes near 2,000
+- [ ] Keep Valhalla warm when openrouteservice's share nears 2,000 routes a day
 - [ ] Revisit RevenueCat when monthly revenue passes $2,500
 
 ## Sources
