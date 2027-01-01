@@ -1,5 +1,6 @@
 package com.pindover.core.database.entity
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -41,6 +42,7 @@ data class TripEntity(
     val destinationName: String? = null,
     val destinationLat: Double? = null,
     val destinationLng: Double? = null,
+    @Embedded(prefix = "destinationView_") val destinationView: DestinationView? = null,
     /** Likes and saves as the trip itself last said; the trip card shows them. */
     val likeCount: Int = 0,
     val likedByMe: Boolean = false,
@@ -52,3 +54,6 @@ data class TripEntity(
     val hiddenReason: String? = null,
     val hiddenAppeal: String? = null,
 )
+
+/** The area the map shows of a destination while the trip has no stops. */
+data class DestinationView(val south: Double, val west: Double, val north: Double, val east: Double)

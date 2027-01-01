@@ -1,5 +1,6 @@
 package com.pindover.core.model.trip
 
+import com.pindover.core.model.place.GeoBounds
 import com.pindover.core.model.place.HiddenInfo
 import com.pindover.core.model.place.PlaceCategory
 import kotlinx.datetime.LocalDate
@@ -82,8 +83,11 @@ data class TripMarker(
 
 data class GeoPoint(val lat: Double, val lng: Double)
 
-/** A trip's destination, e.g. "Paris", picked from a place search. */
-data class Destination(val name: String, val location: GeoPoint)
+/**
+ * A trip's destination, e.g. "Paris", picked from a place search. [view] is what the map shows while the trip has no
+ * stops, sized by the server to the city or country; null when it doesn't know it.
+ */
+data class Destination(val name: String, val location: GeoPoint, val view: GeoBounds? = null)
 
 data class TripMember(val user: UserSummary, val role: TripRole)
 

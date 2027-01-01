@@ -1,6 +1,7 @@
 package com.pindover.core.data.trips
 
 import com.pindover.core.data.places.toHidden
+import com.pindover.core.model.place.GeoBounds
 import com.pindover.core.model.place.PlaceCategory
 import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.trip.Destination
@@ -24,6 +25,7 @@ import com.pindover.core.network.model.JoinRequestDto
 import com.pindover.core.network.model.LocationDto
 import com.pindover.core.network.model.MarkerDto
 import com.pindover.core.network.model.TripDayDto
+import com.pindover.core.network.model.TripDestinationDto
 import com.pindover.core.network.model.TripDto
 import com.pindover.core.network.model.TripMemberDto
 import com.pindover.core.network.model.TripSummaryDto
@@ -144,7 +146,11 @@ internal fun MarkerDto.toMarker() = TripMarker(
     hidden = hidden?.toHidden(),
 )
 
-internal fun DestinationDto.toDestination() = Destination(name = name, location = location.toGeoPoint())
+internal fun TripDestinationDto.toDestination() = Destination(
+    name = name,
+    location = location.toGeoPoint(),
+    view = view?.let { GeoBounds(south = it.south, west = it.west, north = it.north, east = it.east) },
+)
 
 internal fun Destination.toDto() = DestinationDto(name = name, location = location.toDto())
 

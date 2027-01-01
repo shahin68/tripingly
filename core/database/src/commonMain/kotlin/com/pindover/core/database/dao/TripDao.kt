@@ -117,6 +117,7 @@ abstract class TripDao {
                     destinationName = cached.destinationName,
                     destinationLat = cached.destinationLat,
                     destinationLng = cached.destinationLng,
+                    destinationView = cached.destinationView,
                     likeCount = cached.likeCount,
                     likedByMe = cached.likedByMe,
                     saveCount = cached.saveCount,

@@ -2,12 +2,14 @@ package com.pindover.core.data.trips
 
 import com.pindover.core.database.dao.TripDao
 import com.pindover.core.database.entity.DayWithMarkers
+import com.pindover.core.database.entity.DestinationView
 import com.pindover.core.database.entity.MarkerEntity
 import com.pindover.core.database.entity.TripDayEntity
 import com.pindover.core.database.entity.TripEntity
 import com.pindover.core.database.entity.TripMemberEntity
 import com.pindover.core.database.entity.TripWithDetails
 import com.pindover.core.model.place.AppealStatus
+import com.pindover.core.model.place.GeoBounds
 import com.pindover.core.model.place.HiddenInfo
 import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.place.PlaceCategory
@@ -134,6 +136,7 @@ internal class RoomTripLocalDataSource(
         destinationName = details?.destination?.name,
         destinationLat = details?.destination?.location?.lat,
         destinationLng = details?.destination?.location?.lng,
+        destinationView = details?.destination?.view?.let { DestinationView(it.south, it.west, it.north, it.east) },
         likeCount = details?.likeCount ?: 0,
         likedByMe = details?.likedByMe ?: false,
         saveCount = details?.saveCount ?: 0,
@@ -181,7 +184,11 @@ private fun TripWithDetails.toDetails() = TripDetails(
     },
     pendingJoinRequestCount = trip.pendingJoinRequestCount,
     destination = trip.destinationName?.let { name ->
-        Destination(name, GeoPoint(trip.destinationLat ?: 0.0, trip.destinationLng ?: 0.0))
+        Destination(
+            name = name,
+            location = GeoPoint(trip.destinationLat ?: 0.0, trip.destinationLng ?: 0.0),
+            view = trip.destinationView?.let { GeoBounds(it.south, it.west, it.north, it.east) },
+        )
     },
     likeCount = trip.likeCount,
     likedByMe = trip.likedByMe,
