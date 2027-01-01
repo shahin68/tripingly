@@ -17,14 +17,20 @@ interface GoogleMapsSdk {
     /** Hands the SDK its key at launch. False without the GoogleMaps package or a key: the map is Apple's then. */
     fun start(apiKey: String): Boolean
 
-    /** A map drawn in the style of [mapId], light or dark with the phone's theme (Google Cloud Console). */
-    fun createMap(mapId: String, listener: GoogleMapListener): GoogleMap
+    /**
+     * A map drawn in the style of [mapId], light or dark with the phone's theme (Google Cloud Console). Google bills
+     * each one; without a Map ID it's free, and [GoogleMap.setStyle] gives it its look.
+     */
+    fun createMap(mapId: String?, listener: GoogleMapListener): GoogleMap
 }
 
 /** One map view. Called on the main thread. */
 @ObjCName("GoogleMap", exact = true)
 interface GoogleMap {
     val view: UIView
+
+    /** A JSON map style, as on Android, for a map without a Map ID. */
+    fun setStyle(json: String)
 
     fun setMyLocationEnabled(enabled: Boolean)
 

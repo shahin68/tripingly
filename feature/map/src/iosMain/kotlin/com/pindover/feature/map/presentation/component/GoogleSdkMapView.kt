@@ -3,6 +3,7 @@ package com.pindover.feature.map.presentation.component
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -165,9 +166,12 @@ internal fun GoogleSdkMapView(
         val (center, zoom, bounds) = rest ?: return
         currentOnCameraMove(center.shiftedBy(currentFreeMiddle, zoom, liveBearing), zoom, bounds)
     }
+    // The style: Google Cloud's with the Map ID, or the app's own without one. Kept while this map is open.
+    val mapIdsEnabled = LocalMapIdsEnabled.current
+    val usesMapId = remember { mapIdsEnabled }
     map = remember(googleMaps) {
         googleMaps.createMap(
-            IOS_MAP_ID,
+            if (usesMapId) IOS_MAP_ID else null,
             object : GoogleMapListener {
                 override fun onCameraIdle(
                     latitude: Double,
@@ -284,6 +288,8 @@ internal fun GoogleSdkMapView(
         }
     }
 
+    val isDark = isSystemInDarkTheme()
+    LaunchedEffect(isDark) { if (!usesMapId) map.setStyle(mapStyle(isDark)) }
     LaunchedEffect(isMyLocationEnabled) { map.setMyLocationEnabled(isMyLocationEnabled) }
     // As much at the top as at the bottom, so the camera stays in the middle: what the logo needs to sit above the cards.
     // Not the top's: in landscape it's most of the height (a tapped pin goes low), which would leave the map no middle.

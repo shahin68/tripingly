@@ -23,7 +23,7 @@ not measured yet.
 | [Resend](https://resend.com/pricing) | Transactional email | worker | Not set up (needs our domain) | Free; Pro $20 a month | 3,000 emails a month, 100 a day | Set up at release |
 | Firebase Cloud Messaging | Push on Android and iOS | worker, app | Free | $0 | None for us | No |
 | Firebase Crashlytics | Crash reports on Android and iOS (off switch in Settings) | app | Free | $0 | None for us | No |
-| Google Maps SDK + Cloud map styles | Draws the map (Map IDs) | app | Google Cloud project pindover-ceb37 (keys "Pindover Android maps" / "Pindover iOS maps", only the two Maps SDKs enabled) | Mobile SDK maps are free (check the billing page) | None known | No |
+| Google Maps SDK + Cloud map styles | Draws the map (Map IDs) | app | Google Cloud project pindover-ceb37 (keys "Pindover Android maps" / "Pindover iOS maps", only the two Maps SDKs enabled) | With a Map ID every map opened counts: 10,000 a month free, then $7 per 1,000 (checked 2027-01-01). Without one, free (`GOOGLE_MAP_IDS_ENABLED=false`, the app's own style) | None known | No |
 | Google and Apple sign-in | Sign-in | app, api | Free | $0 | None | No |
 | Apple Developer Program | iOS release, push keys, Sign in with Apple | release | Not yet | $99 a year | | At release |
 | Google Play Console | Android release | release | Not yet | $25 once | | At release |

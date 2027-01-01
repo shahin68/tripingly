@@ -98,6 +98,7 @@ internal class DefaultAppConfigRepository(
         // Optional, so a server from before the switch still sends a config the app reads.
         osmPinsEnabled = osmPinsEnabled ?: true,
         logoAnimationsEnabled = logoAnimationsEnabled ?: true,
+        mapIdsEnabled = mapIdsEnabled ?: true,
         transitAreas = transitAreas.map { area -> TransitArea(area.id, area.name, area.south, area.west, area.north, area.east) },
         placeKinds = PlaceKinds(placeKinds.map { PlaceKind(PlaceCategory(it.key), it.label, it.icon, it.forSpots, it.forFilters) }),
         explorePeriods = explorePeriods.map { ConfigItem(it.key, it.label, it.icon, it.isDefault) },

@@ -30,6 +30,8 @@ kotlin {
 }
 
 tasks.withType<Test>().configureEach {
+    // MapStyleTest compares the app's map colours with Google Cloud's.
+    inputs.dir(rootProject.file("docs/map-style"))
     // Robolectric pokes at JDK internals (e.g. jdk.internal.access.SharedSecrets) that are
     // module-encapsulated by default on JDK 17+.
     jvmArgs(
