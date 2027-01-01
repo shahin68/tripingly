@@ -6,6 +6,7 @@ import com.pindover.core.data.photos.FakePhotoRepository
 import com.pindover.core.model.account.TripVisibility
 import com.pindover.core.model.photo.PhotoOwner
 import com.pindover.core.model.photo.PickedImage
+import com.pindover.core.model.place.GeoBounds
 import com.pindover.core.model.place.OsmRef
 import com.pindover.core.model.place.OsmType
 import com.pindover.core.model.place.PlaceCategory
@@ -157,15 +158,17 @@ class TripRepositoryTest {
     }
 
     @Test
-    fun refreshMyTrips_keepsDaysAlreadyCachedForAListedTrip() = runTest {
+    fun refreshMyTrips_keepsDaysAndDestinationAlreadyCachedForAListedTrip() = runTest {
         val harness = Harness { json(TripJson.page(null, TripJson.summary("t1", "Paris renamed"))) }
-        harness.local.saveTrip(details(TripJson.trip("t1")))
+        val paris = """{"name":"Paris","location":{"lat":48.8,"lng":2.3},"view":{"west":2.2,"south":48.7,"east":2.4,"north":48.9}}"""
+        harness.local.saveTrip(details(TripJson.trip("t1", destination = paris)))
 
         harness.trips.refreshMyTrips()
 
         val cached = assertNotNull(harness.trips.observeTrip("t1").first())
         assertEquals("Paris renamed", cached.trip.name)
         assertEquals(1, cached.days.size)
+        assertEquals(GeoBounds(south = 48.7, west = 2.2, north = 48.9, east = 2.4), cached.destination?.view)
     }
 
     @Test
@@ -255,6 +258,19 @@ class TripRepositoryTest {
             harness.requests.single().bodyText(),
         )
         assertEquals(Destination("Paris", GeoPoint(48.8566, 2.3522)), harness.trips.observeTrip("t9").first()?.destination)
+    }
+
+    @Test
+    fun aDestinationsView_isKeptInTheCache() = runTest {
+        val graz = """{"name":"Graz","location":{"lat":47.0708,"lng":15.4386},"view":{"west":15.38,"south":47.03,"east":15.5,"north":47.11}}"""
+        val harness = Harness { json(TripJson.trip("t9", destination = graz), HttpStatusCode.Created) }
+
+        harness.trips.createTrip(NewTrip("Graz", LocalDate(2026, 6, 1), LocalDate(2026, 6, 1)))
+
+        assertEquals(
+            Destination("Graz", GeoPoint(47.0708, 15.4386), GeoBounds(south = 47.03, west = 15.38, north = 47.11, east = 15.5)),
+            harness.trips.observeTrip("t9").first()?.destination,
+        )
     }
 
     @Test

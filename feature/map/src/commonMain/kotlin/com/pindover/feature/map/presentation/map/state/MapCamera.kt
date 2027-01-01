@@ -98,7 +98,7 @@ internal class MapCamera(private val context: MapContext) {
     }
 
     /**
-     * Shows the open day: its stops; the whole trip's while that day has none; the trip's destination while the
+     * Shows the open day: its stops; the whole trip's while that day has none; the trip's destination (its whole view, when the server knows it) while the
      * trip has no stops at all; else the map stays where it is. Opening a trip and tapping a day tab both show a day
      * this way, so they frame alike.
      */
@@ -106,8 +106,10 @@ internal class MapCamera(private val context: MapContext) {
         val details = context.trip.value ?: return showAsItIs()
         val stops = context.activeDay()?.markers.orEmpty().ifEmpty { details.days.flatMap { it.markers } }
         val destination = details.destination
+        val view = destination?.view
         when {
             stops.isNotEmpty() -> frame(stops.map { Coordinates(it.location.lat, it.location.lng) } + also)
+            view != null -> frame(listOf(Coordinates(view.south, view.west), Coordinates(view.north, view.east)))
             destination != null -> moveTo(Coordinates(destination.location.lat, destination.location.lng), DESTINATION_ZOOM)
             else -> showAsItIs()
         }

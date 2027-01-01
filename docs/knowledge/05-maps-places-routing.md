@@ -84,7 +84,7 @@ data class MapState(
 | Room around a fit's points | 48 dp, inside the map's padding | `FitMargin`, `GoogleMapView.kt` |
 | Camera move and fit time | 180 ms | `CAMERA_MOVE_MILLIS`, `GoogleMapView.kt` |
 | Smallest area a fit shows | about 500 m (0.005°) around one stop | `MIN_SPAN_DEGREES`, `CameraCommand.kt` |
-| Zoom on a trip's destination (no stops) | 12, a city | `DESTINATION_ZOOM`, `MapCamera.kt` |
+| A trip's destination (no stops) | the server's `destination.view`, fitted (since 2027-01-01); zoom 12 on its point when there is none | `MapCamera.showOpenDay`, `DESTINATION_ZOOM` |
 | Pulled-down plan sheet | 60 dp (12 dp gap and title row); the 24 dp handle hangs above the card, outside it, taking no room (2026-12-19) | `PlanSheetPeek`, `PlanSheetHandle`, `MapPlanSheet.kt` |
 | Pulled-down spot sheet (spot map) | the 12 dp gap on top + the measured peek part (the handle hangs above the card, taking no room, since 2026-12-19): Go here's route or Around, then the buttons row (2026-12-07); in landscape the handle and the buttons row only, as without a route or Around (the route or Around is a pull away, its cut bottom fading out: `PlanSheet(fadesCut)`, `bottomFadingEdge`), so a peek taller than the short panel can't lock it, and a route or Around coming in opens the sheet all the way (landscape only) | `PlanSheetHandle`, `BottomCards(spotSheet)`, `SpotBar` |
 | The spot above its sheet (spot map, portrait, 2026-12-07) | once the sheet rests, the spot and every pin tapped go half of how far it is pulled up higher, to the middle of the map above it; landscape 0 | `SpotMapAction.SheetRested`, `MapCamera.pinRaise` |

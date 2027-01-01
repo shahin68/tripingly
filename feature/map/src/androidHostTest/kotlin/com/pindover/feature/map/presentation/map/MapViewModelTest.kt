@@ -1481,6 +1481,20 @@ class MapViewModelTest {
     }
 
     @Test
+    fun `a trip without stops opens on its destination's view`() = runTest(testDispatcher) {
+        val view = GeoBounds(south = 41.8, west = 12.35, north = 42.0, east = 12.64)
+        val rome = (
+            backend.createTrip(
+                NewTrip("Rome", null, null, destination = Destination("Rome", GeoPoint(41.9028, 12.4964), view)),
+            ) as AppResult.Success
+        ).data
+        val viewModel = viewModel(rome.trip.id)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(view, viewModel.uiState.value.camera.openingBounds)
+    }
+
+    @Test
     fun `the fit-day button frames the day again each time`() = runTest(testDispatcher) {
         backend.addMarker(trip.trip.id, trip.days[0].id, NewMarker("Stop #1", GeoPoint(48.85, 2.35)))
         val viewModel = viewModel()

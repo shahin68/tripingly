@@ -16,7 +16,7 @@ import com.pindover.core.database.entity.TripMemberEntity
  */
 @Database(
     entities = [TripEntity::class, TripDayEntity::class, MarkerEntity::class, TripMemberEntity::class],
-    version = 26,
+    version = 27,
 )
 @ConstructedBy(PindoverDatabaseConstructor::class)
 abstract class PindoverDatabase : RoomDatabase() {
