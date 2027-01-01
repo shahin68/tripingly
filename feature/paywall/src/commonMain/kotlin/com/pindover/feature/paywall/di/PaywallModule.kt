@@ -1,6 +1,6 @@
 package com.pindover.feature.paywall.di
 
-import androidx.compose.ui.text.intl.Locale
+import com.pindover.core.network.AppLanguage
 import com.pindover.feature.paywall.presentation.PaywallViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -10,7 +10,7 @@ val paywallModule = module {
         PaywallViewModel(
             proRepository = get(),
             accountRepository = get(),
-            languageTag = { Locale.current.toLanguageTag() },
+            languageTag = get<AppLanguage>()::tag,
         )
     }
 }

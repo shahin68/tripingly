@@ -25,7 +25,7 @@ import com.pindover.core.designsystem.component.PindoverIcons
 import com.pindover.feature.map.generated.resources.map_new_spot_description
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -109,7 +109,7 @@ internal fun PinCardScope.NewSpotCard(
                 modifier = Modifier.weight(1f),
                 onImeAction = create,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                inputTransformation = InputTransformation.maxLength(MAX_SPOT_NAME_LENGTH),
+                inputTransformation = InputTransformation.maxLengthReject(MAX_SPOT_NAME_LENGTH),
             )
             FilledIconButton(
                 onClick = create,
@@ -130,7 +130,7 @@ internal fun PinCardScope.NewSpotCard(
             modifier = Modifier.fillMaxWidth().padding(horizontal = MaterialTheme.spacing.small).bloomRow(fromPin = 1 + lift),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
-            inputTransformation = InputTransformation.maxLength(card.descriptionMaxChars),
+            inputTransformation = InputTransformation.maxLengthReject(card.descriptionMaxChars),
         )
         CategoryRow(
             categories = card.categories,

@@ -19,8 +19,8 @@ Event catalogue and deep links: `docs/knowledge/04-realtime-and-push.md`.
 ## Push
 
 - Android: Firebase Messaging service → shared handler. Android 13+: request `POST_NOTIFICATIONS` in context.
-- iOS: Firebase Messaging + APNs, `UNUserNotificationCenter` permission in context, forward the FCM token to shared code.
-- Register with `PUT /me/devices/{fcmToken}` (platform, language) after sign-in, on token refresh, and on language change.
+- iOS: Firebase Messaging + APNs, `UNUserNotificationCenter` permission in context, forward the Firebase installation ID to shared code.
+- Register with `PUT /me/devices/{installationId}` (platform, language, `isInstallationId: true`) after sign-in, on a new ID, and on language change.
 - Foreground push: show an in-app banner instead of a system notification (or both, following platform conventions).
 - Tap → parse `deepLink` → navigate → `POST /notifications/read`.
 - One notification channel per type on Android (comments, trip activity, likes) so users can mute them in system settings; mirror server settings from `/me/notification-settings`.

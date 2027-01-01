@@ -23,7 +23,11 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
 
             (this as ExtensionAware).extensions.configure<KotlinMultiplatformAndroidLibraryExtension> {
                 namespace = moduleNamespace
-                compileSdk = libs.versionInt("android-compileSdk")
+                compileSdk {
+                    version = release(libs.versionInt("android-compileSdk")) {
+                        minorApiLevel = libs.versionInt("android-compileSdkMinor")
+                    }
+                }
                 minSdk = libs.versionInt("android-minSdk")
                 withHostTest {
                     isIncludeAndroidResources = true
@@ -38,7 +42,7 @@ class KmpLibraryConventionPlugin : Plugin<Project> {
         }
 
         tasks.withType<KotlinJvmCompile>().configureEach {
-            compilerOptions.jvmTarget.set(JvmTarget.JVM_11)
+            compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
         }
     }
 }

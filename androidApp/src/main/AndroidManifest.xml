@@ -42,7 +42,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Push: new tokens and pushes received in the foreground. -->
+        <!-- Push: this device's installation ID and pushes received in the foreground. -->
         <service
             android:name=".push.PindoverMessagingService"
             android:exported="false">
@@ -50,6 +50,10 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- Pushes go to the Firebase installation ID, not to the old push token. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <!-- Pushes the system shows (app in the background) use the channel the backend names, else this one, and our icon. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

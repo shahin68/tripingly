@@ -6,7 +6,7 @@ import FirebaseCore
 import FirebaseMessaging
 #endif
 
-/// Firebase Cloud Messaging for the shared code: it registers with APNs, hands out the FCM token and
+/// Firebase Cloud Messaging for the shared code: it registers with APNs, hands out the installation ID and
 /// passes tapped pushes on. The server sends the notification itself, already in the user's language.
 final class AppNativePush: NSObject, NativePush, UNUserNotificationCenterDelegate {
 
@@ -34,12 +34,10 @@ final class AppNativePush: NSObject, NativePush, UNUserNotificationCenterDelegat
         #endif
     }
 
-    func token(completion: @escaping (String?) -> Void) {
+    func register() {
         #if canImport(FirebaseMessaging)
-        // Fails while APNs hasn't answered; the token then arrives through the messaging delegate.
-        Messaging.messaging().token { token, _ in completion(token) }
-        #else
-        completion(nil)
+        // Fails while APNs hasn't answered; Firebase then registers by itself. Either way the ID arrives through the messaging delegate.
+        Messaging.messaging().register { _ in }
         #endif
     }
 
@@ -95,8 +93,8 @@ final class AppNativePush: NSObject, NativePush, UNUserNotificationCenterDelegat
 
 #if canImport(FirebaseMessaging)
 extension AppNativePush: MessagingDelegate {
-    func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-        if let fcmToken { listener?.onNewToken(token: fcmToken) }
+    func messaging(_ messaging: Messaging, didReceiveRegistration installationId: String?) {
+        if let installationId { listener?.onRegistered(installationId: installationId) }
     }
 }
 #endif

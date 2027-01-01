@@ -9,7 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.interop.UIKitView
+import androidx.compose.ui.viewinterop.UIKitInteropProperties
+import androidx.compose.ui.viewinterop.UIKitView
 import com.pindover.core.designsystem.theme.extendedColors
 import com.pindover.core.location.model.Coordinates
 import com.pindover.core.model.place.GeoBounds
@@ -181,7 +182,9 @@ internal fun AppleMapView(
             }
             delegate.placeAnnotations = placeAnnotations.toSet()
             mapView.addAnnotations(placeAnnotations)
-        }
+        },
+        // VoiceOver reads the pins.
+        properties = UIKitInteropProperties(isNativeAccessibilityEnabled = true),
     )
 }
 

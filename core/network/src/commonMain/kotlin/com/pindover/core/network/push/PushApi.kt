@@ -16,15 +16,15 @@ import de.jensklingenberg.ktorfit.http.Query
 
 /** This device's push registration, the notifications push opens, the stops they leave marked, and the notification center. */
 interface PushApi {
-    @PUT("me/devices/{fcmToken}")
+    @PUT("me/devices/{installationId}")
     @Headers("Content-Type: application/json")
     suspend fun registerDevice(
-        @Path("fcmToken") fcmToken: String,
+        @Path("installationId") installationId: String,
         @Body body: RegisterDeviceDto,
     ): AppResult<Unit, DataError.Network>
 
-    @DELETE("me/devices/{fcmToken}")
-    suspend fun removeDevice(@Path("fcmToken") fcmToken: String): AppResult<Unit, DataError.Network>
+    @DELETE("me/devices/{installationId}")
+    suspend fun removeDevice(@Path("installationId") installationId: String): AppResult<Unit, DataError.Network>
 
     @POST("notifications/read")
     @Headers("Content-Type: application/json")

@@ -11,9 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.tooling.preview.Preview
 import com.pindover.core.designsystem.theme.PindoverTheme
+import com.pindover.core.designsystem.theme.spacing
 
 /**
  * One search suggestion, e.g. a place with its address, on whatever surface holds the list; [icon] tells what it is
@@ -28,11 +31,12 @@ fun SuggestionItem(
     icon: Painter? = null,
 ) {
     ListItem(
-        headlineContent = { Text(title) },
-        leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
+        leadingContent = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.padding(end = MaterialTheme.spacing.extraSmall)) } },
         supportingContent = subtitle?.let { { Text(it) } },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = modifier.clickable(onClick = onClick),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+        content = { Text(title) },
     )
 }
 

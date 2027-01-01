@@ -4,7 +4,7 @@ Read this before adding a library, code that looks things up by name, or a keep 
 
 ## What R8 does here
 
-Only release builds run it (`isMinifyEnabled`, `isShrinkResources`); debug builds and iOS don't. AGP 9.1 uses R8's **full mode** and optimized resource shrinking by itself.
+Only release builds run it (`isMinifyEnabled`, `isShrinkResources`); debug builds and iOS don't. AGP 9 uses R8's **full mode** and optimized resource shrinking by itself.
 
 | Step | What it means | What it can break |
 |---|---|---|
@@ -42,7 +42,7 @@ No rule needed, checked:
 ## Check it
 
 - **CI builds only debug.** R8 problems show only in a release build, so click through one before every store upload (list in the `release-checklist` skill).
-- **Scores and rules that keep too much:** Google's R8 Configuration Analyzer. AGP 9.3+ has the task `analyzeReleaseR8Config`; until then add R8 9.3.7 or newer to `settings.gradle.kts` for one build only and run with `-Dcom.android.tools.r8.dumpkeepradiushtmltodirectory=<folder>` ([guide](https://developer.android.com/topic/performance/app-optimization/r8-configuration-analyzer)). Don't commit that line.
+- **Scores and rules that keep too much:** Google's R8 Configuration Analyzer. Run `./gradlew :androidApp:analyzeReleaseR8Config` ([guide](https://developer.android.com/topic/performance/app-optimization/r8-configuration-analyzer)).
 - **What happened to a class:** `androidApp/build/outputs/mapping/release/mapping.txt` (old name → new name), `usage.txt` (what was removed), `configuration.txt` (all rules, with the library each came from).
 
 ## Crash reports

@@ -1,12 +1,12 @@
 package com.pindover.feature.auth.di
 
-import androidx.compose.ui.text.intl.Locale
+import com.pindover.core.network.AppLanguage
 import com.pindover.feature.auth.presentation.gate.AuthGateViewModel
 import com.pindover.feature.auth.presentation.onboarding.OnboardingViewModel
 import com.pindover.feature.auth.presentation.signin.SignInViewModel
 import com.pindover.feature.auth.presentation.suspended.SuspendedViewModel
 import kotlin.time.Clock
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -22,8 +22,8 @@ val authModule = module {
         OnboardingViewModel(
             sessionRepository = get(),
             accountRepository = get(),
-            today = { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
-            languageTag = { Locale.current.toLanguageTag() },
+            today = { Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()) },
+            languageTag = get<AppLanguage>()::tag,
         )
     }
 }

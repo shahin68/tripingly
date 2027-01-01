@@ -31,6 +31,8 @@
 		<string>sl</string>
 		<string>sv</string>
 	</array>
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
 	<key>GIDClientID</key>
 	<string>794910583395-scv2qhv626v0b99ur5ni1ajghd1a2gtg.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>

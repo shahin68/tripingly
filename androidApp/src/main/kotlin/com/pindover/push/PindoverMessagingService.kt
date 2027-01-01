@@ -19,12 +19,12 @@ import org.koin.android.ext.android.getKoin
 
 /**
  * Receives pushes while the app is in the foreground (in the background the system shows them itself,
- * in the same channel, replacing the same tag) and new tokens. A tap opens [MainActivity] with the push's `deepLink`.
+ * in the same channel, replacing the same tag) and its installation ID. A tap opens [MainActivity] with the push's `deepLink`.
  */
 class PindoverMessagingService : FirebaseMessagingService() {
 
-    override fun onNewToken(token: String) {
-        (getKoin().getOrNull<PushMessaging>() as? FcmPushMessaging)?.onNewToken(token)
+    override fun onRegistered(installationId: String) {
+        (getKoin().getOrNull<PushMessaging>() as? FcmPushMessaging)?.onRegistered(installationId)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
