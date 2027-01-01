@@ -161,7 +161,7 @@ import com.pindover.core.model.route.TransitTime
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.todayIn
 import kotlinx.datetime.toLocalDateTime
 import org.junit.runner.RunWith
@@ -3951,9 +3951,9 @@ class MapViewModelTest {
         testScheduler.advanceUntilIdle()
         assertNull(viewModel.uiState.value.dialog)
         val picked = assertNotNull(routes.transitTimes.last())
-        val local = picked.at.toLocalDateTime(TimeZone.currentSystemDefault())
+        val local = picked.at.toLocalDateTime(TimeZoneContext.System.currentTimeZone())
         assertEquals(LocalTime(9, 30), local.time)
-        assertEquals(Clock.System.todayIn(TimeZone.currentSystemDefault()), local.date)
+        assertEquals(Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()), local.date)
         assertFalse(picked.isArriveBy)
         assertEquals("09:30", viewModel.uiState.value.stopsCard?.route?.leaveAt?.time)
 
@@ -3975,7 +3975,7 @@ class MapViewModelTest {
         viewModel.onAction(MapAction.Plan.SelectTravelMode(TravelMode.Transit))
         testScheduler.advanceUntilIdle()
 
-        val zone = TimeZone.currentSystemDefault()
+        val zone = TimeZoneContext.System.currentTimeZone()
         val at = assertNotNull(routes.transitTimes.single()).at.toLocalDateTime(zone)
         assertEquals(LocalDate(2099, 6, 1), at.date)
         val now = Clock.System.now().toLocalDateTime(zone).time
@@ -4108,7 +4108,7 @@ class MapViewModelTest {
 
         val picked = assertNotNull(routes.transitTimes.last())
         assertTrue(picked.isArriveBy)
-        assertEquals(LocalTime(18, 0), picked.at.toLocalDateTime(TimeZone.currentSystemDefault()).time)
+        assertEquals(LocalTime(18, 0), picked.at.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).time)
         assertEquals(LeaveAtState("18:00", isArriveBy = true), viewModel.uiState.value.pointRouteCard?.route?.leaveAt)
     }
 

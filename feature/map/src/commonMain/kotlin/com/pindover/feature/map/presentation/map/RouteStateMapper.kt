@@ -35,7 +35,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -95,7 +95,7 @@ internal fun RouteSummaryState.withTransitHandOff(ends: List<GeoPoint>): RouteSu
  */
 private fun RouteModel.leaveAt(): LeaveAtState? {
     if (travelMode != TravelMode.Transit || transitNote == TransitNote.NotHere) return null
-    val time = transitPick?.time ?: transitAt?.at?.toLocalDateTime(TimeZone.currentSystemDefault())?.time ?: return null
+    val time = transitPick?.time ?: transitAt?.at?.toLocalDateTime(TimeZoneContext.System.currentTimeZone())?.time ?: return null
     return LeaveAtState(clockTime(time), isArriveBy = transitPick?.isArriveBy == true && between != null)
 }
 
@@ -183,13 +183,13 @@ internal fun transitStepRows(legs: List<RouteLeg>, fromEnd: (RouteLeg) -> Transi
 
 /** The time "Leave at" opens on: the one picked, or the one the route was asked for, or now. */
 internal fun RouteModel.leaveAtTime(): LocalTime =
-    transitPick?.time ?: (transitAt?.at ?: Clock.System.now()).toLocalDateTime(TimeZone.currentSystemDefault()).time
+    transitPick?.time ?: (transitAt?.at ?: Clock.System.now()).toLocalDateTime(TimeZoneContext.System.currentTimeZone()).time
 
 /** "14:05": hours and minutes, as public transport times show. */
 internal fun clockTime(time: LocalTime): String = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}"
 
 /** [clockTime] of a moment, on this device's clock. */
-internal fun clockTime(at: Instant): String = clockTime(at.toLocalDateTime(TimeZone.currentSystemDefault()).time)
+internal fun clockTime(at: Instant): String = clockTime(at.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).time)
 
 private const val MIN_WALK_CHIP_SECONDS = 60
 

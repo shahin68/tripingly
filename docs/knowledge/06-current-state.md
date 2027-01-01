@@ -39,31 +39,31 @@ Every module has `commonMain`, plus `androidMain`/`iosMain` only where platform 
 
 | Area | Library | Version |
 |---|---|---|
-| Kotlin | Kotlin Multiplatform | 2.4.10 |
-| UI | Compose Multiplatform (shared UI on both platforms) | 1.12.2, Material 3 1.12.0-alpha03 (compileSdk 37, AGP 9.1.1, Gradle 9.3.1) |
-| Build | AGP (KMP library plugin), Gradle | 9.0.1, 9.1.0 |
-| Navigation | JetBrains Navigation 3 | 1.1.1 |
+| Kotlin | Kotlin Multiplatform | 2.4.21 (2.5 waits for a Ktorfit release that supports it) |
+| UI | Compose Multiplatform (shared UI on both platforms) | 1.13.0, Material 3 1.13.0 (targetSdk 37, compileSdk 37.1) |
+| Build | AGP (KMP library plugin), Gradle | 9.3.1, 9.7.0 (the newest Kotlin 2.4.21 supports; Android Studio 2026.1.4 or newer), Java 17 bytecode |
+| Navigation | JetBrains Navigation 3 | 1.2.0 |
 | DI | Koin (core, compose, compose-viewmodel, android) | 4.2.2 |
-| Persistence | Room KMP + bundled SQLite, KSP | 2.8.5, 2.6.2, 2.3.10 |
+| Persistence | Room KMP + bundled SQLite, KSP | 2.8.5, 2.6.2 (the SQLite Room 2.8 is built with), 2.3.16 |
 | Lifecycle | JetBrains lifecycle viewmodel/runtime compose | 2.11.0-beta01 |
-| Coroutines / datetime / serialization | kotlinx | 1.10.1 / 0.8.0 / 1.11.0 |
-| Maps (Android) | play-services-maps, maps-compose, play-services-location | 19.1.0, 6.5.1, 21.3.0 |
-| Push (iOS) | FirebaseMessaging from `firebase-ios-sdk` via SPM, driven from Swift (`iosApp/NativePush.swift`) | 12.x |
-| Crash reports (iOS) | FirebaseCrashlytics from the same `firebase-ios-sdk` package (`iosApp/NativeCrashReports.swift`), dSYMs uploaded by the "Upload Crashlytics Symbols" build phase | 12.x |
+| Coroutines / datetime / serialization | kotlinx | 1.11.0 / 0.9.1 / 1.13.0 |
+| Maps (Android) | play-services-maps, maps-compose, play-services-location | 20.1.0, 10.1.0, 21.4.0 |
+| Push (iOS) | FirebaseMessaging from `firebase-ios-sdk` via SPM, driven from Swift (`iosApp/NativePush.swift`) | 13.x |
+| Crash reports (iOS) | FirebaseCrashlytics from the same `firebase-ios-sdk` package (`iosApp/NativeCrashReports.swift`), dSYMs uploaded by the "Upload Crashlytics Symbols" build phase | 13.x |
 | Maps (iOS) | Google Maps SDK for iOS via SPM (`ios-maps-sdk`), driven from Swift (`iosApp/GoogleMapsSdk.swift`); MapKit when there's no key | 11.x |
-| Networking | Ktor client (OkHttp on Android, Darwin on iOS), content negotiation, auth | 3.6.0 |
-| API models | OpenAPI Generator (`kotlin`, `multiplatform`), build time only | 7.14.0 |
-| Build config | BuildKonfig (base URL per environment) | 0.23.0 |
+| Networking | Ktor client (OkHttp on Android, Darwin on iOS), content negotiation, auth | 3.6.3 |
+| API models | OpenAPI Generator (`kotlin`, `multiplatform`), build time only | 7.29.0 |
+| Build config | BuildKonfig (base URL per environment) | 0.25.0 |
 | State collections | kotlinx-collections-immutable (in feature modules) | 0.5.2 |
 | Font | Manrope (SIL OFL), bundled in core:designsystem resources | 5 weights |
-| Images | Coil 3 (`coil-compose`, `coil-network-ktor3` on the app's Ktor engine); singleton loader set in `App.kt` | 3.5.0 (3.6 needs compileSdk 37 and Compose 1.12) |
-| Camera (Android) | CameraX (`camera-camera2`, `camera-lifecycle`, `camera-compose` viewfinder) in `feature:map`; iOS uses AVFoundation directly | 1.6.2 |
-| Tests | kotlin-test, coroutines-test, Turbine, JUnit 4, Robolectric, Ktor MockEngine, Compose `ui-test` (+ androidx `ui-test-manifest` 1.11.2) | 1.2.0 Turbine, 4.17 Robolectric |
+| Images | Coil 3 (`coil-compose`, `coil-network-ktor3` on the app's Ktor engine); singleton loader set in `App.kt` | 3.6.3 (3.7 is built with Kotlin 2.5, which 2.4 can't read on iOS) |
+| Camera (Android) | CameraX (`camera-camera2`, `camera-lifecycle`, `camera-compose` viewfinder) in `feature:map`; iOS uses AVFoundation directly | 1.7.0 |
+| Tests | kotlin-test, coroutines-test, Turbine, JUnit 4, Robolectric, Ktor MockEngine, Compose `ui-test` (+ androidx `ui-test-manifest` 1.13.1) | 1.2.1 Turbine, 4.18.1 Robolectric |
 
-| In-app browser | androidx.browser Custom Tabs (Android), SFSafariViewController (iOS); `rememberInAppUriHandler()` in core:designsystem, provided as `LocalUriHandler` in `App.kt` | 1.8.0 |
-| Sign-in | androidx.credentials + googleid (Android); AuthenticationServices and GoogleSignIn-iOS via SPM (iOS) | 1.5.0, 1.1.1, GoogleSignIn-iOS 10.x |
+| In-app browser | androidx.browser Custom Tabs (Android), SFSafariViewController (iOS); `rememberInAppUriHandler()` in core:designsystem, provided as `LocalUriHandler` in `App.kt` | 1.10.0 |
+| Sign-in | androidx.credentials + googleid (Android); AuthenticationServices and GoogleSignIn-iOS via SPM (iOS) | 1.6.0, 1.2.1, GoogleSignIn-iOS 10.x |
 
-| Push (Android) | Firebase Cloud Messaging (`firebase-messaging` through the Firebase BoM) in `androidApp`, started from the untracked `google-services.json` by the Google Services plugin | BoM 34.19.0, plugin 4.6.0 |
+| Push (Android) | Firebase Cloud Messaging (`firebase-messaging` through the Firebase BoM) in `androidApp`, started from the untracked `google-services.json` by the Google Services plugin | BoM 35.3.0, plugin 4.6.0 |
 | Crash reports (Android) | Firebase Crashlytics (`firebase-crashlytics` through the BoM, Crashlytics Gradle plugin) in `androidApp`, starting with Firebase; uploads R8's mapping with every release build | plugin 3.0.8 |
 | Release build (Android) | Full R8 with a few keep rules (`androidApp/proguard-rules.pro`), see `11-android-release-build.md`; Explore, the people sheet and the maps are compiled at install (`androidApp/src/main/baseline-prof.txt`) | with AGP |
 

@@ -6,8 +6,6 @@ import com.pindover.deeplink.DeepLinks
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 /**
  * Firebase Cloud Messaging on iOS, implemented in Swift (`iosApp/NativePush.swift`) and handed to
@@ -17,32 +15,31 @@ interface NativePush {
     /** Starts Firebase and asks APNs for this device's address. False when a value is missing: the build has no push. */
     fun start(projectId: String, senderId: String, appId: String, apiKey: String): Boolean
 
-    /** Calls back with the FCM token, or null while there's none (APNs hasn't answered, or the app can't get pushes). */
-    fun token(completion: (String?) -> Unit)
+    /** Asks Firebase to register this device; its installation ID goes to the listener once APNs has answered. */
+    fun register()
 
-    /** Gets new tokens and tapped pushes, including one tapped before the app was ready. */
+    /** Gets installation IDs and tapped pushes, including one tapped before the app was ready. */
     fun setListener(listener: NativePushListener)
 }
 
 interface NativePushListener {
-    fun onNewToken(token: String)
+    /** This device's Firebase installation ID, at each start and when it changes. */
+    fun onRegistered(installationId: String)
 
     /** A push was tapped; [deepLink] and [notificationId] come from its data. */
     fun onOpened(deepLink: String, notificationId: String?)
 }
 
-/** Tokens come from Firebase, a tapped push goes to [DeepLinks], like `MainActivity` does on Android. */
+/** Installation IDs come from Firebase, a tapped push goes to [DeepLinks], like `MainActivity` does on Android. */
 internal class IosPushMessaging(private val native: NativePush, private val deepLinks: DeepLinks) : PushMessaging, NativePushListener {
-    private val tokens = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val ids = MutableSharedFlow<String>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    override val newTokens: Flow<String> = tokens
+    override val installationIds: Flow<String> = ids
 
-    override suspend fun token(): String? = suspendCancellableCoroutine { continuation ->
-        native.token { token -> if (continuation.isActive) continuation.resume(token) }
-    }
+    override fun register() = native.register()
 
-    override fun onNewToken(token: String) {
-        tokens.tryEmit(token)
+    override fun onRegistered(installationId: String) {
+        ids.tryEmit(installationId)
     }
 
     override fun onOpened(deepLink: String, notificationId: String?) {

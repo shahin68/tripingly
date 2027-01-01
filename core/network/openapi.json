@@ -7359,6 +7359,11 @@
             "type": "string",
             "example": "hu-HU",
             "description": "Device language, used to localize push"
+          },
+          "isInstallationId": {
+            "type": "boolean",
+            "default": false,
+            "description": "The path holds a Firebase installation ID. Left out by older app builds, which send a push token"
           }
         },
         "required": [

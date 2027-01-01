@@ -40,11 +40,15 @@ class PushRegistrationTest {
     private val store = MapSecureStore()
     private var language = "de-AT"
     private var userId: String? = "u1"
+    private var removalFails = false
 
     private val messaging = object : PushMessaging {
-        var current: String? = "token-1"
-        override suspend fun token() = current
-        override val newTokens = MutableSharedFlow<String>()
+        override val installationIds = MutableSharedFlow<String>(replay = 1)
+
+        /** As Firebase does: the ID arrives once the device is registered, again with each call. */
+        override fun register() {
+            installationIds.tryEmit(installationIds.replayCache.lastOrNull() ?: "id-1")
+        }
     }
 
     @AfterTest
@@ -53,7 +57,7 @@ class PushRegistrationTest {
     private fun registration(): PushRegistration {
         val engine = MockEngine { request ->
             sent.update { it + request }
-            respond("", HttpStatusCode.NoContent)
+            respond("", if (request.method == HttpMethod.Delete && removalFails) HttpStatusCode.InternalServerError else HttpStatusCode.NoContent)
         }
         val api = createKtorfit(createHttpClient(engine, config, InMemoryTokenStore(), SessionEvents(), languageTag = { "en" }), config).createPushApi()
         return PushRegistration(messaging, api, store, config, AppLanguage { language }, currentUserId = { userId }, scope = scope)
@@ -62,15 +66,15 @@ class PushRegistrationTest {
     private suspend fun awaitRequests(count: Int) = realTime { sent.first { it.size >= count } }
 
     @Test
-    fun registersOnce_untilTheAccountTokenOrLanguageChanges() = runTest {
+    fun registersOnce_untilTheAccountIdOrLanguageChanges() = runTest {
         val push = registration()
 
         push.start()
         awaitRequests(1)
         val put = sent.value.single()
         assertEquals(HttpMethod.Put, put.method)
-        assertEquals("/v1/me/devices/token-1", put.url.encodedPath)
-        assertEquals("""{"platform":"android","locale":"de-AT"}""", (put.body as TextContent).text)
+        assertEquals("/v1/me/devices/id-1", put.url.encodedPath)
+        assertEquals("""{"platform":"android","locale":"de-AT","isInstallationId":true}""", (put.body as TextContent).text)
 
         // The next launch asks nothing.
         push.start()
@@ -81,9 +85,38 @@ class PushRegistrationTest {
         push.start()
         awaitRequests(2)
 
-        messaging.newTokens.emit("token-2")
-        awaitRequests(3)
-        assertEquals("/v1/me/devices/token-2", sent.value[2].url.encodedPath)
+        // A new ID replaces the old one, which would get every push a second time.
+        messaging.installationIds.emit("id-2")
+        awaitRequests(4)
+        assertEquals("/v1/me/devices/id-2", sent.value[2].url.encodedPath)
+        assertEquals(HttpMethod.Delete, sent.value[3].method)
+        assertEquals("/v1/me/devices/id-1", sent.value[3].url.encodedPath)
+    }
+
+    @Test
+    fun anOlderBuildsPushToken_isReplacedByTheInstallationId() = runTest {
+        store.put("push.registration", "u1 old-token de-AT")
+        registration().start()
+        awaitRequests(2)
+        assertEquals("/v1/me/devices/id-1", sent.value[0].url.encodedPath)
+        assertEquals(HttpMethod.Delete, sent.value[1].method)
+        assertEquals("/v1/me/devices/old-token", sent.value[1].url.encodedPath)
+    }
+
+    @Test
+    fun aFailedRemovalOfTheOldDevice_isTriedAgain_andSignOutRemovesBoth() = runTest {
+        store.put("push.registration", "u1 old-token de-AT")
+        removalFails = true
+        val push = registration()
+        push.start()
+        awaitRequests(2)
+        push.start()
+        awaitRequests(4)
+        assertEquals(listOf("id-1", "old-token", "id-1", "old-token"), sent.value.map { it.url.encodedPath.substringAfterLast('/') })
+
+        push.unregister()
+        assertEquals(setOf("id-1", "old-token"), sent.value.drop(4).map { it.url.encodedPath.substringAfterLast('/') }.toSet())
+        assertEquals(6, sent.value.size)
     }
 
     @Test
@@ -102,7 +135,7 @@ class PushRegistrationTest {
 
         push.unregister()
         assertEquals(HttpMethod.Delete, sent.value[1].method)
-        assertEquals("/v1/me/devices/token-1", sent.value[1].url.encodedPath)
+        assertEquals("/v1/me/devices/id-1", sent.value[1].url.encodedPath)
 
         userId = "u2"
         push.start()

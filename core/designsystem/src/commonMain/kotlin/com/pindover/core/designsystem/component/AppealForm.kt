@@ -9,7 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -44,7 +44,7 @@ fun AppealForm(label: String, message: TextFieldState, isSending: Boolean, onSen
                 enabled = !isSending,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
-                inputTransformation = InputTransformation.maxLength(maxChars),
+                inputTransformation = InputTransformation.maxLengthReject(maxChars),
             )
             TextCount(message.text.length, maxChars, Modifier.align(Alignment.End))
         }

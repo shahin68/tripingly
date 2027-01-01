@@ -37,7 +37,7 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -450,7 +450,7 @@ fun StopCommentsScreen(
                     enabled = !state.isSending,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_DRAFT_LINES),
-                    inputTransformation = InputTransformation.maxLength(SocialRepository.MAX_COMMENT_LENGTH),
+                    inputTransformation = InputTransformation.maxLengthReject(SocialRepository.MAX_COMMENT_LENGTH),
                     shape = RoundedCornerShape(topStart = round, bottomStart = round, topEnd = innerCorner, bottomEnd = innerCorner),
                     focusOutline = false,
                     modifier = Modifier.weight(1f).focusRequester(focusRequester),

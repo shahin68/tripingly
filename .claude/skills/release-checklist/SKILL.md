@@ -13,6 +13,7 @@ Go through every item; report which pass, which fail, and what the user must do 
 - [ ] Google Maps API keys restricted to the app (Android package + SHA-1; iOS bundle ID) and not the same as the debug keys.
 - [ ] Firebase production config files (Android: `androidApp/google-services.json` is there, the build log has no "google-services.json is missing"); APNs key uploaded (user).
 - [ ] Version name/code and build number bumped.
+- [ ] Android: the app targets API 37 (since 2027-01-01, before Google Play asks for it in August 2027): click through the release build on an Android 17 phone or emulator too.
 - [ ] Android: R8 is on for release builds only (since 2026-12-28; read `docs/knowledge/11-android-release-build.md`) and GitHub builds only debug, so make a release build and click through every screen on a phone: Google sign-in, Explore, maps, photos and camera, a push, the paywall. Release signing config (user holds the keys; replaces the debug key marked with a TODO in `androidApp/build.gradle.kts`).
 
 - [ ] **Evaluate our own Photon and openrouteservice** (Shahin, 2026-12-27): try both self-hosted for Europe, measure RAM, disk, build time and monthly cost, compare with public Photon and the HeiGIT Standard plan (2000 routes a day, shared by staging and production), and bring the numbers to Shahin. Switching is only `PHOTON_BASE_URL` / `ORS_BASE_URL` on the api.
@@ -56,6 +57,8 @@ Today `APP_LINK_BASE_URL` (api) is still its default `pindover://app`, so invite
 - [ ] iOS privacy manifest (`iosApp/iosApp/PrivacyInfo.xcprivacy`) lists the same data as the privacy policy and the App Store answers. After the first TestFlight upload, read Apple's email: a missing reason (ITMS-91053) names the function to add. Google Maps' own manifest: check it in Xcode's privacy report (Archive, Generate Privacy Report).
 - [ ] Purchases: restore purchases, subscription terms, links to manage subscriptions (all on the paywall).
 - [ ] RevenueCat: real Play Store and App Store apps and products (`monthly`, `yearly`, `lifetime`) attached to `pindover_pro` and the default offering; production `revenuecat.androidKey` / `revenuecat.iosKey` (not the Test Store key) in the release build; webhook pointed at production with `REVENUECAT_WEBHOOK_AUTH`; `DEV_ACCOUNTS_PRO` off.
+
+- [ ] Google Play from April 2027: screenshots for foldables (one 1:1 and one 4:3 unfolded, one 10:16 folded, next to two phone ones) and the adaptive quality level for large screens. Check Google's current list, it may have changed.
 
 ## Legal and attribution
 

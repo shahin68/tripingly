@@ -38,7 +38,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -519,12 +520,12 @@ internal class MapRouting(
      * open day when it's ahead, else today; nothing picked on a day not ahead leaves now (Shahin, 2026-11-15).
      */
     private fun transitTime(request: TransitRequest, isBetween: Boolean): TransitTime {
-        val zone = TimeZone.currentSystemDefault()
+        val zone = TimeZoneContext.System.currentTimeZone()
         val now = clock.now()
         val local = now.toLocalDateTime(zone)
         val day = request.date?.takeIf { it > local.date }
         if (request.pick == null && day == null) return TransitTime(now)
-        val at = LocalDateTime(day ?: local.date, request.pick?.time ?: local.time).toInstant(zone)
+        val at = LocalDateTime(day ?: local.date, request.pick?.time ?: local.time).toInstant(zone, TransitionHandler.USE_OFFSET_BEFORE)
         return TransitTime(at, isArriveBy = isBetween && request.pick?.isArriveBy == true)
     }
 

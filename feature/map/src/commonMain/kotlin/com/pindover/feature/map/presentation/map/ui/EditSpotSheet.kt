@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -205,7 +205,7 @@ private fun SpotTextField(
         },
         keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = ImeAction.Done),
         lineLimits = lineLimits,
-        inputTransformation = InputTransformation.maxLength(maxLength),
+        inputTransformation = InputTransformation.maxLengthReject(maxLength),
     )
 }
 

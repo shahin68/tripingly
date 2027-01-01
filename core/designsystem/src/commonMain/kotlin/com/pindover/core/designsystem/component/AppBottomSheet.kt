@@ -23,7 +23,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -107,8 +107,9 @@ fun <T : Any> AppBottomSheet(
     var window by remember { mutableIntStateOf(0) }
     var reopened by remember { mutableStateOf(false) }
     val sheetState = key(window) {
-        rememberModalBottomSheetState(
-            skipPartiallyExpanded = !halfHigh,
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = if (halfHigh) setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded) else setOf(SheetValue.Hidden, SheetValue.Expanded),
             confirmValueChange = { it != SheetValue.Hidden || canDismiss },
         )
     }
@@ -215,7 +216,7 @@ fun <T : Any> AppBottomSheet(
                 // comments) still moved a little as the keyboard came and went (Shahin, 2026-12-07).
                 contentWindowInsets = {
                     val insets = if (followsKeyboard) {
-                        BottomSheetDefaults.windowInsets
+                        BottomSheetDefaults.modalWindowInsets
                     } else {
                         WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Vertical)
                     }

@@ -15,7 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -136,7 +136,7 @@ internal fun ReportContent(target: ReportTarget, details: TextFieldState, name: 
                         enabled = !isSending,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 4),
-                        inputTransformation = InputTransformation.maxLength(maxChars),
+                        inputTransformation = InputTransformation.maxLengthReject(maxChars),
                     )
                     // Its count, as under an appeal's message (board 7).
                     TextCount(details.text.length, maxChars, Modifier.align(Alignment.End))

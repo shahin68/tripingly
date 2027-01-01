@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,7 +51,7 @@ internal fun ChangeNameDialog(
 }
 
 /** The server's longest display name. */
-private val NameLength = InputTransformation.maxLength(50)
+private val NameLength = InputTransformation.maxLengthReject(50)
 
 @Preview
 @Composable
