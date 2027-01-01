@@ -101,6 +101,7 @@ import org.koin.compose.getKoin
 import org.koin.compose.koinInject
 import com.pindover.core.navigation.SpotMap
 import com.pindover.core.navigation.Spotlight
+import com.pindover.feature.map.presentation.component.LocalMapIdsEnabled
 import com.pindover.feature.map.presentation.spot.SpotMapRoute
 import com.pindover.feature.map.presentation.spotlight.SpotlightRoute
 
@@ -144,6 +145,7 @@ fun App(onStarted: () -> Unit = {}) {
                 LocalAppealMaxChars provides config.appealMaxChars,
                 LocalTripMaxDays provides tripMaxDays,
                 LocalLogoAnimations provides config.logoAnimationsEnabled,
+                LocalMapIdsEnabled provides config.mapIdsEnabled,
                 LocalPhotoViewerLayer provides photoViewerLayer,
             ) {
                 // Every screen's errors and notes show in one floating banner (see MessageBanner).

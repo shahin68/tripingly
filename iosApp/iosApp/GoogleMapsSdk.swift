@@ -21,7 +21,7 @@ final class AppGoogleMapsSdk: NSObject, GoogleMapsSdk {
         #endif
     }
 
-    func createMap(mapId: String, listener: any GoogleMapListener) -> any GoogleMap {
+    func createMap(mapId: String?, listener: any GoogleMapListener) -> any GoogleMap {
         #if canImport(GoogleMaps)
         return AppGoogleMap(mapId: mapId, listener: listener)
         #else
@@ -52,10 +52,10 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
 
     var view: UIView { mapView }
 
-    init(mapId: String, listener: any GoogleMapListener) {
-        // The style lives with the Map ID in Google Cloud Console: light or dark with the phone's theme.
+    init(mapId: String?, listener: any GoogleMapListener) {
+        // With a Map ID the style lives in Google Cloud Console: light or dark with the phone's theme.
         let options = GMSMapViewOptions()
-        options.mapID = GMSMapID(identifier: mapId)
+        if let mapId { options.mapID = GMSMapID(identifier: mapId) }
         mapView = GMSMapView(options: options)
         self.listener = listener
         super.init()
@@ -81,6 +81,10 @@ private final class AppGoogleMap: NSObject, GoogleMap, GMSMapViewDelegate {
             self.mapView.settings.setAllGesturesEnabled(true)
             self.listener?.onPinHoldEnd()
         }
+    }
+
+    func setStyle(json: String) {
+        mapView.mapStyle = try? GMSMapStyle(jsonString: json)
     }
 
     /// Our own dot and heading beam (MyLocationLayer); Google's dot stays off, as it draws under every pin.

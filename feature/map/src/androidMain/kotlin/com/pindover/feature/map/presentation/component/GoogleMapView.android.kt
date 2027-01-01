@@ -6,6 +6,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -60,6 +61,7 @@ import com.google.android.gms.maps.model.Dot
 import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.JointType
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.Marker as GmsMarker
 import com.google.android.gms.maps.model.RoundCap
 import com.google.maps.android.compose.CameraMoveStartedReason
@@ -231,7 +233,16 @@ actual fun GoogleMapView(
         )
     }
 
-    val mapProperties = remember(isMyLocationEnabled) { MapProperties(isMyLocationEnabled = isMyLocationEnabled) }
+    // The style: Google Cloud's with the Map ID, or the app's own without one. Kept while this map is open.
+    val mapIdsEnabled = LocalMapIdsEnabled.current
+    val usesMapId = remember { mapIdsEnabled }
+    val isDark = isSystemInDarkTheme()
+    val mapProperties = remember(isMyLocationEnabled, isDark) {
+        MapProperties(
+            isMyLocationEnabled = isMyLocationEnabled,
+            mapStyleOptions = if (usesMapId) null else MapStyleOptions(mapStyle(isDark)),
+        )
+    }
 
     suspend fun runCamera(update: CameraUpdate) {
         // Before the map has loaded, the camera starts there instead of flying.
@@ -302,8 +313,8 @@ actual fun GoogleMapView(
             uiSettings = uiSettings,
             contentPadding = contentPadding,
             // Dark map in dark mode, so the light status bar icons stay readable.
-            // The style lives with the Map ID in Google Cloud Console: light or dark with the phone's theme.
-            googleMapOptionsFactory = { GoogleMapOptions().mapId(ANDROID_MAP_ID) },
+            // With the Map ID the phone's theme picks the Cloud style; the app's own style brings its dark colours itself.
+            googleMapOptionsFactory = { GoogleMapOptions().apply { if (usesMapId) mapId(ANDROID_MAP_ID) } },
             mapColorScheme = ComposeMapColorScheme.FOLLOW_SYSTEM,
             onMapClick = { latLng ->
                 if (!isDoubleTap && !isTapHandled) onMapClick(Coordinates(latitude = latLng.latitude, longitude = latLng.longitude))

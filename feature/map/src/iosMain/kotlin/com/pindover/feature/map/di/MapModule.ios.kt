@@ -3,7 +3,6 @@ package com.pindover.feature.map.di
 import com.pindover.core.data.account.SignedInStart
 import com.pindover.feature.map.presentation.component.GoogleMapListener
 import com.pindover.feature.map.presentation.component.GoogleMapsSdk
-import com.pindover.feature.map.presentation.component.IOS_MAP_ID
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -16,7 +15,8 @@ internal actual val mapPlatformModule: Module = module {
         val googleMaps = getOrNull<GoogleMapsSdk>()
         SignedInStart {
             // After the current frame: making the first map takes the main thread for a moment.
-            if (googleMaps != null) dispatch_async(dispatch_get_main_queue()) { googleMaps.createMap(IOS_MAP_ID, NoListener) }
+            // Without a Map ID: this map is never shown, and Google bills each one that has one.
+            if (googleMaps != null) dispatch_async(dispatch_get_main_queue()) { googleMaps.createMap(null, NoListener) }
         }
     }
 }

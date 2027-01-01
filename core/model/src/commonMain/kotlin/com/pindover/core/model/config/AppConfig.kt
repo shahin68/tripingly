@@ -36,6 +36,8 @@ data class AppConfig(
     val osmPinsEnabled: Boolean = true,
     /** Whether the living logo moves (LOGO_ANIMATIONS_ENABLED); off, it stays still everywhere (Shahin, 2026-12-20). */
     val logoAnimationsEnabled: Boolean = true,
+    /** Whether maps open with their Google Map ID, billed per map past a free number; off, in the app's own free style (GOOGLE_MAP_IDS_ENABLED). */
+    val mapIdsEnabled: Boolean = true,
     /** Cities with public transport routes; none until the server says so (switched off). */
     val transitAreas: List<TransitArea> = emptyList(),
     /**
