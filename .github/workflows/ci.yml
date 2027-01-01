@@ -66,10 +66,6 @@ jobs:
           # The default branch (master) never runs CI, so the cache is saved from develop and read by PRs.
           cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
 
-      # This Mac has less memory than the 8 GB in gradle.properties, which only release builds need. Gradle's home wins.
-      - name: Keep Gradle at 4 GB here
-        run: echo "org.gradle.jvmargs=-Xmx4096M -Dfile.encoding=UTF-8" >> ~/.gradle/gradle.properties
-
       # Kotlin/Native keeps its toolchain and the link-ready copies of libraries (Compose, Skia...) here. Without it
       # every run downloaded LLVM again and spent about 13 min per first link rebuilding them (Shahin, 2026-12-08).
       - name: Keep Kotlin/Native's toolchain and caches between runs
